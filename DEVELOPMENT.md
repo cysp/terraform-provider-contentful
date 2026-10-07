@@ -221,6 +221,10 @@ acceptance runs. Registry-upgrade tests are mock-only and download the pinned
 released provider from the Terraform registry. Query tests require Terraform
 1.14 or later.
 
+`TestAccRolesDataSourceLivePagination` reads the shared acceptance Space and requires
+at least two Roles that fit in a single default-sized page.
+The test reports whether it traversed the collection with offsets or cursors.
+
 ### CI coverage
 
 The [test workflow](.github/workflows/test.yml) defines the Terraform versions and coverage flags for mocked acceptance tests. The [live acceptance workflow](.github/workflows/testacc.yml) defines them for live acceptance tests. Main and manually dispatched CI require live credentials. PRs without the repository secret skip live tests.
