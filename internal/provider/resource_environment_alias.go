@@ -67,12 +67,9 @@ func (r *environmentAliasResource) Create(ctx context.Context, req resource.Crea
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.CreateOrUpdateEnvironmentAliasParams{
 		SpaceID:            plan.SpaceID.ValueString(),
 		EnvironmentAliasID: plan.EnvironmentAliasID.ValueString(),
-		XContentfulVersion: cm.NewOptInt(version),
 	}
 
 	request, requestDiags := plan.ToEnvironmentAliasData(ctx)
@@ -91,7 +88,10 @@ func (r *environmentAliasResource) Create(ctx context.Context, req resource.Crea
 		"err":      err,
 	})
 
-	var data EnvironmentAliasModel
+	var (
+		data    EnvironmentAliasModel
+		version int
+	)
 
 	switch response := response.(type) {
 	case *cm.EnvironmentAliasStatusCode:
