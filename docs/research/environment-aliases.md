@@ -17,6 +17,22 @@ admin opts in through **Settings → Environments**, which creates a permanent
 `master` alias. Its example of `sys.aliasedEnvironment` describes the Environment
 returned by `GET /environments/{alias}`. The example contains no child resource.
 
+## Alias links on Environment responses
+
+Contentful's [CMA reference][cma-aliases] shows `sys.aliases` on both a concrete
+Environment GET and a GET addressed through an alias. The array contains
+EnvironmentAlias links to the aliases targeting that concrete Environment.
+The alias-addressed response also carries `sys.aliasedEnvironment` with the
+concrete target. The [JavaScript SDK][environment-sdk] marks both properties optional.
+
+The Ruby SDK [recorded a concrete Environment collection][rb-alias-list] with
+`master` in one item's `sys.aliases` and an empty array on an untargeted item.
+An [older alias-addressed GET][rb-env] included the target link and omitted the
+alias array. On 2026-11-28 (UTC), the example Space had zero aliases. Its alias
+collection, `GET /environments/master`, and `GET /environments?limit=1` all
+returned HTTP 200. Both representations of the concrete `master` omitted
+`sys.aliases` and `sys.aliasedEnvironment`.
+
 ## Direct read observations
 
 Observed: 2026-09-09 (UTC), paired passive GETs through an existing alias and its
@@ -131,6 +147,8 @@ Environment creation has a separate [readiness contract](environment-readiness.m
 [guide]: https://www.contentful.com/developers/docs/concepts/environment-aliases/
 [cma-aliases]: https://www.contentful.com/developers/docs/references/content-management-api/environment-aliases/
 [entity]: https://github.com/contentful/contentful-management.js/blob/883e2b9dc1c76413d5c24e45f74243da699071e4/lib/entities/environment-alias.ts
+[environment-sdk]: https://github.com/contentful/contentful-management.js/blob/883e2b9dc1c76413d5c24e45f74243da699071e4/lib/entities/environment.ts#L9-L14
+[rb-alias-list]: https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/environment/all/limit_100.yml#L115-L197
 [rb-env]: https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/issue_219.yml#L233-L245
 [rb-entry]: https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/issue_219.yml#L388-L398
 [rb-link]: https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/issue_219.yml#L416-L422

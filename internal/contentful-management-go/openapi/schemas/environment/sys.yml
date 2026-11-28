@@ -11,5 +11,9 @@ EnvironmentSys:
         type:
           enum:
             - Environment
+        aliases:
+          type: array
+          items:
+            $ref: "../links/environment-alias-link.yml#/EnvironmentAliasLink"
         aliasedEnvironment:
           $ref: "../links/environment-link.yml#/EnvironmentLink"

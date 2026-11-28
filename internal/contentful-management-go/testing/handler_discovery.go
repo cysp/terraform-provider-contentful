@@ -93,7 +93,7 @@ func (h *Handler) GetSpaces(_ context.Context, params cm.GetSpacesParams) (cm.Ge
 	return snapshotResponse(&cm.SpaceCollection{Sys: cm.SpaceCollectionSys{Type: cm.SpaceCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
-//nolint:ireturn,dupl // Keep generated endpoint interfaces and entity collections explicit.
+//nolint:ireturn
 func (h *Handler) GetEnvironments(_ context.Context, params cm.GetEnvironmentsParams) (cm.GetEnvironmentsRes, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -115,14 +115,13 @@ func (h *Handler) GetEnvironments(_ context.Context, params cm.GetEnvironmentsPa
 
 	items := make([]cm.Environment, 0, end-start)
 	for _, value := range values[start:end] {
-		item := *value
-		items = append(items, item)
+		items = append(items, h.environmentWithAliases(*value))
 	}
 
 	return snapshotResponse(&cm.EnvironmentCollection{Sys: cm.EnvironmentCollectionSys{Type: cm.EnvironmentCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
-//nolint:ireturn,dupl // Keep generated endpoint interfaces and entity collections explicit.
+//nolint:ireturn
 func (h *Handler) GetEnvironmentAliases(_ context.Context, params cm.GetEnvironmentAliasesParams) (cm.GetEnvironmentAliasesRes, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

@@ -1,9 +1,11 @@
 package cmtesting
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"net/http"
+	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 )
@@ -28,7 +30,7 @@ func (ts *Handler) CreateOrUpdateEnvironment(_ context.Context, req *cm.Environm
 
 		return snapshotResponse(&cm.EnvironmentStatusCode{
 			StatusCode: http.StatusCreated,
-			Response:   environment,
+			Response:   ts.environmentWithAliases(environment),
 		}), nil
 	}
 
@@ -40,7 +42,7 @@ func (ts *Handler) CreateOrUpdateEnvironment(_ context.Context, req *cm.Environm
 
 	return snapshotResponse(&cm.EnvironmentStatusCode{
 		StatusCode: http.StatusOK,
-		Response:   *environment,
+		Response:   ts.environmentWithAliases(*environment),
 	}), nil
 }
 
@@ -55,7 +57,7 @@ func (ts *Handler) GetEnvironment(_ context.Context, params cm.GetEnvironmentPar
 			return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(nil, nil)), nil
 		}
 
-		environment := *target
+		environment := ts.environmentWithAliases(*target)
 		environment.Sys.ID = params.EnvironmentID
 		environment.Name = params.EnvironmentID
 		environment.Sys.AliasedEnvironment = cm.NewOptEnvironmentLink(alias.Environment)
@@ -68,7 +70,29 @@ func (ts *Handler) GetEnvironment(_ context.Context, params cm.GetEnvironmentPar
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("Environment not found"), nil)), nil
 	}
 
-	return snapshotResponse(environment), nil
+	response := ts.environmentWithAliases(*environment)
+
+	return snapshotResponse(&response), nil
+}
+
+func (ts *Handler) environmentWithAliases(environment cm.Environment) cm.Environment {
+	spaceID := environment.Sys.Space.Sys.ID
+	if !ts.hasMasterEnvironmentAlias(spaceID) {
+		return environment
+	}
+
+	links := make([]cm.EnvironmentAliasLink, 0)
+
+	for _, alias := range ts.environmentAliases.List(spaceID) {
+		if alias.Environment.Sys.ID == environment.Sys.ID {
+			links = append(links, cm.NewEnvironmentAliasLink(alias.Sys.ID))
+		}
+	}
+
+	slices.SortFunc(links, func(a, b cm.EnvironmentAliasLink) int { return cmp.Compare(a.Sys.ID, b.Sys.ID) })
+	environment.Sys.Aliases = links
+
+	return environment
 }
 
 //nolint:ireturn

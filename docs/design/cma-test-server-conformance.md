@@ -61,6 +61,15 @@ shapes have been observed. Applying the same child projection to the remaining
 operations is a fixture inference. A later request observes a retarget
 immediately in the fake. Service propagation time is unverified.
 
+In an opted-in Space, Environment detail responses and collection items carry
+`sys.aliases` for the concrete target, sorted by alias ID. An untargeted
+Environment has an empty array. Reading through an alias preserves this array
+alongside `sys.aliasedEnvironment`. The fake computes the links from the
+Space's current aliases and uses the same projection for Environment PUT
+responses. A concrete-only Space omits the array. The [Environment response
+evidence](../research/environment-aliases.md#alias-links-on-environment-responses)
+covers reads. Ordering and the PUT projection are fixture conventions.
+
 The fake rejects deletion of a [targeted environment][alias-targets] and of the
 [master environment or alias][master-deletion] before changing stored data. It
 uses HTTP 422 with `ValidationFailed` for these refusals. The documentation
