@@ -18,7 +18,7 @@ Use the [`contentful_environment_status_ready` data source](../data-sources/envi
 
 ## Example Usage
 
-This example clones `master`, waits for the new environment, and points the `staging` alias at it. Use an unused environment ID for each new copy. Import an existing alias before managing it.
+This example clones `master`, waits for the new environment, and points the `staging` alias at it. Before applying, check the [Space opt-in and plan requirements for custom aliases](environment_alias#example-usage). Use an unused environment ID for each new copy. Import an existing alias before managing it.
 
 ```terraform
 resource "contentful_environment" "staging" {
