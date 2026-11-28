@@ -17,6 +17,7 @@ func TestAppRequestRetainsTargetSelectedBeforeDispatch(t *testing.T) {
 
 	server, err := NewContentfulManagementServer()
 	require.NoError(t, err)
+	server.RegisterMasterEnvironmentAlias("space")
 	server.SetAppInstallation("space", "blue", "app", cm.AppInstallationData{})
 	server.SetTag("space", "blue", "tag", cm.TagRequest{Name: "Blue"})
 	server.SetTag("space", "green", "tag", cm.TagRequest{Name: "Green"})

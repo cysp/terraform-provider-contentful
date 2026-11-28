@@ -54,6 +54,7 @@ func TestEnvironmentAliasChildResponses(t *testing.T) {
 
 	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(1000))
 	require.NoError(t, err)
+	server.RegisterMasterEnvironmentAlias("space")
 	server.RegisterSpaceEnvironment("space", "target")
 	server.SetEnvironmentAlias(cmt.NewEnvironmentAliasFromEnvironmentAliasData("space", "alias", cm.EnvironmentAliasData{Environment: cm.NewEnvironmentLink("target")}))
 	server.SetEntry("space", "target", "article", "entry", cm.EntryRequest{})
@@ -122,6 +123,8 @@ func TestEnvironmentAliasRetargetUsesCurrentTargetVersion(t *testing.T) {
 
 	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(1000))
 	require.NoError(t, err)
+	server.RegisterMasterEnvironmentAlias("space")
+	server.RegisterMasterEnvironmentAlias("other")
 	server.SetTag("space", "blue", "tag", cm.TagRequest{Name: "Blue"})
 	server.SetTag("space", "green", "tag", cm.TagRequest{Name: "Green"})
 	server.SetTag("other", "blue", "tag", cm.TagRequest{Name: "Other space"})
@@ -149,4 +152,25 @@ func TestEnvironmentAliasRetargetUsesCurrentTargetVersion(t *testing.T) {
 	require.Equal(t, "Other space", aliasRequest(t, server, http.MethodGet, "other/environments/alias/tags/tag", "", "", http.StatusOK).Name)
 	aliasRequest(t, server, http.MethodDelete, tag, "", "", http.StatusNoContent)
 	aliasRequest(t, server, http.MethodGet, "space/environments/green/tags/tag", "", "", http.StatusNotFound)
+}
+
+func TestSpaceParentRequiresConcreteMasterOrLocalAliasTarget(t *testing.T) {
+	t.Parallel()
+
+	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(1000))
+	require.NoError(t, err)
+	server.SetSpace(cm.Space{Sys: cm.SpaceSys{ID: "space"}})
+	server.RegisterSpaceEnvironment("space", "unrelated")
+	server.SetSpaceEnablements("space", cm.SpaceEnablementData{})
+	aliasRequest(t, server, http.MethodGet, "space/roles", "", "", http.StatusNotFound)
+
+	server.SetEnvironmentAlias(cmt.NewEnvironmentAliasFromEnvironmentAliasData("space", "master", cm.EnvironmentAliasData{Environment: cm.NewEnvironmentLink("blue")}))
+	server.RegisterSpaceEnvironment("other", "blue")
+	aliasRequest(t, server, http.MethodGet, "space/roles", "", "", http.StatusNotFound)
+	aliasRequest(t, server, http.MethodGet, "space/environments", "", "", http.StatusNotFound)
+
+	server.RegisterSpaceEnvironment("space", "blue")
+	aliasRequest(t, server, http.MethodGet, "space/roles", "", "", http.StatusOK)
+	created := aliasRequest(t, server, http.MethodPut, "space/environments/sandbox", "", testJSON(map[string]string{"name": "Sandbox"}), http.StatusCreated)
+	require.Equal(t, "sandbox", created.Sys.ID)
 }

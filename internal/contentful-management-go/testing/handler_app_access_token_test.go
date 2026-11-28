@@ -26,6 +26,7 @@ func TestAppAccessTokenExchange(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		server := appInstallationServer(t, cm.AppDefinitionParameter{ID: "secret", Name: "Secret", Type: "Secret"})
+		server.RegisterMasterEnvironmentAlias("space")
 		server.SetAppKey("org", "app", *appKeyRequest(t, 0))
 		server.SetAppKey("org", "app", *appKey)
 		server.RegisterSpaceEnvironment("space", "other")
@@ -70,20 +71,19 @@ func TestAppAccessTokenExchange(t *testing.T) {
 
 		checkAppAccessTokenPermissions(t, server, issued.Token)
 
-		checkLocales := func(status int) {
+		checkLocales := func(environmentID string, status int) {
 			t.Helper()
 
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/space/environments/environment/locales", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/space/environments/"+environmentID+"/locales", nil)
 			appIdentityHTTP(t, server, req, issued.Token, status)
 		}
 
 		time.Sleep(time.Minute)
 		exchange(appJWT, http.StatusUnauthorized)
-		checkLocales(http.StatusOK)
-		server.SetEnvironmentAlias(cmt.NewEnvironmentAliasFromEnvironmentAliasData("space", "environment", cm.EnvironmentAliasData{Environment: cm.NewEnvironmentLink("other")}))
-		checkLocales(http.StatusForbidden)
+		checkLocales("environment", http.StatusOK)
+		checkLocales("editorial", http.StatusForbidden)
 		time.Sleep(time.Until(issued.Sys.ExpiresAt))
-		checkLocales(http.StatusUnauthorized)
+		checkLocales("environment", http.StatusUnauthorized)
 	})
 }
 

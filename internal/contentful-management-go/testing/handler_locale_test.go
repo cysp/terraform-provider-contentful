@@ -406,6 +406,7 @@ func TestLocaleHTTPCodeSyntaxPrecedesVersionCheck(t *testing.T) {
 func TestLocaleMutationsThroughEnvironmentAliasAndParentDeletion(t *testing.T) {
 	t.Parallel()
 	server := newLocaleValidationServer(t)
+	server.RegisterMasterEnvironmentAlias("space")
 	server.SetEnvironmentAlias(cmt.NewEnvironmentAliasFromEnvironmentAliasData("space", "alias", cm.EnvironmentAliasData{Environment: cm.NewEnvironmentLink("environment")}))
 
 	payload := &cm.LocaleData{Name: "Spanish", Code: "es-ES", FallbackCode: cm.NewNilStringNull(), ContentDeliveryApi: true, ContentManagementApi: true}
