@@ -4857,6 +4857,130 @@ func (s *EnvironmentAliasData) SetEnvironment(val EnvironmentLink) {
 	s.Environment = val
 }
 
+// Ref: #/EnvironmentAliasLink
+type EnvironmentAliasLink struct {
+	Sys EnvironmentAliasLinkSys `json:"sys"`
+}
+
+// GetSys returns the value of Sys.
+func (s *EnvironmentAliasLink) GetSys() EnvironmentAliasLinkSys {
+	return s.Sys
+}
+
+// SetSys sets the value of Sys.
+func (s *EnvironmentAliasLink) SetSys(val EnvironmentAliasLinkSys) {
+	s.Sys = val
+}
+
+// Merged schema.
+type EnvironmentAliasLinkSys struct {
+	// Merged property.
+	Type EnvironmentAliasLinkSysType `json:"type"`
+	ID   string                      `json:"id"`
+	// Merged property.
+	LinkType EnvironmentAliasLinkSysLinkType `json:"linkType"`
+}
+
+// GetType returns the value of Type.
+func (s *EnvironmentAliasLinkSys) GetType() EnvironmentAliasLinkSysType {
+	return s.Type
+}
+
+// GetID returns the value of ID.
+func (s *EnvironmentAliasLinkSys) GetID() string {
+	return s.ID
+}
+
+// GetLinkType returns the value of LinkType.
+func (s *EnvironmentAliasLinkSys) GetLinkType() EnvironmentAliasLinkSysLinkType {
+	return s.LinkType
+}
+
+// SetType sets the value of Type.
+func (s *EnvironmentAliasLinkSys) SetType(val EnvironmentAliasLinkSysType) {
+	s.Type = val
+}
+
+// SetID sets the value of ID.
+func (s *EnvironmentAliasLinkSys) SetID(val string) {
+	s.ID = val
+}
+
+// SetLinkType sets the value of LinkType.
+func (s *EnvironmentAliasLinkSys) SetLinkType(val EnvironmentAliasLinkSysLinkType) {
+	s.LinkType = val
+}
+
+// Merged schema.
+type EnvironmentAliasLinkSysLinkType string
+
+const (
+	EnvironmentAliasLinkSysLinkTypeEnvironmentAlias EnvironmentAliasLinkSysLinkType = "EnvironmentAlias"
+)
+
+// AllValues returns all EnvironmentAliasLinkSysLinkType values.
+func (EnvironmentAliasLinkSysLinkType) AllValues() []EnvironmentAliasLinkSysLinkType {
+	return []EnvironmentAliasLinkSysLinkType{
+		EnvironmentAliasLinkSysLinkTypeEnvironmentAlias,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s EnvironmentAliasLinkSysLinkType) MarshalText() ([]byte, error) {
+	switch s {
+	case EnvironmentAliasLinkSysLinkTypeEnvironmentAlias:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *EnvironmentAliasLinkSysLinkType) UnmarshalText(data []byte) error {
+	switch EnvironmentAliasLinkSysLinkType(data) {
+	case EnvironmentAliasLinkSysLinkTypeEnvironmentAlias:
+		*s = EnvironmentAliasLinkSysLinkTypeEnvironmentAlias
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Merged schema.
+type EnvironmentAliasLinkSysType string
+
+const (
+	EnvironmentAliasLinkSysTypeLink EnvironmentAliasLinkSysType = "Link"
+)
+
+// AllValues returns all EnvironmentAliasLinkSysType values.
+func (EnvironmentAliasLinkSysType) AllValues() []EnvironmentAliasLinkSysType {
+	return []EnvironmentAliasLinkSysType{
+		EnvironmentAliasLinkSysTypeLink,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s EnvironmentAliasLinkSysType) MarshalText() ([]byte, error) {
+	switch s {
+	case EnvironmentAliasLinkSysTypeLink:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *EnvironmentAliasLinkSysType) UnmarshalText(data []byte) error {
+	switch EnvironmentAliasLinkSysType(data) {
+	case EnvironmentAliasLinkSysTypeLink:
+		*s = EnvironmentAliasLinkSysTypeLink
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // EnvironmentAliasStatusCode wraps EnvironmentAlias with StatusCode.
 type EnvironmentAliasStatusCode struct {
 	StatusCode int
@@ -5259,11 +5383,12 @@ func (*EnvironmentStatusCode) createOrUpdateEnvironmentRes() {}
 type EnvironmentSys struct {
 	Space SpaceLink `json:"space"`
 	// Merged property.
-	Type               EnvironmentSysType `json:"type"`
-	ID                 string             `json:"id"`
-	Version            int                `json:"version"`
-	Status             StatusLink         `json:"status"`
-	AliasedEnvironment OptEnvironmentLink `json:"aliasedEnvironment"`
+	Type               EnvironmentSysType     `json:"type"`
+	ID                 string                 `json:"id"`
+	Version            int                    `json:"version"`
+	Status             StatusLink             `json:"status"`
+	Aliases            []EnvironmentAliasLink `json:"aliases"`
+	AliasedEnvironment OptEnvironmentLink     `json:"aliasedEnvironment"`
 }
 
 // GetSpace returns the value of Space.
@@ -5289,6 +5414,11 @@ func (s *EnvironmentSys) GetVersion() int {
 // GetStatus returns the value of Status.
 func (s *EnvironmentSys) GetStatus() StatusLink {
 	return s.Status
+}
+
+// GetAliases returns the value of Aliases.
+func (s *EnvironmentSys) GetAliases() []EnvironmentAliasLink {
+	return s.Aliases
 }
 
 // GetAliasedEnvironment returns the value of AliasedEnvironment.
@@ -5319,6 +5449,11 @@ func (s *EnvironmentSys) SetVersion(val int) {
 // SetStatus sets the value of Status.
 func (s *EnvironmentSys) SetStatus(val StatusLink) {
 	s.Status = val
+}
+
+// SetAliases sets the value of Aliases.
+func (s *EnvironmentSys) SetAliases(val []EnvironmentAliasLink) {
+	s.Aliases = val
 }
 
 // SetAliasedEnvironment sets the value of AliasedEnvironment.

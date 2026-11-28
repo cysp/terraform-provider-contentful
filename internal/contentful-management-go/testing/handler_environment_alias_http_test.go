@@ -14,9 +14,11 @@ import (
 
 type aliasTestResponse struct {
 	Sys struct {
-		ID          string             `json:"id"`
-		Environment cm.EnvironmentLink `json:"environment"`
-		Version     int                `json:"version"`
+		ID                 string              `json:"id"`
+		Environment        cm.EnvironmentLink  `json:"environment"`
+		Aliases            json.RawMessage     `json:"aliases"`
+		AliasedEnvironment *cm.EnvironmentLink `json:"aliasedEnvironment"`
+		Version            int                 `json:"version"`
 	} `json:"sys"`
 	Environment cm.EnvironmentLink  `json:"environment"`
 	Parameters  json.RawMessage     `json:"parameters"`
@@ -317,4 +319,76 @@ func TestEnvironmentAndAliasIDsCannotCollide(t *testing.T) {
 			require.Equal(t, aliases.Items, aliasRequest(t, server, http.MethodGet, "space/environment_aliases", "", "", http.StatusOK).Items)
 		})
 	}
+}
+
+func TestEnvironmentResponseAliasLinks(t *testing.T) {
+	t.Parallel()
+
+	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(1000))
+	require.NoError(t, err)
+
+	get := func(path string) aliasTestResponse {
+		t.Helper()
+
+		return aliasRequest(t, server, http.MethodGet, path, "", "", http.StatusOK)
+	}
+	checkLinks := func(row aliasTestResponse, ids ...string) {
+		t.Helper()
+
+		want := make([]map[string]any, 0, len(ids))
+		for _, id := range ids {
+			want = append(want, map[string]any{"sys": map[string]string{"type": "Link", "linkType": "EnvironmentAlias", "id": id}})
+		}
+
+		require.NotNil(t, row.Sys.Aliases, "expected sys.aliases on %s", row.Sys.ID)
+		require.JSONEq(t, testJSON(want), string(row.Sys.Aliases), row.Sys.ID)
+	}
+
+	server.RegisterSpaceEnvironment("legacy", "master")
+	require.Nil(t, get("legacy/environments/master").Sys.Aliases)
+	legacy := get("legacy/environments").Items
+	require.Len(t, legacy, 1)
+	require.Nil(t, legacy[0].Sys.Aliases)
+
+	const (
+		environments = "space/environments/"
+		editorial    = "space/environment_aliases/editorial"
+	)
+
+	target := server.RegisterMasterEnvironmentAlias("space")
+	otherTarget := server.RegisterMasterEnvironmentAlias("other")
+	aliasData := func(id string) string {
+		return testJSON(cm.EnvironmentAliasData{Environment: cm.NewEnvironmentLink(id)})
+	}
+	aliasRequest(t, server, http.MethodPut, "other/environment_aliases/foreign", "", aliasData(otherTarget), http.StatusCreated)
+	created := aliasRequest(t, server, http.MethodPut, environments+"staging", "", testJSON(map[string]string{"name": "Staging"}), http.StatusCreated)
+	checkLinks(created)
+	aliasRequest(t, server, http.MethodPut, editorial, "", aliasData(target), http.StatusCreated)
+
+	direct := get(environments + target)
+	require.Equal(t, target, direct.Sys.ID)
+	require.Nil(t, direct.Sys.AliasedEnvironment)
+	checkLinks(direct, "editorial", "master")
+
+	alias := get(environments + "editorial")
+	require.Equal(t, "editorial", alias.Sys.ID)
+	require.NotNil(t, alias.Sys.AliasedEnvironment)
+	require.Equal(t, cm.NewEnvironmentLink(target), *alias.Sys.AliasedEnvironment)
+	checkLinks(alias, "editorial", "master")
+
+	listed := get("space/environments").Items
+	require.Len(t, listed, 2)
+	require.Equal(t, target, listed[0].Sys.ID)
+	checkLinks(listed[0], "editorial", "master")
+	require.Equal(t, "staging", listed[1].Sys.ID)
+	checkLinks(listed[1])
+
+	aliasRequest(t, server, http.MethodPut, editorial, "1", aliasData("staging"), http.StatusOK)
+	checkLinks(get(environments+"master"), "master")
+	updated := aliasRequest(t, server, http.MethodPut, environments+"staging", "1", testJSON(map[string]string{"name": "Renamed"}), http.StatusOK)
+	checkLinks(updated, "editorial")
+	checkLinks(get(environments+"editorial"), "editorial")
+
+	aliasRequest(t, server, http.MethodDelete, editorial, "", "", http.StatusNoContent)
+	checkLinks(get(environments + "staging"))
 }
