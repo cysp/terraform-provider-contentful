@@ -27,7 +27,7 @@ resource "contentful_environment_alias" "example" {
 
 ### Required
 
-- `environment_alias_id` (String) ID of the environment alias. Changing this value replaces the resource.
+- `environment_alias_id` (String) ID of the environment alias. Import an existing alias before managing it. Changing this value replaces the resource.
 - `space_id` (String) ID of the space containing the environment alias. Changing this value replaces the resource.
 - `target_environment_id` (String) ID of the environment reached through this alias. Changing the target redirects subsequent requests that use the alias.
 

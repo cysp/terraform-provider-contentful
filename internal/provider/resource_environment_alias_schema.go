@@ -28,7 +28,7 @@ func EnvironmentAliasResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"environment_alias_id": schema.StringAttribute{
-				Description: "ID of the environment alias. Changing this value replaces the resource.",
+				Description: "ID of the environment alias. Import an existing alias before managing it. Changing this value replaces the resource.",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
