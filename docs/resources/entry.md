@@ -3,12 +3,12 @@
 page_title: "contentful_entry Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes and publishes a draft. Import and refresh do not publish drafts written outside Terraform.
+  Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes a draft and publishes it by default. Import and refresh do not publish drafts written outside Terraform.
 ---
 
 # contentful_entry (Resource)
 
-Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes and publishes a draft. Import and refresh do not publish drafts written outside Terraform.
+Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes a draft and publishes it by default. Import and refresh do not publish drafts written outside Terraform.
 
 ## Example Usage
 
@@ -28,11 +28,17 @@ resource "contentful_entry" "example" {
 
 Routine provider logs omit Entry request and response payloads. Contentful error diagnostics can still contain Entry content, even when its Terraform expression is sensitive. Review diagnostics before sharing them. See [Secrets and Terraform state](../guides/secrets-and-state) for storage and redaction behavior.
 
+## Save a draft for later publication
+
+Set `publish_on_write = false` to save managed changes as drafts. For an already published Entry, the previous publication stays live. To publish the draft later, supply its `version` to the [Entry publish action](../actions/entry_publish). The [Entry unpublish action](../actions/entry_unpublish) unpublishes the Entry and retains its draft.
+
+Changing only `publish_on_write` leaves Contentful untouched. Setting it to false cancels pending automatic publication recovery. Enabling automatic publication applies to the next managed draft write.
+
 ## Drift and field ownership
 
 - Outside pending draft recovery, changing only `timeouts` leaves the remote Entry untouched.
-- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes and publishes a new draft.
-- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are published with any later managed change. An ignored-only external draft is left untouched.
+- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes a new draft and publishes it when automatic publication is enabled.
+- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are included with any later managed change. An ignored-only external draft is left untouched.
 - Content Type defaults may be added when an Entry is created, but Contentful does not reapply them on updates. Use `ignore_changes` for defaulted fields that another system should continue to manage.
 - The resource uses whole-Entry publication and does not model independent locale publication. Locale-based publishing is currently unsupported.
 
@@ -68,12 +74,14 @@ If creation failed before Terraform saved a generated `entry_id`, look for the E
 
 - `entry_id` (String) ID of the entry. Omit to let Contentful generate an ID. When configured, Terraform creates a new Entry with that ID; an existing Entry with the same ID must be imported before management. Changing this value replaces the resource.
 - `metadata` (Attributes) Tags and taxonomy concepts assigned to the entry. Defaults to empty lists for both tags and concepts. (see [below for nested schema](#nestedatt--metadata))
+- `publish_on_write` (Boolean) Publish the whole Entry when this resource creates or updates a draft. Defaults to true. Set to false to save drafts for separate publication. Changing this setting alone leaves the remote Entry untouched.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
 
 - `id` (String) Composite Terraform resource identifier in `space_id/environment_id/entry_id` form.
 - `published_version` (Number) Contentful `sys.publishedVersion` for the Entry. Null when Contentful reports the Entry as unpublished.
+- `version` (Number) Contentful sys.version of the Entry.
 
 <a id="nestedatt--metadata"></a>
 ### Nested Schema for `metadata`

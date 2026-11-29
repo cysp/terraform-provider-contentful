@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
@@ -86,7 +85,7 @@ func (r *entryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		resp.Diagnostics.Append(pendingDiags...)
 	}
 
-	if pending && validateEntryDraftResponse(pendingVersion, state.PublishedVersion).HasError() {
+	if pending && (plan.PublishOnWrite.Equal(types.BoolValue(false)) || validateEntryDraftResponse(pendingVersion, state.PublishedVersion).HasError()) {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
 
 		pending = false
@@ -111,6 +110,7 @@ func (r *entryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		}
 	}
 
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("version"), types.Int64Unknown())...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("published_version"), types.Int64Unknown())...)
 }
 
@@ -118,6 +118,10 @@ func (r *entryResource) Create(ctx context.Context, req resource.CreateRequest, 
 	var plan EntryModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+
+	if plan.PublishOnWrite.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(path.Root("publish_on_write"), "Unknown Entry publication setting", "Terraform must resolve publish_on_write before writing an Entry.")
+	}
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -153,7 +157,7 @@ func (r *entryResource) Create(ctx context.Context, req resource.CreateRequest, 
 	)
 	resp.Diagnostics.Append(checkpointDiags...)
 
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() || plan.PublishOnWrite.Equal(types.BoolValue(false)) {
 		return
 	}
 
@@ -239,6 +243,7 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	data.Timeouts = state.Timeouts
+	data.PublishOnWrite = state.PublishOnWrite
 
 	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, entryIdentityAttributeNames(), &data)...)
 
@@ -277,6 +282,10 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 
+	if plan.PublishOnWrite.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(path.Root("publish_on_write"), "Unknown Entry publication setting", "Terraform must resolve publish_on_write before writing an Entry.")
+	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -293,10 +302,17 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
+	if pending && plan.PublishOnWrite.Equal(types.BoolValue(false)) {
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
+
+		pending = false
+	}
+
 	if !draftMutation && !pending {
 		// Representation-only changes use the effective plan, while publication
 		// remains response truth from the prior state.
 		resp.State = tfsdk.State(req.Plan)
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("version"), state.Version)...)
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("published_version"), state.PublishedVersion)...)
 
 		return
@@ -314,6 +330,7 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 		if !draftMutation {
 			resp.State = tfsdk.State(req.Plan)
+			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("version"), state.Version)...)
 			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("published_version"), state.PublishedVersion)...)
 
 			return
@@ -361,7 +378,7 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	)
 	resp.Diagnostics.Append(checkpointDiags...)
 
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() || plan.PublishOnWrite.Equal(types.BoolValue(false)) {
 		return
 	}
 
@@ -639,20 +656,12 @@ func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, di
 	case *cm.Entry:
 
 	default:
-		handled := false
+		if contentfulResponseIsNotFound(response) || entryResponseIsNotPublished(response) {
+			diags.AddWarning("Entry already unpublished", "")
 
-		if response, ok := response.(cm.ErrorStatusCodeResponse); ok {
-			responseError, _ := response.GetError()
-			if contentfulResponseIsNotFound(response) ||
-				(response.GetStatusCode() == http.StatusBadRequest && responseError.Sys.ID == "BadRequest" && responseError.Message.Value == "Not published") {
-				diags.AddWarning("Entry already unpublished", "")
-
-				handled = true
-			}
+			return
 		}
 
-		if !handled {
-			diags.AddError("Failed to unpublish entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
-		}
+		diags.AddError("Failed to unpublish entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
 	}
 }

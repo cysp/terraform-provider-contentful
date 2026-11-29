@@ -9,6 +9,7 @@ import (
 	"github.com/cysp/terraform-provider-contentful/internal/provider/testdata"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"pgregory.net/rapid"
 )
@@ -76,6 +77,7 @@ func TestEntryModelRoundTrip(t *testing.T) {
 			t.Fatalf("NewEntryResourceModelFromResponse failed: %v", diags.Errors())
 		}
 
+		model.Version = types.Int64Value(int64(entry.Sys.Version))
 		assert.Equal(t, model, result)
 	})
 }

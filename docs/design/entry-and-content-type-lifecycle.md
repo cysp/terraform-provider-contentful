@@ -1,6 +1,6 @@
 # Entry publication and Content Type activation
 
-Each resource writes a draft, then publishes the Entry or activates the Content Type. Only a confirmed draft write by that resource authorizes the second request. Read, import, an external draft, and a match between configuration and remote fields confer no such authority.
+By default each resource writes a draft, then publishes the Entry or activates the Content Type. An Entry with `publish_on_write = false` checkpoints the draft without recording pending publication authority. Only a confirmed draft write by that resource authorizes the second request. Read, import, an external draft, and a match between configuration and remote fields confer no such authority.
 
 See the [Entry lifecycle observations](../research/entry-lifecycle.md) for the CMA requests and version transitions behind this contract.
 

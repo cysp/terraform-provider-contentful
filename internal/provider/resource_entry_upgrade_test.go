@@ -151,6 +151,8 @@ func (r *legacyEntryResource) Schema(ctx context.Context, _ frameworkresource.Sc
 	resp.Schema = EntryResourceSchema(ctx)
 	resp.Schema.Version = 0
 	delete(resp.Schema.Attributes, "published_version")
+	delete(resp.Schema.Attributes, "publish_on_write")
+	delete(resp.Schema.Attributes, "version")
 }
 
 func (r *legacyEntryResource) Create(ctx context.Context, req frameworkresource.CreateRequest, resp *frameworkresource.CreateResponse) {

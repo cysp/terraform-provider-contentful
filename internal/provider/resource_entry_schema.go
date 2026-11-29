@@ -25,7 +25,7 @@ func EntryResourceSchema(ctx context.Context) schema.Schema {
 	}).ToObjectValue(ctx)
 
 	return schema.Schema{
-		Description: "Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes and publishes a draft. Import and refresh do not publish drafts written outside Terraform.",
+		Description: "Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes a draft and publishes it by default. Import and refresh do not publish drafts written outside Terraform.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Composite Terraform resource identifier in `space_id/environment_id/entry_id` form.",
@@ -63,6 +63,14 @@ func EntryResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"publish_on_write": schema.BoolAttribute{
+				Description: "Publish the whole Entry when this resource creates or updates a draft. Defaults to true. Set to false to save drafts for separate publication. Changing this setting alone leaves the remote Entry untouched.",
+				Optional:    true,
+			},
+			"version": schema.Int64Attribute{
+				Description: "Contentful sys.version of the Entry.",
+				Computed:    true, PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"published_version": schema.Int64Attribute{
 				Description: "Contentful `sys.publishedVersion` for the Entry. Null when Contentful reports the Entry as unpublished.",

@@ -23,11 +23,17 @@ Use the [Author Content Type example](content_type#example-usage) in the same co
 
 Routine provider logs omit Entry request and response payloads. Contentful error diagnostics can still contain Entry content, even when its Terraform expression is sensitive. Review diagnostics before sharing them. See [Secrets and Terraform state](../guides/secrets-and-state) for storage and redaction behavior.
 
+## Save a draft for later publication
+
+Set `publish_on_write = false` to save managed changes as drafts. For an already published Entry, the previous publication stays live. To publish the draft later, supply its `version` to the [Entry publish action](../actions/entry_publish). The [Entry unpublish action](../actions/entry_unpublish) unpublishes the Entry and retains its draft.
+
+Changing only `publish_on_write` leaves Contentful untouched. Setting it to false cancels pending automatic publication recovery. Enabling automatic publication applies to the next managed draft write.
+
 ## Drift and field ownership
 
 - Outside pending draft recovery, changing only `timeouts` leaves the remote Entry untouched.
-- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes and publishes a new draft.
-- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are published with any later managed change. An ignored-only external draft is left untouched.
+- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes a new draft and publishes it when automatic publication is enabled.
+- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are included with any later managed change. An ignored-only external draft is left untouched.
 - Content Type defaults may be added when an Entry is created, but Contentful does not reapply them on updates. Use `ignore_changes` for defaulted fields that another system should continue to manage.
 - The resource uses whole-Entry publication and does not model independent locale publication. Locale-based publishing is currently unsupported.
 

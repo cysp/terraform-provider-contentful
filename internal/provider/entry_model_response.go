@@ -25,6 +25,7 @@ func NewEntryResourceModelFromResponse(ctx context.Context, entry cm.Entry) (Ent
 		IDIdentityModel:    NewIDIdentityModelFromMultipartID(spaceID, environmentID, entryID),
 		EntryIdentityModel: NewEntryIdentityModel(spaceID, environmentID, entryID),
 		ContentTypeID:      types.StringValue(contentTypeID),
+		Version:            types.Int64Value(int64(entry.Sys.Version)),
 		PublishedVersion:   types.Int64Null(),
 	}
 	if publishedVersion, ok := entry.Sys.PublishedVersion.Get(); ok {
@@ -214,6 +215,7 @@ func projectEntryMutationResponse(
 	var diags diag.Diagnostics
 
 	response.Timeouts = plan.Timeouts
+	response.PublishOnWrite = plan.PublishOnWrite
 	response.Fields = mergeEntryResponseFieldsWithOmissionFallback(response.Fields, plan.Fields)
 
 	if !response.ContentTypeID.Equal(plan.ContentTypeID) {
@@ -241,6 +243,8 @@ func projectEntryMutationResponse(
 
 	identityConfirmed := response.SpaceID.Equal(spaceID) && response.EnvironmentID.Equal(environmentID) && response.EntryID.Equal(entryID)
 	if !identityConfirmed {
+		response.Version = types.Int64Null()
+
 		diags.AddError("Unexpected entry identity", "Contentful returned an entry identity that differs from the mutation endpoint.")
 	}
 
