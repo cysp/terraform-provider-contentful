@@ -4,11 +4,19 @@ Run TFLint in a Terraform module to check the JSON validation objects in `conten
 
 ## Install
 
-Use TFLint 0.66.0 and Go 1.27.4 for the tested installation. In your Terraform module, save the full Git commit SHA of the ruleset revision you reviewed in `.contentful-tflint-revision`. Commit that file alongside your TFLint configuration. Build the pinned CLI plugin into the module's TFLint plugin directory:
+Use Git, TFLint 0.66.0 and Go 1.27.4 for the tested installation. In your Terraform module, save the full Git commit SHA of the ruleset revision you reviewed in `.contentful-tflint-revision`. Commit that file alongside your TFLint configuration. Build the pinned CLI plugin into the module's TFLint plugin directory:
 
 ```sh
-GOBIN="$PWD/.tflint.d/plugins" go install \
-  "github.com/cysp/terraform-provider-contentful/tflint/cmd/tflint-ruleset-contentful@$(cat .contentful-tflint-revision)"
+(
+  set -eu
+  ruleset_src=$(mktemp -d)
+  trap 'rm -rf "$ruleset_src"' EXIT
+  git -C "$ruleset_src" init -q
+  git -C "$ruleset_src" fetch --depth 1 https://github.com/cysp/terraform-provider-contentful.git \
+    "$(cat .contentful-tflint-revision)"
+  git -C "$ruleset_src" checkout --quiet --detach FETCH_HEAD
+  GOBIN="$PWD/.tflint.d/plugins" go -C "$ruleset_src/tflint" install ./cmd/tflint-ruleset-contentful
+)
 ```
 
 Add this block to `.tflint.hcl`, keeping any other rulesets you already use:
