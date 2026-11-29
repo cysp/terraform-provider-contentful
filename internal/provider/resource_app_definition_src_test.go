@@ -20,6 +20,8 @@ import (
 )
 
 func TestAccAppDefinitionResourceSourceUpgrade(t *testing.T) {
+	skipWhenNotMocked(t)
+
 	const (
 		address  = "contentful_app_definition.test"
 		url      = "https://example.invalid/app"

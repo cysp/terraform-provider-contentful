@@ -151,7 +151,7 @@ TF_ACC=1 TF_ACC_MOCKED=1 go test ./internal/provider -run '^TestAcc' -count=1 -t
 
 For authorized live Terraform acceptance tests, configure
 `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` in the environment. Clear `TF_ACC_MOCKED`
-for the command so an inherited mock setting cannot mask a live-capable check:
+for the command to select the live acceptance run:
 
 ```sh
 env -u TF_ACC_MOCKED TF_ACC=1 go test ./internal/provider -run '^TestAcc' -count=1 -timeout 15m
@@ -209,15 +209,17 @@ Install Terraform on `PATH` or set `TF_ACC_TERRAFORM_PATH` to an existing binary
 for reproducible acceptance runs. The framework can otherwise download Terraform;
 the direct CLI presentation tests require an installed binary and do not use
 `TF_ACC_TERRAFORM_VERSION`. Set `TF_ACC_TERRAFORM_PATH` to select the same
-installed executable for every test in the suite. Registry-upgrade
-tests always use local Contentful servers but download the pinned released
-provider from the Terraform registry, even with `TF_ACC_MOCKED=1`.
+installed executable for every test in the suite.
 
-Mocked acceptance tests use isolated local HTTP servers. Mock-only tests always
-use those servers; live-capable tests use them when `TF_ACC_MOCKED` is nonempty.
-Check the affected test before treating an unset `TF_ACC_MOCKED` as evidence that
-it ran live.
-The live-only App Key test skips in mocked mode. Live-capable tests serialize access to shared account quotas. Query tests require Terraform 1.14 or later.
+With `TF_ACC` enabled, `TF_ACC_MOCKED` selects how tests that support either mode
+access Contentful. A nonempty value uses isolated local HTTP servers. An unset
+or empty value uses the shared Contentful account, where these tests run serially
+to respect account quotas.
+
+Mock-only cases skip in live acceptance runs. Live-only cases skip in mocked
+acceptance runs. Registry-upgrade tests are mock-only and download the pinned
+released provider from the Terraform registry. Query tests require Terraform
+1.14 or later.
 
 ### CI coverage
 

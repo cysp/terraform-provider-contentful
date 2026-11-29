@@ -33,6 +33,8 @@ type registryV0062ExtensionSourceCase struct {
 
 //nolint:paralleltest // Subtests change process-wide Terraform provider environment variables.
 func TestAccExtensionResourceRegistryV0062UpgradeDoesNotMutateSources(t *testing.T) {
+	skipWhenNotMocked(t)
+
 	for _, source := range []registryV0062ExtensionSourceCase{
 		{
 			name:       "src",

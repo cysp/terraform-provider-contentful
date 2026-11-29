@@ -255,6 +255,7 @@ func webhookPUTWithFields(version, password, header string, fields map[string]an
 
 func (o *webhookProtocolObservations) providerFactories(t *testing.T, handler http.Handler) map[string]func() (tfprotov6.ProviderServer, error) {
 	t.Helper()
+	skipWhenNotMocked(t)
 
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
