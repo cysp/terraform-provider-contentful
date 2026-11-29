@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contentful Content Type field or Array item validation",
+  "description": "One authored rule for an ordinary CMA draft write. Field applicability, bound comparisons and dependencies across rules are checked by the caller.",
+  "type": "object",
+  "$ref": "#/$defs/ruleCardinality",
+  "additionalProperties": false,
+  "properties": {
+    "message": { "type": ["string", "null"] },
+    "in": { "$ref": "#/$defs/choices", "minItems": 1 },
+    "size": { "$ref": "#/$defs/bounds" },
+    "range": { "$ref": "#/$defs/bounds" },
+    "dateRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "$ref": "#/$defs/dateBound" },
+        "max": { "$ref": "#/$defs/dateBound" },
+        "before": true,
+        "after": true
+      }
+    },
+    "regexp": { "$ref": "#/$defs/regexp" },
+    "prohibitRegexp": { "$ref": "#/$defs/regexp" },
+    "unique": { "type": "boolean" },
+    "linkContentType": { "$ref": "#/$defs/linkContentType" },
+    "linkMimetypeGroup": {
+      "type": ["string", "array"],
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/choice" }
+    },
+    "assetFileSize": { "$ref": "#/$defs/bounds" },
+    "assetImageDimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": { "$ref": "#/$defs/bounds" },
+        "height": { "$ref": "#/$defs/bounds" }
+      }
+    },
+    "enabledMarks": { "$ref": "#/$defs/choices" },
+    "enabledNodeTypes": { "$ref": "#/$defs/choices" },
+    "nodes": { "$ref": "#/$defs/nodes" }
+  },
+  "$defs": {
+    "ruleCardinality": {
+      "if": { "required": ["message"] },
+      "then": { "minProperties": 2, "maxProperties": 2 },
+      "else": { "minProperties": 1, "maxProperties": 1 }
+    },
+    "choice": { "type": ["string", "number", "null"] },
+    "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] }
+      }
+    },
+    "dateBound": { "type": ["string", "number", "null"], "minLength": 1 },
+    "regexp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern"],
+      "properties": {
+        "pattern": { "type": "string", "minLength": 1 },
+        "flags": { "type": ["string", "null"] }
+      }
+    },
+    "linkContentType": { "type": ["string", "array"], "minItems": 1, "items": { "type": "string" } },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "document": { "$ref": "#/$defs/nodeValidations" },
+        "paragraph": { "$ref": "#/$defs/nodeValidations" },
+        "text": { "$ref": "#/$defs/nodeValidations" },
+        "heading-1": { "$ref": "#/$defs/nodeValidations" },
+        "heading-2": { "$ref": "#/$defs/nodeValidations" },
+        "heading-3": { "$ref": "#/$defs/nodeValidations" },
+        "heading-4": { "$ref": "#/$defs/nodeValidations" },
+        "heading-5": { "$ref": "#/$defs/nodeValidations" },
+        "heading-6": { "$ref": "#/$defs/nodeValidations" },
+        "ordered-list": { "$ref": "#/$defs/nodeValidations" },
+        "unordered-list": { "$ref": "#/$defs/nodeValidations" },
+        "list-item": { "$ref": "#/$defs/nodeValidations" },
+        "hr": { "$ref": "#/$defs/nodeValidations" },
+        "quote": { "$ref": "#/$defs/nodeValidations" },
+        "blockquote": { "$ref": "#/$defs/nodeValidations" },
+        "table": { "$ref": "#/$defs/nodeValidations" },
+        "table-row": { "$ref": "#/$defs/nodeValidations" },
+        "table-cell": { "$ref": "#/$defs/nodeValidations" },
+        "table-header-cell": { "$ref": "#/$defs/nodeValidations" },
+        "hyperlink": { "$ref": "#/$defs/nodeValidations" },
+        "entry-hyperlink": { "$ref": "#/$defs/nodeValidations" },
+        "asset-hyperlink": { "$ref": "#/$defs/nodeValidations" },
+        "embedded-entry-inline": { "$ref": "#/$defs/nodeValidations" },
+        "embedded-entry-block": { "$ref": "#/$defs/nodeValidations" },
+        "embedded-asset-block": { "$ref": "#/$defs/nodeValidations" },
+        "resource-hyperlink": { "$ref": "#/$defs/resourceNode" },
+        "embedded-resource-inline": { "$ref": "#/$defs/resourceNode" },
+        "embedded-resource-block": { "$ref": "#/$defs/resourceNode" }
+      }
+    },
+    "nodeValidations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "$ref": "#/$defs/ruleCardinality",
+        "additionalProperties": false,
+        "properties": {
+          "size": { "$ref": "#/$defs/bounds" },
+          "linkContentType": { "$ref": "#/$defs/linkContentType" },
+          "message": true
+        }
+      }
+    },
+    "resourceNode": {
+      "type": "object",
+      "required": ["allowedResources"],
+      "additionalProperties": false,
+      "properties": {
+        "validations": { "$ref": "#/$defs/nodeValidations" },
+        "allowedResources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/allowedResource" } }
+      }
+    },
+    "allowedResource": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "type": "string" } },
+      "if": { "required": ["type"], "properties": { "type": { "const": "Contentful:Entry" } } },
+      "then": {
+        "required": ["source", "contentTypes"],
+        "additionalProperties": false,
+        "properties": {
+          "type": true,
+          "source": { "type": "string" },
+          "contentTypes": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "else": { "properties": { "type": true }, "additionalProperties": false }
+    }
+  }
+}
