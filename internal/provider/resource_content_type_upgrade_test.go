@@ -24,6 +24,8 @@ import (
 var errUnexpectedRegistryV0062UpgradeEvidence = errors.New("unexpected Registry v0.0.62 upgrade evidence")
 
 func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testing.T) {
+	skipWhenNotMocked(t)
+
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
 

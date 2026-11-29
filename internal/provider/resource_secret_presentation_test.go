@@ -206,6 +206,7 @@ type terraformTestRuntime struct {
 
 func newTerraformTestRuntime(t *testing.T) *terraformTestRuntime {
 	t.Helper()
+	skipWhenNotMocked(t)
 
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("TF_ACC must be set for Terraform acceptance tests")

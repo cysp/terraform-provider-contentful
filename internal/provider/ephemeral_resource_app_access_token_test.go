@@ -31,6 +31,8 @@ import (
 )
 
 func TestAccAppAccessTokenEphemeralResourceSavedPlan(t *testing.T) {
+	skipWhenNotMocked(t)
+
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skip("TF_ACC must be set for acceptance tests")
 	}

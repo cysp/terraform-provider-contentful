@@ -51,8 +51,18 @@ func parallelWhenMocked(t *testing.T) {
 	}
 }
 
+func skipWhenNotMocked(t *testing.T) {
+	t.Helper()
+
+	// With TF_ACC unset, ordinary Go tests still validate acceptance cases.
+	if os.Getenv(resource.EnvTfAcc) != "" && os.Getenv("TF_ACC_MOCKED") == "" {
+		t.Skip("mock-only acceptance test requires TF_ACC_MOCKED")
+	}
+}
+
 func testAccMockedResource(t *testing.T, server http.Handler, testcase resource.TestCase) {
 	t.Helper()
+	skipWhenNotMocked(t)
 
 	testAccResource(t, server, true, testcase)
 }

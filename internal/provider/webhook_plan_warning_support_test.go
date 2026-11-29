@@ -21,6 +21,7 @@ type webhookPlanWarningObserver struct {
 
 func testWebhookPlanWarning(t *testing.T, handler http.Handler, summary string, warned *atomic.Bool, steps []resource.TestStep) {
 	t.Helper()
+	skipWhenNotMocked(t)
 
 	httpServer := httptest.NewServer(handler)
 	t.Cleanup(httpServer.Close)

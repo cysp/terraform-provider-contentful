@@ -26,6 +26,7 @@ import (
 
 func TestAccEntryResourceLegacyStateDoesNotAuthorizePublication(t *testing.T) {
 	t.Parallel()
+	skipWhenNotMocked(t)
 
 	server := newTestCMAServer(t)
 	server.SetEntry("space", "environment", "article", "entry", cm.EntryRequest{
