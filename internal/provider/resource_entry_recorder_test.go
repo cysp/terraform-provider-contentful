@@ -45,8 +45,10 @@ func (h *entryMutationRecorder) ServeHTTP(responseWriter http.ResponseWriter, re
 	h.recordDraftMutation(request)
 	h.recordDelete(request)
 
-	if request.Method == http.MethodPut && strings.HasPrefix(request.URL.Path, entryTestCollectionPath+"/") &&
-		strings.HasSuffix(request.URL.Path, "/published") {
+	member, memberPath := strings.CutPrefix(request.URL.Path, entryTestCollectionPath+"/")
+	_, operation, _ := strings.Cut(member, "/")
+
+	if request.Method == http.MethodPut && memberPath && (operation == "published" || operation == "archived") {
 		body, err := io.ReadAll(request.Body)
 		if err != nil {
 			h.errorSink.record(err)
@@ -76,8 +78,9 @@ func (h *entryMutationRecorder) recordDelete(request *http.Request) {
 func (h *entryMutationRecorder) recordDraftMutation(request *http.Request) {
 	isGeneratedCreate := request.Method == http.MethodPost && request.URL.Path == entryTestCollectionPath
 
-	isMemberPut := request.Method == http.MethodPut && strings.HasPrefix(request.URL.Path, entryTestCollectionPath+"/") &&
-		!strings.HasSuffix(request.URL.Path, "/published")
+	member, memberPath := strings.CutPrefix(request.URL.Path, entryTestCollectionPath+"/")
+
+	isMemberPut := request.Method == http.MethodPut && memberPath && !strings.Contains(member, "/")
 	if !isGeneratedCreate && !isMemberPut {
 		return
 	}
