@@ -9,43 +9,45 @@ import (
 
 var (
 	//nolint:gochecknoglobals // Wire names shared by node and applicability checks.
-	entryNodes = []string{"embedded-entry-block", "embedded-entry-inline", "entry-hyperlink"}
-	//nolint:gochecknoglobals // Wire names shared by node and applicability checks.
 	resourceNodes = []string{"embedded-resource-block", "embedded-resource-inline", "resource-hyperlink"}
-	sourceCRN     = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
-	externalType  = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9]*:[A-Za-z0-9]+$")
+	//nolint:gochecknoglobals // Node contexts with documented validation shapes.
+	validationNodes = slices.Concat(resourceNodes, []string{"embedded-entry-block", "embedded-entry-inline", "entry-hyperlink", "embedded-asset-block", "asset-hyperlink", "hyperlink", "paragraph"})
+	sourceCRN       = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
+	externalType    = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9]*:[A-Za-z0-9]+$")
 )
 
 func (p position) nodes(ctx owner) {
-	names := slices.Concat(entryNodes, resourceNodes, []string{"embedded-asset-block", "asset-hyperlink", "hyperlink"})
-
-	members := p.members(names...)
-	for _, name := range names {
-		val, ok := members[name]
-		if !ok {
-			continue
-		}
-
+	members := p.members(validationNodes...)
+	for name, val := range members {
 		member := p.child(name, val)
 
 		ctx.node = name
 		if slices.Contains(resourceNodes, name) {
-			resource := member.members("validations", "allowedResources")
-			if allowed, ok := resource["allowedResources"]; ok {
-				member.child("allowedResources", allowed).allowedResources(ctx.space)
-			}
-
-			_, hasValidations := resource["validations"]
-			if _, present := resource["allowedResources"]; !present && resource != nil && !val.open && (len(resource) == 0 || (len(resource) == 1 && hasValidations)) {
-				member.report(advisory, "has no allowedResources. The Management SDK specifies it for resource nodes")
-			}
-
-			if rules, ok := resource["validations"]; ok {
-				member.child("validations", rules).checkRuleList(ctx)
-			}
-		} else {
+			member.resourceNode(ctx)
+		} else if _, list := val.data.(array); list || slices.Contains(validationNodes, name) {
 			member.checkRuleList(ctx)
 		}
+	}
+}
+
+func (p position) resourceNode(ctx owner) {
+	resource := p.members("validations", "allowedResources")
+	if allowed, ok := resource["allowedResources"]; ok {
+		space := ""
+		if _, enabled := ctx.enabled[ctx.node]; enabled {
+			space = ctx.space
+		}
+
+		p.child("allowedResources", allowed).allowedResources(space)
+	}
+
+	_, hasValidations := resource["validations"]
+	if _, present := resource["allowedResources"]; !present && resource != nil && !p.open && (len(resource) == 0 || (len(resource) == 1 && hasValidations)) {
+		p.report(invalid, "requires allowedResources")
+	}
+
+	if rules, ok := resource["validations"]; ok {
+		p.child("validations", rules).checkRuleList(ctx)
 	}
 }
 
@@ -61,7 +63,10 @@ func (p position) allowedResources(space string) {
 		return
 	}
 
-	if len(list) == 0 || len(list) > 20 {
+	const maxSources = 20
+	if len(list) == 0 {
+		p.report(invalid, "must contain at least one source")
+	} else if len(list) > maxSources {
 		p.report(advisory, "is outside the documented range of 1 to 20 allowed resources")
 	}
 
@@ -128,7 +133,7 @@ func (p position) allowedResource(space string) (string, class) {
 	p.require(members, "contentTypes")
 
 	if val, ok := members["contentTypes"]; ok {
-		p.child("contentTypes", val).ids(true)
+		p.child("contentTypes", val).contentTypeIDs()
 	}
 
 	source, ok := members["source"]
@@ -161,9 +166,9 @@ func (p position) allowedResource(space string) (string, class) {
 	return crn, invalid
 }
 
-// An unknown validation or dynamic map key could still supply the block.
-func mayConfigureResourceBlock(item value) bool {
-	for _, key := range []string{"nodes", "embedded-resource-block"} {
+// An unknown validation or dynamic map key could still configure this node.
+func mayConfigureResource(item value, name string) bool {
+	for _, key := range []string{"nodes", name} {
 		members, known := item.data.(object)
 		if !known || item.open {
 			return true
@@ -180,7 +185,9 @@ func mayConfigureResourceBlock(item value) bool {
 	return true
 }
 
-func (p position) enabledResourceBlock() *position {
+func (p position) enabledResources() map[string]position {
+	enabledNodes := map[string]position{}
+
 	list, _ := p.data.(array)
 	for i, item := range list {
 		members, _ := item.data.(object)
@@ -188,13 +195,15 @@ func (p position) enabledResourceBlock() *position {
 
 		types, _ := enabled.data.(array)
 		for j, node := range types {
-			if node.data == "embedded-resource-block" {
+			if name, ok := node.data.(string); ok && slices.Contains(resourceNodes, name) {
 				where := p.index(i, item).child("enabledNodeTypes", enabled).index(j, node)
 
-				return &where
+				if _, exists := enabledNodes[name]; !exists {
+					enabledNodes[name] = where
+				}
 			}
 		}
 	}
 
-	return nil
+	return enabledNodes
 }

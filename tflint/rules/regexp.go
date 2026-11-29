@@ -7,28 +7,15 @@ import (
 	"strings"
 )
 
-func (p position) regexp(key string) {
-	if key == "regexp" && p.data == "" {
-		p.report(advisory, "is shown as a placeholder in a CMA example. Use an object with a pattern")
-
-		return
-	}
-
+func (p position) regexp() {
 	members := p.members("pattern", "flags")
 	p.require(members, "pattern")
 
 	if flags, ok := members["flags"]; ok && flags.data != nil {
-		at := p.child("flags", flags)
-		if text, ok := at.stringValue(); ok {
-			seen := ""
-			for _, flag := range text {
-				if strings.ContainsRune(seen, flag) || !strings.ContainsRune("imsug", flag) {
-					at.report(advisory, "uses repeated or undocumented flags. Contentful documents i, m, s, u and accepts g")
-
-					break
-				}
-
-				seen += string(flag)
+		member := p.child("flags", flags)
+		if text, ok := member.stringValue(); ok {
+			if idx := strings.IndexAny(text, "dqxy"); idx >= 0 {
+				member.report(invalid, "contains an unsupported regex flag: "+text[idx:idx+1])
 			}
 		}
 	}
@@ -36,7 +23,9 @@ func (p position) regexp(key string) {
 	if pattern, ok := members["pattern"]; ok {
 		at := p.child("pattern", pattern)
 		if text, ok := at.stringValue(); ok {
-			if reason := patternProblem(text); reason != "" {
+			if text == "" {
+				at.expect("a nonempty string")
+			} else if reason := patternProblem(text); reason != "" {
 				at.report(advisory, reason)
 			}
 		}

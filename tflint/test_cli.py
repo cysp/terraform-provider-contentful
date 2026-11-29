@@ -25,20 +25,20 @@ def resource_node(sources, name="resource-hyperlink"):
 # suffixes. Locations and TFLint's rule identity/severity are checked below.
 CASES = [
     ("Integer", {"in": [1, -2, 3.0]}, []),
-    ("Integer", {"in": [0.5]}, [(ERROR, ".in[0] must be an integer")]),
+    ("Integer", {"in": [0.5]}, []),
     ("Symbol", {"in": ["", "news", "news"]}, []),
-    ("Text", {"in": [2]}, [(ERROR, ".in[0] must be a string for Text")]),
+    ("Text", {"in": [2]}, []),
     ("Number", {"in": [2.3]}, []),
-    ("Symbol", {"in": ["v"] * 51}, [(WARNING, ".in exceeds the documented limit of 50 predefined values")]),
+    ("Symbol", {"in": ["v"] * 51}, [(WARNING, ".in exceeds the editor limit of 50 predefined values")]),
     ("Object", {"size": {"min": 0}}, []),
     ("RichText", {"size": {"max": 7}}, []),
-    ("Array", {"size": {"min": "2"}}, [(WARNING, ".size.min is quoted. The CMA field table specifies a number")]),
+    ("Array", {"size": {"min": "2"}}, [(ERROR, ".size.min must be a number or null")]),
     ("Text", {"size": {"min": "banana", "futureOption": True}}, [(ERROR, ".size.min must be a number or null")]),
     ("Integer", {"range": {"min": -2.5, "max": None}}, []),
     ("Number", {"range": {"min": 4, "max": 3}}, [(ERROR, ".range has min greater than max")]),
-    ("Date", {"dateRange": {"min": None, "max": None, "before": None, "after": "2015-11-06T09:45"}}, []),
+    ("Date", {"dateRange": {"min": None, "max": None, "before": None, "after": "2015-11-06T09:45"}}, [(ERROR, ".dateRange requires a non-null min or max")]),
     ("Date", {"dateRange": {"min": "2015-11-06", "max": "2015-11-06T12:45:30.002+10:00"}}, []),
-    ("Date", {"dateRange": {"min": "2020-02-30"}}, [(WARNING, ".dateRange.min is outside the documented ISO 8601 date and time formats")]),
+    ("Date", {"dateRange": {"min": "2020-02-30"}}, [(ERROR, ".dateRange.min must be a valid date")]),
     ("Date", {"dateRange": {"min": "2020-02-02", "max": "2020-02-01"}}, [(ERROR, ".dateRange has min later than max")]),
     ("Text", {"regexp": {"pattern": "^[a-z]+$", "flags": None}, "message": None}, []),
     ("Symbol", {"prohibitRegexp": {"pattern": "admin", "flags": "gimsu"}}, []),
@@ -49,10 +49,10 @@ CASES = [
     ("Text", {"regexp": {"pattern": "(a+)+"}}, [(WARNING, ".regexp.pattern contains a nested quantifier restricted by Contentful's RE2JS guidance")]),
     ("Text", {"regexp": {"pattern": r"\(\?=literal", "flags": "u"}}, []),
     ("Integer", {"unique": False, "message": ""}, []),
-    ("Text", {"unique": True}, [(WARNING, ".unique is documented for Symbol, Integer, Number fields (this field is Text)")]),
+    ("Text", {"unique": True}, [(ERROR, ".unique is documented for Symbol, Integer, Number fields (this field is Text)")]),
     ("Symbol", {"unique": "nope"}, [(ERROR, ".unique must be a boolean")]),
     ("Entry", {"linkContentType": ["my_doc", "ID.2-3"]}, []),
-    ("Entry", {"linkContentType": ["space/id"]}, [(ERROR, ".linkContentType[0] must contain a Contentful resource ID (1–64 letters, digits, dots, underscores or hyphens)")]),
+    ("Entry", {"linkContentType": ["space/id"]}, []),
     ("Asset", {"linkContentType": ["post"]}, [(ERROR, ".linkContentType requires a Link to Entry (link_type is Asset)")]),
     ("Asset", {"linkMimetypeGroup": ["pdfdocument", "archive", "future-media"]}, []),
     ("Entry", {"linkMimetypeGroup": ["image"]}, [(ERROR, ".linkMimetypeGroup requires a Link to Asset (link_type is Entry)")]),
@@ -63,18 +63,18 @@ CASES = [
     ("RichText", {"enabledMarks": ["bold", "strikethrough", "subscript", "futureMark"]}, []),
     ("RichText", {"enabledMarks": ["itlaic"]}, [(WARNING, '.enabledMarks[0] is unrecognized. Did you mean "italic"?')]),
     ("RichText", {"enabledNodeTypes": ["text", "table", "paragraph", "blockquote", "quote", "table-row"]}, []),
-    ("RichText", {"enabledNodeTypes": [None]}, [(ERROR, ".enabledNodeTypes[0] must be a string")]),
-    ("RichText", {"nodes": {"entry-hyperlink": [{"linkContentType": ["doc"]}, {"size": {"min": None}, "message": None}],
+    ("RichText", {"enabledNodeTypes": [None]}, []),
+    ("RichText", {"nodes": {"entry-hyperlink": [{"linkContentType": ["doc"]}, {"size": {"min": None, "max": 2}, "message": None}],
                             "hyperlink": [{"size": {"min": 1}}]}}, []),
     ("RichText", {"nodes": {"embedded-asset-block": [{"linkContentType": []}]}},
-     [(ERROR, ".nodes.embedded-asset-block[0].linkContentType does not apply to the Rich Text node embedded-asset-block")]),
+     [(ERROR, ".nodes.embedded-asset-block[0].linkContentType must contain at least one value")]),
     ("RichText", resource_node([ENTRY, EXTERNAL]), []),
     ("RichText", resource_node([EXTERNAL], "embedded-resource-inline"), []),
     ("RichText", resource_node([ENTRY], "embedded-resource-block"), []),
     ("RichText", resource_node([dict(ENTRY, source="bad")]),
      [(ERROR, ".nodes.resource-hyperlink.allowedResources[0].source must be a Contentful space or environment CRN")]),
     ("RichText", resource_node([dict(ENTRY, source="crn:contentful:::content:spaces/origin")]),
-     [(ERROR, ".nodes.resource-hyperlink.allowedResources[0].source must identify a different space from space_id")]),
+     []),
     ("RichText", resource_node([{"type": "Contentful:Entry", "source": ENTRY["source"]}]),
      [(ERROR, ".nodes.resource-hyperlink.allowedResources[0] requires contentTypes")]),
     ("RichText", resource_node([dict(ENTRY, contentTypes=[])]),
@@ -83,19 +83,50 @@ CASES = [
      [(ERROR, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
     ("RichText", resource_node([EXTERNAL, EXTERNAL]),
      [(WARNING, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
-    ("RichText", resource_node([]), [(WARNING, ".nodes.resource-hyperlink.allowedResources is outside the documented range of 1 to 20 allowed resources")]),
+    ("RichText", resource_node([]), [(ERROR, ".nodes.resource-hyperlink.allowedResources must contain at least one source")]),
     ("RichText", {"enabledNodeTypes": ["embedded-resource-block"]},
-     [(WARNING, ".enabledNodeTypes[0] enables embedded-resource-block. Contentful migration requires nodes.embedded-resource-block.allowedResources")]),
+     [(ERROR, ".enabledNodeTypes[0] requires nodes.embedded-resource-block.allowedResources")]),
     ("Symbol", {"message": 9, "futureConstraint": True}, [(ERROR, ".message must be a string")]),
-    ("Symbol", {"size": {"max": 2}, "unique": True}, [(WARNING, " combines validation rules. Contentful migration expects separate objects")]),
+    ("Symbol", {"size": {"max": 2}, "unique": True}, [(ERROR, " combines validation rules. Use a separate object for each rule")]),
     ("RichText", {"nodes": {"resource-hyperlink": {"validations": []}}},
-     [(WARNING, ".nodes.resource-hyperlink has no allowedResources. The Management SDK specifies it for resource nodes")]),
+     [(ERROR, ".nodes.resource-hyperlink requires allowedResources")]),
     ("RichText", {"nodes": {"resource-hyperlink": {"newResources": []}}}, []),
     ("RichText", {"nodes": {"resource-hyperlink": {"allowedResources": [EXTERNAL],
                  "validations": [{"allowedResources": [EXTERNAL]}]}}},
      [(WARNING, ".nodes.resource-hyperlink.validations[0].allowedResources belongs on a Rich Text resource node beside validations. ResourceLink fields use the Terraform allowed_resources attribute")]),
     ("Date", {"dateRange": {"after": "2022-01-01", "before": "2021-12-31"}},
-     [(WARNING, ".dateRange has after later than before in migration dateRange bounds")]),
+     [(ERROR, ".dateRange requires a non-null min or max")]),
+    ("Entry", {"linkContentType": "not an ID!"}, []),
+    ("Entry", {"linkContentType": [None]}, [(ERROR, ".linkContentType[0] must be a string")]),
+    ("Entry", {"relationshipType": ["Composition"]},
+     [(WARNING, ".relationshipType is a legacy Compose validation requiring the assembly-types request header")]),
+    ("Asset", {"linkMimetypeGroup": "message"}, []),
+    ("Asset", {"linkMimetypeGroup": ["image", None, 3]}, []),
+    ("Asset", {"linkMimetypeGroup": []}, [(ERROR, ".linkMimetypeGroup must contain at least one value")]),
+    ("Number", {"in": ["a", None, 2.5]}, []),
+    ("Symbol", {"in": []}, [(ERROR, ".in must contain at least one value")]),
+    ("Symbol", {"in": [True]}, [(ERROR, ".in[0] must be a string, number or null")]),
+    ("Symbol", {"size": {"min": None}}, [(ERROR, ".size requires a non-null min or max")]),
+    ("RichText", {"size": {"max": -1}}, [(ERROR, ".size.max must be a nonnegative whole number")]),
+    ("Asset", {"assetFileSize": {"min": -1.5}}, []),
+    ("Asset", {"assetImageDimensions": {"height": {}, "width": {"min": 3}}}, []),
+    ("Asset", {"assetImageDimensions": {"height": {"max": None}}},
+     [(ERROR, ".assetImageDimensions requires a non-null min or max in width or height")]),
+    ("Date", {"dateRange": {"after": 123, "min": "2020"}}, []),
+    ("Date", {"dateRange": {"max": 1660000000.5}}, []),
+    ("Symbol", {"regexp": {"pattern": "a", "flags": "ii"}}, []),
+    ("Text", {"prohibitRegexp": {"pattern": "a", "flags": "iq"}},
+     [(ERROR, ".prohibitRegexp.flags contains an unsupported regex flag: q")]),
+    ("Symbol", {"regexp": {"pattern": "["}},
+     [(WARNING, ".regexp.pattern has incomplete or unmatched regular expression syntax")]),
+    ("Symbol", {"present": True}, [(WARNING, ".present is a historical validation omitted from the current CMA field contract")]),
+    ("Entry", {"linkField": True}, [(WARNING, ".linkField is a historical validation omitted from the current CMA field contract")]),
+    ("Symbol", {"prohibitRegexp": {"pattern": ""}}, [(ERROR, ".prohibitRegexp.pattern must be a nonempty string")]),
+    ("RichText", {"nodes": {"asset-hyperlink": [{"linkContentType": "book", "message": {}}]}}, []),
+    ("RichText", {"nodes": {"paragraph": None}}, [(ERROR, ".nodes.paragraph must be an array")]),
+    ("RichText", {"nodes": {"futureNode": [{"size": {"min": -1}}]}},
+     [(ERROR, ".nodes.futureNode[0].size.min must be a nonnegative whole number")]),
+    ("Symbol", {"message": None}, [(ERROR, " contains no validation rule")]),
     ("Array", {"linkContentType": ["article"]},
      [(ERROR, ".linkContentType is documented for Link fields (this field is Array)")]),
     ("Symbol", {"futureConstraint": {"min": "not a Contentful range"}}, []),
@@ -134,6 +165,100 @@ class FieldValidationCLI(unittest.TestCase):
                    i["rule"]["severity"], i["message"]) for i in issues]
         self.assertCountEqual(actual, [(filename, line, rule, "error" if rule == ERROR else "warning", f"contentful_content_type.{resource}.{msg}")
                                        for line, rule, msg in expected])
+
+    def test_field_and_item_applicability(self):
+        # The columns are the placements which activated in the CMA matrix.
+        samples = [
+            ({"in": ["alpha"]}, {"Symbol", "Text", "Number", "Integer", "Symbol item"}),
+            ({"size": {"min": 1}}, {"Symbol", "Text", "RichText", "Object", "Array", "Symbol item"}),
+            ({"range": {"min": 0}}, {"Number", "Integer"}),
+            ({"dateRange": {"min": "2020-01-01"}}, {"Date"}),
+            ({"regexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
+            ({"prohibitRegexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
+            ({"unique": True}, {"Symbol", "Number", "Integer", "Symbol item"}),
+            ({"assetFileSize": {"max": 1048576}}, {"Asset", "Asset item"}),
+            ({"assetImageDimensions": {"width": {"min": 1}}}, {"Asset", "Asset item"}),
+            ({"linkContentType": ["post"]}, {"Entry", "Entry item"}),
+            ({"linkMimetypeGroup": ["image"]}, {"Asset", "Asset item"}),
+            ({"enabledNodeTypes": ["heading-1"]}, {"RichText"}),
+            ({"enabledMarks": ["bold"]}, {"RichText"}),
+            ({"nodes": {"embedded-entry-block": [{"size": {"max": 4}}]}}, {"RichText"}),
+        ]
+        kinds = ["Symbol", "Text", "RichText", "Number", "Integer", "Object", "Boolean", "Date",
+                 "Location", "Entry", "Asset", "ResourceLink"]
+        kinds += [f"{k} item" for k in ("Symbol", "Entry", "Asset", "ResourceLink")]
+        kinds += [f"Array of {k}" for k in ("Symbol", "Entry", "Asset", "ResourceLink")]
+        def field_type(kind):
+            return {"type": "Link", "link_type": kind} if kind in ("Entry", "Asset") else {"type": kind}
+
+        lines = ['resource "contentful_content_type" "example" {', ' fields = [']
+        expected = []
+        for index, kind in enumerate(kinds):
+            owner = field_type(kind.split()[0])
+            field = owner
+            if kind.endswith(" item"):
+                field = {"type": "Array", "items": owner}
+            elif kind.startswith("Array of "):
+                field["items"] = field_type(kind.split()[-1])
+            owner["validations"] = [json.dumps(rule) for rule, _ in samples]
+            lines.append(json.dumps(field) + ",")
+            for j, (rule, accepted) in enumerate(samples):
+                if ("Array" if kind.startswith("Array of ") else kind) not in accepted:
+                    path = f"fields[{index}]" + (".items" if kind.endswith(" item") else "")
+                    expected.append((len(lines), "error", ERROR, f"{path}.validations[{j}].{next(iter(rule))}"))
+        issues = self.lint("\n".join(lines + ["]", "}"]))
+        self.assertCountEqual([(i["range"]["start"]["line"], i["rule"]["severity"], i["rule"]["name"],
+                                i["message"].removeprefix("contentful_content_type.example.").split()[0])
+                               for i in issues], expected)
+
+    def test_portal_models(self):
+        fields = json.loads((MODULE / "testdata/portal-fields.json").read_text())
+        presets = json.loads((MODULE / "testdata/portal-regexp.json").read_text())
+        fields.update({label: {"type": "Symbol", "validations": [{"regexp": args}]}
+                       for label, args in presets.items()})
+
+        def terraform(field, encode):
+            attrs = [f'type = {json.dumps(field["type"])}']
+            if "linkType" in field:
+                attrs.append(f'link_type = {json.dumps(field["linkType"])}')
+            if "items" in field:
+                attrs.append("items = " + terraform(field["items"], encode))
+            validations = [json.dumps(rule) for rule in field["validations"]]
+            exprs = [f"jsonencode({rule})" if encode else json.dumps(rule) for rule in validations]
+            attrs.append("validations = [" + ", ".join(exprs) + "]")
+            return "{" + ", ".join(attrs) + "}"
+
+        for encode in (False, True):
+            with self.subTest(jsonencode=encode):
+                source = 'resource "contentful_content_type" "example" { fields = [' + ", ".join(
+                    terraform(field, encode) for field in fields.values()) + '] }'
+                self.assertIssues(self.lint(source), [])
+
+    def test_resource_node_contract(self):
+        names = ["embedded-resource-block", "embedded-resource-inline", "resource-hyperlink"]
+        lines, expected = [], []
+        for name in names:
+            enabled = {"enabledNodeTypes": [name]}
+            config = resource_node([ENTRY], name)
+            config["nodes"][name]["validations"] = [{"linkContentType": "post", "message": True}]
+            local = resource_node([dict(ENTRY, source="crn:contentful:::content:spaces/origin")], name)
+            for rules, suffix in [
+                ([enabled, config], None),
+                ([{"enabledNodeTypes": []}, local], None),
+                ([enabled, local], f"[1].nodes.{name}.allowedResources[0].source must identify a different space from space_id"),
+                ([enabled], f"[0].enabledNodeTypes[0] requires nodes.{name}.allowedResources"),
+            ]:
+                label = f"model{len(lines)}"
+                field = {"type": "RichText", "validations": list(map(json.dumps, rules))}
+                lines.extend([f'resource "contentful_content_type" "{label}" {{', ' space_id = "origin"',
+                              ' fields = [' + json.dumps(field) + ']', '}'])
+                if suffix:
+                    expected.append((len(lines) - 1, ERROR, f"fields[0].validations{suffix}", label))
+        issues = self.lint("\n".join(lines))
+        self.assertEqual(len(issues), len(expected))
+        for line, rule, msg, label in expected:
+            self.assertIssues([i for i in issues if i["range"]["start"]["line"] == line],
+                              [(line, rule, msg)], label)
 
     def test_wire_contract(self):
         lines = ['resource "contentful_content_type" "example" {', '  space_id = "origin"', '  fields = [']
@@ -218,7 +343,7 @@ locals {
 resource "contentful_content_type" "model" {
   fields = local.fields
 }'''
-        self.assertIssues(self.lint(source), [(3, WARNING, "fields[0].validations[2] duplicates validations[1]")], "model")
+        self.assertIssues(self.lint(source), [(3, WARNING, "fields[0].validations[2] duplicates validations[1], which Contentful migration disallows")], "model")
 
 
 if __name__ == "__main__":

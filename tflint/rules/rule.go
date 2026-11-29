@@ -128,7 +128,7 @@ func (p position) members(names ...string) object {
 
 	for key, child := range members {
 		if !slices.Contains(names, key) {
-			p.child(key, child).suggest(key, names)
+			p.child(key, child).suggestKey(key, names)
 		}
 	}
 
@@ -159,11 +159,15 @@ func (p position) stringValue() (string, bool) {
 	return text, ok
 }
 
-func (p position) suggest(key string, names []string) bool {
+func (p position) suggestKey(key string, names []string) bool {
 	if p.keyLoc.Filename != "" {
 		p.loc = p.keyLoc
 	}
 
+	return p.suggest(key, names)
+}
+
+func (p position) suggest(key string, names []string) bool {
 	if match := correction(key, names); match != "" {
 		p.report(advisory, fmt.Sprintf("is unrecognized. Did you mean %q?", match))
 
@@ -237,7 +241,7 @@ func checkFields(fields value, space string) []finding {
 	items, _ := fields.data.(array)
 	for i, field := range items {
 		fieldPosition := root.index(i, field)
-		fieldPosition.checkOwner(space)
+		enabled := fieldPosition.checkOwner(space)
 
 		members, _ := field.data.(object)
 		item := members["items"]
@@ -245,10 +249,9 @@ func checkFields(fields value, space string) []finding {
 		itemMembers, _ := item.data.(object)
 		switch members["type"].data {
 		case "RichText":
-			block := fieldPosition.child("validations", members["validations"]).enabledResourceBlock()
-			if block != nil {
+			if block, ok := enabled["embedded-resource-block"]; ok {
 				referenceFields++
-				enabledBlock = block
+				enabledBlock = &block
 			}
 		case "ResourceLink":
 			referenceFields++
@@ -271,7 +274,10 @@ func checkFields(fields value, space string) []finding {
 	return issues
 }
 
-type owner struct{ fieldType, linkType, node, space string }
+type owner struct {
+	fieldType, linkType, node, space string
+	enabled                          map[string]position
+}
 
 func (p position) checkItem(space string, parentType value) {
 	members, _ := p.data.(object)
@@ -297,23 +303,31 @@ func (p position) checkItem(space string, parentType value) {
 	p.checkOwner(space)
 }
 
-func (p position) checkOwner(space string) {
+func (p position) checkOwner(space string) map[string]position {
 	field, _ := p.data.(object)
 
 	validations, ok := field["validations"]
 	if !ok {
-		return
+		return nil
 	}
 
 	fieldType, _ := field["type"].data.(string)
 	linkType, _ := field["link_type"].data.(string)
 	// An omitted/null optional validations attribute is valid Terraform.
 	if validations.data == nil {
-		return
+		return nil
 	}
 
 	member := p.child("validations", validations)
-	member.checkList(owner{fieldType: fieldType, linkType: linkType, space: space})
+
+	ctx := owner{fieldType: fieldType, linkType: linkType, space: space}
+	if fieldType == "RichText" {
+		ctx.enabled = member.enabledResources()
+	}
+
+	member.checkList(ctx)
+
+	return ctx.enabled
 }
 
 func (p position) checkList(ctx owner) {
@@ -327,7 +341,7 @@ func (p position) checkList(ctx owner) {
 		if err == nil {
 			key := string(encoded)
 			if first, ok := seen[key]; ok {
-				member.report(advisory, fmt.Sprintf("duplicates validations[%d]", first))
+				member.report(advisory, fmt.Sprintf("duplicates validations[%d], which Contentful migration disallows", first))
 			} else {
 				seen[key] = i
 			}
@@ -336,9 +350,9 @@ func (p position) checkList(ctx owner) {
 		member.checkRule(ctx)
 	}
 
-	if ctx.fieldType == "RichText" {
-		if block := p.enabledResourceBlock(); block != nil && !slices.ContainsFunc(items, mayConfigureResourceBlock) {
-			block.report(advisory, "enables embedded-resource-block. Contentful migration requires nodes.embedded-resource-block.allowedResources")
+	for name, where := range ctx.enabled {
+		if !slices.ContainsFunc(items, func(item value) bool { return mayConfigureResource(item, name) }) {
+			where.report(invalid, "requires nodes."+name+".allowedResources")
 		}
 	}
 }
@@ -357,9 +371,15 @@ func (p position) checkRule(ctx owner) {
 	for key, val := range members {
 		member := p.child(key, val)
 		if key == "message" {
-			if val.data != nil {
+			if ctx.node == "" && val.data != nil {
 				member.stringValue()
 			}
+
+			continue
+		}
+
+		if key == "present" || key == "linkField" {
+			member.report(advisory, "is a historical validation omitted from the current CMA field contract")
 
 			continue
 		}
@@ -371,7 +391,7 @@ func (p position) checkRule(ctx owner) {
 		}
 
 		if _, ok := fieldTypes[key]; !ok {
-			if !member.suggest(key, names) {
+			if !member.suggestKey(key, names) {
 				member.report(unfamiliar, "is an unrecognized validation name")
 			}
 
@@ -385,11 +405,11 @@ func (p position) checkRule(ctx owner) {
 	}
 
 	if knownRules > 1 {
-		p.report(advisory, "combines validation rules. Contentful migration expects separate objects")
+		p.report(invalid, "combines validation rules. Use a separate object for each rule")
 	}
 
 	_, hasMessage := members["message"]
 	if !p.open && (len(members) == 0 || (len(members) == 1 && hasMessage)) {
-		p.report(advisory, "contains no validation rule")
+		p.report(invalid, "contains no validation rule")
 	}
 }
