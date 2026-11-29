@@ -408,3 +408,54 @@ func requireEntryStatusCode(t *testing.T, response any) *cm.EntryStatusCode {
 
 	return status
 }
+
+func TestEntryArchiveLifecycle(t *testing.T) {
+	t.Parallel()
+
+	server, err := cmt.NewContentfulManagementServer()
+	require.NoError(t, err)
+	server.RegisterSpaceEnvironment("space", "environment")
+	handler := server.Handler()
+	archive := cm.ArchiveEntryParams{SpaceID: "space", EnvironmentID: "environment", EntryID: "entry"}
+	unarchive := cm.UnarchiveEntryParams(archive)
+	missing, err := handler.ArchiveEntry(t.Context(), archive)
+	require.NoError(t, err)
+	requireContentfulError(t, missing, http.StatusNotFound, "NotFound", "Entry not found")
+
+	server.SetEntry("space", "environment", "article", "entry", cm.EntryRequest{})
+
+	archived, err := handler.ArchiveEntry(t.Context(), archive)
+	require.NoError(t, err)
+
+	entry, ok := archived.(*cm.Entry)
+	require.True(t, ok)
+	assert.Equal(t, 1, entry.Sys.ArchivedVersion.Or(0))
+	assert.Equal(t, 2, entry.Sys.Version)
+
+	update, err := handler.PutEntry(t.Context(), &cm.EntryRequest{}, cm.PutEntryParams{
+		SpaceID: "space", EnvironmentID: "environment", EntryID: "entry", XContentfulVersion: cm.NewOptInt(2),
+	})
+	require.NoError(t, err)
+	assert.IsType(t, (*cm.ErrorStatusCode)(nil), update)
+
+	restored, err := handler.UnarchiveEntry(t.Context(), unarchive)
+	require.NoError(t, err)
+
+	entry, ok = restored.(*cm.Entry)
+	require.True(t, ok)
+	assert.False(t, entry.Sys.ArchivedVersion.IsSet())
+	assert.Equal(t, 3, entry.Sys.Version)
+
+	again, err := handler.UnarchiveEntry(t.Context(), unarchive)
+	require.NoError(t, err)
+	requireContentfulError(t, again, http.StatusBadRequest, "BadRequest", "Not archived")
+	published, err := handler.PublishEntry(t.Context(), cm.PublishEntryParams{
+		SpaceID: "space", EnvironmentID: "environment", EntryID: "entry", XContentfulVersion: 3,
+	})
+	require.NoError(t, err)
+	requireEntryStatusCode(t, published)
+
+	rejected, err := handler.ArchiveEntry(t.Context(), archive)
+	require.NoError(t, err)
+	requireContentfulError(t, rejected, http.StatusBadRequest, "BadRequest", "Cannot archive published")
+}

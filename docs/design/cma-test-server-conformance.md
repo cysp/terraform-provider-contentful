@@ -370,6 +370,19 @@ response versions, higher coherent publication responses, response loss, and
 contradictory tuples. Provider publication authority is a private integer recorded only
 after validating the provider-authored draft response.
 
+### Entry archiving
+
+The fixture archives an unpublished Entry, stores its prior version in
+`sys.archivedVersion`, and advances `sys.version`. Unarchive clears
+`archivedVersion` and advances `version`. Contentful's Ruby SDK recorded these
+transitions and the errors for archiving a published Entry and unarchiving an
+unarchived Entry. These recordings use the earlier space-scoped routes. [Archive](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/archive.yml#L108-L217) · [Unarchive](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/unarchive.yml#L130-L210) · [Published Entry](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/archive_published.yml#L130-L183) · [Unarchived Entry](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/entry/unarchive_already_unarchived.yml#L121-L174)
+
+The fixture rejects editing and publishing an archived Entry. It uses a
+synthetic error for those operations and for repeat archive. Enforcement of
+optional version headers and the service's behavior on deletion of archived
+Entries remain unverified. [Contentful Entry states](https://www.contentful.com/developers/docs/tutorials/general/determine-entry-asset-state/)
+
 ### Taxonomy locking
 
 **Evidence:** [CMA taxonomy

@@ -2649,6 +2649,7 @@ func NewErrorApplicationJSONError(v Error) ApplicationJSONError {
 }
 
 func (*ApplicationJSONError) activateContentTypeRes()            {}
+func (*ApplicationJSONError) archiveEntryRes()                   {}
 func (*ApplicationJSONError) createAppActionRes()                {}
 func (*ApplicationJSONError) createAppDefinitionRes()            {}
 func (*ApplicationJSONError) createAppKeyRes()                   {}
@@ -2752,6 +2753,7 @@ func (*ApplicationJSONError) putTeamRes()                        {}
 func (*ApplicationJSONError) putTeamSpaceMembershipRes()         {}
 func (*ApplicationJSONError) putWebhookSigningSecretRes()        {}
 func (*ApplicationJSONError) revokePersonalAccessTokenRes()      {}
+func (*ApplicationJSONError) unarchiveEntryRes()                 {}
 func (*ApplicationJSONError) unpublishEntryRes()                 {}
 func (*ApplicationJSONError) updateAppActionRes()                {}
 func (*ApplicationJSONError) updateDeliveryAPIKeyRes()           {}
@@ -4339,7 +4341,9 @@ func (s *Entry) SetFields(val OptEntryFields) {
 	s.Fields = val
 }
 
+func (*Entry) archiveEntryRes()   {}
 func (*Entry) getEntryRes()       {}
+func (*Entry) unarchiveEntryRes() {}
 func (*Entry) unpublishEntryRes() {}
 
 // Ref: #/EntryCollection
@@ -4557,6 +4561,7 @@ type EntrySys struct {
 	Version          int             `json:"version"`
 	PublishedVersion OptInt          `json:"publishedVersion"`
 	PublishedAt      OptDateTime     `json:"publishedAt"`
+	ArchivedVersion  OptInt          `json:"archivedVersion"`
 }
 
 // GetSpace returns the value of Space.
@@ -4599,6 +4604,11 @@ func (s *EntrySys) GetPublishedAt() OptDateTime {
 	return s.PublishedAt
 }
 
+// GetArchivedVersion returns the value of ArchivedVersion.
+func (s *EntrySys) GetArchivedVersion() OptInt {
+	return s.ArchivedVersion
+}
+
 // SetSpace sets the value of Space.
 func (s *EntrySys) SetSpace(val SpaceLink) {
 	s.Space = val
@@ -4637,6 +4647,11 @@ func (s *EntrySys) SetPublishedVersion(val OptInt) {
 // SetPublishedAt sets the value of PublishedAt.
 func (s *EntrySys) SetPublishedAt(val OptDateTime) {
 	s.PublishedAt = val
+}
+
+// SetArchivedVersion sets the value of ArchivedVersion.
+func (s *EntrySys) SetArchivedVersion(val OptInt) {
+	s.ArchivedVersion = val
 }
 
 // Merged schema.
@@ -5561,6 +5576,7 @@ func (s *ErrorStatusCode) SetResponse(val ApplicationJSONError) {
 }
 
 func (*ErrorStatusCode) activateContentTypeRes()            {}
+func (*ErrorStatusCode) archiveEntryRes()                   {}
 func (*ErrorStatusCode) createAppAccessTokenRes()           {}
 func (*ErrorStatusCode) createAppActionRes()                {}
 func (*ErrorStatusCode) createAppDefinitionRes()            {}
@@ -5665,6 +5681,7 @@ func (*ErrorStatusCode) putTeamRes()                        {}
 func (*ErrorStatusCode) putTeamSpaceMembershipRes()         {}
 func (*ErrorStatusCode) putWebhookSigningSecretRes()        {}
 func (*ErrorStatusCode) revokePersonalAccessTokenRes()      {}
+func (*ErrorStatusCode) unarchiveEntryRes()                 {}
 func (*ErrorStatusCode) unpublishEntryRes()                 {}
 func (*ErrorStatusCode) updateAppActionRes()                {}
 func (*ErrorStatusCode) updateDeliveryAPIKeyRes()           {}

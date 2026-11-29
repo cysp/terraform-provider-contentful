@@ -10,6 +10,8 @@ EntrySys:
     - $ref: "../sys/with-published-version.yml"
     - type: object
       properties:
+        archivedVersion:
+          type: integer
         type:
           enum:
             - Entry
