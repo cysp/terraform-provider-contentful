@@ -5,8 +5,8 @@ For a provider change, start with the [validation scope](#validation-scope). For
 ## Prerequisites
 
 Tool requirements come from [`go.mod`](go.mod) (Go and generators),
-[`.golangci-lint-version`](.golangci-lint-version), and the Terraform matrix in
-[the test workflow](.github/workflows/test.yml). Root documentation generation
+[`.golangci-lint-version`](.golangci-lint-version), and the Terraform versions in
+[CI coverage](#ci-coverage). Root documentation generation
 requires Terraform on `PATH`; acceptance-test options are under [Tests](#tests).
 
 Repository-wide guidance lives in [AGENTS.md](AGENTS.md). Use the [design index](docs/design/README.md) for resource contracts and [Reviewing changes](docs/reviewing.md) for code review.
@@ -223,9 +223,13 @@ released provider from the Terraform registry. Query tests require Terraform
 
 ### CI coverage
 
-The [test workflow](.github/workflows/test.yml) defines the Terraform matrix and coverage flags. Main and manually dispatched CI require live credentials. PRs without the repository secret skip live tests. The matrix describes CI coverage.
+The [test workflow](.github/workflows/test.yml) defines the Terraform versions and coverage flags for mocked acceptance tests. The [live acceptance workflow](.github/workflows/testacc.yml) defines them for live acceptance tests. Main and manually dispatched CI require live credentials. PRs without the repository secret skip live tests.
 
 The [CI workflow](.github/workflows/ci.yml) owns the required `ci` check, including short fuzz campaigns. The gate requires every prerequisite job to succeed. A skipped or cancelled prerequisite also fails the gate. Codecov and CodeQL have separate merge requirements. See [release publishing](docs/releasing.md) for the checks required before creating a tag.
+
+A PR update cancels superseded generation, lint, vulnerability scanning, build, ordinary test, mocked acceptance, fuzz, and GoReleaser jobs. A running live acceptance job can finish cleaning up resources in the shared Contentful account.
+
+Each PR can have one active call to the live acceptance workflow and one pending call. A newly queued call replaces the pending one. Across the repository, the `testacc` concurrency group runs one live acceptance job at a time. Main pushes and manual dispatches use separate groups for their workflow calls.
 
 ### Diagnosing failures
 

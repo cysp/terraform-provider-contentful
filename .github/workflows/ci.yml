@@ -12,27 +12,53 @@ permissions:
 
 jobs:
   generate:
+    concurrency:
+      group: ci-generate-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     uses: ./.github/workflows/gogenerate.yml
 
   lint:
+    concurrency:
+      group: ci-lint-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: read
     uses: ./.github/workflows/golangci-lint.yml
 
   govulncheck:
+    concurrency:
+      group: ci-govulncheck-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     uses: ./.github/workflows/govulncheck.yml
 
   test:
+    concurrency:
+      group: ci-test-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     uses: ./.github/workflows/test.yml
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  testacc:
+    concurrency:
+      group: ci-testacc-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/testacc.yml
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       CONTENTFUL_MANAGEMENT_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_ACCESS_TOKEN }}
 
   fuzz:
+    concurrency:
+      group: ci-fuzz-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     uses: ./.github/workflows/fuzz.yml
 
   goreleaser-check:
+    concurrency:
+      group: ci-goreleaser-check-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     uses: ./.github/workflows/goreleaser-check.yml
 
   ci:
@@ -43,6 +69,7 @@ jobs:
       - lint
       - govulncheck
       - test
+      - testacc
       - fuzz
       - goreleaser-check
     if: ${{ always() }}
