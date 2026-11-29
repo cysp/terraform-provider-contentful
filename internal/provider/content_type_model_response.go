@@ -29,6 +29,7 @@ func newContentTypeResourceModelFromResponseAt(ctx context.Context, root path.Pa
 		ContentTypeID:   types.StringValue(contentTypeID),
 	}
 
+	model.Version = types.Int64Value(int64(contentType.Sys.Version))
 	model.Name = types.StringValue(contentType.Name)
 	model.Description = types.StringValue(contentType.Description.Or(""))
 
@@ -61,6 +62,8 @@ func newContentTypeResourceModelFromResponseAt(ctx context.Context, root path.Pa
 func ProjectContentTypeMutationResponse(ctx context.Context, contentType cm.ContentType, plan ContentTypeModel) (ContentTypeModel, diag.Diagnostics, diag.Diagnostics, bool) {
 	data, responseDiags := NewContentTypeResourceModelFromResponse(ctx, contentType)
 
+	data.ActivateOnWrite = plan.ActivateOnWrite
+
 	data.Timeouts = plan.Timeouts
 	if responseDiags.HasError() {
 		return data, responseDiags, nil, false
@@ -85,6 +88,9 @@ func ProjectContentTypeMutationResponse(ctx context.Context, contentType cm.Cont
 	}
 
 	identityConfirmed := !mismatch
+	if !identityConfirmed {
+		data.Version = types.Int64Null()
+	}
 	// The endpoint, rather than an accidental response body identity, is the
 	// identity Terraform mutated and must remain usable for recovery.
 	data.SpaceID, data.EnvironmentID, data.ContentTypeID = plan.SpaceID, plan.EnvironmentID, plan.ContentTypeID

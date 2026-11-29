@@ -27,11 +27,18 @@ type ContentTypeModel struct {
 	Name             types.String                                  `tfsdk:"name"`
 	Description      types.String                                  `tfsdk:"description"`
 	DisplayField     types.String                                  `tfsdk:"display_field"`
+	ActivateOnWrite  types.Bool                                    `tfsdk:"activate_on_write"`
+	Version          types.Int64                                   `tfsdk:"version"`
 	PublishedVersion types.Int64                                   `tfsdk:"published_version"`
 	Fields           TypedList[TypedObject[ContentTypeFieldValue]] `tfsdk:"fields"`
 	Metadata         TypedObject[ContentTypeMetadataValue]         `tfsdk:"metadata"`
 
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
+}
+
+// Omission preserves automatic activation for existing configurations and state.
+func (m *ContentTypeModel) activationEnabled() bool {
+	return !m.ActivateOnWrite.Equal(types.BoolValue(false))
 }
 
 type ContentTypeFieldValue struct {

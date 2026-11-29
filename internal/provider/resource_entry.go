@@ -656,7 +656,7 @@ func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, di
 	case *cm.Entry:
 
 	default:
-		if contentfulResponseIsNotFound(response) || entryResponseIsNotPublished(response) {
+		if contentfulResponseIsNotFound(response) || contentfulResponseIsNotPublished(response) {
 			diags.AddWarning("Entry already unpublished", "")
 
 			return

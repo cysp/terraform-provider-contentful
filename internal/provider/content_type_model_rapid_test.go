@@ -9,6 +9,7 @@ import (
 	"github.com/cysp/terraform-provider-contentful/internal/provider/testdata"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"pgregory.net/rapid"
 )
@@ -116,6 +117,7 @@ func TestContentTypeModelRoundTrip(t *testing.T) {
 			t.Fatalf("NewContentTypeResourceModelFromResponse failed: %v", diags.Errors())
 		}
 
+		model.Version = types.Int64Value(1)
 		assert.Equal(t, model, result)
 	})
 }

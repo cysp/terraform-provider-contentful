@@ -155,7 +155,7 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 		resp.Diagnostics.Append(pendingDiags...)
 	}
 
-	if pending && !pendingLifecycleDraftIsValid(pendingVersion, state.PublishedVersion) {
+	if pending && (!plan.activationEnabled() || !pendingLifecycleDraftIsValid(pendingVersion, state.PublishedVersion)) {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
 
 		pending = false
@@ -166,6 +166,7 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 	}
 
 	plannedPublishedVersion := state.PublishedVersion
+	plannedVersion := state.Version
 
 	draftMutation := contentTypeDraftMutationRequired(configMetadata, plan, state)
 	if draftMutation || pending {
@@ -185,8 +186,10 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 
 	if draftMutation || pending {
 		plannedPublishedVersion = types.Int64Unknown()
+		plannedVersion = types.Int64Unknown()
 	}
 
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("version"), plannedVersion)...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("published_version"), plannedPublishedVersion)...)
 }
 
@@ -228,7 +231,7 @@ func (r *contentTypeResource) Create(ctx context.Context, req resource.CreateReq
 
 	resp.Diagnostics.Append(checkpointContentTypeDraft(ctx, resp.Identity, &resp.State, resp.Private, draft)...)
 
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() || !plan.activationEnabled() {
 		return
 	}
 
@@ -334,6 +337,8 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
+	data.ActivateOnWrite = state.ActivateOnWrite
+
 	data.Timeouts = state.Timeouts
 
 	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, contentTypeIdentityAttributeNames(), &data)...)
@@ -403,8 +408,15 @@ func (r *contentTypeResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
+	if pending && !plan.activationEnabled() {
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
+
+		pending = false
+	}
+
 	if !draftMutationRequired && !pending {
 		resp.State = req.State
+		state.ActivateOnWrite = plan.ActivateOnWrite
 		state.Timeouts = plan.Timeouts
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 
@@ -423,6 +435,7 @@ func (r *contentTypeResource) Update(ctx context.Context, req resource.UpdateReq
 
 		if !draftMutationRequired {
 			resp.State = req.State
+			state.ActivateOnWrite = plan.ActivateOnWrite
 			state.Timeouts = plan.Timeouts
 			resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 
@@ -476,18 +489,9 @@ func (r *contentTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 	case *cm.ContentType:
 
 	default:
-		handled := false
-
-		if response, ok := response.(cm.ErrorStatusCodeResponse); ok {
-			responseError, _ := response.GetError()
-			if contentfulResponseIsNotFound(response) || (responseError.Sys.ID == "BadRequest" && responseError.Message.Value == "Not published") {
-				resp.Diagnostics.AddWarning("Content type already deactivated", "")
-
-				handled = true
-			}
-		}
-
-		if !handled {
+		if contentfulResponseIsNotFound(response) || contentfulResponseIsNotPublished(response) {
+			resp.Diagnostics.AddWarning("Content type already deactivated", "")
+		} else {
 			resp.Diagnostics.AddError("Failed to deactivate content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
 	}
@@ -582,7 +586,7 @@ func (r *contentTypeResource) updateAndActivateContentType(
 
 	resp.Diagnostics.Append(checkpointContentTypeDraft(ctx, resp.Identity, &resp.State, resp.Private, draft)...)
 
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() || !plan.activationEnabled() {
 		return
 	}
 
@@ -844,7 +848,7 @@ func checkpointContentTypeDraft(
 	diags.Append(setResourceIdentityStateAndMutationVersion(ctx, identity, state, private, contentTypeIdentityAttributeNames(), &draft.state, draft.version, draft.identityConfirmed)...)
 	diags.Append(draft.consistencyDiags...)
 
-	if !diags.HasError() {
+	if !diags.HasError() && draft.state.activationEnabled() {
 		diags.Append(SetPrivateProviderData(ctx, private, contentTypePendingActivationVersionPrivateKey, draft.version)...)
 	}
 

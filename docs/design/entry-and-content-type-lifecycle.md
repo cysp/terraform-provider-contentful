@@ -46,6 +46,10 @@ retries with the same body and preconditions.
 
 ## Content Type activation ownership
 
+For a Content Type, automatic activation and its recovery marker apply only when `activate_on_write` is enabled. The public `version` projects the current `sys.version` and the private optimistic-lock version continues to authorize resource updates. The standalone activation action accepts the caller's exact version independently of resource state.
+
+The deactivation action treats the specific 400 `BadRequest` with message `Not published` as success. Contentful's Ruby SDK [recorded this response for an already-deactivated type](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/content_type/deactivate_already_deactivated.yml#L121-L175) and [a different error for an in-use type](https://github.com/contentful/contentful-management.rb/blob/bc118aa6150e814570749c9d939a8d75c782df79/spec/fixtures/vcr_cassettes/content_type/deactivate_with_entries.yml#L181-L235) on the pre-environment route in 2014.
+
 Updates use the exact Contentful version and the effective plan, including refreshed values retained by `ignore_changes`. When planning preserves omitted metadata taxonomy, that known value constrains both the draft and activation responses. Unknown taxonomy remains response-owned.
 
 `published_version` did not exist in state written by older provider versions.

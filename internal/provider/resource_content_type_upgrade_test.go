@@ -111,6 +111,7 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 				ConfigVariables:          variables,
 				ConfigPlanChecks: testingresource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Null()),
+					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("version"), knownvalue.Null()),
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
 				ConfigStateChecks: []statecheck.StateCheck{
@@ -129,6 +130,7 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 				ConfigVariables:          variables,
 				ConfigPlanChecks: testingresource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Null()),
+					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("version"), knownvalue.Int64Exact(1)),
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
 				Check: contentTypeActivationRequestCheck(handler, 0, 0),

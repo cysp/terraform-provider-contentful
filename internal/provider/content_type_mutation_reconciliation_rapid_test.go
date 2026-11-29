@@ -111,6 +111,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		}
 
 		expectedEquivalent := plan
+		expectedEquivalent.Version = types.Int64Value(int64(response.Sys.Version))
 		expectedEquivalent.PublishedVersion = published
 		expectedEquivalent.Metadata = NewTypedObject(ContentTypeMetadataValue{Annotations: jsontypes.NewNormalizedValue(plannedJSON), Taxonomy: taxonomy})
 		state, responseDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(ctx, response, plan)
@@ -121,6 +122,8 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		expectedMetadata := NewTypedObject(ContentTypeMetadataValue{Annotations: jsontypes.NewNormalizedValue(returnedJSON), Taxonomy: taxonomy})
 		index := rapid.IntRange(0, count-1).Draw(t, "changed field index")
 		field := returnedFields[index].Value()
+
+		expectedVersion := expectedEquivalent.Version
 
 		var expectedPath string
 
@@ -167,6 +170,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			})
 			expectedPath = "metadata.taxonomy"
 		case 7:
+			expectedVersion = types.Int64Null()
 			response.Sys.Environment.Sys.ID = "other-environment"
 			expectedPath = "environment_id"
 		case 8:
@@ -189,17 +193,10 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			}
 		}
 
-		expected := ContentTypeModel{
-			IDIdentityModel:          plan.IDIdentityModel,
-			ContentTypeIdentityModel: plan.ContentTypeIdentityModel,
-			Name:                     plan.Name,
-			Description:              plan.Description,
-			DisplayField:             plan.DisplayField,
-			PublishedVersion:         published,
-			Fields:                   NewTypedList(returnedFields),
-			Metadata:                 expectedMetadata,
-			Timeouts:                 plan.Timeouts,
-		}
+		expected := expectedEquivalent
+		expected.Version = expectedVersion
+		expected.Metadata = expectedMetadata
+		expected.Fields = NewTypedList(returnedFields)
 
 		state, responseDiags, consistencyDiags, _ = ProjectContentTypeMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)
