@@ -21,8 +21,8 @@ resource "contentful_content_type" "article" {
         local.bad_size,
         var.unknown_rule,
         jsonencode({ size = { min = var.threshold, max = length(var.ids) } }),
-        "{\"newConstraint\":true}",
-        # tflint-ignore: contentful_field_validation_advisory
+        "{\"newConstraint\":{\"max\":2}}",
+        # tflint-ignore: contentful_field_validation
         jsonencode({ reg_exp = {} })
       ]
     }

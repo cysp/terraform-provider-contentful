@@ -8,12 +8,11 @@ import (
 )
 
 func (p position) regexp() {
-	members := p.members("pattern", "flags")
-	p.require(members, "pattern")
+	members, _ := p.data.(object)
 
 	if flags, ok := members["flags"]; ok && flags.data != nil {
 		member := p.child("flags", flags)
-		if text, ok := member.stringValue(); ok {
+		if text, ok := flags.data.(string); ok {
 			if idx := strings.IndexAny(text, "dqxy"); idx >= 0 {
 				member.report(invalid, "contains an unsupported regex flag: "+text[idx:idx+1])
 			}
@@ -22,10 +21,8 @@ func (p position) regexp() {
 
 	if pattern, ok := members["pattern"]; ok {
 		at := p.child("pattern", pattern)
-		if text, ok := at.stringValue(); ok {
-			if text == "" {
-				at.expect("a nonempty string")
-			} else if reason := patternProblem(text); reason != "" {
+		if text, ok := pattern.data.(string); ok {
+			if reason := patternProblem(text); reason != "" {
 				at.report(advisory, reason)
 			}
 		}

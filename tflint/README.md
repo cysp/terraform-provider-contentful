@@ -48,7 +48,7 @@ fields = [{
 }]
 ```
 
-The warning identifies `fields[0].items.validations[0].link_content_type` and suggests `linkContentType`. Correct the JSON member:
+The error identifies `fields[0].items.validations[0].link_content_type` and suggests `linkContentType`. Correct the JSON member:
 
 ```hcl
 validations = [jsonencode({ linkContentType = var.article_types })]
@@ -60,20 +60,19 @@ Keep `link_type` on the Terraform item. A size bound on the enclosing Array uses
 
 | TFLint rule | Default | What it reports |
 | --- | --- | --- |
-| `contentful_field_validation` | Error, enabled | A known rule contradicts a supported wire shape, bound or context, such as `linkContentType` on an Asset link. |
-| `contentful_field_validation_advisory` | Warning, enabled | A clear spelling correction, conflicting first-party examples, or a constraint established by migration or editor tooling. |
-| `contentful_field_validation_unknown` | Warning, disabled | Unfamiliar validation names without a spelling suggestion. Enable it to review extensions against the current inventory. |
+| `contentful_field_validation` | Error, enabled | An authored object uses an unsupported name, or a known value contradicts the modeled shape, bound or context. A close spelling match is included with the error. |
+| `contentful_field_validation_advisory` | Warning, enabled | Editor and migration conventions, regex compatibility, and likely misspellings in open data values. |
 
-TFLint normally exits with status 2 for findings. To display warnings while failing CI only for errors, run `tflint --minimum-failure-severity=error`. To suppress an individual suggestion, place the ignore comment immediately above the reported line:
+TFLint normally exits with status 2 for findings. To display warnings while failing CI only for errors, run `tflint --minimum-failure-severity=error`. To suppress an individual finding, place the ignore comment immediately above the reported line:
 
 ```hcl
 validations = [
-  # tflint-ignore: contentful_field_validation_advisory
+  # tflint-ignore: contentful_field_validation
   jsonencode({ link_content_type = var.article_types })
 ]
 ```
 
-Enable the additional name check with `tflint --enable-rule=contentful_field_validation_unknown`. New rule names, enum values and additive members are quiet by default unless there is evidence of a typo. A new member alongside a known invalid member leaves the known diagnostic visible.
+The provider and ruleset use a closed schema for authored validation objects. Unsupported selectors, extra members and unsupported Rich Text node keys produce errors as soon as their names are known. Contentful can store a broader object, including extra members in some Rich Text rules. Newly introduced names can require a provider or ruleset update. Data such as content type IDs, message text and integration-specific resource types remain open within their declared shapes.
 
 ## Static evaluation
 

@@ -10,7 +10,6 @@ import unittest
 MODULE = Path(__file__).resolve().parent
 ERROR = "contentful_field_validation"
 WARNING = "contentful_field_validation_advisory"
-UNKNOWN = "contentful_field_validation_unknown"
 ENTRY = {"type": "Contentful:Entry", "source": "crn:contentful:::content:spaces/other",
          "contentTypes": ["post"]}
 EXTERNAL = {"type": "Shopify:Product"}
@@ -43,6 +42,21 @@ FIELD_MATRIX = [
 # Each row supplies a field, its validation JSON and the expected diagnostic
 # suffixes. Locations and TFLint's rule identity/severity are checked below.
 CASES = [
+    ("Symbol", {"size": {"min": None, "max": None, "extra": 3}},
+     [(ERROR, ".size.extra is unsupported by the validation schema"),
+      (ERROR, ".size requires a non-null min or max")]),
+    ("Symbol", {"size": {"min": 1}, "sibling": 42},
+     [(ERROR, ".sibling is unsupported by the validation schema")]),
+    ("Symbol", {"regexp": {"pattern": "a", "flagz": "i"}},
+     [(ERROR, '.regexp.flagz is unsupported by the validation schema. Did you mean "flags"?')]),
+    ("Asset", {"assetImageDimensions": {"width": {"min": 1}, "depth": {"max": 5}}},
+     [(ERROR, ".assetImageDimensions.depth is unsupported by the validation schema")]),
+    ("RichText", resource_node([dict(ENTRY, unexpected=True)]),
+     [(ERROR, ".nodes.resource-hyperlink.allowedResources[0].unexpected is unsupported by the validation schema")]),
+    ("RichText", {"nodes": {"entry-hyperlink": [{"size": {"min": 1, "extraKey": True}}]}},
+     [(ERROR, ".nodes.entry-hyperlink[0].size.extraKey is unsupported by the validation schema")]),
+    ("Entry", {"linkContentType": "linkContentTyp", "message": "Allow linkContentTyp"}, []),
+    ("RichText", resource_node([{"type": "NewIntegration:NewType"}]), []),
     ("Integer", {"in": [1, -2, 3.0]}, []),
     ("Integer", {"in": [0.5]}, []),
     ("Symbol", {"in": ["", "news", "news"]}, []),
@@ -52,7 +66,8 @@ CASES = [
     ("Object", {"size": {"min": 0}}, []),
     ("RichText", {"size": {"max": 7}}, []),
     ("Array", {"size": {"min": "2"}}, [(ERROR, ".size.min must be a number or null")]),
-    ("Text", {"size": {"min": "banana", "futureOption": True}}, [(ERROR, ".size.min must be a number or null")]),
+    ("Text", {"size": {"min": "banana", "futureOption": True}}, [(ERROR, ".size.min must be a number or null"),
+      (ERROR, ".size.futureOption is unsupported by the validation schema")]),
     ("Integer", {"range": {"min": -2.5, "max": None}}, []),
     ("Number", {"range": {"min": 4, "max": 3}}, [(ERROR, ".range has min greater than max")]),
     ("Date", {"dateRange": {"min": None, "max": None, "before": None, "after": "2015-11-06T09:45"}}, [(ERROR, ".dateRange requires a non-null min or max")]),
@@ -86,7 +101,7 @@ CASES = [
     ("RichText", {"nodes": {"entry-hyperlink": [{"linkContentType": ["doc"]}, {"size": {"min": None, "max": 2}, "message": None}],
                             "hyperlink": [{"size": {"min": 1}}]}}, []),
     ("RichText", {"nodes": {"embedded-asset-block": [{"linkContentType": []}]}},
-     [(ERROR, ".nodes.embedded-asset-block[0].linkContentType must contain at least one value")]),
+     [(ERROR, ".nodes.embedded-asset-block[0].linkContentType must be a nonempty array")]),
     ("RichText", resource_node([ENTRY, EXTERNAL]), []),
     ("RichText", resource_node([EXTERNAL], "embedded-resource-inline"), []),
     ("RichText", resource_node([ENTRY], "embedded-resource-block"), []),
@@ -102,29 +117,32 @@ CASES = [
      [(ERROR, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
     ("RichText", resource_node([EXTERNAL, EXTERNAL]),
      [(WARNING, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
-    ("RichText", resource_node([]), [(ERROR, ".nodes.resource-hyperlink.allowedResources must contain at least one source")]),
+    ("RichText", resource_node([]), [(ERROR, ".nodes.resource-hyperlink.allowedResources must be a nonempty array")]),
     ("RichText", {"enabledNodeTypes": ["embedded-resource-block"]},
      [(ERROR, ".enabledNodeTypes[0] requires nodes.embedded-resource-block.allowedResources")]),
-    ("Symbol", {"message": 9, "futureConstraint": True}, [(ERROR, ".message must be a string")]),
+    ("Symbol", {"message": 9, "futureConstraint": True}, [(ERROR, ".message must be a string or null"),
+      (ERROR, ".futureConstraint is unsupported by the validation schema")]),
     ("Symbol", {"size": {"max": 2}, "unique": True}, [(ERROR, " combines validation rules. Use a separate object for each rule")]),
     ("RichText", {"nodes": {"resource-hyperlink": {"validations": []}}},
      [(ERROR, ".nodes.resource-hyperlink requires allowedResources")]),
-    ("RichText", {"nodes": {"resource-hyperlink": {"newResources": []}}}, []),
+    ("RichText", {"nodes": {"resource-hyperlink": {"newResources": []}}},
+     [(ERROR, ".nodes.resource-hyperlink.newResources is unsupported by the validation schema"),
+      (ERROR, ".nodes.resource-hyperlink requires allowedResources")]),
     ("RichText", {"nodes": {"resource-hyperlink": {"allowedResources": [EXTERNAL],
                  "validations": [{"allowedResources": [EXTERNAL]}]}}},
-     [(WARNING, ".nodes.resource-hyperlink.validations[0].allowedResources belongs on a Rich Text resource node beside validations. ResourceLink fields use the Terraform allowed_resources attribute")]),
+     [(ERROR, ".nodes.resource-hyperlink.validations[0].allowedResources is unsupported by the validation schema")]),
     ("Date", {"dateRange": {"after": "2022-01-01", "before": "2021-12-31"}},
      [(ERROR, ".dateRange requires a non-null min or max")]),
     ("Entry", {"linkContentType": "not an ID!"}, []),
     ("Entry", {"linkContentType": [None]}, [(ERROR, ".linkContentType[0] must be a string")]),
     ("Entry", {"relationshipType": ["Composition"]},
-     [(WARNING, ".relationshipType is a legacy Compose validation requiring the assembly-types request header")]),
+     [(ERROR, ".relationshipType is unsupported by the validation schema")]),
     ("Asset", {"linkMimetypeGroup": "message"}, []),
     ("Asset", {"linkMimetypeGroup": ["image", None, 3]}, []),
-    ("Asset", {"linkMimetypeGroup": []}, [(ERROR, ".linkMimetypeGroup must contain at least one value")]),
+    ("Asset", {"linkMimetypeGroup": []}, [(ERROR, ".linkMimetypeGroup must be a nonempty array")]),
     ("Number", {"in": ["a", None, 2.5]}, []),
-    ("Symbol", {"in": []}, [(ERROR, ".in must contain at least one value")]),
-    ("Symbol", {"in": [True]}, [(ERROR, ".in[0] must be a string, number or null")]),
+    ("Symbol", {"in": []}, [(ERROR, ".in must be a nonempty array")]),
+    ("Symbol", {"in": [True]}, [(ERROR, ".in[0] must be a number or string or null")]),
     ("Symbol", {"size": {"min": None}}, [(ERROR, ".size requires a non-null min or max")]),
     ("RichText", {"size": {"max": -1}}, [(ERROR, ".size.max must be a nonnegative whole number")]),
     ("Asset", {"assetFileSize": {"min": -1.5}}, []),
@@ -138,23 +156,26 @@ CASES = [
      [(ERROR, ".prohibitRegexp.flags contains an unsupported regex flag: q")]),
     ("Symbol", {"regexp": {"pattern": "["}},
      [(WARNING, ".regexp.pattern has incomplete or unmatched regular expression syntax")]),
-    ("Symbol", {"present": True}, [(WARNING, ".present is a historical validation omitted from the current CMA field contract")]),
-    ("Entry", {"linkField": True}, [(WARNING, ".linkField is a historical validation omitted from the current CMA field contract")]),
+    ("Symbol", {"present": True}, [(ERROR, ".present is unsupported by the validation schema")]),
+    ("Entry", {"linkField": True}, [(ERROR, ".linkField is unsupported by the validation schema")]),
     ("Symbol", {"prohibitRegexp": {"pattern": ""}}, [(ERROR, ".prohibitRegexp.pattern must be a nonempty string")]),
     ("RichText", {"nodes": {"asset-hyperlink": [{"linkContentType": "book", "message": {}}]}}, []),
     ("RichText", {"nodes": {"asset-hyperlink": [{"linkMimetypeGroup": "image"}]}},
-     [(ERROR, ".nodes.asset-hyperlink[0].linkMimetypeGroup does not apply to the Rich Text node asset-hyperlink")]),
+     [(ERROR, ".nodes.asset-hyperlink[0].linkMimetypeGroup is unsupported by the validation schema")]),
     ("RichText", {"nodes": {"paragraph": None}}, [(ERROR, ".nodes.paragraph must be an array")]),
     ("RichText", {"nodes": {"futureNode": [{"size": {"min": -1}}]}},
-     [(ERROR, ".nodes.futureNode[0].size.min must be a nonnegative whole number")]),
+     [(ERROR, ".nodes.futureNode is unsupported by the validation schema")]),
     ("Symbol", {"message": None}, [(ERROR, " contains no validation rule")]),
     ("Array", {"linkContentType": ["article"]},
      [(ERROR, ".linkContentType is documented for Link fields (this field is Array)")]),
-    ("Symbol", {"futureConstraint": {"min": "not a Contentful range"}}, []),
+    ("Symbol", {"futureConstraint": {"min": "not a Contentful range"}},
+     [(ERROR, ".futureConstraint is unsupported by the validation schema")]),
 ]
 
 
 class FieldValidationCLI(unittest.TestCase):
+    maxDiff = None
+
     @classmethod
     def setUpClass(cls):
         cls.install = tempfile.TemporaryDirectory()
@@ -230,31 +251,27 @@ class FieldValidationCLI(unittest.TestCase):
                 if key in ("size", "linkContentType"):
                     continue
                 path = f"fields[{i}].validations[1].nodes.{name}.validations[{j}].{key}"
-                expected.append((len(lines), ERROR, f"{path} does not apply to the Rich Text node {name}"))
+                expected.append((len(lines), ERROR, f"{path} is unsupported by the validation schema"))
         self.assertIssues(self.lint("\n".join(lines + ["]", "}"])), expected)
 
-    def test_portal_models(self):
-        fields = json.loads((MODULE / "testdata/portal-fields.json").read_text())
-        presets = json.loads((MODULE / "testdata/portal-regexp.json").read_text())
-        fields.update({label: {"type": "Symbol", "validations": [{"regexp": args}]}
-                       for label, args in presets.items()})
-
-        def terraform(field, encode):
-            attrs = [f'type = {json.dumps(field["type"])}']
-            if "linkType" in field:
-                attrs.append(f'link_type = {json.dumps(field["linkType"])}')
-            if "items" in field:
-                attrs.append("items = " + terraform(field["items"], encode))
-            validations = [json.dumps(rule) for rule in field["validations"]]
-            exprs = [f"jsonencode({rule})" if encode else json.dumps(rule) for rule in validations]
-            attrs.append("validations = [" + ", ".join(exprs) + "]")
-            return "{" + ", ".join(attrs) + "}"
-
-        for encode in (False, True):
-            with self.subTest(jsonencode=encode):
-                source = 'resource "contentful_content_type" "example" { fields = [' + ", ".join(
-                    terraform(field, encode) for field in fields.values()) + '] }'
-                self.assertIssues(self.lint(source), [])
+    def test_pinned_structural_fixtures(self):
+        package = "github.com/cysp/terraform-provider-contentful/schemas/fieldvalidation"
+        directory = subprocess.check_output(["go", "list", "-f", "{{.Dir}}", package], cwd=MODULE, text=True)
+        fixtures = json.loads((Path(directory.strip()) / "testdata/structural.json").read_text())
+        for encoded in (False, True):
+            lines = ['resource "contentful_content_type" "example" {', ' fields = [']
+            for case in fixtures:
+                # No owner type: the corpus specifies structural validity only.
+                rule = json.dumps(case["data"])
+                expr = f"jsonencode({rule})" if encoded else json.dumps(rule)
+                lines.append(f"{{ validations = [{expr}] }},")
+            issues = self.lint("\n".join(lines + ["]", "}"]))
+            errors = {issue["range"]["start"]["line"] for issue in issues if issue["rule"]["severity"] == "error"}
+            for line, case in enumerate(fixtures, start=3):
+                with self.subTest(description=case["description"], jsonencode=encoded):
+                    self.assertEqual(line not in errors, case["valid"])
+                    if case["description"].startswith("Portal "):
+                        self.assertEqual([i for i in issues if i["range"]["start"]["line"] == line], [])
 
     def test_resource_node_contract(self):
         names = ["embedded-resource-block", "embedded-resource-inline", "resource-hyperlink"]
@@ -298,15 +315,43 @@ class FieldValidationCLI(unittest.TestCase):
         source = (MODULE / "testdata" / "expressions.tf").read_text()
         variable = '--var=threshold="banana"'
         expected = [
-            (14, WARNING, 'fields[0].items.validations[1].link_content_type is unrecognized. Did you mean "linkContentType"?'),
+            (14, ERROR, 'fields[0].items.validations[1].link_content_type is unsupported by the validation schema. Did you mean "linkContentType"?'),
             (5, ERROR, "fields[1].validations[0].size.min must be a number or null"),
             (23, ERROR, "fields[1].validations[2].size.min must be a number or null"),
+            (24, ERROR, "fields[1].validations[3].newConstraint is unsupported by the validation schema"),
         ]
         self.assertIssues(self.lint(source, variable), expected, "article")
-        self.assertIssues(self.lint(source, variable, "--enable-rule=" + UNKNOWN), expected + [
-            (24, UNKNOWN, "fields[1].validations[3].newConstraint is an unrecognized validation name")], "article")
         corrected = source.replace("link_content_type", "linkContentType").replace('"banana"', '3')
+        corrected = corrected.replace("newConstraint", "size")
         self.assertIssues(self.lint(corrected, variables={"threshold": 3}), [])
+
+    def test_partial_member_locations(self):
+        source = """variable "v" {}
+resource "contentful_content_type" "example" {
+  fields = [{type = "RichText", validations = [
+    jsonencode({ nodes = {
+      entry-hyperlnk = var.v
+      entry-hyperlink = [{
+        size = { min = "banana", mx = var.v }
+        stray = var.v
+      }]
+    } }),
+    jsonencode({linkContentTyp = var.v})
+  ]}]
+}"""
+        issues = self.lint(source)
+        base = "fields[0].validations[0].nodes."
+        self.assertIssues(issues, [
+            (5, ERROR, base + 'entry-hyperlnk is unsupported by the validation schema. Did you mean "entry-hyperlink"?'),
+            (7, ERROR, base + "entry-hyperlink[0].size.min must be a number or null"),
+            (7, ERROR, base + "entry-hyperlink[0].size.mx is unsupported by the validation schema"),
+            (8, ERROR, base + "entry-hyperlink[0].stray is unsupported by the validation schema"),
+            (11, ERROR, 'fields[0].validations[1].linkContentTyp is unsupported by the validation schema. Did you mean "linkContentType"?'),
+        ])
+        ranges = [i["range"] for i in issues]
+        tokens = [source.splitlines()[r["start"]["line"] - 1][r["start"]["column"] - 1:r["end"]["column"] - 1]
+                  for r in ranges]
+        self.assertCountEqual(tokens, ['entry-hyperlnk', '"banana"', 'mx', 'stray', 'linkContentTyp'])
 
     def test_unknown_inside_local_jsonencode(self):
         source = """variable "ids" { type = list(string) }
@@ -317,7 +362,42 @@ locals {
 resource "contentful_content_type" "example" { fields = local.fields }
 """
         self.assertIssues(self.lint(source), [
-            (3, WARNING, 'fields[0].validations[0].link_content_type is unrecognized. Did you mean "linkContentType"?')])
+            (3, ERROR, 'fields[0].validations[0].link_content_type is unsupported by the validation schema. Did you mean "linkContentType"?')])
+
+    def test_dynamic_member_names(self):
+        source = """variable "key" { type = string }
+variable "limit" { type = number }
+resource "contentful_content_type" "example" {
+  fields = [{ type="Text", validations=[jsonencode({size={
+    (var.key) = var.limit
+    max = 2
+  }})] }]
+}"""
+        self.assertIssues(self.lint(source), [])
+        self.assertIssues(self.lint(source, variables={"key": "min"}), [])
+        issues = self.lint(source, variables={"key": "extra"})
+        self.assertIssues(issues, [(5, ERROR, "fields[0].validations[0].size.extra is unsupported by the validation schema")])
+        span = issues[0]["range"]
+        self.assertEqual(source.splitlines()[4][span["start"]["column"] - 1:span["end"]["column"] - 1], "(var.key)")
+
+    def test_unknown_resource_descriptor_type(self):
+        source = """variable "resource_type" { type = string }
+resource "contentful_content_type" "example" {
+  fields = [{type = "RichText", validations = [jsonencode({nodes = {
+    resource-hyperlink = {allowedResources = [{
+      type = var.resource_type
+      source = 7
+      extra = var.resource_type
+    }]}
+  }})]}]
+}"""
+        path = "fields[0].validations[0].nodes.resource-hyperlink.allowedResources[0]"
+        extra = (7, ERROR, path + ".extra is unsupported by the validation schema")
+        self.assertIssues(self.lint(source), [(6, ERROR, path + ".source must be a string"), extra])
+        self.assertIssues(self.lint(source, variables={"resource_type": "Example:Product"}), [
+            (6, ERROR, path + ".source is unsupported by the validation schema"), extra])
+        self.assertIssues(self.lint(source, variables={"resource_type": "Contentful:Entry"}), [
+            (4, ERROR, path + " requires contentTypes"), (6, ERROR, path + ".source must be a string"), extra])
 
     def test_json_validation_strings(self):
         source = {"variable": {"limit": {"type": "number"}},

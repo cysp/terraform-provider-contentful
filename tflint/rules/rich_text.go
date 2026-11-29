@@ -3,35 +3,40 @@ package rules
 import (
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 )
 
 var (
-	//nolint:gochecknoglobals // Wire names shared by node and applicability checks.
-	resourceNodes = []string{"embedded-resource-block", "embedded-resource-inline", "resource-hyperlink"}
-	//nolint:gochecknoglobals // Node contexts with documented validation shapes.
-	validationNodes = slices.Concat(resourceNodes, []string{"embedded-entry-block", "embedded-entry-inline", "entry-hyperlink", "embedded-asset-block", "asset-hyperlink", "hyperlink", "paragraph"})
-	sourceCRN       = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
-	externalType    = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9]*:[A-Za-z0-9]+$")
+	sourceCRN    = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
+	externalType = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9]*:[A-Za-z0-9]+$")
 )
 
+func (p position) isResourceNode(name string) bool {
+	definition := property(property(p.schema, "nodes"), name)
+
+	return property(definition, "allowedResources") != nil
+}
+
 func (p position) nodes(ctx owner) {
-	members := p.members(validationNodes...)
+	members, _ := p.data.(object)
 	for name, val := range members {
+		if property(property(p.schema, "nodes"), name) == nil {
+			continue
+		}
+
 		member := p.child(name, val)
 
 		ctx.node = name
-		if slices.Contains(resourceNodes, name) {
+		if p.isResourceNode(name) {
 			member.resourceNode(ctx)
-		} else if _, list := val.data.(array); list || slices.Contains(validationNodes, name) {
+		} else {
 			member.checkRuleList(ctx)
 		}
 	}
 }
 
 func (p position) resourceNode(ctx owner) {
-	resource := p.members("validations", "allowedResources")
+	resource, _ := p.data.(object)
 	if allowed, ok := resource["allowedResources"]; ok {
 		space := ""
 		if _, enabled := ctx.enabled[ctx.node]; enabled {
@@ -41,32 +46,31 @@ func (p position) resourceNode(ctx owner) {
 		p.child("allowedResources", allowed).allowedResources(space)
 	}
 
-	_, hasValidations := resource["validations"]
-	if _, present := resource["allowedResources"]; !present && resource != nil && !p.open && (len(resource) == 0 || (len(resource) == 1 && hasValidations)) {
-		p.report(invalid, "requires allowedResources")
-	}
-
 	if rules, ok := resource["validations"]; ok {
 		p.child("validations", rules).checkRuleList(ctx)
 	}
 }
 
 func (p position) checkRuleList(ctx owner) {
-	for i, item := range p.list() {
-		p.index(i, item).checkRule(ctx)
+	definition := property(property(p.schema, "nodes"), ctx.node)
+	if p.isResourceNode(ctx.node) {
+		definition = property(definition, "validations")
+	}
+
+	items, _ := p.data.(array)
+	for i, item := range items {
+		p.index(i, item).checkRule(ctx, itemSchema(definition))
 	}
 }
 
 func (p position) allowedResources(space string) {
-	list := p.list()
+	list, _ := p.data.(array)
 	if list == nil {
 		return
 	}
 
 	const maxSources = 20
-	if len(list) == 0 {
-		p.report(invalid, "must contain at least one source")
-	} else if len(list) > maxSources {
+	if len(list) > maxSources {
 		p.report(advisory, "is outside the documented range of 1 to 20 allowed resources")
 	}
 
@@ -89,25 +93,15 @@ func (p position) allowedResources(space string) {
 }
 
 func (p position) allowedResource(space string) (string, class) {
-	members := p.members("type", "source", "contentTypes")
-	p.require(members, "type")
+	members, _ := p.data.(object)
+	t := members["type"]
 
-	t, ok := members["type"]
+	name, ok := t.data.(string)
 	if !ok {
 		return "", invalid
 	}
 
 	member := p.child("type", t)
-	if _, isList := t.data.(array); isList {
-		member.report(advisory, "is shown as an array in an external-reference example. SDKs use a provider-qualified string")
-
-		return "", advisory
-	}
-
-	name, ok := member.stringValue()
-	if !ok {
-		return "", invalid
-	}
 
 	if name != "Contentful:Entry" {
 		if !externalType.MatchString(name) {
@@ -120,17 +114,8 @@ func (p position) allowedResource(space string) (string, class) {
 			return "", advisory
 		}
 
-		for _, key := range []string{"source", "contentTypes"} {
-			if v, ok := members[key]; ok {
-				p.child(key, v).report(advisory, "is only defined for Contentful:Entry by the SDKs")
-			}
-		}
-
 		return name, advisory
 	}
-
-	p.require(members, "source")
-	p.require(members, "contentTypes")
 
 	if val, ok := members["contentTypes"]; ok {
 		p.child("contentTypes", val).contentTypeIDs()
@@ -143,7 +128,7 @@ func (p position) allowedResource(space string) (string, class) {
 
 	member = p.child("source", source)
 
-	crn, ok := member.stringValue()
+	crn, ok := source.data.(string)
 	if !ok {
 		return "", invalid
 	}
@@ -195,7 +180,7 @@ func (p position) enabledResources() map[string]position {
 
 		types, _ := enabled.data.(array)
 		for j, node := range types {
-			if name, ok := node.data.(string); ok && slices.Contains(resourceNodes, name) {
+			if name, ok := node.data.(string); ok && p.isResourceNode(name) {
 				where := p.index(i, item).child("enabledNodeTypes", enabled).index(j, node)
 
 				if _, exists := enabledNodes[name]; !exists {

@@ -3,27 +3,25 @@ package rules
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/terraform-linters/tflint-plugin-sdk/hclext"
 	"github.com/terraform-linters/tflint-plugin-sdk/tflint"
 )
 
-// ContentTypeFieldValidation registers separate TFLint rules so callers can
-// suppress suggestions or opt in to reviewing unfamiliar validation names.
+// ContentTypeFieldValidation registers errors and optional authoring advice.
 func ContentTypeFieldValidation() []tflint.Rule {
-	return []tflint.Rule{&rule{class: invalid}, &rule{class: advisory}, &rule{class: unfamiliar}}
+	return []tflint.Rule{&rule{class: invalid}, &rule{class: advisory}}
 }
 
 type class string
 
 const (
-	invalid    class = "contentful_field_validation"
-	advisory   class = "contentful_field_validation_advisory"
-	unfamiliar class = "contentful_field_validation_unknown"
+	invalid  class = "contentful_field_validation"
+	advisory class = "contentful_field_validation_advisory"
 )
 
 type rule struct {
@@ -33,7 +31,7 @@ type rule struct {
 }
 
 func (r *rule) Name() string  { return string(r.class) }
-func (r *rule) Enabled() bool { return r.class != unfamiliar }
+func (r *rule) Enabled() bool { return true }
 func (r *rule) Severity() tflint.Severity {
 	if r.class == invalid {
 		return tflint.ERROR
@@ -43,6 +41,11 @@ func (r *rule) Severity() tflint.Severity {
 }
 
 func (r *rule) Check(runner tflint.Runner) error {
+	schema, err := validationSchema()
+	if err != nil {
+		return err
+	}
+
 	resources, err := runner.GetResourceContent("contentful_content_type", &hclext.BodySchema{
 		Attributes: []hclext.AttributeSchema{{Name: "fields"}, {Name: "space_id"}},
 	}, &tflint.GetModuleContentOption{ExpandMode: tflint.ExpandModeNone})
@@ -74,7 +77,7 @@ func (r *rule) Check(runner tflint.Runner) error {
 			space, _ = id.data.(string)
 		}
 
-		for _, issue := range checkFields(fields, space) {
+		for _, issue := range checkFields(fields, space, schema) {
 			if issue.class == r.class {
 				err := runner.EmitIssue(r, resource.Labels[0]+"."+resource.Labels[1]+"."+issue.message, issue.loc)
 				if err != nil {
@@ -98,6 +101,7 @@ type position struct {
 
 	path   string
 	issues *[]finding
+	schema *jsonschema.Schema
 }
 
 func (p position) report(level class, msg string) {
@@ -105,39 +109,16 @@ func (p position) report(level class, msg string) {
 }
 
 func (p position) child(key string, item value) position {
-	return position{item, p.path + "." + key, p.issues}
+	return position{item, p.path + "." + key, p.issues, p.schema}
 }
 
 func (p position) index(i int, item value) position {
-	return position{item, fmt.Sprintf("%s[%d]", p.path, i), p.issues}
+	return position{item, fmt.Sprintf("%s[%d]", p.path, i), p.issues, p.schema}
 }
 
 func (p position) expect(description string) {
 	if _, unknown := p.data.(unknown); !unknown {
 		p.report(invalid, "must be "+description)
-	}
-}
-
-func (p position) members(names ...string) object {
-	members, ok := p.data.(object)
-	if !ok {
-		p.expect("an object")
-
-		return nil
-	}
-
-	for key, child := range members {
-		if !slices.Contains(names, key) {
-			p.child(key, child).suggestKey(key, names)
-		}
-	}
-
-	return members
-}
-
-func (p position) require(members object, name string) {
-	if _, ok := members[name]; !ok && !p.open && members != nil {
-		p.report(invalid, "requires "+name)
 	}
 }
 
@@ -150,31 +131,23 @@ func (p position) list() array {
 	return items
 }
 
-func (p position) stringValue() (string, bool) {
-	text, ok := p.data.(string)
-	if !ok {
-		p.expect("a string")
-	}
-
-	return text, ok
-}
-
-func (p position) suggestKey(key string, names []string) bool {
+func (p position) unsupported(key string, names []string) {
 	if p.keyLoc.Filename != "" {
 		p.loc = p.keyLoc
 	}
 
-	return p.suggest(key, names)
-}
-
-func (p position) suggest(key string, names []string) bool {
+	msg := "is unsupported by the validation schema"
 	if match := correction(key, names); match != "" {
-		p.report(advisory, fmt.Sprintf("is unrecognized. Did you mean %q?", match))
-
-		return true
+		msg += fmt.Sprintf(". Did you mean %q?", match)
 	}
 
-	return false
+	p.report(invalid, msg)
+}
+
+func (p position) suggest(key string, names []string) {
+	if match := correction(key, names); match != "" {
+		p.report(advisory, fmt.Sprintf("is unrecognized. Did you mean %q?", match))
+	}
 }
 
 func correction(key string, names []string) string {
@@ -228,7 +201,7 @@ func nearSpelling(actual, expected string) bool {
 	return len(expected) == len(actual)+1
 }
 
-func checkFields(fields value, space string) []finding {
+func checkFields(fields value, space string, schema *jsonschema.Schema) []finding {
 	var (
 		issues       []finding
 		enabledBlock *position
@@ -236,7 +209,7 @@ func checkFields(fields value, space string) []finding {
 
 	referenceFields := 0
 
-	root := position{fields, "fields", &issues}
+	root := position{fields, "fields", &issues, schema}
 
 	items, _ := fields.data.(array)
 	for i, field := range items {
@@ -347,7 +320,8 @@ func (p position) checkList(ctx owner) {
 			}
 		}
 
-		member.checkRule(ctx)
+		member.checkStructure(p.schema)
+		member.checkRule(ctx, p.schema)
 	}
 
 	for name, where := range ctx.enabled {
@@ -357,59 +331,18 @@ func (p position) checkList(ctx owner) {
 	}
 }
 
-func (p position) checkRule(ctx owner) {
-	members, ok := p.data.(object)
-	if !ok {
-		p.expect("a JSON validation object")
-
-		return
-	}
-
-	names := append(slices.Sorted(maps.Keys(fieldTypes)), "message")
-	knownRules := 0
-
+func (p position) checkRule(ctx owner, schema *jsonschema.Schema) {
+	members, _ := p.data.(object)
 	for key, val := range members {
+		if property(schema, key) == nil {
+			continue
+		}
+
 		member := p.child(key, val)
-		if key == "message" {
-			if ctx.node == "" && val.data != nil {
-				member.stringValue()
-			}
-
-			continue
+		if ctx.node == "" {
+			member.checkApplicability(key, ctx)
 		}
 
-		if key == "present" || key == "linkField" {
-			member.report(advisory, "is a historical validation omitted from the current CMA field contract")
-
-			continue
-		}
-
-		if key == "allowedResources" {
-			member.report(advisory, "belongs on a Rich Text resource node beside validations. ResourceLink fields use the Terraform allowed_resources attribute")
-
-			continue
-		}
-
-		if _, ok := fieldTypes[key]; !ok {
-			if !member.suggestKey(key, names) {
-				member.report(unfamiliar, "is an unrecognized validation name")
-			}
-
-			continue
-		}
-
-		knownRules++
-
-		member.checkApplicability(key, ctx)
 		member.checkValue(key, ctx)
-	}
-
-	if knownRules > 1 {
-		p.report(invalid, "combines validation rules. Use a separate object for each rule")
-	}
-
-	_, hasMessage := members["message"]
-	if !p.open && (len(members) == 0 || (len(members) == 1 && hasMessage)) {
-		p.report(invalid, "contains no validation rule")
 	}
 }
