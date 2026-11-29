@@ -248,47 +248,14 @@ func (target validationTarget) requestValidations(
 	valuePath path.Path,
 	validationsList TypedList[jsontypes.Normalized],
 ) ([]jx.Raw, diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
-	if validationsList.IsUnknown() {
-		diags.AddAttributeError(
-			valuePath,
-			"Unexpected unknown content type field validations",
-			"Content type field validations must be known before they can be sent to Contentful.",
-		)
-
+	diags := target.validateList(valuePath, validationsList, true)
+	if diags.HasError() {
 		return nil, diags
-	}
-
-	if validationsList.IsNull() {
-		return []jx.Raw{}, diags
 	}
 
 	validations := make([]jx.Raw, 0, len(validationsList.Elements()))
-	for index, validation := range validationsList.Elements() {
-		validationPath := valuePath.AtListIndex(index)
-
-		switch {
-		case validation.IsUnknown():
-			diags.AddAttributeError(
-				validationPath,
-				"Unexpected unknown content type field validation",
-				"The validation must be known before it can be sent to Contentful.",
-			)
-		case validation.IsNull():
-			diags.AddAttributeError(
-				validationPath,
-				"Unexpected null content type field validation",
-				"Null validations cannot be sent to Contentful.",
-			)
-		default:
-			diags.Append(target.validateObject(validationPath, validation.ValueString())...)
-			validations = append(validations, jx.Raw(validation.ValueString()))
-		}
-	}
-
-	if diags.HasError() {
-		return nil, diags
+	for _, validation := range validationsList.Elements() {
+		validations = append(validations, jx.Raw(validation.ValueString()))
 	}
 
 	return validations, diags

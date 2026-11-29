@@ -23,11 +23,13 @@ This example creates and activates an `author` Content Type in an existing space
 
 ## Field validations
 
-Use one JSON object string per validation. Put a rule about the number of items in an Array in `fields[*].validations`. Put a rule about each linked Entry or Asset in `fields[*].items.validations`.
+Use one JSON object string per rule. A rule can have a companion `message`. Put a rule about the number of items in an Array in `fields[*].validations`. Put a rule about each linked Entry or Asset in `fields[*].items.validations`.
 
-Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `size.min` accepts a number or null, and `linkContentType` on an Entry link takes an array of content type IDs. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
+Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `{"size":{"min":"banana"}}` fails because the minimum count must be a nonnegative whole number. You can use a single content type ID or a nonempty array of IDs for `linkContentType` on an Entry link. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
 
-You can use new Contentful rules, additional JSON members, and new Rich Text mark or node names with the installed provider. Contentful evaluates those extensions, JavaScript regular expressions, and referenced resources when processing the draft. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+You can use new Contentful rules, additional JSON members, and new Rich Text mark or node names with the installed provider. The provider preserves the JSON you supply. Contentful evaluates extensions, regular expression syntax and flags, date interpretation, and remote resource constraints. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+
+A legacy Compose export can contain `{"relationshipType":["Composition"]}`. That rule requires the Compose feature header. The provider uses ordinary CMA requests. See the [legacy export instructions](https://www.contentful.com/developers/docs/compose/legacy/cli-tools/) and the [Compose content model upgrade guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
 
 ## Drift and ignored changes
 

@@ -44,7 +44,7 @@ func TestContentTypeJSONValidation(t *testing.T) {
 				name, raw string
 				invalid   bool
 			}{
-				{"empty object", "{}", false},
+				{"empty object", "{}", attribute != "default_value"},
 				{"opaque object", `{ "en-US":null,"value":9007199254740993,"future":{"enabled":false} }`, false},
 				{"JSON null", "null", true},
 				{"string", `"value"`, true},
@@ -88,7 +88,13 @@ func TestContentTypeJSONValidation(t *testing.T) {
 					if test.invalid {
 						require.Len(t, response.Diagnostics, 1)
 						assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
-						assert.Equal(t, "Invalid Content Type JSON object", response.Diagnostics[0].Summary)
+
+						if test.raw == "{}" {
+							assert.Equal(t, "Invalid Content Type field validation", response.Diagnostics[0].Summary)
+						} else {
+							assert.Equal(t, "Invalid Content Type JSON object", response.Diagnostics[0].Summary)
+						}
+
 						require.Equal(t, []string{valuePath.String()}, mutationDiagnosticPaths(t, diags))
 						require.Nil(t, converted.Fields)
 					} else {

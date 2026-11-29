@@ -114,29 +114,28 @@ resource "contentful_content_type" "test" {
 }
 `, rule)
 	}
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", future = true })`))
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [null], future = true })`))
 	output, err := runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType")
-	require.Contains(t, output, "array")
+	require.Contains(t, output, "linkContentType[0] requires string, got null")
 	output, err = runtime.run(t.Context(), "validate", "-no-color")
 	require.Error(t, err, output)
 	require.Contains(t, output, "linkContentType")
 
 	// Terraform can validate this expression before it knows the referenced
-	// input. Once planning resolves the input to a string, the rule is invalid.
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = terraform_data.later.input })`))
+	// input. Planning resolves the rule to an array containing a boolean.
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [terraform_data.later.input == "Entry"] })`))
 	output, err = runtime.run(t.Context(), "validate", "-no-color")
 	require.NoError(t, err, output)
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType requires array, got string")
+	require.Contains(t, output, "linkContentType[0] requires string, got boolean")
 
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = ["author"], future = true })`))
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", future = true })`))
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.NoError(t, err, output)
 
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = ["author"], future = {id = 9007199254740993, value = null} })`))
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", future = {id = 9007199254740993, value = null} })`))
 	output, err = runtime.run(t.Context(), "apply", "-input=false", "-auto-approve", "-no-color")
 	require.NoError(t, err, output)
 
@@ -150,14 +149,14 @@ resource "contentful_content_type" "test" {
 	require.NoError(t, json.Unmarshal(handler.lastPutBody(), &draft))
 	require.Len(t, draft.Fields, 2)
 	require.Equal(t, []json.RawMessage{
-		json.RawMessage(`{"future":{"id":9007199254740993,"value":null},"linkContentType":["author"]}`),
+		json.RawMessage(`{"future":{"id":9007199254740993,"value":null},"linkContentType":"author"}`),
 		json.RawMessage(`{"future":"Entry"}`),
 	}, draft.Fields[1].Items.Validations)
 
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = terraform_data.later.output })`))
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [terraform_data.later.output == "Entry"] })`))
 	output, err = runtime.run(t.Context(), "plan", "-replace=contentful_content_type.test", "-input=false", "-no-color")
 	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType requires array, got string")
+	require.Contains(t, output, "linkContentType[0] requires string, got boolean")
 }
 
 func TestAccContentTypeResourceImportedFieldValidation(t *testing.T) {
