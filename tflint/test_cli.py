@@ -21,6 +21,25 @@ def resource_node(sources, name="resource-hyperlink"):
                              "allowedResources": sources}}}
 
 
+# The columns are the placements which activated in the CMA matrix.
+FIELD_MATRIX = [
+    ({"in": ["alpha"]}, {"Symbol", "Text", "Number", "Integer", "Symbol item"}),
+    ({"size": {"min": 1}}, {"Symbol", "Text", "RichText", "Object", "Array", "Symbol item"}),
+    ({"range": {"min": 0}}, {"Number", "Integer"}),
+    ({"dateRange": {"min": "2020-01-01"}}, {"Date"}),
+    ({"regexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
+    ({"prohibitRegexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
+    ({"unique": True}, {"Symbol", "Number", "Integer", "Symbol item"}),
+    ({"assetFileSize": {"max": 1048576}}, {"Asset", "Asset item"}),
+    ({"assetImageDimensions": {"width": {"min": 1}}}, {"Asset", "Asset item"}),
+    ({"linkContentType": ["post"]}, {"Entry", "Entry item"}),
+    ({"linkMimetypeGroup": ["image"]}, {"Asset", "Asset item"}),
+    ({"enabledNodeTypes": ["heading-1"]}, {"RichText"}),
+    ({"enabledMarks": ["bold"]}, {"RichText"}),
+    ({"nodes": {"embedded-entry-block": [{"size": {"max": 4}}]}}, {"RichText"}),
+]
+
+
 # Each row supplies a field, its validation JSON and the expected diagnostic
 # suffixes. Locations and TFLint's rule identity/severity are checked below.
 CASES = [
@@ -123,6 +142,8 @@ CASES = [
     ("Entry", {"linkField": True}, [(WARNING, ".linkField is a historical validation omitted from the current CMA field contract")]),
     ("Symbol", {"prohibitRegexp": {"pattern": ""}}, [(ERROR, ".prohibitRegexp.pattern must be a nonempty string")]),
     ("RichText", {"nodes": {"asset-hyperlink": [{"linkContentType": "book", "message": {}}]}}, []),
+    ("RichText", {"nodes": {"asset-hyperlink": [{"linkMimetypeGroup": "image"}]}},
+     [(ERROR, ".nodes.asset-hyperlink[0].linkMimetypeGroup does not apply to the Rich Text node asset-hyperlink")]),
     ("RichText", {"nodes": {"paragraph": None}}, [(ERROR, ".nodes.paragraph must be an array")]),
     ("RichText", {"nodes": {"futureNode": [{"size": {"min": -1}}]}},
      [(ERROR, ".nodes.futureNode[0].size.min must be a nonnegative whole number")]),
@@ -167,23 +188,6 @@ class FieldValidationCLI(unittest.TestCase):
                                        for line, rule, msg in expected])
 
     def test_field_and_item_applicability(self):
-        # The columns are the placements which activated in the CMA matrix.
-        samples = [
-            ({"in": ["alpha"]}, {"Symbol", "Text", "Number", "Integer", "Symbol item"}),
-            ({"size": {"min": 1}}, {"Symbol", "Text", "RichText", "Object", "Array", "Symbol item"}),
-            ({"range": {"min": 0}}, {"Number", "Integer"}),
-            ({"dateRange": {"min": "2020-01-01"}}, {"Date"}),
-            ({"regexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
-            ({"prohibitRegexp": {"pattern": "abc"}}, {"Text", "Symbol", "Symbol item"}),
-            ({"unique": True}, {"Symbol", "Number", "Integer", "Symbol item"}),
-            ({"assetFileSize": {"max": 1048576}}, {"Asset", "Asset item"}),
-            ({"assetImageDimensions": {"width": {"min": 1}}}, {"Asset", "Asset item"}),
-            ({"linkContentType": ["post"]}, {"Entry", "Entry item"}),
-            ({"linkMimetypeGroup": ["image"]}, {"Asset", "Asset item"}),
-            ({"enabledNodeTypes": ["heading-1"]}, {"RichText"}),
-            ({"enabledMarks": ["bold"]}, {"RichText"}),
-            ({"nodes": {"embedded-entry-block": [{"size": {"max": 4}}]}}, {"RichText"}),
-        ]
         kinds = ["Symbol", "Text", "RichText", "Number", "Integer", "Object", "Boolean", "Date",
                  "Location", "Entry", "Asset", "ResourceLink"]
         kinds += [f"{k} item" for k in ("Symbol", "Entry", "Asset", "ResourceLink")]
@@ -200,9 +204,9 @@ class FieldValidationCLI(unittest.TestCase):
                 field = {"type": "Array", "items": owner}
             elif kind.startswith("Array of "):
                 field["items"] = field_type(kind.split()[-1])
-            owner["validations"] = [json.dumps(rule) for rule, _ in samples]
+            owner["validations"] = [json.dumps(rule) for rule, _ in FIELD_MATRIX]
             lines.append(json.dumps(field) + ",")
-            for j, (rule, accepted) in enumerate(samples):
+            for j, (rule, accepted) in enumerate(FIELD_MATRIX):
                 if ("Array" if kind.startswith("Array of ") else kind) not in accepted:
                     path = f"fields[{index}]" + (".items" if kind.endswith(" item") else "")
                     expected.append((len(lines), "error", ERROR, f"{path}.validations[{j}].{next(iter(rule))}"))
@@ -210,6 +214,24 @@ class FieldValidationCLI(unittest.TestCase):
         self.assertCountEqual([(i["range"]["start"]["line"], i["rule"]["severity"], i["rule"]["name"],
                                 i["message"].removeprefix("contentful_content_type.example.").split()[0])
                                for i in issues], expected)
+
+    def test_resource_node_selectors(self):
+        # The service accepted two of the 14 ordinary selectors on each
+        # enabled resource node with a foreign Contentful source.
+        lines = ['resource "contentful_content_type" "example" {', ' fields = [']
+        expected = []
+        for i, name in enumerate(("embedded-resource-block", "embedded-resource-inline", "resource-hyperlink")):
+            config = resource_node([ENTRY], name)
+            config["nodes"][name]["validations"] = [rule for rule, _ in FIELD_MATRIX]
+            rules = [{"enabledNodeTypes": [name]}, config]
+            lines.append(json.dumps({"type": "RichText", "validations": list(map(json.dumps, rules))}) + ",")
+            for j, (rule, _) in enumerate(FIELD_MATRIX):
+                key = next(iter(rule))
+                if key in ("size", "linkContentType"):
+                    continue
+                path = f"fields[{i}].validations[1].nodes.{name}.validations[{j}].{key}"
+                expected.append((len(lines), ERROR, f"{path} does not apply to the Rich Text node {name}"))
+        self.assertIssues(self.lint("\n".join(lines + ["]", "}"])), expected)
 
     def test_portal_models(self):
         fields = json.loads((MODULE / "testdata/portal-fields.json").read_text())
