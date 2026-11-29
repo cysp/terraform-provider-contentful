@@ -5,6 +5,49 @@ Entries through 0.0.70 preserve the existing
 [GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
 dates are UTC publication dates.
 
+## [0.3.1](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.0...v0.3.1) (2026-11-29)
+
+
+### Features
+
+* **contentful-management-go:** issue app access tokens ([8f5f587](https://github.com/cysp/terraform-provider-contentful/commit/8f5f5875fb212842e4382b239dbfa87d1e9c37ca))
+* **provider:** exchange signed JWTs with contentful_app_access_token ([8c026aa](https://github.com/cysp/terraform-provider-contentful/commit/8c026aa5c9e679b30cc8331129c3780d28c6b59a))
+* **provider:** sign JWTs with contentful_app_jwt ([d40ad18](https://github.com/cysp/terraform-provider-contentful/commit/d40ad18ec1f3d6cf9152b2e348bdccf95e542401))
+
+
+### Bug fixes
+
+* **contentful-management-go:** allow alias creation without X-Contentful-Version ([7db1ab8](https://github.com/cysp/terraform-provider-contentful/commit/7db1ab8138989236e3f7aa079012a06b177c96cc))
+* **contentful-management-go:** model sys.aliases on Environment responses ([b491a9e](https://github.com/cysp/terraform-provider-contentful/commit/b491a9e6fd52abcabdae68a7c738e8ef30725f47))
+* **contentful-management-go:** protect alias targets from deletion in the CMA test server ([7a61174](https://github.com/cysp/terraform-provider-contentful/commit/7a61174771c1b78d1007c14acedc9d408dcdc323))
+* **contentful-management-go:** recognize Spaces with a master alias in the CMA test server ([72f8e69](https://github.com/cysp/terraform-provider-contentful/commit/72f8e69b1dc5982a4c79eaf710b3d777154a38cd))
+* **contentful-management-go:** reject Environment and alias ID collisions in the CMA test server ([5bbd251](https://github.com/cysp/terraform-provider-contentful/commit/5bbd25119bfdbcf890754aef14e91e68c755c2d5))
+* **contentful-management-go:** require Space opt-in for custom aliases in the CMA test server ([66517ad](https://github.com/cysp/terraform-provider-contentful/commit/66517adab21d4dfcf40c2a29202f3a1df97802c2))
+* **contentful-management-go:** return the addressed Environment ID in CMA test server child responses ([5b81e79](https://github.com/cysp/terraform-provider-contentful/commit/5b81e791e93b7bfa739678a78d963c8579e382ab))
+* **provider:** prevent alias creation from retargeting an existing alias ([dc1a8a9](https://github.com/cysp/terraform-provider-contentful/commit/dc1a8a9736e448a9ed15c9df6d206eb1fe09ee8f))
+
+
+### Documentation
+
+* **agents:** add a skill to assess provider upgrade impact ([da0ee7f](https://github.com/cysp/terraform-provider-contentful/commit/da0ee7f0e9b7c95767d1c4c3e43cad73c49b333a))
+* **agents:** add a skill to review implementation PRs ([9b99724](https://github.com/cysp/terraform-provider-contentful/commit/9b997246e552f6838ac3d3c891dd1707a54f209f))
+* **agents:** ground review prompts in observable behavior ([eb019f1](https://github.com/cysp/terraform-provider-contentful/commit/eb019f126a670ed3c97d181e8b757c9416a8198b))
+* **contentful-management-go:** record alias identities for entries and content types ([5e0ead7](https://github.com/cysp/terraform-provider-contentful/commit/5e0ead79132ffbd958caf8bf95a2771656e03790))
+* **provider:** link App Key registration to the key generation example ([4fd5078](https://github.com/cysp/terraform-provider-contentful/commit/4fd507841992fb1dd3210763459588c5a83a4596))
+* **release:** add a skill to assess provider release readiness ([2bd50d0](https://github.com/cysp/terraform-provider-contentful/commit/2bd50d0321e21d406484c3202f0095af5c6050e0))
+
+
+### Tests
+
+* **provider:** centralize empty CMA server setup ([ab4eb99](https://github.com/cysp/terraform-provider-contentful/commit/ab4eb991443149ec2ef9277b80a561cb20a7b790))
+* **provider:** serialize live-capable acceptance test setup ([2bc24c2](https://github.com/cysp/terraform-provider-contentful/commit/2bc24c2770d8589393e6241913e9ba5530434fc0))
+* **provider:** skip unused setup when acceptance tests are disabled ([6f5fb32](https://github.com/cysp/terraform-provider-contentful/commit/6f5fb321894a4ee66807dd8e3d8ecd16e2b9ea4c))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([8583221](https://github.com/cysp/terraform-provider-contentful/commit/8583221e415500a500656881da6a4a9abd783194))
+
 ## [0.3.0](https://github.com/cysp/terraform-provider-contentful/compare/v0.2.1...v0.3.0) (2026-11-28)
 
 
