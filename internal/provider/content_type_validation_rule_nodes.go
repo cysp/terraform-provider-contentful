@@ -11,7 +11,7 @@ type resourceNodeDependencies struct {
 	undetermined bool
 }
 
-func (nodes *resourceNodeDependencies) observe(object map[string]any, names []string, member validationMember) {
+func (nodes *resourceNodeDependencies) observe(object map[string]any, member validationMember) {
 	if enabled, ok := object["enabledNodeTypes"].([]any); ok {
 		list := member.child("enabledNodeTypes", enabled)
 		for index, value := range enabled {
@@ -30,16 +30,6 @@ func (nodes *resourceNodeDependencies) observe(object map[string]any, names []st
 			nodes.undetermined = true
 		}
 	}
-
-	// A future selector may configure a node. An additive member on a
-	// known rule does not obscure a missing companion configuration.
-	for _, name := range names {
-		if applicableFieldTypes(name) != nil {
-			return
-		}
-	}
-
-	nodes.undetermined = true
 }
 
 func (nodes *resourceNodeDependencies) check() {
@@ -64,115 +54,42 @@ func isResourceNode(node string) bool {
 	}
 }
 
+// The schema checks the node and descriptor shapes. Compare occurrence
+// bounds and track repeated Contentful sources within each resource node.
 func (member validationMember) nodes() {
-	object := member.object()
-	for _, node := range slices.Sorted(maps.Keys(object)) {
-		child := member.child(node, object[node])
+	nodes, _ := member.value.(map[string]any)
+	for _, node := range slices.Sorted(maps.Keys(nodes)) {
+		child := member.child(node, nodes[node])
 		if isResourceNode(node) {
-			child.resourceNode(node)
+			resource, _ := child.value.(map[string]any)
+			child.child("allowedResources", resource["allowedResources"]).distinctSources()
+			child = child.child("validations", resource["validations"])
+		}
 
+		rules, _ := child.value.([]any)
+		for index, value := range rules {
+			rule, _ := value.(map[string]any)
+			child.element(index, rule).child("size", rule["size"]).numericBounds(true)
+		}
+	}
+}
+
+func (member validationMember) distinctSources() {
+	sources := map[string]bool{}
+
+	resources, _ := member.value.([]any)
+	for index, item := range resources {
+		resource, _ := item.(map[string]any)
+
+		source, ok := resource["source"].(string)
+		if !ok || resource["type"] != contentfulEntryAllowedResourceType {
 			continue
 		}
 
-		switch node {
-		case "embedded-entry-block", "embedded-entry-inline", "entry-hyperlink", "embedded-asset-block", "asset-hyperlink", "paragraph", "hyperlink":
-			child.nodeValidations(node)
-		default:
-			// An unfamiliar node may introduce its own envelope. Inspect
-			// recognizable child rules when it uses the ordinary list form.
-			child.futureNode()
-		}
-	}
-}
-
-func (member validationMember) futureNode() {
-	values, _ := member.value.([]any)
-	for index, value := range values {
-		object, _ := value.(map[string]any)
-		item := member.element(index, value)
-
-		for _, name := range slices.Sorted(maps.Keys(object)) {
-			if name != "message" {
-				(validationTarget{}).checkRule(name, item.child(name, object[name]))
-			}
-		}
-	}
-}
-
-func (member validationMember) nodeValidations(node string) {
-	member.each(func(item validationMember) {
-		object := item.object()
-		if object == nil {
-			return
-		}
-
-		for _, name := range item.ruleNames(object) {
-			child := item.child(name, object[name])
-			switch name {
-			case "size":
-				child.numericBounds(true)
-			case "linkContentType":
-				child.linkChoices("string")
-			case "allowedResources":
-				child.problem("the allowedResources property of a cross-space resource node", "a validation on "+node)
-			default:
-				if applicableFieldTypes(name) != nil {
-					child.problem("a field validation", "a validation on "+node)
-				}
-			}
-		}
-	})
-}
-
-func (member validationMember) resourceNode(node string) {
-	object := member.object()
-	if value, ok := object["validations"]; ok {
-		member.child("validations", value).nodeValidations(node)
-	}
-
-	if object == nil {
-		return
-	}
-
-	resources := member.child("allowedResources", object["allowedResources"])
-	if value, ok := object["allowedResources"]; ok {
-		if array, ok := value.([]any); ok && len(array) == 0 {
-			resources.problem("at least one allowed resource", "an empty array")
-		}
-
-		sources := map[string]bool{}
-
-		resources.each(func(item validationMember) { item.allowedResource(sources) })
-	} else if !hasOtherMembers(object, "validations") {
-		resources.problem("an array of allowed resources", "missing member")
-	}
-}
-
-func (member validationMember) allowedResource(sources map[string]bool) {
-	resource := member.object()
-	if resource == nil {
-		return
-	}
-
-	member.required(resource, "type", "string")
-
-	if resource["type"] != contentfulEntryAllowedResourceType {
-		return
-	}
-
-	member.required(resource, "source", "string")
-
-	if source, ok := resource["source"].(string); ok {
 		if sources[source] {
-			member.child("source", source).problem("a distinct source", "a repeated source")
+			member.element(index, item).child("source", source).problem("a distinct source", "a repeated source")
 		}
 
 		sources[source] = true
-	}
-
-	if types, ok := resource["contentTypes"]; ok {
-		member.child("contentTypes", types).arrayOf("string")
-	} else {
-		member.child("contentTypes", nil).problem("array", "missing member")
 	}
 }

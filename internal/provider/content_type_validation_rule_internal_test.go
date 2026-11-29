@@ -23,30 +23,13 @@ func TestContentTypeFieldValidationRules(t *testing.T) {
 
 	checkFieldValidations(t, []fieldValidationCase{
 		{
-			name: "unknown rule", field: "Symbol",
-			raw: `{"future":{"nested":null,"number":9007199254740993}}`,
-		},
-		{
-			name: "nullable size bound", field: "Symbol",
-			raw: `{"size":{"min":null,"max":0,"future":"yes"},"future":true,"message":null}`,
-		},
-		{
 			name: "object field size", field: "Object",
 			raw: `{"size":{"max":20}}`,
 		},
 		{
 			name: "size bound with extension", field: "Symbol",
 			raw:      `{"size":{"future":0,"min":"banana"},"future":true}`,
-			problems: []string{"size.min requires number or null, got string."},
-		},
-		{
-			name: "CMA PUT example placeholders", field: "Text",
-			raw: `{"size":"","regexp":""}`,
-			problems: []string{
-				"The validation object requires one validation rule per object, got regexp and size.",
-				"regexp requires object, got string.",
-				"size requires object, got string.",
-			},
+			problems: []string{"future is an unsupported member of this validation schema.", "size.future is an unsupported member of this validation schema.", "size.min requires number or null, got string."},
 		},
 		{
 			name: "whole array count", field: "Array",
@@ -67,115 +50,14 @@ func TestContentTypeFieldValidationRules(t *testing.T) {
 			raw: `{"range":{"min":-2.5,"max":0}}`,
 		},
 		{
-			name: "malformed range", field: "Integer",
-			raw:      `{"range":false}`,
-			problems: []string{"range requires object, got boolean."},
-		},
-		{
-			name: "numeric choices", field: "Number",
-			raw: `{"in":[-2.5,0,1e30,"1",null]}`,
-		},
-		{
-			name: "text choices", field: "Text",
-			raw: `{"in":["red","blue"]}`,
-		},
-		{
-			name: "malformed choice", field: "Integer",
-			raw:      `{"in":[1,false]}`,
-			problems: []string{"in[1] requires string or number or null, got boolean."},
-		},
-		{
-			name: "unique", field: "Integer",
-			raw: `{"unique":true}`,
-		},
-		{
 			name: "unique on wrong type", field: "Date",
 			raw:      `{"unique":true}`,
 			problems: []string{"unique requires a field of type Symbol or Integer or Number, got Date."},
 		},
 		{
-			name: "independent siblings", field: "Symbol",
-			raw: `{"unique":"true","future":true,"message":false}`,
-			problems: []string{
-				"message requires string or null, got boolean.",
-				"unique requires boolean, got string.",
-			},
-		},
-		{
-			name: "portal regexp", field: "Text",
-			raw: `{"regexp":{"pattern":"^abc$","flags":null},"message":"Explain"}`,
-		},
-		{
-			name: "missing pattern", field: "Symbol",
-			raw:      `{"regexp":{"flags":"i"}}`,
-			problems: []string{"regexp.pattern requires string, got missing member."},
-		},
-		{
-			name: "inverse regexp", field: "Symbol",
-			raw: `{"prohibitRegexp":{"pattern":"(bad)","flags":"iu"}}`,
-		},
-		{
-			name: "non-wire regexp", field: "Text",
-			raw: `{"prohibitRegexp":{"pattern":{},"flags":true}}`,
-			problems: []string{
-				"prohibitRegexp.pattern requires string, got object.",
-				"prohibitRegexp.flags requires string or null, got boolean.",
-			},
-		},
-		{
-			name: "current date bounds", field: "Date",
-			raw: `{"dateRange":{"min":"2019-01-01","max":null}}`,
-		},
-		{
-			name: "legacy date bounds", field: "Date",
-			raw: `{"dateRange":{"after":null,"before":null,"min":"2026-03-18T14:30+05:30"}}`,
-		},
-		{
-			name: "malformed date bounds", field: "Date",
-			raw: `{"dateRange":{"max":false,"min":{}}}`,
-			problems: []string{
-				"dateRange.min requires string or number or null, got object.",
-				"dateRange.max requires string or number or null, got boolean.",
-			},
-		},
-		{
-			name: "entry link", field: "Link", link: "Entry",
-			raw: `{"linkContentType":["post"],"message":null}`,
-		},
-		{
 			name: "entry rule on asset", field: "Link", link: "Asset",
 			raw:      `{"linkContentType":["post"]}`,
 			problems: []string{"linkContentType requires a Link to Entry, got a Link to Asset."},
-		},
-		{
-			name: "open MIME groups", field: "Link", link: "Asset",
-			raw: `{"linkMimetypeGroup":["image","future-group"]}`,
-		},
-		{
-			name: "malformed MIME group", field: "Link", link: "Asset",
-			raw:      `{"linkMimetypeGroup":[{}]}`,
-			problems: []string{"linkMimetypeGroup[0] requires string or number or null, got object."},
-		},
-		{
-			name: "byte bounds", field: "Link", link: "Asset",
-			raw: `{"assetFileSize":{"min":0,"max":1048576}}`,
-		},
-		{
-			name: "SDK units are not wire values", field: "Link", link: "Asset",
-			raw:      `{"assetFileSize":{"max":"1 MB"}}`,
-			problems: []string{"assetFileSize.max requires number or null, got string."},
-		},
-		{
-			name: "one image dimension", field: "Link", link: "Asset",
-			raw: `{"assetImageDimensions":{"width":{"min":100,"max":null}}}`,
-		},
-		{
-			name: "image dimension shapes", field: "Link", link: "Asset",
-			raw: `{"assetImageDimensions":{"width":10,"height":{"max":[]}}}`,
-			problems: []string{
-				"assetImageDimensions.width requires object, got number.",
-				"assetImageDimensions.height.max requires number or null, got array.",
-			},
 		},
 		{
 			name: "asset rule on entry", field: "Link", link: "Entry",
@@ -196,29 +78,9 @@ func TestContentTypeFieldValidationRules(t *testing.T) {
 			problems: []string{"unique requires boolean, got array."},
 		},
 		{
-			name: "open marks", field: "RichText",
-			raw: `{"enabledMarks":["future-mark",2,null]}`,
-		},
-		{
-			name: "invalid Rich Text lists", field: "RichText",
-			raw: `{"enabledMarks":[false],"enabledNodeTypes":"heading-2"}`,
-			problems: []string{
-				"The validation object requires one validation rule per object, got enabledMarks and enabledNodeTypes.",
-				"enabledMarks[0] requires string or number or null, got boolean.",
-				"enabledNodeTypes requires array, got string.",
-			},
-		},
-	})
-}
-
-func TestContentTypeFieldValidationBoundaries(t *testing.T) {
-	t.Parallel()
-
-	checkFieldValidations(t, []fieldValidationCase{
-		{
 			name: "legacy Compose Entry link", field: "Link", link: "Entry",
 			raw:      `{"relationshipType":["Composition"]}`,
-			problems: []string{"relationshipType requires the legacy Compose assembly-types header, got an ordinary Contentful draft write."},
+			problems: []string{"relationshipType is an unsupported member of this validation schema. Legacy Compose composition relationships require the assembly-types header."},
 		},
 		{
 			name: "impossible calendar date", field: "Date",
@@ -229,19 +91,6 @@ func TestContentTypeFieldValidationBoundaries(t *testing.T) {
 			name: "inverted calendar dates", field: "Date",
 			raw:      `{"dateRange":{"min":"2026-02-10","max":"2026-02-08"}}`,
 			problems: []string{"dateRange.max requires a date on or after min, got 2026-02-08."},
-		},
-		{
-			name: "message alone", field: "Text",
-			raw:      `{"message":null}`,
-			problems: []string{"The validation object requires a validation rule, got no rule."},
-		},
-		{
-			name: "compatibility with legacy selector", field: "Symbol",
-			raw: `{"present":true}`,
-		},
-		{
-			name: "unrecognized bound", field: "Symbol",
-			raw: `{"size":{"exact":4}}`,
 		},
 		{
 			name: "both size bounds null", field: "Text",
@@ -263,16 +112,6 @@ func TestContentTypeFieldValidationBoundaries(t *testing.T) {
 			problems: []string{"range.max requires a value at least as large as min, got 2."},
 		},
 		{
-			name: "empty enumeration", field: "Symbol",
-			raw:      `{"in":[]}`,
-			problems: []string{"in requires a nonempty array, got an empty array."},
-		},
-		{
-			name: "empty pattern", field: "Symbol",
-			raw:      `{"prohibitRegexp":{"pattern":""}}`,
-			problems: []string{"prohibitRegexp.pattern requires a nonempty string, got an empty string."},
-		},
-		{
 			name: "numeric date with alias", field: "Date",
 			raw: `{"dateRange":{"min":1660000000.5,"before":"bad"}}`,
 		},
@@ -284,19 +123,6 @@ func TestContentTypeFieldValidationBoundaries(t *testing.T) {
 			name: "aliases alone", field: "Date",
 			raw:      `{"dateRange":{"after":"2020","before":null}}`,
 			problems: []string{"dateRange requires a non-null min or max, got neither bound."},
-		},
-		{
-			name: "empty Entry ID list", field: "Link", link: "Entry",
-			raw:      `{"linkContentType":[]}`,
-			problems: []string{"linkContentType requires a nonempty array, got an empty array."},
-		},
-		{
-			name: "scalar MIME group", field: "Link", link: "Asset",
-			raw: `{"linkMimetypeGroup":"message"}`,
-		},
-		{
-			name: "mixed MIME groups", field: "Link", link: "Asset",
-			raw: `{"linkMimetypeGroup":[null,2,"image"]}`,
 		},
 		{
 			name: "fractional file size", field: "Link", link: "Asset",
@@ -317,135 +143,8 @@ func TestContentTypeFieldValidationBoundaries(t *testing.T) {
 			problems: []string{"assetImageDimensions.width.max requires a nonnegative whole number, got 0.5."},
 		},
 		{
-			name: "empty marks", field: "RichText",
-			raw: `{"enabledMarks":[]}`,
-		},
-		{
-			name: "future node name", field: "RichText",
-			raw: `{"enabledNodeTypes":["future-node",null,2]}`,
-		},
-		{
-			name: "cleared Rich Text restrictions", field: "RichText",
-			raw: `{"nodes":{}}`,
-		},
-	})
-}
-
-func TestRichTextNodeValidations(t *testing.T) {
-	t.Parallel()
-
-	checkFieldValidations(t, []fieldValidationCase{
-		{
-			name: "entry and asset nodes", field: "RichText",
-			raw: `{
-  "nodes": {
-    "entry-hyperlink": [
-      {
-        "size": {
-          "min": 0,
-          "max": null
-        }
-      },
-      {
-        "linkContentType": [
-          "entry"
-        ],
-        "message": null
-      }
-    ],
-    "embedded-asset-block": [
-      {
-        "size": {
-          "max": 0
-        }
-      }
-    ]
-  }
-}`,
-		},
-		{
-			name: "open node and rule", field: "RichText",
-			raw: `{"nodes":{"future-node":[{"linkContentType":["a"]}],"embedded-asset-block":[{"future":{"value":false}}]}}`,
-		},
-		{
-			name: "node type error", field: "RichText",
-			raw: `{"nodes":{"embedded-entry-block":{},"entry-hyperlink":[false]}}`,
-			problems: []string{
-				"nodes.embedded-entry-block requires array, got object.",
-				"nodes.entry-hyperlink[0] requires object, got boolean.",
-			},
-		},
-		{
 			name: "asset hyperlink accepts content type rule", field: "RichText",
 			raw: `{"nodes":{"asset-hyperlink":[{"linkContentType":["a"],"message":{"custom":true}}]}}`,
-		},
-		{
-			name: "asset field rule on rich text asset node", field: "RichText",
-			raw:      `{"nodes":{"embedded-asset-block":[{"linkMimetypeGroup":["image"]}]}}`,
-			problems: []string{"nodes.embedded-asset-block[0].linkMimetypeGroup requires a field validation, got a validation on embedded-asset-block."},
-		},
-		{
-			name: "cross-space node", field: "RichText",
-			raw: `{
-  "nodes": {
-    "embedded-resource-inline": {
-      "validations": [
-        {
-          "size": {
-            "min": 0
-          },
-          "message": null
-        }
-      ],
-      "allowedResources": [
-        {
-          "type": "Contentful:Entry",
-          "source": "crn:contentful:::content:spaces/space",
-          "contentTypes": [
-            "post"
-          ]
-        },
-        {
-          "type": "Future:Resource",
-          "custom": 42
-        }
-      ]
-    }
-  }
-}`,
-		},
-		{
-			name: "empty resource sources", field: "RichText",
-			raw:      `{"nodes":{"embedded-resource-inline":{"validations":[],"allowedResources":[]}}}`,
-			problems: []string{"nodes.embedded-resource-inline.allowedResources requires at least one allowed resource, got an empty array."},
-		},
-		{
-			name: "missing resource sources", field: "RichText",
-			raw:      `{"nodes":{"embedded-resource-block":{"validations":[{"size":{"max":1}}]}}}`,
-			problems: []string{"nodes.embedded-resource-block.allowedResources requires an array of allowed resources, got missing member."},
-		},
-		{
-			name: "multiple node selectors", field: "RichText",
-			raw:      `{"nodes":{"embedded-entry-inline":[{"size":{"min":1},"linkContentType":"entry"}]}}`,
-			problems: []string{"nodes.embedded-entry-inline[0] requires one validation rule per object, got linkContentType and size."},
-		},
-		{
-			name: "future node envelope", field: "RichText",
-			raw: `{"nodes":{"future":{"format":42},"secondFuture":[{"unique":true,"future":false}]}}`,
-		},
-		{
-			name: "known malformed rule on future node", field: "RichText",
-			raw:      `{"nodes":{"future":[{"future":true,"size":{"min":"bad"}}]}}`,
-			problems: []string{"nodes.future[0].size.min requires number or null, got string."},
-		},
-		{
-			name: "resource node envelope", field: "RichText",
-			raw:      `{"nodes":{"resource-hyperlink":[]}}`,
-			problems: []string{"nodes.resource-hyperlink requires object, got array."},
-		},
-		{
-			name: "resource rule uses node context", field: "RichText",
-			raw: `{"nodes":{"embedded-resource-block":{"allowedResources":[{"type":"Contentful:Entry","source":"crn:contentful:::content:spaces/foreign","contentTypes":["a"]}],"validations":[{"linkContentType":["a"]}]}}}`,
 		},
 		{
 			name: "duplicate resource sources", field: "RichText",
@@ -474,12 +173,19 @@ func TestRichTextNodeValidations(t *testing.T) {
 			problems: []string{"nodes.resource-hyperlink.allowedResources[1].source requires a distinct source, got a repeated source."},
 		},
 		{
-			name: "resource members", field: "RichText",
-			raw: `{"nodes":{"resource-hyperlink":{"allowedResources":[{"type":"Contentful:Entry","contentTypes":[false]}]}}}`,
-			problems: []string{
-				"nodes.resource-hyperlink.allowedResources[0].source requires string, got missing member.",
-				"nodes.resource-hyperlink.allowedResources[0].contentTypes[0] requires string, got boolean.",
-			},
+			name: "ordinary node occurrence bounds", field: "RichText",
+			raw:      `{"nodes":{"paragraph":[{"size":{"min":4,"max":2}}]}}`,
+			problems: []string{"nodes.paragraph[0].size.max requires a value at least as large as min, got 2."},
+		},
+		{
+			name: "member name containing a dot", field: "Symbol",
+			raw:      `{"size":{"min":1,"max.value":2}}`,
+			problems: []string{`size["max.value"] is an unsupported member of this validation schema.`},
+		},
+		{
+			name: "unknown member alongside inverted range", field: "Integer",
+			raw:      `{"range":{"min":8,"max":4,"mx":3}}`,
+			problems: []string{"range.mx is an unsupported member of this validation schema.", "range.max requires a value at least as large as min, got 4."},
 		},
 	})
 }
@@ -504,7 +210,9 @@ func TestContentTypeRichTextResourceNodeDependencies(t *testing.T) {
 
 			withExtension := jsontypes.NewNormalizedValue(`{"enabledNodeTypes":["` + node + `"],"extension":true}`)
 			diags = target.validateList(listPath, NewTypedList([]jsontypes.Normalized{withExtension}), false)
-			require.Equal(t, []string{listPath.AtListIndex(0).String()}, mutationDiagnosticPaths(t, diags))
+			require.Len(t, diags, 2)
+			require.Contains(t, diags[0].Detail(), "extension is an unsupported member")
+			require.Contains(t, diags[1].Detail(), "enabledNodeTypes[0] requires a matching nodes."+node)
 
 			rules := NewTypedList([]jsontypes.Normalized{enabled, jsontypes.NewNormalizedUnknown()})
 			require.Empty(t, target.validateList(listPath, rules, false))

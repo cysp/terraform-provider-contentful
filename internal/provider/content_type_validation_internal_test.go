@@ -40,17 +40,26 @@ func TestContentTypeJSONValidation(t *testing.T) {
 		t.Run(attribute, func(t *testing.T) {
 			t.Parallel()
 
+			const invalidObject = "Invalid Content Type JSON object"
+
+			emptyObjectSummary := "Invalid Content Type field validation"
+			rawObject := `{ "in":[null,9007199254740993] }`
+
+			if attribute == "default_value" {
+				emptyObjectSummary = ""
+				rawObject = `{ "en-US":null,"value":9007199254740993,"future":{"enabled":false} }`
+			}
+
 			for _, test := range []struct {
-				name, raw string
-				invalid   bool
+				name, raw, summary string
 			}{
-				{"empty object", "{}", attribute != "default_value"},
-				{"opaque object", `{ "en-US":null,"value":9007199254740993,"future":{"enabled":false} }`, false},
-				{"JSON null", "null", true},
-				{"string", `"value"`, true},
-				{"number", "42", true},
-				{"Boolean", "false", true},
-				{"array", "[]", true},
+				{"empty object", "{}", emptyObjectSummary},
+				{"preserve object", rawObject, ""},
+				{"JSON null", "null", invalidObject},
+				{"string", `"value"`, invalidObject},
+				{"number", "42", invalidObject},
+				{"Boolean", "false", invalidObject},
+				{"array", "[]", invalidObject},
 			} {
 				t.Run(test.name, func(t *testing.T) {
 					t.Parallel()
@@ -85,16 +94,11 @@ func TestContentTypeJSONValidation(t *testing.T) {
 					require.Empty(t, plan.Get(t.Context(), &model))
 
 					converted, diags := model.ToContentTypeRequestData(t.Context(), model)
-					if test.invalid {
+					if test.summary != "" {
 						require.Len(t, response.Diagnostics, 1)
 						assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
 
-						if test.raw == "{}" {
-							assert.Equal(t, "Invalid Content Type field validation", response.Diagnostics[0].Summary)
-						} else {
-							assert.Equal(t, "Invalid Content Type JSON object", response.Diagnostics[0].Summary)
-						}
-
+						assert.Equal(t, test.summary, response.Diagnostics[0].Summary)
 						require.Equal(t, []string{valuePath.String()}, mutationDiagnosticPaths(t, diags))
 						require.Nil(t, converted.Fields)
 					} else {

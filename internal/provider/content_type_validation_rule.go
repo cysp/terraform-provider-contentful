@@ -7,9 +7,11 @@ import (
 	"math/big"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/cysp/terraform-provider-contentful/schemas/fieldvalidation"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -90,13 +92,10 @@ func (target validationTarget) validateList(listPath path.Path, rules TypedList[
 
 		member := validationMember{path: elementPath, diags: &diags}
 
-		names := member.ruleNames(object)
-		for _, name := range names {
-			target.checkRule(name, member.child(name, object[name]))
-		}
+		target.validateMembers(object, member)
 
 		if target.fieldType == "RichText" {
-			dependencies.observe(object, names, member)
+			dependencies.observe(object, member)
 		}
 	}
 
@@ -120,53 +119,58 @@ func decodeValidationObject(raw string) map[string]any {
 	return object
 }
 
-// The CMA Content Types reference lists field and Rich Text node applicability
-// separately. Unknown field types, link targets, and node names remain open.
-func (target validationTarget) checkRule(name string, member validationMember) {
-	if !target.applies(name, member) {
+func (target validationTarget) validateMembers(object map[string]any, member validationMember) {
+	problems, err := fieldvalidation.Validate(object)
+	if err != nil {
+		member.diags.AddAttributeError(member.path, "Unable to validate Content Type field rule", err.Error())
+
 		return
 	}
 
-	switch name {
-	case "relationshipType":
-		target.checkComposeRelationship(member)
-	case "message":
-		member.expect("string", "null")
-	case "size":
-		member.numericBounds(true)
-	case "range", "assetFileSize":
-		member.numericBounds(false)
-	case "in":
-		member.nonemptyChoices("string", "number", "null")
-	case "unique":
-		member.expect("boolean")
-	case "regexp", "prohibitRegexp":
-		if object := member.object(); object != nil {
-			member.required(object, "pattern", "string")
-			member.rejectEmptyString(object, "pattern")
-			member.optional(object, "flags", "string", "null")
-		}
-	case "dateRange":
-		member.dateRange()
-	case "linkContentType":
-		member.linkChoices("string")
-	case "linkMimetypeGroup":
-		member.linkChoices("string", "number", "null")
-	case "enabledMarks", "enabledNodeTypes":
-		member.arrayOf("string", "number", "null")
-	case "assetImageDimensions":
-		member.imageDimensions()
-	case "nodes":
-		member.nodes()
-	}
-}
+	for _, problem := range problems {
+		child := member
 
-func (target validationTarget) checkComposeRelationship(member validationMember) {
-	// The legacy Compose editor sends this Entry-link rule with the
-	// assembly-types feature header. Ordinary CMA writes reject it.
-	values, ok := member.value.([]any)
-	if ok && len(values) == 1 && values[0] == "Composition" && target.fieldType == "Link" && target.linkType == "Entry" {
-		member.problem("the legacy Compose assembly-types header", "an ordinary Contentful draft write")
+		child.value = object
+		for _, token := range problem.Path {
+			switch value := child.value.(type) {
+			case []any:
+				index, _ := strconv.Atoi(token)
+				child = child.element(index, value[index])
+			case map[string]any:
+				child = child.child(token, value[token])
+			}
+		}
+
+		if child.name == "" {
+			child.name = "The validation object"
+		}
+
+		detail := problem.Detail
+		if slices.Equal(problem.Path, []string{"relationshipType"}) {
+			detail += " Legacy Compose composition relationships require the assembly-types header."
+		}
+
+		member.diags.AddAttributeError(member.path, "Invalid Content Type field validation", child.name+" "+detail)
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(object)) {
+		child := member.child(name, object[name])
+		if !target.applies(name, child) {
+			continue
+		}
+
+		switch name {
+		case "size":
+			child.numericBounds(true)
+		case "range", "assetFileSize":
+			child.numericBounds(false)
+		case "dateRange":
+			child.dateRange()
+		case "assetImageDimensions":
+			child.imageDimensions()
+		case "nodes":
+			child.nodes()
+		}
 	}
 }
 
@@ -234,35 +238,13 @@ type validationMember struct {
 	value any
 }
 
-// A future selector can supply the rule on its own or add information to a
-// known selector. Only two recognized selectors establish ambiguity.
-func (member validationMember) ruleNames(object map[string]any) []string {
-	names := slices.Sorted(maps.Keys(object))
-
-	var selectors []string
-
-	for _, name := range names {
-		if applicableFieldTypes(name) != nil {
-			selectors = append(selectors, name)
-		}
-	}
-
-	if member.name == "" {
-		member.name = "The validation object"
-	}
-
-	switch {
-	case len(names) == 0 || (len(names) == 1 && names[0] == "message"):
-		member.problem("a validation rule", "no rule")
-	case len(selectors) > 1:
-		member.problem("one validation rule per object", strings.Join(selectors, " and "))
-	}
-
-	return names
-}
+var validationIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
 
 func (member validationMember) child(name string, value any) validationMember {
-	if member.name != "" {
+	switch {
+	case !validationIdentifier.MatchString(name):
+		name = member.name + "[" + strconv.Quote(name) + "]"
+	case member.name != "":
 		name = member.name + "." + name
 	}
 
@@ -283,114 +265,10 @@ func (member validationMember) problem(expected, observed string) {
 		fmt.Sprintf("%s requires %s, got %s.", member.name, expected, observed))
 }
 
-func (member validationMember) expect(kinds ...string) {
-	var kind string
-
-	switch member.value.(type) {
-	case map[string]any:
-		kind = "object"
-	case []any:
-		kind = "array"
-	case json.Number:
-		kind = "number"
-	case string:
-		kind = "string"
-	case bool:
-		kind = "boolean"
-	default:
-		kind = "null"
-	}
-
-	if !slices.Contains(kinds, kind) {
-		member.problem(strings.Join(kinds, " or "), kind)
-	}
-}
-
-func (member validationMember) object() map[string]any {
-	object, ok := member.value.(map[string]any)
-	if !ok {
-		member.expect("object")
-	}
-
-	return object
-}
-
-func (member validationMember) each(visit func(validationMember)) {
-	array, ok := member.value.([]any)
-	if !ok {
-		member.expect("array")
-
-		return
-	}
-
-	for index, value := range array {
-		visit(member.element(index, value))
-	}
-}
-
-func (member validationMember) arrayOf(kinds ...string) {
-	member.each(func(item validationMember) { item.expect(kinds...) })
-}
-
-func (member validationMember) nonemptyChoices(kinds ...string) {
-	if choices, ok := member.value.([]any); ok && len(choices) == 0 {
-		member.problem("a nonempty array", "an empty array")
-	}
-
-	member.arrayOf(kinds...)
-}
-
-func (member validationMember) linkChoices(kinds ...string) {
-	switch member.value.(type) {
-	case string:
-	case []any:
-		member.nonemptyChoices(kinds...)
-	default:
-		member.expect("string", "array")
-	}
-}
-
-func (member validationMember) optional(object map[string]any, key string, kinds ...string) {
-	if value, ok := object[key]; ok {
-		member.child(key, value).expect(kinds...)
-	}
-}
-
-func (member validationMember) required(object map[string]any, key string, kind string) {
-	value, ok := object[key]
-
-	child := member.child(key, value)
-	if !ok {
-		child.problem(kind, "missing member")
-
-		return
-	}
-
-	child.expect(kind)
-}
-
-func (member validationMember) rejectEmptyString(object map[string]any, key string) {
-	if object[key] == "" {
-		member.child(key, "").problem("a nonempty string", "an empty string")
-	}
-}
-
-// A novel member may supply a future kind of bound. Missing-bound errors
-// need positive evidence that only the known, unconstrained form was given.
-func hasOtherMembers(object map[string]any, known ...string) bool {
-	for name := range object {
-		if !slices.Contains(known, name) {
-			return true
-		}
-	}
-
-	return false
-}
-
 var calendarDatePattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 
 func (member validationMember) dateRange() {
-	object := member.object()
+	object, _ := member.value.(map[string]any)
 	if object == nil {
 		return
 	}
@@ -399,9 +277,6 @@ func (member validationMember) dateRange() {
 	var minimum string
 
 	for _, key := range []string{"min", "max"} {
-		member.optional(object, key, "string", "number", "null")
-		member.rejectEmptyString(object, key)
-
 		value, _ := object[key].(string)
 		if !calendarDatePattern.MatchString(value) {
 			continue
@@ -419,23 +294,24 @@ func (member validationMember) dateRange() {
 	}
 	// The web app includes before and after alongside min or max. Those
 	// companion members do not supply an endpoint on their own.
-	if object["min"] == nil && object["max"] == nil && !hasOtherMembers(object, "min", "max", "before", "after") {
+	if object["min"] == nil && object["max"] == nil {
 		member.problem("a non-null min or max", "neither bound")
 	}
 }
 
 func (member validationMember) imageDimensions() {
-	object := member.object()
+	object, _ := member.value.(map[string]any)
 	if object == nil {
 		return
 	}
 
-	constrained := hasOtherMembers(object, "width", "height")
+	constrained := false
+
 	for _, axis := range []string{"width", "height"} {
 		if value, ok := object[axis]; ok {
 			child := member.child(axis, value)
 
-			bounds := child.object()
+			bounds, _ := child.value.(map[string]any)
 			if bounds == nil || child.checkBounds(bounds, true) {
 				constrained = true
 			}
@@ -448,7 +324,7 @@ func (member validationMember) imageDimensions() {
 }
 
 func (member validationMember) numericBounds(count bool) {
-	if bounds := member.object(); bounds != nil && !member.checkBounds(bounds, count) {
+	if bounds, ok := member.value.(map[string]any); ok && !member.checkBounds(bounds, count) {
 		member.problem("a non-null min or max", "neither bound")
 	}
 }
@@ -468,8 +344,6 @@ func (member validationMember) checkBounds(object map[string]any, count bool) bo
 
 		number, ok := value.(json.Number)
 		if !ok {
-			bound.expect("number", "null")
-
 			continue
 		}
 
@@ -488,5 +362,5 @@ func (member validationMember) checkBounds(object map[string]any, count bool) bo
 		}
 	}
 
-	return object["min"] != nil || object["max"] != nil || hasOtherMembers(object, "min", "max")
+	return object["min"] != nil || object["max"] != nil
 }

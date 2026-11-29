@@ -59,7 +59,9 @@ Use one JSON object string per rule. A rule can have a companion `message`. Put 
 
 Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `{"size":{"min":"banana"}}` fails because the minimum count must be a nonnegative whole number. You can use a single content type ID or a nonempty array of IDs for `linkContentType` on an Entry link. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
 
-You can use new Contentful rules, additional JSON members, and new Rich Text mark or node names with the installed provider. The provider preserves the JSON you supply. Contentful evaluates extensions, regular expression syntax and flags, date interpretation, and remote resource constraints. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+The provider accepts the selector and member names in its bundled validation schema, including the names used as keys under `nodes`. For example, `linkContentTyp` and an extra member beside `linkContentType` both produce an error. A newly introduced name can require a provider update. Contentful can store members outside this schema, including extras on Rich Text child rules. An unsupported-member diagnostic describes the installed provider’s contract.
+
+Content type IDs, MIME group names, integration-specific resource types and formatting values remain open. The provider preserves accepted JSON as supplied, including nulls and message data. Contentful evaluates regular expression syntax and flags, general timestamp interpretation, and remote resource constraints. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
 
 A legacy Compose export can contain `{"relationshipType":["Composition"]}`. That rule requires the Compose feature header. The provider uses ordinary CMA requests. See the [legacy export instructions](https://www.contentful.com/developers/docs/compose/legacy/cli-tools/) and the [Compose content model upgrade guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
 
@@ -67,7 +69,7 @@ A legacy Compose export can contain `{"relationshipType":["Composition"]}`. That
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
 
-Imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, correct the field in Contentful and refresh, or let Terraform manage the field and configure the corrected rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
+Imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, use a provider version that supports the rule, correct the field in Contentful and refresh, or let Terraform manage the field and configure a supported rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
 
 ## Remove a field
 

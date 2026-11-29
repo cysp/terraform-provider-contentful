@@ -86,7 +86,7 @@ func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentType
 			DefaultValue:     RandomZeroable(contentTypeJSONObject("en-US")).Draw(t, "defaultValue"),
 			Items:            items,
 			Localized:        rapid.Map(rapid.Bool(), types.BoolValue).Draw(t, "localized"),
-			Validations:      rapid.Map(rapid.SliceOfN(contentTypeJSONObject("futureRule"), 0, 2), provider.NewTypedList).Draw(t, "validations"),
+			Validations:      contentTypeValidations(t, fieldType, linkType.ValueString()),
 			AllowedResources: allowedResources,
 		}
 	})
@@ -103,9 +103,45 @@ func ContentTypeFieldItemsValue() *rapid.Generator[provider.ContentTypeFieldItem
 		return provider.ContentTypeFieldItemsValue{
 			ItemsType:   types.StringValue(itemsType),
 			LinkType:    linkType,
-			Validations: rapid.Map(rapid.SliceOfN(contentTypeJSONObject("futureRule"), 0, 2), provider.NewTypedList).Draw(t, "validations"),
+			Validations: contentTypeValidations(t, itemsType, linkType.ValueString()),
 		}
 	})
+}
+
+// Generate supported draft rules independently of the validation schema.
+// Rich Text child messages can carry arbitrary JSON through a round trip.
+func contentTypeValidations(t *rapid.T, fieldType, linkType string) provider.TypedList[jsontypes.Normalized] {
+	rules := []jsontypes.Normalized{}
+	for range rapid.IntRange(0, 2).Draw(t, "ruleCount") {
+		var rule map[string]any
+		switch fieldType {
+		case "Symbol", "Text", "Integer", "Number":
+			rule = map[string]any{"in": []any{rapid.Int64().Draw(t, "choice"), nil}}
+		case "Object", "Array":
+			rule = map[string]any{"size": map[string]any{"min": rapid.IntRange(0, 20).Draw(t, "min"), "max": nil}}
+		case "Date":
+			rule = map[string]any{"dateRange": map[string]any{"max": "2026-03-01", "before": nil}}
+		case "Link":
+			selector := "linkContentType"
+			if linkType == "Asset" {
+				selector = "linkMimetypeGroup"
+			}
+			rule = map[string]any{selector: AlphanumericStringOfN(1, 12).Draw(t, "linkChoice")}
+		case "RichText":
+			child := map[string]any{"linkContentType": "article", "message": jsonValue(2).Draw(t, "message")}
+			rule = map[string]any{"nodes": map[string]any{"entry-hyperlink": []any{child}}}
+		default:
+			return provider.NewTypedList(rules)
+		}
+
+		encoded, err := json.Marshal(rule)
+		if err != nil {
+			t.Fatalf("marshal validation: %v", err)
+		}
+		rules = append(rules, jsontypes.NewNormalizedValue(string(encoded)))
+	}
+
+	return provider.NewTypedList(rules)
 }
 
 func ContentTypeFieldAllowedResourceItemValue() *rapid.Generator[provider.ContentTypeFieldAllowedResourceItemValue] {
