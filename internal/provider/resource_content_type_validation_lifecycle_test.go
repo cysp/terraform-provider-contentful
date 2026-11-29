@@ -75,3 +75,45 @@ func TestAccContentTypeResourceValidationRecovery(t *testing.T) {
 	require.Zero(t, writes.Load())
 	require.Positive(t, deletes.Load())
 }
+
+func TestAccContentTypeResourceFieldValidationPlan(t *testing.T) {
+	t.Parallel()
+
+	runtime := newTerraformTestRuntime(t)
+	config := func(rule string) string {
+		return fmt.Sprintf(`
+resource "terraform_data" "later" { input = "Entry" }
+
+resource "contentful_content_type" "test" {
+  space_id = "space"
+  environment_id = "master"
+  content_type_id = "type"
+  name = "Type"
+  description = ""
+  display_field = "title"
+  fields = [
+    { id = "title", name = "Title", type = "Symbol", localized = false, required = false },
+    {
+      id = "links", name = "Links", type = "Array", localized = false, required = false
+      items = {
+        type = "Link", link_type = terraform_data.later.output
+        validations = [%s, jsonencode({ future = terraform_data.later.output })]
+      }
+    }
+  ]
+}
+`, rule)
+	}
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", future = true })`))
+	output, err := runtime.run(t.Context(), "plan", "-input=false", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "linkContentType")
+	require.Contains(t, output, "array")
+	output, err = runtime.run(t.Context(), "validate", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "linkContentType")
+
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = ["author"], future = true })`))
+	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
+	require.NoError(t, err, output)
+}
