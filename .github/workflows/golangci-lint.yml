@@ -23,3 +23,6 @@ jobs:
           version-file: .golangci-lint-version
 
       - run: golangci-lint fmt --diff
+
+      - run: golangci-lint run && golangci-lint fmt --diff
+        working-directory: tflint

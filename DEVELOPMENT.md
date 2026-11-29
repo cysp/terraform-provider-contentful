@@ -264,6 +264,10 @@ golangci-lint fmt --diff
 
 Run `golangci-lint fmt` to apply the configured formatting, including gofumpt.
 
+### Downstream TFLint ruleset
+
+The [Contentful TFLint plugin](tflint/README.md) builds from its own Go module. With TFLint 0.66.0 on `PATH`, run `python3 tflint/test_cli.py` from the repository root. The suite installs the plugin into a temporary directory and checks diagnostics in isolated Terraform configurations. Run the Go lint and format commands above from `tflint/` for changes to the plugin.
+
 ## Vulnerability checks
 
 For a local vulnerability check, run the `go run` command from the

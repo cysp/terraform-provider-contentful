@@ -10,6 +10,8 @@ Manage content models, Entries, and settings in existing Contentful spaces. The 
 
 [Configure the provider](https://registry.terraform.io/providers/cysp/contentful/latest/docs) with a Content Management API token. The Terraform Registry has the resource reference, import examples, and guides for each release. For the version in this checkout, see the [provider overview](docs/index.md) and [examples](examples/).
 
+Use the optional [Contentful TFLint ruleset](tflint/README.md) to check field and array-item validation objects in your Terraform configuration.
+
 ## Contribute
 
 - [Build and test the provider](DEVELOPMENT.md)
