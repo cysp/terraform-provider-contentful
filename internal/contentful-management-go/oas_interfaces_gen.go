@@ -5,6 +5,10 @@ type ActivateContentTypeRes interface {
 	activateContentTypeRes()
 }
 
+type ArchiveEntryRes interface {
+	archiveEntryRes()
+}
+
 type CreateAppAccessTokenRes interface {
 	createAppAccessTokenRes()
 }
@@ -431,6 +435,10 @@ type PutWebhookSigningSecretRes interface {
 
 type RevokePersonalAccessTokenRes interface {
 	revokePersonalAccessTokenRes()
+}
+
+type UnarchiveEntryRes interface {
+	unarchiveEntryRes()
 }
 
 type UnpublishEntryRes interface {

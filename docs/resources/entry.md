@@ -48,6 +48,10 @@ Terraform `null` omits a field from the request; `jsonencode(null)` sends JSON n
 
 Contentful can also omit fields whose locale values are all empty arrays. The provider preserves those known empty values when they are absent from the response. It does not preserve a removed nonempty field this way. A locale object such as `jsonencode({ "en-US" = null })` is a distinct value and receives no null fallback.
 
+## Archiving
+
+Use the [archive action](../actions/entry_archive) to archive an unpublished Entry. Use the [unarchive action](../actions/entry_unarchive) before applying managed field or metadata changes to an archived Entry. Unarchive returns the Entry to draft.
+
 ## Destroy
 
 Destroy unpublishes the Entry, then deletes it. If unpublishing fails for a reason other than an already absent or unpublished Entry, deletion stops. Contentful does not enforce version or ETag preconditions on these requests, so changes made outside Terraform since the last refresh do not prevent deletion.

@@ -1837,6 +1837,40 @@ paths:
           $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
+  /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/archived:
+    parameters:
+      - $ref: "#/components/parameters/space_id"
+      - $ref: "#/components/parameters/environment_id"
+      - $ref: "#/components/parameters/entry_id"
+      - $ref: "#/components/parameters/x-contentful-version-optional"
+    put:
+      operationId: archiveEntry
+      summary: Archive an entry
+      responses:
+        200:
+          description: An entry
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas/entry/entry.yml#/Entry"
+        401:
+          $ref: "#/components/responses/unauthorized"
+        default:
+          $ref: "#/components/responses/error"
+    delete:
+      operationId: unarchiveEntry
+      summary: Unarchive an entry
+      responses:
+        200:
+          description: An entry
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas/entry/entry.yml#/Entry"
+        401:
+          $ref: "#/components/responses/unauthorized"
+        default:
+          $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published:
     parameters:
       - $ref: "#/components/parameters/space_id"

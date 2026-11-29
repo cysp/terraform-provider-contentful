@@ -7,7 +7,12 @@ import (
 )
 
 func (p *ContentfulProvider) Actions(_ context.Context) []func() action.Action {
-	return []func() action.Action{NewEntryPublishAction, NewEntryUnpublishAction}
+	return []func() action.Action{
+		NewEntryPublishAction,
+		NewEntryUnpublishAction,
+		NewEntryArchiveAction,
+		NewEntryUnarchiveAction,
+	}
 }
 
 type configuredAction struct {

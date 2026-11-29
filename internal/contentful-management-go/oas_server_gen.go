@@ -14,6 +14,12 @@ type Handler interface {
 	//
 	// PUT /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published
 	ActivateContentType(ctx context.Context, params ActivateContentTypeParams) (ActivateContentTypeRes, error)
+	// ArchiveEntry implements archiveEntry operation.
+	//
+	// Archive an entry.
+	//
+	// PUT /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/archived
+	ArchiveEntry(ctx context.Context, params ArchiveEntryParams) (ArchiveEntryRes, error)
 	// CreateAppAccessToken implements createAppAccessToken operation.
 	//
 	// Issue an access token for an app installation.
@@ -648,6 +654,12 @@ type Handler interface {
 	//
 	// PUT /users/me/access_tokens/{access_token_id}/revoked
 	RevokePersonalAccessToken(ctx context.Context, params RevokePersonalAccessTokenParams) (RevokePersonalAccessTokenRes, error)
+	// UnarchiveEntry implements unarchiveEntry operation.
+	//
+	// Unarchive an entry.
+	//
+	// DELETE /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/archived
+	UnarchiveEntry(ctx context.Context, params UnarchiveEntryParams) (UnarchiveEntryRes, error)
 	// UnpublishEntry implements unpublishEntry operation.
 	//
 	// Unpublish an entry.

@@ -7,6 +7,7 @@ type OperationName = string
 
 const (
 	ActivateContentTypeOperation            OperationName = "ActivateContentType"
+	ArchiveEntryOperation                   OperationName = "ArchiveEntry"
 	CreateAppAccessTokenOperation           OperationName = "CreateAppAccessToken"
 	CreateAppActionOperation                OperationName = "CreateAppAction"
 	CreateAppDefinitionOperation            OperationName = "CreateAppDefinition"
@@ -114,6 +115,7 @@ const (
 	PutTeamSpaceMembershipOperation         OperationName = "PutTeamSpaceMembership"
 	PutWebhookSigningSecretOperation        OperationName = "PutWebhookSigningSecret"
 	RevokePersonalAccessTokenOperation      OperationName = "RevokePersonalAccessToken"
+	UnarchiveEntryOperation                 OperationName = "UnarchiveEntry"
 	UnpublishEntryOperation                 OperationName = "UnpublishEntry"
 	UpdateAppActionOperation                OperationName = "UpdateAppAction"
 	UpdateDeliveryAPIKeyOperation           OperationName = "UpdateDeliveryAPIKey"

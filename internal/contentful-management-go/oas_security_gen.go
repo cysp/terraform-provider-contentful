@@ -37,6 +37,7 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 // operationRolesAccessToken is a private map storing roles per operation.
 var operationRolesAccessToken = map[string][]string{
 	ActivateContentTypeOperation:            []string{},
+	ArchiveEntryOperation:                   []string{},
 	CreateAppActionOperation:                []string{},
 	CreateAppDefinitionOperation:            []string{},
 	CreateAppKeyOperation:                   []string{},
@@ -143,6 +144,7 @@ var operationRolesAccessToken = map[string][]string{
 	PutTeamSpaceMembershipOperation:         []string{},
 	PutWebhookSigningSecretOperation:        []string{},
 	RevokePersonalAccessTokenOperation:      []string{},
+	UnarchiveEntryOperation:                 []string{},
 	UnpublishEntryOperation:                 []string{},
 	UpdateAppActionOperation:                []string{},
 	UpdateDeliveryAPIKeyOperation:           []string{},

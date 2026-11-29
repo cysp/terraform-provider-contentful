@@ -133,6 +133,10 @@ func (ts *Handler) PutEntry(ctx context.Context, req *cm.EntryRequest, params cm
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeVersionMismatch(nil, nil)), nil
 	}
 
+	if entry.Sys.ArchivedVersion.IsSet() {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Entry is archived"), nil)), nil
+	}
+
 	UpdateEntryFromRequest(entry, req)
 
 	return snapshotResponse(&cm.EntryStatusCode{
@@ -178,6 +182,10 @@ func (ts *Handler) PublishEntry(ctx context.Context, params cm.PublishEntryParam
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeVersionMismatch(nil, nil)), nil
 	}
 
+	if entry.Sys.ArchivedVersion.IsSet() {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Entry is archived"), nil)), nil
+	}
+
 	publishEntry(entry)
 
 	return snapshotResponse(&cm.EntryStatusCode{
@@ -215,6 +223,56 @@ func (ts *Handler) UnpublishEntry(ctx context.Context, params cm.UnpublishEntryP
 	entry.Sys.Version++
 	entry.Sys.PublishedVersion.Reset()
 
+	response := ts.entryMutationResponse(*entry, params.EnvironmentID)
+
+	return snapshotResponse(&response), nil
+}
+
+//nolint:ireturn
+func (ts *Handler) ArchiveEntry(ctx context.Context, params cm.ArchiveEntryParams) (cm.ArchiveEntryRes, error) {
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+
+	environmentID := ts.requestEnvironmentID(ctx, params.SpaceID, params.EnvironmentID)
+
+	entry := ts.entries.Get(params.SpaceID, environmentID, params.EntryID)
+	if entry == nil {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("Entry not found"), nil)), nil
+	}
+
+	if entry.Sys.PublishedVersion.IsSet() {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Cannot archive published"), nil)), nil
+	}
+
+	if entry.Sys.ArchivedVersion.IsSet() {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Entry is archived"), nil)), nil
+	}
+
+	entry.Sys.ArchivedVersion.SetTo(entry.Sys.Version)
+	entry.Sys.Version++
+	response := ts.entryMutationResponse(*entry, params.EnvironmentID)
+
+	return snapshotResponse(&response), nil
+}
+
+//nolint:ireturn
+func (ts *Handler) UnarchiveEntry(ctx context.Context, params cm.UnarchiveEntryParams) (cm.UnarchiveEntryRes, error) {
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+
+	environmentID := ts.requestEnvironmentID(ctx, params.SpaceID, params.EnvironmentID)
+
+	entry := ts.entries.Get(params.SpaceID, environmentID, params.EntryID)
+	if entry == nil {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("Entry not found"), nil)), nil
+	}
+
+	if !entry.Sys.ArchivedVersion.IsSet() {
+		return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Not archived"), nil)), nil
+	}
+
+	entry.Sys.ArchivedVersion.Reset()
+	entry.Sys.Version++
 	response := ts.entryMutationResponse(*entry, params.EnvironmentID)
 
 	return snapshotResponse(&response), nil
