@@ -13,6 +13,10 @@ import (
 const contentfulEntryAllowedResourceType = "Contentful:Entry"
 
 func (m *ContentTypeModel) validateRequestConfiguration(config ContentTypeModel) diag.Diagnostics {
+	if m.ActivateOnWrite.IsUnknown() {
+		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(path.Root("activate_on_write"), "Unknown Content Type activation setting", "The provider requires a known activation setting before applying this change.")}
+	}
+
 	metadataPath := path.Root("metadata")
 	if m.Metadata.IsUnknown() {
 		return rejectUnknownConfigurationOwnedRequestValue(m.Metadata, config.Metadata, metadataPath)

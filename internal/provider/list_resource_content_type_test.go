@@ -187,6 +187,8 @@ func TestAccContentTypeListResourceIncludesUnpublished(t *testing.T) {
 					"content_type_id": knownvalue.StringExact("unpublished"),
 				}), []querycheck.KnownValueCheck{
 					{Path: tfjsonpath.New("name"), KnownValue: knownvalue.StringExact("Unpublished")},
+					{Path: tfjsonpath.New("version"), KnownValue: knownvalue.Int64Exact(1)},
+					{Path: tfjsonpath.New("activate_on_write"), KnownValue: knownvalue.Null()},
 					{Path: tfjsonpath.New("published_version"), KnownValue: knownvalue.Null()},
 				}),
 			},

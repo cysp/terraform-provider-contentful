@@ -21,7 +21,7 @@ import (
 
 func ContentTypeResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		Description: "Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.",
+		Description: "Manages a Contentful Content Type. Terraform activates each draft it writes by default. Import and refresh do not activate drafts written outside Terraform.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Composite Terraform resource identifier in `space_id/environment_id/content_type_id` form.",
@@ -62,6 +62,13 @@ func ContentTypeResourceSchema(ctx context.Context) schema.Schema {
 			"display_field": schema.StringAttribute{
 				Description: "Field ID to use as the display field for entries of this content type.",
 				Required:    true,
+			},
+			"activate_on_write": schema.BoolAttribute{
+				Description: "Activate the Content Type when this resource creates or updates a draft. Defaults to true. Set to false to save drafts for separate activation. Changing this setting alone leaves the remote Content Type untouched.",
+				Optional:    true,
+			},
+			"version": schema.Int64Attribute{
+				Computed: true, Description: "Contentful sys.version of the current Content Type.",
 			},
 			"published_version": schema.Int64Attribute{
 				Description: "The Contentful version most recently activated, or null when the content type is not activated.",

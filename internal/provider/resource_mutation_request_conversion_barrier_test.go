@@ -34,6 +34,9 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 		}),
 	}
 
+	contentType := contentTypeLifecycleTestModel()
+	contentType.ActivateOnWrite = types.BoolUnknown()
+
 	for name, test := range map[string]struct {
 		model          any
 		config         any
@@ -42,6 +45,14 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 		expectedPath   string
 		omitSource     bool
 	}{
+		"content type activation setting": {
+			model: contentType, resourceSchema: ContentTypeResourceSchema(ctx),
+			create: func(client *cm.Client, req resource.CreateRequest, resp *resource.CreateResponse) {
+				implementation := contentTypeResource{providerData: ContentfulProviderData{client: client}}
+				implementation.Create(ctx, req, resp)
+			},
+			expectedPath: "activate_on_write",
+		},
 		"webhook initial header value": {
 			model: webhook, config: webhook, resourceSchema: WebhookResourceSchema(ctx),
 			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
@@ -316,6 +327,9 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 
 	ctx := t.Context()
 
+	contentType := contentTypeLifecycleTestModel()
+	contentType.ActivateOnWrite = types.BoolUnknown()
+
 	for name, test := range map[string]struct {
 		model          any
 		config         any
@@ -323,6 +337,14 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 		update         func(*cm.Client, resource.UpdateRequest, *resource.UpdateResponse)
 		expectedPath   string
 	}{
+		"content type activation setting": {
+			model: contentType, resourceSchema: ContentTypeResourceSchema(ctx),
+			update: func(client *cm.Client, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+				implementation := contentTypeResource{providerData: ContentfulProviderData{client: client}}
+				implementation.Update(ctx, req, resp)
+			},
+			expectedPath: "activate_on_write",
+		},
 		"app signing secret": {
 			model: AppSigningSecretModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("organization/app")},

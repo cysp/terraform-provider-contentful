@@ -11,3 +11,14 @@ func contentfulResponseIsNotFound(response any) bool {
 
 	return ok && status.GetStatusCode() == http.StatusNotFound
 }
+
+func contentfulResponseIsNotPublished(response any) bool {
+	failure, ok := response.(cm.ErrorStatusCodeResponse)
+	if !ok || failure.GetStatusCode() != http.StatusBadRequest {
+		return false
+	}
+
+	detail, _ := failure.GetError()
+
+	return detail.Sys.ID == "BadRequest" && detail.Message.Value == "Not published"
+}

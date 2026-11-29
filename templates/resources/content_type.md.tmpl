@@ -21,6 +21,12 @@ This example creates and activates an `author` Content Type in an existing space
 {{- end }}
 {{- end }}
 
+## Save a draft for separate activation
+
+Set `activate_on_write = false` to save a draft. To activate it later, supply the `version` of the draft you reviewed to the [activation action](../actions/content_type_activate). A new Content Type must be active before an Entry of that type or its Editor Interface can be managed. Activation applies the complete Content Type draft.
+
+Changing only `activate_on_write` leaves Contentful untouched. Switching it off cancels pending automatic activation. Switching it back on applies to the next managed draft write. The [deactivation action](../actions/content_type_deactivate) deactivates the Content Type and retains its definition.
+
 ## Drift and ignored changes
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
@@ -31,8 +37,8 @@ Imported fields remain readable even when their definitions would fail validatio
 
 Remove a field from an activated Content Type in two applies:
 
-1. Set `omitted = true` on the field and apply. Terraform activates the draft with the field omitted from delivery responses.
-2. Remove the field from `fields` and apply again.
+1. Set `omitted = true` on the field and apply. Activate this draft before proceeding. Automatic activation does this during the apply by default.
+2. Remove the field from `fields`, apply again, and activate the resulting draft.
 
 ~> The second apply permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
 

@@ -3,12 +3,12 @@
 page_title: "contentful_content_type Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.
+  Manages a Contentful Content Type. Terraform activates each draft it writes by default. Import and refresh do not activate drafts written outside Terraform.
 ---
 
 # contentful_content_type (Resource)
 
-Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.
+Manages a Contentful Content Type. Terraform activates each draft it writes by default. Import and refresh do not activate drafts written outside Terraform.
 
 ## Example Usage
 
@@ -53,6 +53,12 @@ resource "contentful_content_type" "author" {
 }
 ```
 
+## Save a draft for separate activation
+
+Set `activate_on_write = false` to save a draft. To activate it later, supply the `version` of the draft you reviewed to the [activation action](../actions/content_type_activate). A new Content Type must be active before an Entry of that type or its Editor Interface can be managed. Activation applies the complete Content Type draft.
+
+Changing only `activate_on_write` leaves Contentful untouched. Switching it off cancels pending automatic activation. Switching it back on applies to the next managed draft write. The [deactivation action](../actions/content_type_deactivate) deactivates the Content Type and retains its definition.
+
 ## Drift and ignored changes
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
@@ -63,8 +69,8 @@ Imported fields remain readable even when their definitions would fail validatio
 
 Remove a field from an activated Content Type in two applies:
 
-1. Set `omitted = true` on the field and apply. Terraform activates the draft with the field omitted from delivery responses.
-2. Remove the field from `fields` and apply again.
+1. Set `omitted = true` on the field and apply. Activate this draft before proceeding. Automatic activation does this during the apply by default.
+2. Remove the field from `fields`, apply again, and activate the resulting draft.
 
 ~> The second apply permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
 
@@ -93,6 +99,7 @@ For other activation request failures, Terraform can retry the recorded draft ve
 
 ### Optional
 
+- `activate_on_write` (Boolean) Activate the Content Type when this resource creates or updates a draft. Defaults to true. Set to false to save drafts for separate activation. Changing this setting alone leaves the remote Content Type untouched.
 - `metadata` (Attributes) Metadata for the content type. Omitting metadata removes annotations but preserves taxonomy items. To remove taxonomy items, set taxonomy to an empty list. (see [below for nested schema](#nestedatt--metadata))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
@@ -100,6 +107,7 @@ For other activation request failures, Terraform can retry the recorded draft ve
 
 - `id` (String) Composite Terraform resource identifier in `space_id/environment_id/content_type_id` form.
 - `published_version` (Number) The Contentful version most recently activated, or null when the content type is not activated.
+- `version` (Number) Contentful sys.version of the current Content Type.
 
 <a id="nestedatt--fields"></a>
 ### Nested Schema for `fields`

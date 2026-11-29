@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"math"
-	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
@@ -152,7 +151,7 @@ func (a *entryUnpublishAction) Invoke(ctx context.Context, req action.InvokeRequ
 		}
 	case *cm.NoContent:
 	default:
-		if !entryResponseIsNotPublished(result) {
+		if !contentfulResponseIsNotPublished(result) {
 			resp.Diagnostics.AddError("Failed to unpublish entry", util.ErrorDetailFromContentfulManagementResponse(result, err))
 		}
 	}
@@ -164,15 +163,4 @@ func validateEntryActionIdentity(expected EntryIdentityModel, entry cm.Entry) di
 	}
 
 	return nil
-}
-
-func entryResponseIsNotPublished(response any) bool {
-	failure, ok := response.(cm.ErrorStatusCodeResponse)
-	if !ok || failure.GetStatusCode() != http.StatusBadRequest {
-		return false
-	}
-
-	detail, _ := failure.GetError()
-
-	return detail.Sys.ID == "BadRequest" && detail.Message.Value == "Not published"
 }
