@@ -156,7 +156,7 @@ func TestContentTypeJSONRequestRejectsMalformedJSON(t *testing.T) {
 			converted, diags := model.ToContentTypeRequestData(t.Context(), model)
 			require.Nil(t, converted.Fields)
 			require.Equal(t, []string{"fields[0].default_value"}, mutationDiagnosticPaths(t, diags))
-			validations, diags := ValidationsListToContentTypeRequestDataFieldValidations(path.Root("validations"), NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(raw)}))
+			validations, diags := (validationTarget{}).requestValidations(path.Root("validations"), NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(raw)}))
 			require.Nil(t, validations)
 			require.Equal(t, []string{"validations[0]"}, mutationDiagnosticPaths(t, diags))
 		})

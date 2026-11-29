@@ -298,16 +298,15 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 func TestContentTypeValidationsFailClosedWithExactPaths(t *testing.T) {
 	t.Parallel()
 
-	actual, diags := ValidationsListToContentTypeRequestDataFieldValidations(
-		path.Root("fields").AtListIndex(0).AtName("validations"),
-		NewTypedList([]jsontypes.Normalized{
-			jsontypes.NewNormalizedValue(testJSON(map[string]any{"size": map[string]any{"min": 1}})),
-			jsontypes.NewNormalizedNull(),
-			jsontypes.NewNormalizedUnknown(),
-		}),
-	)
+	field := validContentTypeFieldValue()
+	field.Validations = NewTypedList([]jsontypes.Normalized{
+		jsontypes.NewNormalizedValue(testJSON(map[string]any{"size": map[string]any{"min": 1}})),
+		jsontypes.NewNormalizedNull(),
+		jsontypes.NewNormalizedUnknown(),
+	})
 
-	assert.Nil(t, actual)
+	actual, diags := ToContentTypeRequestDataFieldsItem(t.Context(), path.Root("fields").AtListIndex(0), field)
+	assert.Equal(t, cm.ContentTypeRequestDataFieldsItem{}, actual)
 	assert.Equal(t, []string{"fields[0].validations[1]", "fields[0].validations[2]"}, attributeDiagnosticPaths(t, diags))
 }
 

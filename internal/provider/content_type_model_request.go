@@ -131,7 +131,7 @@ func ToContentTypeRequestDataFieldsItem(
 	items, itemsDiags := ItemsObjectToOptContentTypeRequestDataFieldsItemItems(valuePath.AtName("items"), v.Items)
 	diags.Append(itemsDiags...)
 
-	validations, validationsDiags := ValidationsListToContentTypeRequestDataFieldValidations(valuePath.AtName("validations"), v.Validations)
+	validations, validationsDiags := (validationTarget{fieldType: fieldType, linkType: linkType.Value}).requestValidations(valuePath.AtName("validations"), v.Validations)
 	diags.Append(validationsDiags...)
 
 	defaultValue := jx.Raw(nil)
@@ -230,7 +230,7 @@ func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
 	linkType, linkTypeDiags := requestOmittableString(v.LinkType, valuePath.AtName("link_type"))
 	diags.Append(linkTypeDiags...)
 
-	validations, validationsDiags := ValidationsListToContentTypeRequestDataFieldValidations(valuePath.AtName("validations"), v.Validations)
+	validations, validationsDiags := (validationTarget{fieldType: itemsType, linkType: linkType.Value}).requestValidations(valuePath.AtName("validations"), v.Validations)
 	diags.Append(validationsDiags...)
 
 	if diags.HasError() {
@@ -244,7 +244,7 @@ func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
 	}, diags
 }
 
-func ValidationsListToContentTypeRequestDataFieldValidations(
+func (target validationTarget) requestValidations(
 	valuePath path.Path,
 	validationsList TypedList[jsontypes.Normalized],
 ) ([]jx.Raw, diag.Diagnostics) {
@@ -282,7 +282,7 @@ func ValidationsListToContentTypeRequestDataFieldValidations(
 				"Null validations cannot be sent to Contentful.",
 			)
 		default:
-			diags.Append(contentTypeJSONObjectValidator().validate(validation.ValueString(), validationPath)...)
+			diags.Append(target.validateObject(validationPath, validation.ValueString())...)
 			validations = append(validations, jx.Raw(validation.ValueString()))
 		}
 	}

@@ -167,7 +167,6 @@ func (v ContentTypeFieldItemsValue) SchemaAttributes(ctx context.Context) map[st
 			Default:     listdefault.StaticValue(types.ListValueMust(jsontypes.NormalizedType{}, []attr.Value{})),
 			Validators: []validator.List{
 				listvalidator.NoNullValues(),
-				listvalidator.ValueStringsAre(contentTypeJSONObjectValidator()),
 			},
 		},
 	}
@@ -232,7 +231,6 @@ func (v ContentTypeFieldValue) SchemaAttributes(ctx context.Context) map[string]
 			Default:     listdefault.StaticValue(types.ListValueMust(jsontypes.NormalizedType{}, []attr.Value{})),
 			Validators: []validator.List{
 				listvalidator.NoNullValues(),
-				listvalidator.ValueStringsAre(contentTypeJSONObjectValidator()),
 			},
 		},
 		"allowed_resources": schema.ListNestedAttribute{

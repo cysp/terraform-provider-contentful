@@ -21,11 +21,19 @@ This example creates and activates an `author` Content Type in an existing space
 {{- end }}
 {{- end }}
 
+## Field validations
+
+Use one JSON object string per validation. Put a rule about the number of items in an Array in `fields[*].validations`. Put a rule about each linked Entry or Asset in `fields[*].items.validations`.
+
+Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `size.min` accepts a number or null, and `linkContentType` on an Entry link takes an array of content type IDs. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
+
+You can use new Contentful rules, additional JSON members, and new Rich Text mark or node names with the installed provider. Contentful evaluates those extensions, JavaScript regular expressions, and referenced resources when processing the draft. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+
 ## Drift and ignored changes
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
 
-Imported fields remain readable even when their definitions would fail validation on an update.
+Imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, correct the field in Contentful and refresh, or let Terraform manage the field and configure the corrected rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
 
 ## Remove a field
 

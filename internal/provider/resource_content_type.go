@@ -99,6 +99,7 @@ func (r *contentTypeResource) ValidateConfig(ctx context.Context, req resource.V
 	}
 
 	resp.Diagnostics.Append(validateContentTypeFieldIDs(fields, path.Root("fields"))...)
+	resp.Diagnostics.Append(validateContentTypeFieldRules(fields)...)
 }
 
 func (r *contentTypeResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -168,6 +169,10 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 	plannedPublishedVersion := state.PublishedVersion
 
 	draftMutation := contentTypeDraftMutationRequired(configMetadata, plan, state)
+	if draftMutation {
+		resp.Diagnostics.Append(validateContentTypeFieldRules(plan.Fields)...)
+	}
+
 	if draftMutation || pending {
 		version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 		resp.Diagnostics.Append(versionDiags...)

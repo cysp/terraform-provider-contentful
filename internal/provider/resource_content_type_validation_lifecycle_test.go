@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,8 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/go-faster/jx"
+	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/stretchr/testify/require"
 )
 
@@ -80,6 +83,13 @@ func TestAccContentTypeResourceFieldValidationPlan(t *testing.T) {
 	t.Parallel()
 
 	runtime := newTerraformTestRuntime(t)
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("space", "master")
+	handler := &contentTypeActivationTestHandler{delegate: server}
+	httpServer := httptest.NewServer(handler)
+	t.Cleanup(httpServer.Close)
+	runtime.providerURL = httpServer.URL
+
 	config := func(rule string) string {
 		return fmt.Sprintf(`
 resource "terraform_data" "later" { input = "Entry" }
@@ -113,7 +123,157 @@ resource "contentful_content_type" "test" {
 	require.Error(t, err, output)
 	require.Contains(t, output, "linkContentType")
 
+	// Terraform can validate this expression before it knows the referenced
+	// input. Once planning resolves the input to a string, the rule is invalid.
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = terraform_data.later.input })`))
+	output, err = runtime.run(t.Context(), "validate", "-no-color")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "linkContentType requires array, got string")
+
 	runtime.writeConfig(t, config(`jsonencode({ linkContentType = ["author"], future = true })`))
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.NoError(t, err, output)
+
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = ["author"], future = {id = 9007199254740993, value = null} })`))
+	output, err = runtime.run(t.Context(), "apply", "-input=false", "-auto-approve", "-no-color")
+	require.NoError(t, err, output)
+
+	var draft struct {
+		Fields []struct {
+			Items struct {
+				Validations []json.RawMessage `json:"validations"`
+			} `json:"items"`
+		} `json:"fields"`
+	}
+	require.NoError(t, json.Unmarshal(handler.lastPutBody(), &draft))
+	require.Len(t, draft.Fields, 2)
+	require.Equal(t, []json.RawMessage{
+		json.RawMessage(`{"future":{"id":9007199254740993,"value":null},"linkContentType":["author"]}`),
+		json.RawMessage(`{"future":"Entry"}`),
+	}, draft.Fields[1].Items.Validations)
+
+	runtime.writeConfig(t, config(`jsonencode({ linkContentType = terraform_data.later.output })`))
+	output, err = runtime.run(t.Context(), "plan", "-replace=contentful_content_type.test", "-input=false", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "linkContentType requires array, got string")
+}
+
+func TestAccContentTypeResourceImportedFieldValidation(t *testing.T) {
+	t.Parallel()
+
+	runtime := newTerraformTestRuntime(t)
+	server := newTestCMAServer(t)
+	server.SetContentType("space", "master", "type", cm.ContentTypeRequestData{
+		Name: "Type", Description: cm.NewOptNilString(""), DisplayField: "title",
+		Fields: []cm.ContentTypeRequestDataFieldsItem{{
+			ID: "title", Name: "Title", Type: "Symbol",
+			Localized: cm.NewOptBool(false), Required: cm.NewOptBool(false), Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false),
+			Validations: []jx.Raw{jx.Raw(`{"size":{"min":"banana"}}`)},
+		}},
+	})
+
+	var writes atomic.Int64
+
+	httpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut || r.Method == http.MethodPost {
+			writes.Add(1)
+		}
+
+		server.ServeHTTP(w, r)
+	}))
+	t.Cleanup(httpServer.Close)
+	runtime.providerURL = httpServer.URL
+	config := func(description, extra string) string {
+		return fmt.Sprintf(`
+resource "contentful_content_type" "test" {
+  space_id = "space"
+  environment_id = "master"
+  content_type_id = "type"
+  name = "Type"
+  description = %q
+  display_field = "title"
+  fields = [{id = "title", name = "Title", type = "Symbol", localized = false, required = false}]
+  lifecycle { ignore_changes = [fields] }
+  %s
+}
+`, description, extra)
+	}
+	runtime.writeConfig(t, config("", ""))
+	output, err := runtime.run(t.Context(), "import", "-input=false", "-no-color", "contentful_content_type.test", "space/master/type")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "state", "show", "-no-color", "contentful_content_type.test")
+	require.NoError(t, err, output)
+	require.Contains(t, output, "banana")
+
+	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color", "-detailed-exitcode")
+	require.NoError(t, err, output)
+	// For replacement Core plans a new draft from configuration. The
+	// malformed ignored field belongs to the old object.
+	output, err = runtime.run(t.Context(), "plan", "-replace=contentful_content_type.test", "-out=replacement", "-input=false", "-no-color")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "show", "-json", "replacement")
+	require.NoError(t, err, output)
+
+	var replacement tfjson.Plan
+	require.NoError(t, json.Unmarshal([]byte(output), &replacement))
+	require.Len(t, replacement.ResourceChanges, 1)
+	change := replacement.ResourceChanges[0].Change
+	require.True(t, change.Actions.Replace())
+	after := testJSON(change.After)
+	require.NotContains(t, after, "banana")
+	runtime.writeConfig(t, config("", `timeouts = { update = "2m" }`))
+	output, err = runtime.run(t.Context(), "apply", "-input=false", "-auto-approve", "-no-color")
+	require.NoError(t, err, output)
+
+	runtime.writeConfig(t, config("Changed", ""))
+	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "size.min requires number or null, got string")
+	require.Zero(t, writes.Load())
+
+	runtime.writeConfig(t, config("", ""))
+	output, err = runtime.run(t.Context(), "destroy", "-input=false", "-auto-approve", "-no-color")
+	require.NoError(t, err, output)
+	require.Zero(t, writes.Load())
+}
+
+func TestAccContentTypeResourceFieldValidationResolvedAtApply(t *testing.T) {
+	t.Parallel()
+
+	runtime := newTerraformTestRuntime(t)
+
+	var writes atomic.Int64
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			writes.Add(1)
+		}
+
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	t.Cleanup(server.Close)
+	runtime.providerURL = server.URL
+	runtime.writeConfig(t, `
+resource "terraform_data" "bound" { input = "banana" }
+resource "contentful_content_type" "test" {
+  space_id = "space"
+  environment_id = "master"
+  content_type_id = "type"
+  name = "Type"
+  description = ""
+  display_field = "title"
+  fields = [{
+    id = "title", name = "Title", type = "Symbol", localized = false, required = false
+    validations = [jsonencode({size = {min = terraform_data.bound.output}})]
+  }]
+}
+`)
+	output, err := runtime.run(t.Context(), "plan", "-input=false", "-no-color", "-out=plan")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "apply", "-input=false", "-no-color", "plan")
+	require.Error(t, err, output)
+	require.Contains(t, output, "size.min requires number or null, got string")
+	require.Zero(t, writes.Load())
 }
