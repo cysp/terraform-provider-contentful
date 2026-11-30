@@ -221,14 +221,14 @@ func contentTypeNormalizedJSONEquivalent(planned, remote jsontypes.Normalized) b
 // remain exact. Only JSON object representation is normalized, matching the
 // provider's existing JSON request/response semantics; JSON array order remains
 // significant.
-func contentTypeNormalizedJSONListEquivalentAt(valuePath path.Path, planned, remote TypedList[jsontypes.Normalized]) (path.Path, bool) {
+func contentTypeValidationListEquivalentAt(valuePath path.Path, planned, remote TypedList[ContentTypeValidation]) (path.Path, bool) {
 	if planned.IsNull() || planned.IsUnknown() || remote.IsNull() || remote.IsUnknown() {
 		return valuePath, planned.Equal(remote)
 	}
 
 	limit := min(len(planned.Elements()), len(remote.Elements()))
 	for index := range limit {
-		if !contentTypeNormalizedJSONEquivalent(planned.Elements()[index], remote.Elements()[index]) {
+		if !planned.Elements()[index].Equal(remote.Elements()[index]) {
 			return valuePath.AtListIndex(index), false
 		}
 	}
@@ -258,7 +258,7 @@ func contentTypeFieldItemsEquivalentAt(valuePath path.Path, planned, remote Type
 		}
 	}
 
-	return contentTypeNormalizedJSONListEquivalentAt(valuePath.AtName("validations"), plannedValue.Validations, remoteValue.Validations)
+	return contentTypeValidationListEquivalentAt(valuePath.AtName("validations"), plannedValue.Validations, remoteValue.Validations)
 }
 
 func contentTypeFieldsEquivalentAt(valuePath path.Path, planned, remote TypedList[TypedObject[ContentTypeFieldValue]]) (path.Path, bool) {
@@ -307,7 +307,7 @@ func contentTypeFieldsEquivalentAt(valuePath path.Path, planned, remote TypedLis
 			return differencePath, false
 		}
 
-		if differencePath, equivalent := contentTypeNormalizedJSONListEquivalentAt(fieldPath.AtName("validations"), plannedValue.Validations, remoteValue.Validations); !equivalent {
+		if differencePath, equivalent := contentTypeValidationListEquivalentAt(fieldPath.AtName("validations"), plannedValue.Validations, remoteValue.Validations); !equivalent {
 			return differencePath, false
 		}
 	}

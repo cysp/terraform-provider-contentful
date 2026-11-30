@@ -51,15 +51,10 @@ func contentTypeDataSourceFieldAttributes(ctx context.Context) map[string]schema
 			Attributes: map[string]schema.Attribute{
 				"type":        schema.StringAttribute{Description: "Array item type, or null when absent.", Computed: true},
 				"link_type":   schema.StringAttribute{Description: "Linked resource type for Link items, or null when absent.", Computed: true},
-				"validations": schema.ListAttribute{Description: "Ordered array-item validation rules as normalized JSON strings.", Computed: true, ElementType: jsontypes.NormalizedType{}, CustomType: NewTypedListNull[jsontypes.Normalized]().CustomType(ctx)},
+				"validations": contentTypeValidationsAttribute(ctx, true),
 			},
 		},
-		"validations": schema.ListAttribute{
-			Description: "Ordered field validation rules as normalized JSON strings.",
-			Computed:    true,
-			ElementType: jsontypes.NormalizedType{},
-			CustomType:  NewTypedListNull[jsontypes.Normalized]().CustomType(ctx),
-		},
+		"validations": contentTypeValidationsAttribute(ctx, true),
 		"allowed_resources": schema.ListNestedAttribute{
 			Description: "Allowed resources for a Resource Link field, or null when absent.",
 			Computed:    true,

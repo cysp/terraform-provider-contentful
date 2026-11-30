@@ -131,7 +131,7 @@ func ToContentTypeRequestDataFieldsItem(
 	items, itemsDiags := ItemsObjectToOptContentTypeRequestDataFieldsItemItems(valuePath.AtName("items"), v.Items)
 	diags.Append(itemsDiags...)
 
-	validations, validationsDiags := (validationTarget{fieldType: fieldType, linkType: linkType.Value}).requestValidations(valuePath.AtName("validations"), v.Validations)
+	validations, validationsDiags := (validationTarget{fieldType: fieldType, linkType: linkType.Value}).nativeRequestValidations(valuePath.AtName("validations"), v.Validations)
 	diags.Append(validationsDiags...)
 
 	defaultValue := jx.Raw(nil)
@@ -230,7 +230,7 @@ func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
 	linkType, linkTypeDiags := requestOmittableString(v.LinkType, valuePath.AtName("link_type"))
 	diags.Append(linkTypeDiags...)
 
-	validations, validationsDiags := (validationTarget{fieldType: itemsType, linkType: linkType.Value}).requestValidations(valuePath.AtName("validations"), v.Validations)
+	validations, validationsDiags := (validationTarget{fieldType: itemsType, linkType: linkType.Value}).nativeRequestValidations(valuePath.AtName("validations"), v.Validations)
 	diags.Append(validationsDiags...)
 
 	if diags.HasError() {

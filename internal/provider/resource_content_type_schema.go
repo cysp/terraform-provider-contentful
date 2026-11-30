@@ -8,11 +8,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
+
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
+
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -21,6 +21,7 @@ import (
 
 func ContentTypeResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:     1,
 		Description: "Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -158,17 +159,7 @@ func (v ContentTypeFieldItemsValue) SchemaAttributes(ctx context.Context) map[st
 			Description: "For arrays of Links, specifies the type of resource being linked to.",
 			Optional:    true,
 		},
-		"validations": schema.ListAttribute{
-			Description: "Contentful validation rules for each array item, encoded as one JSON object string per rule. For an array of Entry links, use `validations = [jsonencode({ linkContentType = [\"author\"] })]`. Supported rules depend on the item type. Omission defaults to an empty list of rules.",
-			ElementType: jsontypes.NormalizedType{},
-			CustomType:  NewTypedListNull[jsontypes.Normalized]().CustomType(ctx),
-			Optional:    true,
-			Computed:    true,
-			Default:     listdefault.StaticValue(types.ListValueMust(jsontypes.NormalizedType{}, []attr.Value{})),
-			Validators: []validator.List{
-				listvalidator.NoNullValues(),
-			},
-		},
+		"validations": contentTypeValidationsAttribute(ctx, false),
 	}
 }
 
@@ -222,17 +213,7 @@ func (v ContentTypeFieldValue) SchemaAttributes(ctx context.Context) map[string]
 			Description: "Whether an Entry must have a value for this field before it can be published.",
 			Required:    true,
 		},
-		"validations": schema.ListAttribute{
-			Description: "Contentful validation rules for this field, encoded as one JSON object string per rule, for example `validations = [jsonencode({ size = { min = 1 } })]` for a Symbol field. Supported rules depend on the field type. Omission defaults to an empty list of rules.",
-			ElementType: jsontypes.NormalizedType{},
-			CustomType:  NewTypedListNull[jsontypes.Normalized]().CustomType(ctx),
-			Optional:    true,
-			Computed:    true,
-			Default:     listdefault.StaticValue(types.ListValueMust(jsontypes.NormalizedType{}, []attr.Value{})),
-			Validators: []validator.List{
-				listvalidator.NoNullValues(),
-			},
-		},
+		"validations": contentTypeValidationsAttribute(ctx, false),
 		"allowed_resources": schema.ListNestedAttribute{
 			Description: "Allowed resources for Resource Link fields. Each item must configure exactly one of `contentful_entry` or `external`.",
 			NestedObject: schema.NestedAttributeObject{

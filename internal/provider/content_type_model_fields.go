@@ -5,7 +5,7 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
-	"github.com/go-faster/jx"
+
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -49,7 +49,7 @@ func NewFieldsValueFromResponse(ctx context.Context, path path.Path, item cm.Con
 		Disabled:         util.OptBoolToBoolValue(item.Disabled),
 		Omitted:          util.OptBoolToBoolValue(item.Omitted),
 		Required:         util.OptBoolToBoolValue(item.Required),
-		Validations:      NewTypedListNull[jsontypes.Normalized](),
+		Validations:      NewTypedListNull[ContentTypeValidation](),
 		AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 	}
 
@@ -81,7 +81,7 @@ func NewItemsValueFromResponse(ctx context.Context, path path.Path, item cm.OptC
 	value := ContentTypeFieldItemsValue{
 		ItemsType:   util.OptStringToStringValue(itemItems.Type),
 		LinkType:    util.OptStringToStringValue(itemItems.LinkType),
-		Validations: NewTypedListNull[jsontypes.Normalized](),
+		Validations: NewTypedListNull[ContentTypeValidation](),
 	}
 
 	validationsList, validationsListDiags := NewValidationsListFromResponse(ctx, path.AtName("validations"), itemItems.Validations)
@@ -90,22 +90,6 @@ func NewItemsValueFromResponse(ctx context.Context, path path.Path, item cm.OptC
 	value.Validations = validationsList
 
 	return NewTypedObject(value), diags
-}
-
-func NewValidationsListFromResponse(_ context.Context, _ path.Path, validations []jx.Raw) (TypedList[jsontypes.Normalized], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
-	validationElements := make([]jsontypes.Normalized, len(validations))
-
-	for i, validation := range validations {
-		encoder := jx.Encoder{}
-		encoder.Raw(validation)
-		validationElements[i] = NewNormalizedJSONValue(encoder.Bytes())
-	}
-
-	list := NewTypedList(validationElements)
-
-	return list, diags
 }
 
 func NewContentTypeFieldAllowedResourcesListFromResponse(resourceLinks []cm.ResourceLink) TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]] {

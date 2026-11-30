@@ -18,9 +18,10 @@ resource "contentful_content_type" "author" {
       localized = false
       omitted   = false
       required  = true
-      validations = [jsonencode({
-        size = { min = 1 }
-      })]
+      validations = [
+        { size = { min = 1 }, message = "Enter a name." },
+        { size = { max = 80 }, message = "Use at most 80 characters." },
+      ]
     },
     {
       id        = "avatar"

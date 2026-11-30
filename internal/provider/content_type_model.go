@@ -45,14 +45,14 @@ type ContentTypeFieldValue struct {
 	DefaultValue     jsontypes.Normalized                                             `tfsdk:"default_value"`
 	Items            TypedObject[ContentTypeFieldItemsValue]                          `tfsdk:"items"`
 	Localized        types.Bool                                                       `tfsdk:"localized"`
-	Validations      TypedList[jsontypes.Normalized]                                  `tfsdk:"validations"`
+	Validations      TypedList[ContentTypeValidation]                                 `tfsdk:"validations"`
 	AllowedResources TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]] `tfsdk:"allowed_resources"`
 }
 
 type ContentTypeFieldItemsValue struct {
-	ItemsType   types.String                    `tfsdk:"type"`
-	LinkType    types.String                    `tfsdk:"link_type"`
-	Validations TypedList[jsontypes.Normalized] `tfsdk:"validations"`
+	ItemsType   types.String                     `tfsdk:"type"`
+	LinkType    types.String                     `tfsdk:"link_type"`
+	Validations TypedList[ContentTypeValidation] `tfsdk:"validations"`
 }
 
 type ContentTypeFieldAllowedResourceItemValue struct {

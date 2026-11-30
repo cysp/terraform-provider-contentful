@@ -30,11 +30,11 @@ func validateContentTypeFieldRules(fields TypedList[TypedObject[ContentTypeField
 
 		fieldPath := path.Root("fields").AtListIndex(index)
 		target := validationTarget{fieldType: field.FieldType.ValueString(), linkType: field.LinkType.ValueString()}
-		diags.Append(target.validateList(fieldPath.AtName("validations"), field.Validations, false)...)
+		diags.Append(target.nativeValidationDiagnostics(fieldPath.AtName("validations"), field.Validations)...)
 
 		if items, ok := field.Items.GetValue(); ok {
 			itemTarget := validationTarget{fieldType: items.ItemsType.ValueString(), linkType: items.LinkType.ValueString()}
-			diags.Append(itemTarget.validateList(fieldPath.AtName("items").AtName("validations"), items.Validations, false)...)
+			diags.Append(itemTarget.nativeValidationDiagnostics(fieldPath.AtName("items").AtName("validations"), items.Validations)...)
 		}
 	}
 
