@@ -1,6 +1,6 @@
-# Lint Content Type field validations
+# Lint Contentful resource arguments and Content Type validations
 
-Run TFLint in a Terraform module to check `contentful_content_type.fields[*].validations` and `fields[*].items.validations`. Serialized JSON rules receive structural and semantic checks, including nested Rich Text rules. For the provider proposal that accepts native Terraform objects, the ruleset also checks authored attribute names. It runs offline after installation, including before `terraform init`, and needs no Contentful token.
+Run TFLint to find misspelled arguments and nested object keys in managed resources from `registry.terraform.io/cysp/contentful`. The ruleset uses the selected provider's Terraform schema. It also checks Contentful JSON payloads when the schema declares a string element at `contentful_content_type.fields[*].validations[*]` or `fields[*].items.validations[*]`. No plan or Contentful token is needed.
 
 ## Install
 
@@ -27,11 +27,20 @@ plugin "contentful" {
 }
 ```
 
-Run `tflint` from that directory. Use `tflint --var-file=production.tfvars` to supply variable values. For CI, run the same install command with the committed revision before linting, or reuse the resulting binary on the same OS and architecture. Change the pin and rebuild to update the ruleset.
+Declare `source = "cysp/contentful"` in each module's `required_providers`. The plugin resolves local names and provider aliases there. From an initialized Terraform root, run `tflint`. The first applicable managed resource triggers `terraform providers schema -json` in that root. All visited modules and both lint rules reuse the result for that root within the process. A schema-loading failure stops the check and identifies the missing input.
+
+For repeated or offline runs, export the schema from a root initialized with the same provider selection. Supply that file when linting:
+
+```sh
+terraform providers schema -json > provider-schema.json
+TFLINT_CONTENTFUL_PROVIDER_SCHEMA=provider-schema.json tflint
+```
+
+A relative export path resolves against each linted Terraform root, including with `--chdir` and `--recursive`. An absolute path can be shared by roots using the same selection. Refresh the export after changing the provider version. With an explicit export, linting works in an uninitialized checkout without running Terraform. Installing or initializing providers remains a separate step. Use `tflint --var-file=production.tfvars` to supply variable values.
 
 ## Example
 
-This excerpt from a Content Type defines an Array of Entry links. Even with no value for `var.article_types`, TFLint can see the spelling mistake in the JSON key:
+With a string validation element in the installed schema, this excerpt defines an Array of Entry links. Even with no value for `var.article_types`, TFLint can see the spelling mistake in the JSON key:
 
 ```hcl
 fields = [{
@@ -58,9 +67,9 @@ Keep `link_type` on the Terraform item. A size bound on the enclosing Array uses
 
 ### Native Terraform objects
 
-With the typed provider proposal, write a validation as an HCL object. For example, `validations = [{ size = { max = 80, mx = 4 } }]` contains a valid maximum and a stray key. Terraform can discard `mx` during conversion to the provider's object type. TFLint points to `mx`. Removing it leaves `validations = [{ size = { max = 80 } }]`. [Terraform object conversion](https://developer.hashicorp.com/terraform/language/expressions/type-constraints#conversion-of-complex-types)
+With an object validation element in the installed schema, write a validation as an HCL object. For example, `validations = [{ size = { max = 80, mx = 4 } }]` contains a valid maximum and a stray key. Terraform can discard `mx` during conversion to the provider's object type. TFLint points to `mx`. Removing it leaves `validations = [{ size = { max = 80 } }]`. [Terraform object conversion](https://developer.hashicorp.com/terraform/language/expressions/type-constraints#conversion-of-complex-types)
 
-The installed provider determines which representation Terraform accepts. The ruleset selects the vocabulary per element. An Entry-link restriction uses `link_content_type` in a native object and `linkContentType` in a JSON string or `jsonencode` argument. Inside `nodes`, the native path `embedded_resource_inline.allowed_resources` corresponds to `embedded-resource-inline.allowedResources` on the wire. Native checks cover extra keys. Terraform and the typed provider check value types, required selectors and their semantics.
+The installed provider determines which representation Terraform accepts. The declared field and item element types independently select the vocabulary. A bare object at a string site and a string at an object site each produce a representation error. An Entry-link restriction uses `link_content_type` in a native object and `linkContentType` in a JSON string or `jsonencode` argument. Inside `nodes`, the native path `embedded_resource_inline.allowed_resources` corresponds to `embedded-resource-inline.allowedResources` on the wire. The ruleset checks authored keys and incompatible value types before Terraform can discard extra members. Terraform and the provider check required attributes, selector combinations and lifecycle behavior.
 
 ## Diagnostics
 
@@ -78,9 +87,13 @@ validations = [
 ]
 ```
 
-The provider and ruleset use a closed schema for authored validation objects. Unsupported selectors, extra members and unsupported Rich Text node keys produce errors as soon as their names are known. Contentful can store a broader object, including extra members in some Rich Text rules. Newly introduced names can require a provider or ruleset update. Data such as content type IDs, message text and integration-specific resource types remain open within their declared shapes.
+For serialized validation payloads, the ruleset uses the closed authored JSON schema. Unsupported selectors, extra members and unsupported Rich Text node keys produce errors as soon as their names are known. Contentful can store a broader object, including extra members in some Rich Text rules. Newly introduced names can require a provider or ruleset update. Data such as content type IDs, message text and integration-specific resource types remain open within their declared shapes.
 
-## Static evaluation
+## Scope and static evaluation
+
+The provider schema checks cover supplied managed-resource arguments and nested attribute values, including field definitions, Array items and other resources such as webhook headers. Map keys are user data and each mapped value has its declared type. Dynamic attributes accept arbitrary data. Known primitive values follow Terraform conversion rules. Both alternatives require non-null validation elements. An optional null validation list is accepted.
+
+TFLint supplies the effective arguments after merging Terraform override files. Provider configuration, data sources, nested blocks, Terraform meta-arguments, and required or computed-only attribute diagnostics are left to Terraform. Modules checked via `--call-module-type=local` follow TFLint's normal caller attribution. Run TFLint directly in a child module to inspect its module-local findings.
 
 The ruleset follows direct local references and inspects object constructors, lists and `jsonencode` arguments. TFLint evaluates other expressions, including literal JSON strings, comprehensions and supplied variables. A diagnostic points to the member expression where available, or the expression supplying a computed value. The message includes the resource address, field and validation indices, item context, and member path. Keys discarded by an earlier conversion, such as a caller passing a wider object through a typed module variable, are no longer visible in the evaluated value.
 

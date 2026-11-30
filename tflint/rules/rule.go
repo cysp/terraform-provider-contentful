@@ -8,13 +8,15 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/santhosh-tekuri/jsonschema/v6"
-	"github.com/terraform-linters/tflint-plugin-sdk/hclext"
 	"github.com/terraform-linters/tflint-plugin-sdk/tflint"
+	"github.com/zclconf/go-cty/cty"
 )
 
 // ContentTypeFieldValidation registers errors and optional authoring advice.
 func ContentTypeFieldValidation() []tflint.Rule {
-	return []tflint.Rule{&rule{class: invalid}, &rule{class: advisory}}
+	schemas := &providerSchemas{roots: make(map[string]*schemaResult)}
+
+	return []tflint.Rule{&rule{class: invalid, schemas: schemas}, &rule{class: advisory, schemas: schemas}}
 }
 
 type class string
@@ -27,7 +29,8 @@ const (
 type rule struct {
 	tflint.DefaultRule
 
-	class class
+	class   class
+	schemas *providerSchemas
 }
 
 func (r *rule) Name() string  { return string(r.class) }
@@ -41,43 +44,29 @@ func (r *rule) Severity() tflint.Severity {
 }
 
 func (r *rule) Check(runner tflint.Runner) error {
-	schema, err := validationSchema()
+	resources, err := contentfulResources(runner)
+	if err != nil || len(resources) == 0 {
+		return err
+	}
+
+	installed, err := r.schemas.forRoot(runner)
 	if err != nil {
 		return err
 	}
 
-	resources, err := runner.GetResourceContent("contentful_content_type", &hclext.BodySchema{
-		Attributes: []hclext.AttributeSchema{{Name: "fields"}, {Name: "space_id"}},
-	}, &tflint.GetModuleContentOption{ExpandMode: tflint.ExpandModeNone})
+	wire, err := validationSchema()
 	if err != nil {
-		return fmt.Errorf("read Content Types: %w", err)
+		return err
 	}
 
 	source := reader{runner: runner}
-
-	for _, resource := range resources.Blocks {
-		attr := resource.Body.Attributes["fields"]
-		if attr == nil {
-			continue
-		}
-
-		fields, err := source.inspect(attr.Expr, fieldsList)
+	for _, resource := range resources {
+		issues, err := source.checkResource(resource, installed, wire)
 		if err != nil {
 			return err
 		}
 
-		space := ""
-
-		if attr := resource.Body.Attributes["space_id"]; attr != nil {
-			id, err := source.inspect(attr.Expr, jsonValue)
-			if err != nil {
-				return err
-			}
-
-			space, _ = id.data.(string)
-		}
-
-		for _, issue := range checkFields(fields, space, schema) {
+		for _, issue := range issues {
 			if issue.class == r.class {
 				err := runner.EmitIssue(r, resource.Labels[0]+"."+resource.Labels[1]+"."+issue.message, issue.loc)
 				if err != nil {
@@ -98,7 +87,8 @@ type finding struct {
 
 type position struct {
 	value
-	*validationSchemas
+
+	wire *jsonschema.Schema
 
 	path   string
 	issues *[]finding
@@ -207,20 +197,20 @@ func nearSpelling(actual, expected string) bool {
 	return len(expected) == len(actual)+1
 }
 
-func checkFields(fields value, space string, schemas *validationSchemas) []finding {
-	var (
-		issues       []finding
-		enabledBlock *position
-	)
+func (p position) checkFields(space string, fieldsShape projection) {
+	var enabledBlock *position
 
 	referenceFields := 0
 
-	root := position{fields, schemas, "fields", &issues}
-
-	items, _ := fields.data.(array)
+	items, _ := p.data.(array)
 	for i, field := range items {
-		fieldPosition := root.index(i, field)
-		enabled := fieldPosition.checkOwner(space)
+		fieldPosition := p.index(i, field)
+		fieldShape := fieldsShape.element(i)
+
+		var enabled map[string]position
+		if fieldShape.hasJSONValidations() {
+			enabled = fieldPosition.checkOwner(space)
+		}
 
 		members, _ := field.data.(object)
 		item := members["items"]
@@ -240,7 +230,7 @@ func checkFields(fields value, space string, schemas *validationSchemas) []findi
 			}
 		}
 
-		if item, ok := members["items"]; ok {
+		if item, ok := members["items"]; ok && fieldShape.member("items").hasJSONValidations() {
 			fieldPosition.child("items", item).checkItem(space, members["type"])
 		}
 	}
@@ -249,8 +239,15 @@ func checkFields(fields value, space string, schemas *validationSchemas) []findi
 	if referenceFields > maxReferenceFields && enabledBlock != nil {
 		enabledBlock.report(advisory, "contributes to more than three cross-space reference fields on this Content Type")
 	}
+}
 
-	return issues
+func (p projection) hasJSONValidations() bool {
+	typ := p.member("validations").typ
+	if typ.IsTupleType() {
+		return slices.ContainsFunc(typ.TupleElementTypes(), cty.String.Equals)
+	}
+
+	return (typ.IsListType() || typ.IsSetType()) && typ.ElementType() == cty.String
 }
 
 type owner struct {
@@ -297,6 +294,21 @@ func (p position) checkOwner(space string) map[string]position {
 		return nil
 	}
 
+	items, ok := validations.data.(array)
+	if !ok {
+		return nil
+	}
+	// Preserve indexes and defer semantic checks for unknown values and
+	// representation errors already diagnosed against the installed type.
+	payloads := make(array, len(items))
+	for i, val := range items {
+		payloads[i] = value{data: unknown{}, loc: val.loc}
+		if payload, ok := val.data.(encodedRule); ok {
+			payloads[i] = payload.value
+		}
+	}
+
+	validations.data = payloads
 	member := p.child("validations", validations)
 
 	ctx := owner{fieldType: fieldType, linkType: linkType, space: space}
@@ -315,12 +327,6 @@ func (p position) checkList(ctx owner) {
 	items := p.list()
 	for i, validation := range items {
 		member := p.index(i, validation)
-		if native, ok := validation.data.(nativeRule); ok {
-			member.data = object(native)
-			member.checkNativeKeys(p.native)
-
-			continue
-		}
 
 		encoded, err := json.Marshal(validation)
 		if err == nil {

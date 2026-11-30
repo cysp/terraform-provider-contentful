@@ -173,6 +173,46 @@ CASES = [
 ]
 
 
+PROVIDER = "registry.terraform.io/cysp/contentful"
+REQUIREMENT = '''terraform {
+  required_providers {
+    contentful = { source = "cysp/contentful" }
+  }
+}
+'''
+
+
+def object_type(**attributes):
+    return ["object", attributes]
+
+
+BOUNDS_TYPE = object_type(min="number", max="number")
+NATIVE_TYPE = object_type(
+    size=BOUNDS_TYPE, link_content_type=["list", "string"], link_content_type_scalar="string",
+    date_range=object_type(min_number="number", before_json="string"),
+    nodes=object_type(entry_hyperlink=["list", object_type(link_content_type_scalar="string", message_json="string")],
+                      embedded_resource_inline=object_type(
+                          allowed_resources=["list", object_type(type="string", content_types=["list", "string"])],
+                          validations=["list", object_type(size=BOUNDS_TYPE)])))
+NATIVE_TYPE[1]["in"] = ["list", object_type(number="number", string="string")]
+
+
+def export(field="string", item="string"):
+    def attr(t):
+        return {"type": t, "optional": True}
+
+    owner = {key: attr("string") for key in ("id", "name", "type", "link_type")}
+    nested = {"nesting_mode": "list", "attributes": {
+        **owner, "validations": attr(["list", field]),
+        "items": {"nested_type": {"nesting_mode": "single", "attributes": {**owner, "validations": attr(["list", item])}}},
+        "tags": attr(["map", object_type(label="string")]),
+        "metadata": attr("dynamic")}}
+    return {"format_version": "1.0", "provider_schemas": {PROVIDER: {"resource_schemas": {
+        "contentful_content_type": {"block": {"attributes": {"fields": {"nested_type": nested}, "space_id": attr("string")}}},
+        "contentful_app_definition": {"block": {"attributes": {"fields": {"nested_type": nested}, "settings": attr(object_type(active="bool"))}}}
+    }}}}
+
+
 class FieldValidationCLI(unittest.TestCase):
     maxDiff = None
 
@@ -184,17 +224,22 @@ class FieldValidationCLI(unittest.TestCase):
         subprocess.run(["go", "install", "./cmd/tflint-ruleset-contentful"], cwd=MODULE,
                        env={**os.environ, "GOBIN": str(cls.plugins)}, check=True)
 
-    def lint(self, source, *args, variables=None, filename="main.tf"):
+    def lint(self, source, *args, variables=None, filename="main.tf", schema=None, requirement=REQUIREMENT, extra_files=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / ".tflint.hcl").write_text(
                 'plugin "contentful" { enabled = true }\nplugin "terraform" { enabled = false }\n')
             (root / filename).write_text(source)
+            (root / "versions.tf").write_text(requirement)
+            for name, contents in (extra_files or {}).items():
+                (root / name).write_text(contents)
+            snapshot = root / "schema.json"
+            snapshot.write_text(json.dumps(export() if schema is None else schema))
             if variables is not None:
                 (root / "test.tfvars.json").write_text(json.dumps(variables))
                 args = (*args, "--var-file=test.tfvars.json")
             run = subprocess.run(["tflint", "--format=json", *args], cwd=root,
-                                 env={**os.environ, "TFLINT_PLUGIN_DIR": str(self.plugins)},
+                                 env={**os.environ, "TFLINT_PLUGIN_DIR": str(self.plugins), "TFLINT_CONTENTFUL_PROVIDER_SCHEMA": str(snapshot)},
                                  capture_output=True, text=True)
         self.assertIn(run.returncode, (0, 2), run.stderr + run.stdout)
         result = json.loads(run.stdout)
@@ -217,6 +262,192 @@ class FieldValidationCLI(unittest.TestCase):
             self.assertEqual(start["line"], end["line"])
             tokens.append(lines[start["line"] - 1][start["column"] - 1:end["column"] - 1])
         self.assertCountEqual(tokens, expected)
+
+    def test_installed_representation(self):
+        source = """variable "ids" {}
+resource "contentful_content_type" "example" {
+  fields = [{ type="Array", validations=[{size={min=1}}], items={
+    type="Link", link_type="Entry", validations=[jsonencode({linkContentType=var.ids})]
+  }}]
+}
+"""
+        self.assertIssues(self.lint(source, schema=export(NATIVE_TYPE, "string")), [])
+        self.assertIssues(self.lint(source, schema=export("string", NATIVE_TYPE)), [
+            (3, ERROR, "fields[0].validations[0] requires a JSON string containing a validation object; use jsonencode for an object expression"),
+            (4, ERROR, "fields[0].items.validations[0] requires a native Terraform validation object; supply the object directly"),
+        ])
+        typed_string = source.replace("jsonencode({linkContentType=var.ids})", "tostring(var.ids)")
+        self.assertIssues(self.lint(typed_string, schema=export(NATIVE_TYPE, NATIVE_TYPE)), [
+            (4, ERROR, "fields[0].items.validations[0] requires a native Terraform validation object; supply the object directly"),
+        ])
+        heterogeneous = export()
+        resource = heterogeneous["provider_schemas"][PROVIDER]["resource_schemas"]["contentful_content_type"]
+        resource["block"]["attributes"]["fields"] = {"type": ["list", object_type(
+            validations=["tuple", [NATIVE_TYPE, "string"]])]}
+        source = '''resource "contentful_content_type" "example" {
+  fields = [{validations=[{size={min=1}}, jsonencode({size={min="banana"}})]}]
+}'''
+        self.assertIssues(self.lint(source, schema=heterogeneous), [
+            (2, ERROR, "fields[0].validations[1].size.min must be a number or null"),
+        ])
+
+    def test_null_validation_elements(self):
+        source = """resource "contentful_content_type" "example" {
+  fields = [
+    {type="Array", validations=[null], items={type="Symbol", validations=[null]}},
+    {type="Array", validations=null, items={type="Symbol", validations=null}},
+    {type=null, metadata={whatever=null}}
+  ]
+}
+"""
+        for field in ("string", NATIVE_TYPE):
+            for item in ("string", NATIVE_TYPE):
+                issues = self.lint(source, schema=export(field, item))
+                self.assertIssues(issues, [
+                    (3, ERROR, "fields[0].validations[0] must be an object"),
+                    (3, ERROR, "fields[0].items.validations[0] must be an object"),
+                ])
+                self.assertSourceTokens(source, issues, ["null","null"])
+
+    def test_modelled_attributes_and_open_values(self):
+        source = """variable "x" {}
+resource "contentful_content_type" "example" {
+  fields = [{ type="Array", tpe=var.x, items={ type="Symbol", typo=var.x },
+    tags = { "x-arbitrary" = { label=12, stray=var.x }, custom={label=null} },
+    metadata = { completely={free=var.x} }, validations = null
+  }]
+  fiels = var.x
+  lifecycle { prevent_destroy = true }
+}
+resource "contentful_app_definition" "example" {
+  settings = { active="true", unknown_option=true }
+}
+"""
+        issues = self.lint(source)
+        suffix = " is unsupported by the installed Contentful provider schema"
+        self.assertIssues([i for i in issues if i["message"].startswith("contentful_content_type.")], [
+            (3, ERROR, "fields[0].tpe" + suffix + '. Did you mean "type"?'),
+            (3, ERROR, "fields[0].items.typo" + suffix + '. Did you mean "type"?'),
+            (4, ERROR, "fields[0].tags.x-arbitrary.stray" + suffix),
+            (7, ERROR, "fiels" + suffix + '. Did you mean "fields"?')
+        ])
+        self.assertSourceTokens(source, issues, ["tpe", "typo", "stray", "fiels", "unknown_option"])
+        self.assertTrue(any(i["message"] == "contentful_app_definition.example.settings.unknown_option" + suffix for i in issues))
+
+        future = export()
+        attrs = future["provider_schemas"][PROVIDER]["resource_schemas"]["contentful_content_type"]["block"]["attributes"]
+        attrs["fields"]["nested_type"]["attributes"]["future_key"] = {"type": "string"}
+        new_source = 'resource "contentful_content_type" "example" { fields=[{future_key="ok"}] }'
+        self.assertIssues(self.lint(new_source, schema=future), [])
+        self.assertIssues(self.lint(new_source), [(1, ERROR, "fields[0].future_key" + suffix)])
+        for config, detail in [
+            ('fields=[{items="not an object"}]', "fields[0].items cannot be converted to object in the installed Contentful provider schema"),
+            ('fields=[{tags={custom=false}}]', "fields[0].tags.custom cannot be converted to object in the installed Contentful provider schema")
+        ]:
+            self.assertIssues(self.lint('resource "contentful_content_type" "example" { '+config+' }'), [(1,ERROR,detail)])
+
+    def test_provider_selection(self):
+        requirement = REQUIREMENT.replace('contentful = { source = "cysp/contentful" }',
+            'cms = { source = "registry.terraform.io/cysp/contentful", configuration_aliases=[cms.eu] }\n    contentful = {source="other/contentful"}')
+        source = """resource "contentful_content_type" "foreign" { bogus=true }
+resource "contentful_content_type" "example" {
+  provider = cms.eu
+  bogus = true
+}
+"""
+        self.assertIssues(self.lint(source, requirement=requirement), [
+            (4, ERROR, "bogus is unsupported by the installed Contentful provider schema")])
+        self.assertIssues(self.lint(source, requirement="", schema={}), [])
+        self.assertIssues(self.lint(source.splitlines()[0], requirement=requirement, schema={}), [])
+
+    def test_effective_override_with_inherited_provider(self):
+        requirement = REQUIREMENT.replace("contentful =", "catalog =")
+        base = '''resource "contentful_content_type" "example" {
+  provider = catalog.editing
+  fields = [{ type = "Symbol", typo = true }]
+}
+'''
+        override = '''resource "contentful_content_type" "example" {
+  fields = [{type="Symbol"}]
+}
+'''
+        files = {"change_override.tf": override}
+        self.assertIssues(self.lint(base, requirement=requirement, extra_files=files), [])
+        files["change_override.tf"] = override.replace('type="Symbol"', 'type="Symbol", typo=true')
+        issues = self.lint(base.replace(", typo = true",""), requirement=requirement, extra_files=files)
+        self.assertIssues(issues, [(2,ERROR,'fields[0].typo is unsupported by the installed Contentful provider schema. Did you mean "type"?')], filename="change_override.tf")
+        self.assertSourceTokens(files["change_override.tf"],issues,["typo"])
+
+    def test_schema_loader_root_and_modules(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outer = Path(directory)
+            root, child = outer / "root", outer / "root" / "child"
+            child.mkdir(parents=True)
+            (root / "versions.tf").write_text(REQUIREMENT.replace("contentful =", "cms ="))
+            (root / "main.tf").write_text('''provider "cms" { alias = "eu" }
+module "nested" {
+  source = "./child"
+  providers = { remote = cms.eu }
+  fields = [{bogus = true}]
+}
+resource "contentful_content_type" "parent" {
+  provider = cms.eu
+  bogus = true
+}
+''')
+            (child / "versions.tf").write_text(REQUIREMENT.replace("contentful =", "remote ="))
+            (child / "main.tf").write_text('variable "fields" {}\nresource "contentful_content_type" "child" {\n provider=remote\n fields=var.fields\n}\n')
+            (root / ".tflint.hcl").write_text('plugin "contentful" { enabled=true }\nplugin "terraform" { enabled=false }\n')
+            (root / 'export.json').write_text(json.dumps(export()))
+            cmd = outer / "terraform"
+            cmd.write_text('#!/bin/sh\n[ "$*" = "providers schema -json" ] || exit 3\npwd >> "$LOG"\ncat export.json\n')
+            cmd.chmod(0o755)
+            log = outer / "calls"
+            env = {**os.environ, "PATH": str(outer) + os.pathsep + os.environ["PATH"], "LOG": str(log), "TFLINT_PLUGIN_DIR": str(self.plugins)}
+            env.pop("TFLINT_CONTENTFUL_PROVIDER_SCHEMA", None)
+            args = ["tflint","--chdir=root","--call-module-type=local","--format=json"]
+            def run():
+                return subprocess.run(args, cwd=outer, env=env, text=True, capture_output=True)
+            result = run()
+            self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
+            findings = json.loads(result.stdout)["issues"]
+            self.assertCountEqual([i["message"].split(".")[1] for i in findings], ["parent","child"])
+            self.assertEqual([Path(d).resolve() for d in log.read_text().splitlines()], [root.resolve()])
+            env["TFLINT_CONTENTFUL_PROVIDER_SCHEMA"] = "export.json"
+            self.assertEqual(run().returncode, 2)
+            self.assertEqual(len(log.read_text().splitlines()), 1)
+            env["TFLINT_CONTENTFUL_PROVIDER_SCHEMA"] = "absent.json"
+            failure = run()
+            self.assertEqual(failure.returncode, 1)
+            self.assertIn("absent.json", failure.stderr + failure.stdout)
+            (root / "export.json").write_text("{}")
+            env.pop("TFLINT_CONTENTFUL_PROVIDER_SCHEMA")
+            failure = run()
+            self.assertEqual(failure.returncode, 1)
+            self.assertIn("decode Terraform provider schema", failure.stderr + failure.stdout)
+            (root / "export.json").unlink()
+            failure = run()
+            self.assertEqual(failure.returncode, 1)
+            self.assertIn("Initialize this root", failure.stderr + failure.stdout)
+
+    def test_recursive_roots_select_their_own_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outer = Path(directory)
+            config = outer / ".tflint.hcl"
+            config.write_text('plugin "contentful" { enabled=true }\nplugin "terraform" { enabled=false }\n')
+            for name, typ in [("wire", "string"), ("native", NATIVE_TYPE)]:
+                root = outer / name
+                root.mkdir()
+                (root / "versions.tf").write_text(REQUIREMENT)
+                (root / "export.json").write_text(json.dumps(export(typ,typ)))
+                (root / "main.tf").write_text('resource "contentful_content_type" "test" { fields=[{validations=[{size={min=1}}]}] }')
+            result = subprocess.run(["tflint","--recursive","--config",str(config),"--format=json"],cwd=outer,
+                env={**os.environ, "TFLINT_CONTENTFUL_PROVIDER_SCHEMA":"export.json", "TFLINT_PLUGIN_DIR":str(self.plugins)},text=True,capture_output=True)
+            self.assertEqual(result.returncode, 2, result.stderr+result.stdout)
+            issues = json.loads(result.stdout)["issues"]
+            self.assertEqual(len(issues), 1)
+            self.assertEqual(issues[0]["range"]["filename"], "wire/main.tf")
+            self.assertIn("requires a JSON string", issues[0]["message"])
 
     def test_field_and_item_applicability(self):
         kinds = ["Symbol", "Text", "RichText", "Number", "Integer", "Object", "Boolean", "Date",
@@ -393,18 +624,18 @@ resource "contentful_content_type" "example" {
         field = "fields[0].validations[0]"
         item = "fields[1].items.validations[0]"
         expected = [
-            (5, ERROR, field + ".size.mx is unsupported by the native Terraform validation schema"),
-            (6, ERROR, field + '.szie is unsupported by the native Terraform validation schema. Did you mean "size"?'),
-            (13, ERROR, item + ".stray is unsupported by the native Terraform validation schema"),
-            (15, ERROR, 'fields[2].validations[0].link_content_type is unsupported by the validation schema. Did you mean "linkContentType"?'),
+            (5, ERROR, field + ".size.mx is unsupported by the installed Contentful provider schema"),
+            (6, ERROR, field + '.szie is unsupported by the installed Contentful provider schema. Did you mean "size"?'),
+            (13, ERROR, item + ".stray is unsupported by the installed Contentful provider schema"),
+            (15, ERROR, 'fields[2].validations[0] requires a native Terraform validation object; supply the object directly'),
         ]
         for variables in (None, {"key": "max"}, {"key": "misspelled"}):
-            issues = self.lint(source, variables=variables)
+            issues = self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE), variables=variables)
             dynamic = variables == {"key": "misspelled"}
             self.assertIssues(issues, expected + ([
-                (13, ERROR, item + ".size.misspelled is unsupported by the native Terraform validation schema")
+                (13, ERROR, item + ".size.misspelled is unsupported by the installed Contentful provider schema")
             ] if dynamic else []))
-            self.assertSourceTokens(source, issues, ["mx", "szie", "stray", "link_content_type"] + (["(var.key)"] if dynamic else []))
+            self.assertSourceTokens(source, issues, ["mx", "szie", "stray", "jsonencode({ link_content_type = var.limit })"] + (["(var.key)"] if dynamic else []))
 
     def test_evaluated_native_rules(self):
         source = """variable "rules" {}
@@ -412,14 +643,14 @@ resource "contentful_content_type" "example" {
   fields = [{ type = "Array", items = { type = "Symbol", validations = var.rules } }]
 }
 """
-        self.assertIssues(self.lint(source), [])
-        self.assertIssues(self.lint(source, variables={"rules": [{"size": {"max": 80}}]}), [])
+        self.assertIssues(self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE)), [])
+        self.assertIssues(self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE), variables={"rules": [{"size": {"max": 80}}]}), [])
         wider = {"rules": [{"size": {"max": 80, "other": 1}}]}
-        issues = self.lint(source, variables=wider)
-        self.assertIssues(issues, [(3, ERROR, "fields[0].items.validations[0].size.other is unsupported by the native Terraform validation schema")])
+        issues = self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE), variables=wider)
+        self.assertIssues(issues, [(3, ERROR, "fields[0].items.validations[0].size.other is unsupported by the installed Contentful provider schema")])
         self.assertSourceTokens(source, issues, ["var.rules"])
         typed = source.replace('variable "rules" {}', 'variable "rules" { type = list(object({ size = object({ max = number }) })) }')
-        self.assertIssues(self.lint(typed, variables=wider), [])
+        self.assertIssues(self.lint(typed, schema=export(NATIVE_TYPE, NATIVE_TYPE), variables=wider), [])
 
     def test_native_and_wire_vocabularies(self):
         source = """variable "ids" { type = list(string) }
@@ -435,7 +666,7 @@ resource "contentful_content_type" "example" {
     } }] },
     { type = "Array", items = { type = "Link", link_type = "Entry", validations = [
       { link_content_type = var.ids, linkContentType = var.ids },
-      jsonencode({ linkContentType = var.ids })
+      { link_content_type_scalar = "article" }
     ] } },
     { type = "Date", validations = [{ date_range = { min_number = 0, before_json = "null" } }] },
     { type = "Number", validations = [{ in = [{ number = 3 }, { string = "n" }, {}] }] }
@@ -443,8 +674,8 @@ resource "contentful_content_type" "example" {
 }
 """
         nodes = "fields[0].validations[0].nodes."
-        base = " is unsupported by the native Terraform validation schema"
-        issues = self.lint(source)
+        base = " is unsupported by the installed Contentful provider schema"
+        issues = self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE))
         self.assertIssues(issues, [
             (6, ERROR, nodes + 'entry-hyperlink' + base + '. Did you mean "entry_hyperlink"?'),
             (8, ERROR, nodes + 'embedded_resource_inline.allowed_resources[0].contentTypes' + base + '. Did you mean "content_types"?'),
@@ -455,7 +686,7 @@ resource "contentful_content_type" "example" {
         corrected = (source.replace('      entry-hyperlink = var.ids\n', '')
                      .replace(', contentTypes = var.ids', '').replace(', extra = var.ids', '')
                      .replace(', linkContentType = var.ids', ''))
-        self.assertIssues(self.lint(corrected), [])
+        self.assertIssues(self.lint(corrected, schema=export(NATIVE_TYPE, NATIVE_TYPE)), [])
 
     def test_dynamic_member_names(self):
         source = """variable "key" { type = string }

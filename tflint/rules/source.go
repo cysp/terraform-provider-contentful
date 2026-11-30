@@ -24,17 +24,18 @@ type value struct {
 }
 
 type (
-	unknown     struct{}
-	invalidJSON struct{}
-	object      map[string]value
-	nativeRule  object // An object supplied directly as a validations element.
-	array       []value
+	unknown                    struct{}
+	invalidJSON                struct{}
+	incompatibleRepresentation struct{}
+	object                     map[string]value
+	encodedRule                struct{ value } // Decoded payload at a declared string validation site.
+	array                      []value
 )
 
-type projection int
+type site int
 
 const (
-	jsonValue projection = iota
+	ordinary site = iota
 	fieldsList
 	fieldObject
 	itemsObject
@@ -42,33 +43,69 @@ const (
 	validationElement
 )
 
-func (p projection) member(key string) (projection, bool) {
-	if p == fieldObject || p == itemsObject {
-		switch key {
-		case "type", "link_type":
-			return jsonValue, true
-		case "items":
-			return itemsObject, p == fieldObject
-		case "validations":
-			return validationsList, true
-		default:
-			return jsonValue, false
-		}
-	}
-
-	return jsonValue, true
+// Only these two paths in a Content Type resource can carry the JSON overlay.
+// All other attributes use the installed Terraform type alone.
+type projection struct {
+	typ  cty.Type
+	site site
 }
 
-func (p projection) element() projection {
-	if p == fieldsList {
-		return fieldObject
+func (p projection) member(key string) projection {
+	var next projection
+
+	switch {
+	case p.typ.IsObjectType() && p.typ.HasAttribute(key):
+		next.typ = p.typ.AttributeType(key)
+	case p.typ.IsMapType():
+		next.typ = p.typ.ElementType()
 	}
 
-	if p == validationsList {
-		return validationElement
+	switch {
+	case p.site == fieldObject && key == "items":
+		next.site = itemsObject
+	case (p.site == fieldObject || p.site == itemsObject) && key == "validations":
+		next.site = validationsList
 	}
 
-	return jsonValue
+	return next
+}
+
+func (p projection) element(index int) projection {
+	var next projection
+
+	switch {
+	case p.typ.IsListType(), p.typ.IsSetType():
+		next.typ = p.typ.ElementType()
+	case p.typ.IsTupleType() && index < p.typ.Length():
+		next.typ = p.typ.TupleElementType(index)
+	}
+
+	switch p.site {
+	case fieldsList:
+		next.site = fieldObject
+	case validationsList:
+		next.site = validationElement
+	case ordinary, fieldObject, itemsObject, validationElement:
+		// Only the two modelled collections introduce validation paths.
+	}
+
+	return next
+}
+
+// Even an unknown value can have a type which the validation site cannot accept.
+func (p projection) unknownValue(typ cty.Type) any {
+	if p.site != validationElement || typ == cty.DynamicPseudoType {
+		return unknown{}
+	}
+
+	switch {
+	case p.typ == cty.String && typ != cty.String:
+		return incompatibleRepresentation{}
+	case p.typ.IsObjectType() && !typ.IsObjectType() && !typ.IsMapType():
+		return incompatibleRepresentation{}
+	default:
+		return unknown{}
+	}
 }
 
 type reader struct {
@@ -81,6 +118,10 @@ type reader struct {
 // particular, jsonencode can turn a partially known object into one unknown
 // string. Each value is read by exactly one path.
 func (r *reader) inspect(expr hcl.Expression, shape projection) (value, error) {
+	if shape.typ == cty.DynamicPseudoType {
+		return value{data: unknown{}, loc: expr.Range()}, nil
+	}
+
 	traversal, diags := hcl.AbsTraversalForExpr(expr)
 	if !diags.HasErrors() && len(traversal) == 2 && traversal.RootName() == "local" {
 		if attr, ok := traversal[1].(hcl.TraverseAttr); ok {
@@ -88,25 +129,18 @@ func (r *reader) inspect(expr hcl.Expression, shape projection) (value, error) {
 		}
 	}
 
-	if shape == validationElement {
+	if shape.site == validationElement && (shape.typ == cty.String || shape.typ.IsObjectType()) {
 		call, diags := hcl.ExprCall(expr)
 		if !diags.HasErrors() && call.Name == "jsonencode" && len(call.Arguments) == 1 {
-			return r.inspect(call.Arguments[0], jsonValue)
+			return r.jsonEncodedRule(call.Arguments[0], expr.Range(), shape.typ)
 		}
-
-		pairs, diags := hcl.ExprMap(expr)
-		if !diags.HasErrors() {
-			return r.inspectObject(pairs, expr.Range(), shape)
-		}
-
-		return r.evaluated(expr, shape)
 	}
 
 	list, diags := hcl.ExprList(expr)
 	if !diags.HasErrors() {
 		items := make(array, len(list))
 		for i, child := range list {
-			item, err := r.inspect(child, shape.element())
+			item, err := r.inspect(child, shape.element(i))
 			if err != nil {
 				return value{}, err
 			}
@@ -123,6 +157,17 @@ func (r *reader) inspect(expr hcl.Expression, shape projection) (value, error) {
 	}
 
 	return r.evaluated(expr, shape)
+}
+
+func (r *reader) jsonEncodedRule(argument hcl.Expression, loc hcl.Range, want cty.Type) (value, error) {
+	if want.IsObjectType() {
+		// The result is a string even when the encoded value is unknown.
+		return value{data: incompatibleRepresentation{}, loc: loc}, nil
+	}
+
+	payload, err := r.inspect(argument, projection{})
+
+	return value{data: encodedRule{payload}, loc: loc}, err
 }
 
 // Inspect a direct local reference in the current module. Evaluating an
@@ -188,22 +233,19 @@ func (r *reader) inspectObject(pairs []hcl.KeyValuePair, loc hcl.Range, shape pr
 
 		name := key.AsString()
 
-		next, wanted := shape.member(name)
-		if !wanted {
+		if shape.typ.IsObjectType() && !shape.typ.HasAttribute(name) {
+			members[name] = value{data: unknown{}, keyLoc: pair.Key.Range(), loc: pair.Value.Range()}
+
 			continue
 		}
 
-		child, err := r.inspect(pair.Value, next)
+		child, err := r.inspect(pair.Value, shape.member(name))
 		if err != nil {
 			return value{}, err
 		}
 
 		child.keyLoc = pair.Key.Range()
 		members[name] = child
-	}
-
-	if shape == validationElement {
-		result.data = nativeRule(members)
 	}
 
 	return result, nil
@@ -229,36 +271,33 @@ func fromTerraform(val cty.Value, loc hcl.Range, shape projection) value {
 	result := value{loc: loc}
 
 	switch {
-	case val.IsMarked(), !val.IsKnown():
+	case val.IsMarked():
 		result.data = unknown{}
-	case shape == validationElement && (val.IsNull() || !val.Type().IsObjectType() && !val.Type().IsMapType()):
-		result.data = invalidJSON{}
+	case !val.IsKnown():
+		result.data = shape.unknownValue(val.Type())
+	case shape.site == validationElement && shape.typ == cty.String && val.Type() == cty.String && !val.IsNull():
+		payload := value{data: invalidJSON{}, loc: loc}
 
-		if val.Type() == cty.String && !val.IsNull() {
-			decoded, err := stdlib.JSONDecode(val)
-			if err == nil {
-				return fromTerraform(decoded, loc, jsonValue)
-			}
+		decoded, err := stdlib.JSONDecode(val)
+		if err == nil {
+			payload = fromTerraform(decoded, loc, projection{})
 		}
+
+		result.data = encodedRule{payload}
 	case val.IsNull():
 	case val.Type().IsObjectType(), val.Type().IsMapType():
 		members := object{}
 
 		for key, child := range val.Elements() {
 			name := key.AsString()
-			if next, wanted := shape.member(name); wanted {
-				members[name] = fromTerraform(child, loc, next)
-			}
+			members[name] = fromTerraform(child, loc, shape.member(name))
 		}
 
 		result.data = members
-		if shape == validationElement {
-			result.data = nativeRule(members)
-		}
 	case val.Type().IsListType(), val.Type().IsTupleType(), val.Type().IsSetType():
 		items := array{}
 		for _, child := range val.Elements() {
-			items = append(items, fromTerraform(child, loc, shape.element()))
+			items = append(items, fromTerraform(child, loc, shape.element(len(items))))
 		}
 
 		result.data = items

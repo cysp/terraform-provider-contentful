@@ -1,7 +1,6 @@
 package rules
 
 import (
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,24 +14,15 @@ import (
 	"github.com/cysp/terraform-provider-contentful/schemas/fieldvalidation"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
-	"github.com/zclconf/go-cty/cty"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )
-
-//go:embed native_type.json
-var nativeTypeJSON []byte
-
-type validationSchemas struct {
-	wire   *jsonschema.Schema
-	native cty.Type
-}
 
 // Compile the provider's embedded document once. We use typed schema failures
 // to attach TFLint diagnostics to the original HCL key or value expression.
 //
 //nolint:gochecknoglobals // Immutable compiled schema.
-var validationSchema = sync.OnceValues(func() (*validationSchemas, error) {
+var validationSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
 	const uri = "urn:contentful:content-type-field-validation"
 
 	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(fieldvalidation.SchemaJSON()))
@@ -52,14 +42,7 @@ var validationSchema = sync.OnceValues(func() (*validationSchemas, error) {
 		return nil, fmt.Errorf("compile field validation schema: %w", err)
 	}
 
-	var native cty.Type
-
-	err = json.Unmarshal(nativeTypeJSON, &native)
-	if err != nil {
-		return nil, fmt.Errorf("read native validation type: %w", err)
-	}
-
-	return &validationSchemas{wire: schema, native: native}, nil
+	return schema, nil
 })
 
 // Walk the compiled schema alongside the instance to recover candidate
