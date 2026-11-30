@@ -23,21 +23,54 @@ This example creates and activates an `author` Content Type in an existing space
 
 ## Field validations
 
-Use one JSON object string per rule. A rule can have a companion `message`. Put a rule about the number of items in an Array in `fields[*].validations`. Put a rule about each linked Entry or Asset in `fields[*].items.validations`.
+Each object in `validations` selects one rule and can carry its own `message`. The list preserves order and duplicates. On an Array, put collection limits on the field and rules for individual values under `items.validations`.
 
-Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `{"size":{"min":"banana"}}` fails because the minimum count must be a nonnegative whole number. You can use a single content type ID or a nonempty array of IDs for `linkContentType` on an Entry link. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
+```hcl
+# Inside an Array field
+validations = [{ size = { max = 5 } }]
+items = {
+  type        = "Link"
+  link_type   = "Entry"
+  validations = [{ link_content_type = ["author"], message = "Choose an author." }]
+}
+```
 
-The provider accepts the selector and member names in its bundled validation schema, including the names used as keys under `nodes`. For example, `linkContentTyp` and an extra member beside `linkContentType` both produce an error. A newly introduced name can require a provider update. Contentful can store members outside this schema, including extras on Rich Text child rules. An unsupported-member diagnostic describes the installed provider’s contract.
+For predefined choices, use `in = [{ string = "2" }, { number = 2 }, {}]`. An empty choice object represents JSON null. Use `link_content_type_scalar` or `link_mimetype_group_scalar` for a scalar link restriction. Formatting and MIME names and content type IDs accept arbitrary strings. Their typed lists require string elements. For a numeric date bound, use `min_number` or `max_number`.
 
-Content type IDs, MIME group names, integration-specific resource types and formatting values remain open. The provider preserves accepted JSON as supplied, including nulls and message data. Contentful evaluates regular expression syntax and flags, general timestamp interpretation, and remote resource constraints. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+Rich Text node names use underscores in HCL. An ordinary node takes a list of rules. A resource node takes an object with `allowed_resources` and optional `validations`. Contentful resolves foreign sources and account-specific resource types. A field's own `allowed_resources` belongs on that field.
 
-A legacy Compose export can contain `{"relationshipType":["Composition"]}`. That rule requires the Compose feature header. The provider uses ordinary CMA requests. See the [legacy export instructions](https://www.contentful.com/developers/docs/compose/legacy/cli-tools/) and the [Compose content model upgrade guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
+```hcl
+validations = [
+  { enabled_node_types = ["embedded-entry-block", "embedded-resource-block"] },
+  { nodes = {
+    embedded_entry_block = [{ link_content_type = ["article"] }]
+    embedded_resource_block = {
+      validations = [{ size = { max = 2 } }]
+      allowed_resources = [{
+        type          = "Contentful:Entry"
+        source        = "crn:contentful:::content:spaces/other/environments/master"
+        content_types = ["article"]
+      }]
+    }
+  } },
+]
+```
+
+### Upgrade from JSON-string validations
+
+Keep the resource address, identity, and existing field IDs. Convert each rule in place before planning with the new provider. For example, change `validations = [jsonencode({ linkContentType = ["author"] })]` to `validations = [{ link_content_type = ["author"] }]`. Update module outputs and expressions that build rule lists. Data sources now return nested objects too. Terraform upgrades supported prior resource state in place without writing to Contentful. Confirm the plan shows no remote change for equivalent configuration.
+
+Optional null bounds, regex flags and ordinary messages become omitted members on subsequent writes. Use `message_json` for a non-string node message and `before_json` or `after_json` for arbitrary date companions. The string `"null"` in these attributes represents an explicit JSON null.
+
+The provider validates the objects Terraform supplies. Terraform can discard additional object keys during conversion. A misspelled key beside a valid rule can therefore pass `terraform validate`. Schema-aware linting can inspect authored keys before conversion. [Terraform object conversions](https://developer.hashicorp.com/terraform/language/expressions/type-constraints#conversion-of-complex-types).
+
+An unknown CMA member or incompatible stored value blocks state upgrade, import or refresh. The diagnostic identifies the affected rule. Keep the previous working provider and configuration available until migration succeeds. Use a provider supporting the stored form, or explicitly migrate it in Contentful and refresh with the previous provider before upgrading. Full-draft updates would otherwise risk overwriting data. Legacy Compose `relationshipType` depends on a feature header that ordinary CMA reads omit. For a legacy Compose migration, Contentful documents the `Contentful:AggregateComponent` field annotation under `metadata.annotations.ContentTypeField[fieldId]`. Migrating changes the Contentful model and requires a separate choice by its owner. [Compose migration guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
 
 ## Drift and ignored changes
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
 
-Imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, use a provider version that supports the rule, correct the field in Contentful and refresh, or let Terraform manage the field and configure a supported rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
+Representable imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, use a provider version that supports the rule, correct the field in Contentful and refresh, or let Terraform manage the field and configure a supported rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
 
 ## Remove a field
 

@@ -35,9 +35,10 @@ resource "contentful_content_type" "author" {
       localized = false
       omitted   = false
       required  = true
-      validations = [jsonencode({
-        size = { min = 1 }
-      })]
+      validations = [
+        { size = { min = 1 }, message = "Enter a name." },
+        { size = { max = 80 }, message = "Use at most 80 characters." },
+      ]
     },
     {
       id        = "avatar"
@@ -55,21 +56,54 @@ resource "contentful_content_type" "author" {
 
 ## Field validations
 
-Use one JSON object string per rule. A rule can have a companion `message`. Put a rule about the number of items in an Array in `fields[*].validations`. Put a rule about each linked Entry or Asset in `fields[*].items.validations`.
+Each object in `validations` selects one rule and can carry its own `message`. The list preserves order and duplicates. On an Array, put collection limits on the field and rules for individual values under `items.validations`.
 
-Terraform checks known rule shapes and their field, link, or Rich Text node types during validation and planning. For example, `{"size":{"min":"banana"}}` fails because the minimum count must be a nonnegative whole number. You can use a single content type ID or a nonempty array of IDs for `linkContentType` on an Entry link. Diagnostics point to the list element and name the member inside its JSON string. A rule whose JSON is unknown during planning is checked when it becomes known.
+```hcl
+# Inside an Array field
+validations = [{ size = { max = 5 } }]
+items = {
+  type        = "Link"
+  link_type   = "Entry"
+  validations = [{ link_content_type = ["author"], message = "Choose an author." }]
+}
+```
 
-The provider accepts the selector and member names in its bundled validation schema, including the names used as keys under `nodes`. For example, `linkContentTyp` and an extra member beside `linkContentType` both produce an error. A newly introduced name can require a provider update. Contentful can store members outside this schema, including extras on Rich Text child rules. An unsupported-member diagnostic describes the installed provider’s contract.
+For predefined choices, use `in = [{ string = "2" }, { number = 2 }, {}]`. An empty choice object represents JSON null. Use `link_content_type_scalar` or `link_mimetype_group_scalar` for a scalar link restriction. Formatting and MIME names and content type IDs accept arbitrary strings. Their typed lists require string elements. For a numeric date bound, use `min_number` or `max_number`.
 
-Content type IDs, MIME group names, integration-specific resource types and formatting values remain open. The provider preserves accepted JSON as supplied, including nulls and message data. Contentful evaluates regular expression syntax and flags, general timestamp interpretation, and remote resource constraints. See the [CMA field and Rich Text node validations](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#validations).
+Rich Text node names use underscores in HCL. An ordinary node takes a list of rules. A resource node takes an object with `allowed_resources` and optional `validations`. Contentful resolves foreign sources and account-specific resource types. A field's own `allowed_resources` belongs on that field.
 
-A legacy Compose export can contain `{"relationshipType":["Composition"]}`. That rule requires the Compose feature header. The provider uses ordinary CMA requests. See the [legacy export instructions](https://www.contentful.com/developers/docs/compose/legacy/cli-tools/) and the [Compose content model upgrade guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
+```hcl
+validations = [
+  { enabled_node_types = ["embedded-entry-block", "embedded-resource-block"] },
+  { nodes = {
+    embedded_entry_block = [{ link_content_type = ["article"] }]
+    embedded_resource_block = {
+      validations = [{ size = { max = 2 } }]
+      allowed_resources = [{
+        type          = "Contentful:Entry"
+        source        = "crn:contentful:::content:spaces/other/environments/master"
+        content_types = ["article"]
+      }]
+    }
+  } },
+]
+```
+
+### Upgrade from JSON-string validations
+
+Keep the resource address, identity, and existing field IDs. Convert each rule in place before planning with the new provider. For example, change `validations = [jsonencode({ linkContentType = ["author"] })]` to `validations = [{ link_content_type = ["author"] }]`. Update module outputs and expressions that build rule lists. Data sources now return nested objects too. Terraform upgrades supported prior resource state in place without writing to Contentful. Confirm the plan shows no remote change for equivalent configuration.
+
+Optional null bounds, regex flags and ordinary messages become omitted members on subsequent writes. Use `message_json` for a non-string node message and `before_json` or `after_json` for arbitrary date companions. The string `"null"` in these attributes represents an explicit JSON null.
+
+The provider validates the objects Terraform supplies. Terraform can discard additional object keys during conversion. A misspelled key beside a valid rule can therefore pass `terraform validate`. Schema-aware linting can inspect authored keys before conversion. [Terraform object conversions](https://developer.hashicorp.com/terraform/language/expressions/type-constraints#conversion-of-complex-types).
+
+An unknown CMA member or incompatible stored value blocks state upgrade, import or refresh. The diagnostic identifies the affected rule. Keep the previous working provider and configuration available until migration succeeds. Use a provider supporting the stored form, or explicitly migrate it in Contentful and refresh with the previous provider before upgrading. Full-draft updates would otherwise risk overwriting data. Legacy Compose `relationshipType` depends on a feature header that ordinary CMA reads omit. For a legacy Compose migration, Contentful documents the `Contentful:AggregateComponent` field annotation under `metadata.annotations.ContentTypeField[fieldId]`. Migrating changes the Contentful model and requires a separate choice by its owner. [Compose migration guide](https://www.contentful.com/developers/docs/compose/upgrade-to-customizable-compose-content-model/).
 
 ## Drift and ignored changes
 
 Outside pending draft recovery, changing only `timeouts` leaves the remote Content Type untouched. Managed updates write the complete draft, including values retained by `ignore_changes`. An external draft whose changes are all ignored is left untouched. Deactivating outside Terraform is reflected in state; Terraform does not reactivate until a later managed change writes a draft eligible for activation.
 
-Imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, use a provider version that supports the rule, correct the field in Contentful and refresh, or let Terraform manage the field and configure a supported rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
+Representable imported fields remain readable even when their definitions would fail validation on an update. If a planned draft write reports an invalid rule retained by `ignore_changes`, use a provider version that supports the rule, correct the field in Contentful and refresh, or let Terraform manage the field and configure a supported rule. A no-op, a timeout-only update, and a retry of activation alone can retain the imported rule.
 
 ## Remove a field
 
@@ -132,7 +166,7 @@ Optional:
 - `items` (Attributes) For Array fields, defines the type of items in the array. (see [below for nested schema](#nestedatt--fields--items))
 - `link_type` (String) Type of resource linked by a `Link` field: `Entry` or `Asset`. For an `Array` of links, set `items.link_type` instead.
 - `omitted` (Boolean) Whether the field is omitted from Content Delivery and Preview API responses. Defaults to `false`. Before removing a field from an activated content type, set `omitted = true` and apply, then remove the field in a later apply.
-- `validations` (List of String) Contentful validation rules for this field, encoded as one JSON object string per rule, for example `validations = [jsonencode({ size = { min = 1 } })]` for a Symbol field. Supported rules depend on the field type. Omission defaults to an empty list of rules.
+- `validations` (Attributes List) Ordered Contentful validation rules. Each object selects one rule and can include a message. Repeated selectors retain their own messages. (see [below for nested schema](#nestedatt--fields--validations))
 
 <a id="nestedatt--fields--allowed_resources"></a>
 ### Nested Schema for `fields.allowed_resources`
@@ -170,7 +204,1603 @@ Required:
 Optional:
 
 - `link_type` (String) For arrays of Links, specifies the type of resource being linked to.
-- `validations` (List of String) Contentful validation rules for each array item, encoded as one JSON object string per rule. For an array of Entry links, use `validations = [jsonencode({ linkContentType = ["author"] })]`. Supported rules depend on the item type. Omission defaults to an empty list of rules.
+- `validations` (Attributes List) Ordered Contentful validation rules. Each object selects one rule and can include a message. Repeated selectors retain their own messages. (see [below for nested schema](#nestedatt--fields--items--validations))
+
+<a id="nestedatt--fields--items--validations"></a>
+### Nested Schema for `fields.items.validations`
+
+Optional:
+
+- `asset_file_size` (Attributes) Minimum or maximum asset file size in bytes. (see [below for nested schema](#nestedatt--fields--items--validations--asset_file_size))
+- `asset_image_dimensions` (Attributes) Pixel limits on the width and/or height. (see [below for nested schema](#nestedatt--fields--items--validations--asset_image_dimensions))
+- `date_range` (Attributes) Inclusive Contentful date bounds. Use the number alternative for a numeric wire bound. (see [below for nested schema](#nestedatt--fields--items--validations--date_range))
+- `enabled_marks` (List of String) Enabled Rich Text mark names, in order.
+- `enabled_node_types` (List of String) Enabled Rich Text node type names, in order.
+- `in` (Attributes List) Ordered predefined choices. Each element preserves its primitive type. (see [below for nested schema](#nestedatt--fields--items--validations--in))
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `link_mimetype_group` (List of String) Ordered MIME group names.
+- `link_mimetype_group_scalar` (String) MIME group stored in scalar form.
+- `message` (String) Custom validation error message.
+- `nodes` (Attributes) Per-node Rich Text rules. Resource nodes carry their own allowed resources. (see [below for nested schema](#nestedatt--fields--items--validations--nodes))
+- `prohibit_regexp` (Attributes) Reject text matching this regular expression. (see [below for nested schema](#nestedatt--fields--items--validations--prohibit_regexp))
+- `range` (Attributes) Inclusive numeric range for an Integer or Number. (see [below for nested schema](#nestedatt--fields--items--validations--range))
+- `regexp` (Attributes) Require text to match this regular expression. (see [below for nested schema](#nestedatt--fields--items--validations--regexp))
+- `size` (Attributes) Minimum or maximum size, in whole units. Counts characters on text, items on an Array and properties on an Object. (see [below for nested schema](#nestedatt--fields--items--validations--size))
+- `unique` (Boolean) Require unique field values at publication.
+
+<a id="nestedatt--fields--items--validations--asset_file_size"></a>
+### Nested Schema for `fields.items.validations.asset_file_size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--items--validations--asset_image_dimensions"></a>
+### Nested Schema for `fields.items.validations.asset_image_dimensions`
+
+Optional:
+
+- `height` (Attributes) Minimum or maximum image height in pixels. (see [below for nested schema](#nestedatt--fields--items--validations--asset_image_dimensions--height))
+- `width` (Attributes) Minimum or maximum image width in pixels. (see [below for nested schema](#nestedatt--fields--items--validations--asset_image_dimensions--width))
+
+<a id="nestedatt--fields--items--validations--asset_image_dimensions--height"></a>
+### Nested Schema for `fields.items.validations.asset_image_dimensions.height`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--items--validations--asset_image_dimensions--width"></a>
+### Nested Schema for `fields.items.validations.asset_image_dimensions.width`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--date_range"></a>
+### Nested Schema for `fields.items.validations.date_range`
+
+Optional:
+
+- `after_json` (String) Legacy after companion, encoded as JSON.
+- `before_json` (String) Legacy before companion, encoded as JSON.
+- `max` (String) Latest date or timestamp.
+- `max_number` (Number) Numeric maximum.
+- `min` (String) Earliest date or timestamp.
+- `min_number` (Number) Numeric minimum.
+
+
+<a id="nestedatt--fields--items--validations--in"></a>
+### Nested Schema for `fields.items.validations.in`
+
+Optional:
+
+- `number` (Number) Numeric choice.
+- `string` (String) String choice.
+
+
+<a id="nestedatt--fields--items--validations--nodes"></a>
+### Nested Schema for `fields.items.validations.nodes`
+
+Optional:
+
+- `asset_hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--asset_hyperlink))
+- `blockquote` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--blockquote))
+- `document` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--document))
+- `embedded_asset_block` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_asset_block))
+- `embedded_entry_block` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_entry_block))
+- `embedded_entry_inline` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_entry_inline))
+- `embedded_resource_block` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_block))
+- `embedded_resource_inline` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_inline))
+- `entry_hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--entry_hyperlink))
+- `heading_1` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_1))
+- `heading_2` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_2))
+- `heading_3` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_3))
+- `heading_4` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_4))
+- `heading_5` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_5))
+- `heading_6` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_6))
+- `hr` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--hr))
+- `hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--hyperlink))
+- `list_item` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--list_item))
+- `ordered_list` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--ordered_list))
+- `paragraph` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--paragraph))
+- `quote` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--quote))
+- `resource_hyperlink` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--resource_hyperlink))
+- `table` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table))
+- `table_cell` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_cell))
+- `table_header_cell` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_header_cell))
+- `table_row` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_row))
+- `text` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--text))
+- `unordered_list` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--unordered_list))
+
+<a id="nestedatt--fields--items--validations--nodes--asset_hyperlink"></a>
+### Nested Schema for `fields.items.validations.nodes.asset_hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--asset_hyperlink--size))
+
+<a id="nestedatt--fields--items--validations--nodes--asset_hyperlink--size"></a>
+### Nested Schema for `fields.items.validations.nodes.asset_hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--blockquote"></a>
+### Nested Schema for `fields.items.validations.nodes.blockquote`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--blockquote--size))
+
+<a id="nestedatt--fields--items--validations--nodes--blockquote--size"></a>
+### Nested Schema for `fields.items.validations.nodes.blockquote.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--document"></a>
+### Nested Schema for `fields.items.validations.nodes.document`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--document--size))
+
+<a id="nestedatt--fields--items--validations--nodes--document--size"></a>
+### Nested Schema for `fields.items.validations.nodes.document.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_asset_block"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_asset_block`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_asset_block--size))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_asset_block--size"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_asset_block.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_entry_block"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_entry_block`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_entry_block--size))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_entry_block--size"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_entry_block.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_entry_inline"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_entry_inline`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_entry_inline--size))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_entry_inline--size"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_entry_inline.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_block"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_block`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_block--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_block--validations))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_block--allowed_resources"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_block.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_block--validations"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_block.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_block--validations--size))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_block--validations--size"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_block.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_inline"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_inline`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_inline--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_inline--validations))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_inline--allowed_resources"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_inline.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_inline--validations"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_inline.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--embedded_resource_inline--validations--size))
+
+<a id="nestedatt--fields--items--validations--nodes--embedded_resource_inline--validations--size"></a>
+### Nested Schema for `fields.items.validations.nodes.embedded_resource_inline.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--entry_hyperlink"></a>
+### Nested Schema for `fields.items.validations.nodes.entry_hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--entry_hyperlink--size))
+
+<a id="nestedatt--fields--items--validations--nodes--entry_hyperlink--size"></a>
+### Nested Schema for `fields.items.validations.nodes.entry_hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_1"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_1`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_1--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_1--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_1.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_2"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_2`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_2--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_2--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_2.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_3"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_3`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_3--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_3--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_3.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_4"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_4`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_4--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_4--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_4.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_5"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_5`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_5--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_5--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_5.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--heading_6"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_6`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--heading_6--size))
+
+<a id="nestedatt--fields--items--validations--nodes--heading_6--size"></a>
+### Nested Schema for `fields.items.validations.nodes.heading_6.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--hr"></a>
+### Nested Schema for `fields.items.validations.nodes.hr`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--hr--size))
+
+<a id="nestedatt--fields--items--validations--nodes--hr--size"></a>
+### Nested Schema for `fields.items.validations.nodes.hr.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--hyperlink"></a>
+### Nested Schema for `fields.items.validations.nodes.hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--hyperlink--size))
+
+<a id="nestedatt--fields--items--validations--nodes--hyperlink--size"></a>
+### Nested Schema for `fields.items.validations.nodes.hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--list_item"></a>
+### Nested Schema for `fields.items.validations.nodes.list_item`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--list_item--size))
+
+<a id="nestedatt--fields--items--validations--nodes--list_item--size"></a>
+### Nested Schema for `fields.items.validations.nodes.list_item.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--ordered_list"></a>
+### Nested Schema for `fields.items.validations.nodes.ordered_list`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--ordered_list--size))
+
+<a id="nestedatt--fields--items--validations--nodes--ordered_list--size"></a>
+### Nested Schema for `fields.items.validations.nodes.ordered_list.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--paragraph"></a>
+### Nested Schema for `fields.items.validations.nodes.paragraph`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--paragraph--size))
+
+<a id="nestedatt--fields--items--validations--nodes--paragraph--size"></a>
+### Nested Schema for `fields.items.validations.nodes.paragraph.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--quote"></a>
+### Nested Schema for `fields.items.validations.nodes.quote`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--quote--size))
+
+<a id="nestedatt--fields--items--validations--nodes--quote--size"></a>
+### Nested Schema for `fields.items.validations.nodes.quote.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--resource_hyperlink"></a>
+### Nested Schema for `fields.items.validations.nodes.resource_hyperlink`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--resource_hyperlink--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--resource_hyperlink--validations))
+
+<a id="nestedatt--fields--items--validations--nodes--resource_hyperlink--allowed_resources"></a>
+### Nested Schema for `fields.items.validations.nodes.resource_hyperlink.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--items--validations--nodes--resource_hyperlink--validations"></a>
+### Nested Schema for `fields.items.validations.nodes.resource_hyperlink.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--resource_hyperlink--validations--size))
+
+<a id="nestedatt--fields--items--validations--nodes--resource_hyperlink--validations--size"></a>
+### Nested Schema for `fields.items.validations.nodes.resource_hyperlink.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--table"></a>
+### Nested Schema for `fields.items.validations.nodes.table`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table--size))
+
+<a id="nestedatt--fields--items--validations--nodes--table--size"></a>
+### Nested Schema for `fields.items.validations.nodes.table.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--table_cell"></a>
+### Nested Schema for `fields.items.validations.nodes.table_cell`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_cell--size))
+
+<a id="nestedatt--fields--items--validations--nodes--table_cell--size"></a>
+### Nested Schema for `fields.items.validations.nodes.table_cell.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--table_header_cell"></a>
+### Nested Schema for `fields.items.validations.nodes.table_header_cell`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_header_cell--size))
+
+<a id="nestedatt--fields--items--validations--nodes--table_header_cell--size"></a>
+### Nested Schema for `fields.items.validations.nodes.table_header_cell.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--table_row"></a>
+### Nested Schema for `fields.items.validations.nodes.table_row`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--table_row--size))
+
+<a id="nestedatt--fields--items--validations--nodes--table_row--size"></a>
+### Nested Schema for `fields.items.validations.nodes.table_row.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--text"></a>
+### Nested Schema for `fields.items.validations.nodes.text`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--text--size))
+
+<a id="nestedatt--fields--items--validations--nodes--text--size"></a>
+### Nested Schema for `fields.items.validations.nodes.text.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--items--validations--nodes--unordered_list"></a>
+### Nested Schema for `fields.items.validations.nodes.unordered_list`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--items--validations--nodes--unordered_list--size))
+
+<a id="nestedatt--fields--items--validations--nodes--unordered_list--size"></a>
+### Nested Schema for `fields.items.validations.nodes.unordered_list.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--items--validations--prohibit_regexp"></a>
+### Nested Schema for `fields.items.validations.prohibit_regexp`
+
+Optional:
+
+- `flags` (String) Optional Contentful regular expression flags.
+- `pattern` (String) Regular expression pattern.
+
+
+<a id="nestedatt--fields--items--validations--range"></a>
+### Nested Schema for `fields.items.validations.range`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--items--validations--regexp"></a>
+### Nested Schema for `fields.items.validations.regexp`
+
+Optional:
+
+- `flags` (String) Optional Contentful regular expression flags.
+- `pattern` (String) Regular expression pattern.
+
+
+<a id="nestedatt--fields--items--validations--size"></a>
+### Nested Schema for `fields.items.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--validations"></a>
+### Nested Schema for `fields.validations`
+
+Optional:
+
+- `asset_file_size` (Attributes) Minimum or maximum asset file size in bytes. (see [below for nested schema](#nestedatt--fields--validations--asset_file_size))
+- `asset_image_dimensions` (Attributes) Pixel limits on the width and/or height. (see [below for nested schema](#nestedatt--fields--validations--asset_image_dimensions))
+- `date_range` (Attributes) Inclusive Contentful date bounds. Use the number alternative for a numeric wire bound. (see [below for nested schema](#nestedatt--fields--validations--date_range))
+- `enabled_marks` (List of String) Enabled Rich Text mark names, in order.
+- `enabled_node_types` (List of String) Enabled Rich Text node type names, in order.
+- `in` (Attributes List) Ordered predefined choices. Each element preserves its primitive type. (see [below for nested schema](#nestedatt--fields--validations--in))
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `link_mimetype_group` (List of String) Ordered MIME group names.
+- `link_mimetype_group_scalar` (String) MIME group stored in scalar form.
+- `message` (String) Custom validation error message.
+- `nodes` (Attributes) Per-node Rich Text rules. Resource nodes carry their own allowed resources. (see [below for nested schema](#nestedatt--fields--validations--nodes))
+- `prohibit_regexp` (Attributes) Reject text matching this regular expression. (see [below for nested schema](#nestedatt--fields--validations--prohibit_regexp))
+- `range` (Attributes) Inclusive numeric range for an Integer or Number. (see [below for nested schema](#nestedatt--fields--validations--range))
+- `regexp` (Attributes) Require text to match this regular expression. (see [below for nested schema](#nestedatt--fields--validations--regexp))
+- `size` (Attributes) Minimum or maximum size, in whole units. Counts characters on text, items on an Array and properties on an Object. (see [below for nested schema](#nestedatt--fields--validations--size))
+- `unique` (Boolean) Require unique field values at publication.
+
+<a id="nestedatt--fields--validations--asset_file_size"></a>
+### Nested Schema for `fields.validations.asset_file_size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--validations--asset_image_dimensions"></a>
+### Nested Schema for `fields.validations.asset_image_dimensions`
+
+Optional:
+
+- `height` (Attributes) Minimum or maximum image height in pixels. (see [below for nested schema](#nestedatt--fields--validations--asset_image_dimensions--height))
+- `width` (Attributes) Minimum or maximum image width in pixels. (see [below for nested schema](#nestedatt--fields--validations--asset_image_dimensions--width))
+
+<a id="nestedatt--fields--validations--asset_image_dimensions--height"></a>
+### Nested Schema for `fields.validations.asset_image_dimensions.height`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--validations--asset_image_dimensions--width"></a>
+### Nested Schema for `fields.validations.asset_image_dimensions.width`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--date_range"></a>
+### Nested Schema for `fields.validations.date_range`
+
+Optional:
+
+- `after_json` (String) Legacy after companion, encoded as JSON.
+- `before_json` (String) Legacy before companion, encoded as JSON.
+- `max` (String) Latest date or timestamp.
+- `max_number` (Number) Numeric maximum.
+- `min` (String) Earliest date or timestamp.
+- `min_number` (Number) Numeric minimum.
+
+
+<a id="nestedatt--fields--validations--in"></a>
+### Nested Schema for `fields.validations.in`
+
+Optional:
+
+- `number` (Number) Numeric choice.
+- `string` (String) String choice.
+
+
+<a id="nestedatt--fields--validations--nodes"></a>
+### Nested Schema for `fields.validations.nodes`
+
+Optional:
+
+- `asset_hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--asset_hyperlink))
+- `blockquote` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--blockquote))
+- `document` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--document))
+- `embedded_asset_block` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_asset_block))
+- `embedded_entry_block` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_entry_block))
+- `embedded_entry_inline` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_entry_inline))
+- `embedded_resource_block` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_block))
+- `embedded_resource_inline` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_inline))
+- `entry_hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--entry_hyperlink))
+- `heading_1` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_1))
+- `heading_2` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_2))
+- `heading_3` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_3))
+- `heading_4` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_4))
+- `heading_5` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_5))
+- `heading_6` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_6))
+- `hr` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--hr))
+- `hyperlink` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--hyperlink))
+- `list_item` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--list_item))
+- `ordered_list` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--ordered_list))
+- `paragraph` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--paragraph))
+- `quote` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--quote))
+- `resource_hyperlink` (Attributes) Cross-space Rich Text node configuration. (see [below for nested schema](#nestedatt--fields--validations--nodes--resource_hyperlink))
+- `table` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table))
+- `table_cell` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_cell))
+- `table_header_cell` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_header_cell))
+- `table_row` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_row))
+- `text` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--text))
+- `unordered_list` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--unordered_list))
+
+<a id="nestedatt--fields--validations--nodes--asset_hyperlink"></a>
+### Nested Schema for `fields.validations.nodes.asset_hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--asset_hyperlink--size))
+
+<a id="nestedatt--fields--validations--nodes--asset_hyperlink--size"></a>
+### Nested Schema for `fields.validations.nodes.asset_hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--blockquote"></a>
+### Nested Schema for `fields.validations.nodes.blockquote`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--blockquote--size))
+
+<a id="nestedatt--fields--validations--nodes--blockquote--size"></a>
+### Nested Schema for `fields.validations.nodes.blockquote.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--document"></a>
+### Nested Schema for `fields.validations.nodes.document`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--document--size))
+
+<a id="nestedatt--fields--validations--nodes--document--size"></a>
+### Nested Schema for `fields.validations.nodes.document.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_asset_block"></a>
+### Nested Schema for `fields.validations.nodes.embedded_asset_block`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_asset_block--size))
+
+<a id="nestedatt--fields--validations--nodes--embedded_asset_block--size"></a>
+### Nested Schema for `fields.validations.nodes.embedded_asset_block.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_entry_block"></a>
+### Nested Schema for `fields.validations.nodes.embedded_entry_block`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_entry_block--size))
+
+<a id="nestedatt--fields--validations--nodes--embedded_entry_block--size"></a>
+### Nested Schema for `fields.validations.nodes.embedded_entry_block.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_entry_inline"></a>
+### Nested Schema for `fields.validations.nodes.embedded_entry_inline`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_entry_inline--size))
+
+<a id="nestedatt--fields--validations--nodes--embedded_entry_inline--size"></a>
+### Nested Schema for `fields.validations.nodes.embedded_entry_inline.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_block"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_block`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_block--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_block--validations))
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_block--allowed_resources"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_block.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_block--validations"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_block.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_block--validations--size))
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_block--validations--size"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_block.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_inline"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_inline`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_inline--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_inline--validations))
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_inline--allowed_resources"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_inline.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_inline--validations"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_inline.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--embedded_resource_inline--validations--size))
+
+<a id="nestedatt--fields--validations--nodes--embedded_resource_inline--validations--size"></a>
+### Nested Schema for `fields.validations.nodes.embedded_resource_inline.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--validations--nodes--entry_hyperlink"></a>
+### Nested Schema for `fields.validations.nodes.entry_hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--entry_hyperlink--size))
+
+<a id="nestedatt--fields--validations--nodes--entry_hyperlink--size"></a>
+### Nested Schema for `fields.validations.nodes.entry_hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_1"></a>
+### Nested Schema for `fields.validations.nodes.heading_1`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_1--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_1--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_1.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_2"></a>
+### Nested Schema for `fields.validations.nodes.heading_2`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_2--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_2--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_2.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_3"></a>
+### Nested Schema for `fields.validations.nodes.heading_3`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_3--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_3--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_3.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_4"></a>
+### Nested Schema for `fields.validations.nodes.heading_4`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_4--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_4--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_4.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_5"></a>
+### Nested Schema for `fields.validations.nodes.heading_5`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_5--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_5--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_5.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--heading_6"></a>
+### Nested Schema for `fields.validations.nodes.heading_6`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--heading_6--size))
+
+<a id="nestedatt--fields--validations--nodes--heading_6--size"></a>
+### Nested Schema for `fields.validations.nodes.heading_6.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--hr"></a>
+### Nested Schema for `fields.validations.nodes.hr`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--hr--size))
+
+<a id="nestedatt--fields--validations--nodes--hr--size"></a>
+### Nested Schema for `fields.validations.nodes.hr.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--hyperlink"></a>
+### Nested Schema for `fields.validations.nodes.hyperlink`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--hyperlink--size))
+
+<a id="nestedatt--fields--validations--nodes--hyperlink--size"></a>
+### Nested Schema for `fields.validations.nodes.hyperlink.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--list_item"></a>
+### Nested Schema for `fields.validations.nodes.list_item`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--list_item--size))
+
+<a id="nestedatt--fields--validations--nodes--list_item--size"></a>
+### Nested Schema for `fields.validations.nodes.list_item.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--ordered_list"></a>
+### Nested Schema for `fields.validations.nodes.ordered_list`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--ordered_list--size))
+
+<a id="nestedatt--fields--validations--nodes--ordered_list--size"></a>
+### Nested Schema for `fields.validations.nodes.ordered_list.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--paragraph"></a>
+### Nested Schema for `fields.validations.nodes.paragraph`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--paragraph--size))
+
+<a id="nestedatt--fields--validations--nodes--paragraph--size"></a>
+### Nested Schema for `fields.validations.nodes.paragraph.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--quote"></a>
+### Nested Schema for `fields.validations.nodes.quote`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--quote--size))
+
+<a id="nestedatt--fields--validations--nodes--quote--size"></a>
+### Nested Schema for `fields.validations.nodes.quote.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--resource_hyperlink"></a>
+### Nested Schema for `fields.validations.nodes.resource_hyperlink`
+
+Optional:
+
+- `allowed_resources` (Attributes List) Allowed resource sources for this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--resource_hyperlink--allowed_resources))
+- `validations` (Attributes List) Ordered rules for this Rich Text node. (see [below for nested schema](#nestedatt--fields--validations--nodes--resource_hyperlink--validations))
+
+<a id="nestedatt--fields--validations--nodes--resource_hyperlink--allowed_resources"></a>
+### Nested Schema for `fields.validations.nodes.resource_hyperlink.allowed_resources`
+
+Optional:
+
+- `content_types` (List of String) Content type IDs for a Contentful source.
+- `source` (String) Contentful source CRN.
+- `type` (String) Contentful:Entry or an external resource type ID.
+
+
+<a id="nestedatt--fields--validations--nodes--resource_hyperlink--validations"></a>
+### Nested Schema for `fields.validations.nodes.resource_hyperlink.validations`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--resource_hyperlink--validations--size))
+
+<a id="nestedatt--fields--validations--nodes--resource_hyperlink--validations--size"></a>
+### Nested Schema for `fields.validations.nodes.resource_hyperlink.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--validations--nodes--table"></a>
+### Nested Schema for `fields.validations.nodes.table`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table--size))
+
+<a id="nestedatt--fields--validations--nodes--table--size"></a>
+### Nested Schema for `fields.validations.nodes.table.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--table_cell"></a>
+### Nested Schema for `fields.validations.nodes.table_cell`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_cell--size))
+
+<a id="nestedatt--fields--validations--nodes--table_cell--size"></a>
+### Nested Schema for `fields.validations.nodes.table_cell.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--table_header_cell"></a>
+### Nested Schema for `fields.validations.nodes.table_header_cell`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_header_cell--size))
+
+<a id="nestedatt--fields--validations--nodes--table_header_cell--size"></a>
+### Nested Schema for `fields.validations.nodes.table_header_cell.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--table_row"></a>
+### Nested Schema for `fields.validations.nodes.table_row`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--table_row--size))
+
+<a id="nestedatt--fields--validations--nodes--table_row--size"></a>
+### Nested Schema for `fields.validations.nodes.table_row.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--text"></a>
+### Nested Schema for `fields.validations.nodes.text`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--text--size))
+
+<a id="nestedatt--fields--validations--nodes--text--size"></a>
+### Nested Schema for `fields.validations.nodes.text.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+<a id="nestedatt--fields--validations--nodes--unordered_list"></a>
+### Nested Schema for `fields.validations.nodes.unordered_list`
+
+Optional:
+
+- `link_content_type` (List of String) Ordered content type IDs.
+- `link_content_type_scalar` (String) One content type ID stored in scalar form.
+- `message` (String) Custom validation error message.
+- `message_json` (String) Non-string JSON message preserved by Contentful for a node rule.
+- `size` (Attributes) Minimum or maximum occurrences of this node. (see [below for nested schema](#nestedatt--fields--validations--nodes--unordered_list--size))
+
+<a id="nestedatt--fields--validations--nodes--unordered_list--size"></a>
+### Nested Schema for `fields.validations.nodes.unordered_list.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+
+
+<a id="nestedatt--fields--validations--prohibit_regexp"></a>
+### Nested Schema for `fields.validations.prohibit_regexp`
+
+Optional:
+
+- `flags` (String) Optional Contentful regular expression flags.
+- `pattern` (String) Regular expression pattern.
+
+
+<a id="nestedatt--fields--validations--range"></a>
+### Nested Schema for `fields.validations.range`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
+
+<a id="nestedatt--fields--validations--regexp"></a>
+### Nested Schema for `fields.validations.regexp`
+
+Optional:
+
+- `flags` (String) Optional Contentful regular expression flags.
+- `pattern` (String) Regular expression pattern.
+
+
+<a id="nestedatt--fields--validations--size"></a>
+### Nested Schema for `fields.validations.size`
+
+Optional:
+
+- `max` (Number) Inclusive upper bound.
+- `min` (Number) Inclusive lower bound.
+
 
 
 
