@@ -224,6 +224,14 @@ func TestAccContentTypeResourceDoesNotActivateContradictoryDraftPutResponse(t *t
 			func(response map[string]any) { response["name"] = "Contradictory" },
 			`Unexpected Contentful content type response`,
 		},
+		"unsupported validation": {
+			"testdata/TestAccContentTypeResourceUpdate/1", "testdata/TestAccContentTypeResourceUpdate/2",
+			func(response map[string]any) {
+				fields := response["fields"].([]any) //nolint:forcetypeassert // Known test-server response.
+				mustContentTypeResponseObject(fields[0])["validations"] = []any{map[string]any{"futureRule": true}}
+			},
+			`Contentful accepted the draft but Terraform could not record it`,
+		},
 		"metadata taxonomy": {
 			"testdata/TestAccContentTypeResourceUnknownMetadata/1", "testdata/TestAccContentTypeResourceUnknownMetadata/2",
 			func(response map[string]any) {

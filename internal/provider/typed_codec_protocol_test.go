@@ -22,8 +22,8 @@ func TestProtocol6ResourceValidationRejectsMalformedCollectionJSON(t *testing.T)
 			"name": "Article", "description": "", "display_field": "title",
 			"fields": []any{map[string]any{
 				"id": "title", "name": "Title", "type": "Symbol", "localized": false, "required": false,
-				"validations": []string{"{"},
-				"link_type":   nil, "items": nil, "default_value": nil,
+				"validations": []any{},
+				"link_type":   nil, "items": nil, "default_value": "{",
 				"disabled": nil, "omitted": nil, "allowed_resources": nil,
 			}},
 		},

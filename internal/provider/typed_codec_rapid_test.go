@@ -19,7 +19,7 @@ type typedCodecSample[T attr.Value] struct {
 
 // Fixed depth and at most three children per collection keep shrinking useful.
 // Sibling states vary independently, unlike the single mixed graph in the
-// example tests. The real Content Type items model includes opaque JSON: raw
+// example tests. The test model includes opaque JSON: raw
 // codecs must retain even invalid known JSON without running schema validation.
 func TestTypedCodecStructuredValues(t *testing.T) {
 	t.Parallel()
@@ -96,6 +96,12 @@ func typedCodecValidationSamples() *rapid.Generator[typedCodecSample[TypedList[j
 	})
 }
 
+type codecItemsValue struct {
+	ItemsType   types.String                    `tfsdk:"type"`
+	LinkType    types.String                    `tfsdk:"link_type"`
+	Validations TypedList[jsontypes.Normalized] `tfsdk:"validations"`
+}
+
 func typedCodecItemsType() tftypes.Object {
 	return tftypes.Object{AttributeTypes: map[string]tftypes.Type{
 		"type": tftypes.String, "link_type": tftypes.String,
@@ -103,70 +109,70 @@ func typedCodecItemsType() tftypes.Object {
 	}}
 }
 
-func typedCodecObjectSamples() *rapid.Generator[typedCodecSample[TypedObject[ContentTypeFieldItemsValue]]] {
-	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedObject[ContentTypeFieldItemsValue]] {
+func typedCodecObjectSamples() *rapid.Generator[typedCodecSample[TypedObject[codecItemsValue]]] {
+	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedObject[codecItemsValue]] {
 		typ := typedCodecItemsType()
 
 		switch rapid.IntRange(0, 5).Draw(t, "state") {
 		case 0:
-			return typedCodecSample[TypedObject[ContentTypeFieldItemsValue]]{NewTypedObjectNull[ContentTypeFieldItemsValue](), tftypes.NewValue(typ, nil)}
+			return typedCodecSample[TypedObject[codecItemsValue]]{NewTypedObjectNull[codecItemsValue](), tftypes.NewValue(typ, nil)}
 		case 1:
-			return typedCodecSample[TypedObject[ContentTypeFieldItemsValue]]{NewTypedObjectUnknown[ContentTypeFieldItemsValue](), tftypes.NewValue(typ, tftypes.UnknownValue)}
+			return typedCodecSample[TypedObject[codecItemsValue]]{NewTypedObjectUnknown[codecItemsValue](), tftypes.NewValue(typ, tftypes.UnknownValue)}
 		default:
 			itemType := typedCodecStringSamples().Draw(t, "type")
 			linkType := typedCodecStringSamples().Draw(t, "link_type")
 			validations := typedCodecValidationSamples().Draw(t, "validations")
 
-			return typedCodecSample[TypedObject[ContentTypeFieldItemsValue]]{
-				NewTypedObject(ContentTypeFieldItemsValue{ItemsType: itemType.native, LinkType: linkType.native, Validations: validations.native}),
+			return typedCodecSample[TypedObject[codecItemsValue]]{
+				NewTypedObject(codecItemsValue{ItemsType: itemType.native, LinkType: linkType.native, Validations: validations.native}),
 				tftypes.NewValue(typ, map[string]tftypes.Value{"type": itemType.wire, "link_type": linkType.wire, "validations": validations.wire}),
 			}
 		}
 	})
 }
 
-func typedCodecListSamples() *rapid.Generator[typedCodecSample[TypedList[TypedObject[ContentTypeFieldItemsValue]]]] {
-	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedList[TypedObject[ContentTypeFieldItemsValue]]] {
+func typedCodecListSamples() *rapid.Generator[typedCodecSample[TypedList[TypedObject[codecItemsValue]]]] {
+	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedList[TypedObject[codecItemsValue]]] {
 		typ := tftypes.List{ElementType: typedCodecItemsType()}
 
 		switch rapid.IntRange(0, 5).Draw(t, "state") {
 		case 0:
-			return typedCodecSample[TypedList[TypedObject[ContentTypeFieldItemsValue]]]{NewTypedListNull[TypedObject[ContentTypeFieldItemsValue]](), tftypes.NewValue(typ, nil)}
+			return typedCodecSample[TypedList[TypedObject[codecItemsValue]]]{NewTypedListNull[TypedObject[codecItemsValue]](), tftypes.NewValue(typ, nil)}
 		case 1:
-			return typedCodecSample[TypedList[TypedObject[ContentTypeFieldItemsValue]]]{NewTypedListUnknown[TypedObject[ContentTypeFieldItemsValue]](), tftypes.NewValue(typ, tftypes.UnknownValue)}
+			return typedCodecSample[TypedList[TypedObject[codecItemsValue]]]{NewTypedListUnknown[TypedObject[codecItemsValue]](), tftypes.NewValue(typ, tftypes.UnknownValue)}
 		default:
 			samples := rapid.SliceOfN(typedCodecObjectSamples(), 0, 3).Draw(t, "items")
-			native := make([]TypedObject[ContentTypeFieldItemsValue], len(samples))
+			native := make([]TypedObject[codecItemsValue], len(samples))
 			wire := make([]tftypes.Value, len(samples))
 
 			for index, sample := range samples {
 				native[index], wire[index] = sample.native, sample.wire
 			}
 
-			return typedCodecSample[TypedList[TypedObject[ContentTypeFieldItemsValue]]]{NewTypedList(native), tftypes.NewValue(typ, wire)}
+			return typedCodecSample[TypedList[TypedObject[codecItemsValue]]]{NewTypedList(native), tftypes.NewValue(typ, wire)}
 		}
 	})
 }
 
-func typedCodecMapSamples() *rapid.Generator[typedCodecSample[TypedMap[TypedList[TypedObject[ContentTypeFieldItemsValue]]]]] {
-	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedMap[TypedList[TypedObject[ContentTypeFieldItemsValue]]]] {
+func typedCodecMapSamples() *rapid.Generator[typedCodecSample[TypedMap[TypedList[TypedObject[codecItemsValue]]]]] {
+	return rapid.Custom(func(t *rapid.T) typedCodecSample[TypedMap[TypedList[TypedObject[codecItemsValue]]]] {
 		typ := tftypes.Map{ElementType: tftypes.List{ElementType: typedCodecItemsType()}}
 
 		switch rapid.IntRange(0, 5).Draw(t, "state") {
 		case 0:
-			return typedCodecSample[TypedMap[TypedList[TypedObject[ContentTypeFieldItemsValue]]]]{NewTypedMapNull[TypedList[TypedObject[ContentTypeFieldItemsValue]]](), tftypes.NewValue(typ, nil)}
+			return typedCodecSample[TypedMap[TypedList[TypedObject[codecItemsValue]]]]{NewTypedMapNull[TypedList[TypedObject[codecItemsValue]]](), tftypes.NewValue(typ, nil)}
 		case 1:
-			return typedCodecSample[TypedMap[TypedList[TypedObject[ContentTypeFieldItemsValue]]]]{NewTypedMapUnknown[TypedList[TypedObject[ContentTypeFieldItemsValue]]](), tftypes.NewValue(typ, tftypes.UnknownValue)}
+			return typedCodecSample[TypedMap[TypedList[TypedObject[codecItemsValue]]]]{NewTypedMapUnknown[TypedList[TypedObject[codecItemsValue]]](), tftypes.NewValue(typ, tftypes.UnknownValue)}
 		default:
 			samples := rapid.MapOfN(rapid.StringN(0, 10, 20), typedCodecListSamples(), 0, 3).Draw(t, "lookup")
-			native := make(map[string]TypedList[TypedObject[ContentTypeFieldItemsValue]], len(samples))
+			native := make(map[string]TypedList[TypedObject[codecItemsValue]], len(samples))
 			wire := make(map[string]tftypes.Value, len(samples))
 
 			for key, sample := range samples {
 				native[key], wire[key] = sample.native, sample.wire
 			}
 
-			return typedCodecSample[TypedMap[TypedList[TypedObject[ContentTypeFieldItemsValue]]]]{NewTypedMap(native), tftypes.NewValue(typ, wire)}
+			return typedCodecSample[TypedMap[TypedList[TypedObject[codecItemsValue]]]]{NewTypedMap(native), tftypes.NewValue(typ, wire)}
 		}
 	})
 }

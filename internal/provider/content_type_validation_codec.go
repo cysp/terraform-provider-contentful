@@ -3,13 +3,16 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"maps"
+	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/go-faster/jx"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -21,107 +24,157 @@ func (s validationShape) wireName(name string) string {
 	if s.wire != "" {
 		return s.wire
 	}
+
 	return name
 }
+
+var errTrailingValidationJSON = errors.New("unexpected input after JSON value")
 
 func readValidationJSON(raw string) (any, error) {
 	decoder := json.NewDecoder(strings.NewReader(raw))
 	decoder.UseNumber()
+
 	var value any
-	if err := decoder.Decode(&value); err != nil {
+
+	err := decoder.Decode(&value)
+	if err != nil {
 		return nil, fmt.Errorf("decoding JSON: %w", err)
 	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
-		return nil, fmt.Errorf("unexpected input after JSON value")
-	} //nolint:err113
+
+	if strings.Trim(raw[decoder.InputOffset():], " \t\r\n") != "" {
+		return nil, errTrailingValidationJSON
+	}
+
 	return value, nil
 }
 
 // Decode response and legacy state independently of write applicability. Only
 // members represented by the schema can enter state for a later full-field PUT.
-func (s validationShape) fromWire(value any, p path.Path, diags *diag.Diagnostics) any {
+func (s validationShape) fromWire(value any, valuePath path.Path, diags *diag.Diagnostics) any {
 	switch {
 	case s.jsonValue:
 		b, err := json.Marshal(value)
 		if err != nil {
-			diags.AddAttributeError(p, "Invalid validation JSON", err.Error())
+			diags.AddAttributeError(valuePath, "Invalid validation JSON", err.Error())
 		}
+
 		return string(b)
 	case s.members != nil:
 		obj, ok := value.(map[string]any)
 		if !ok {
 			break
 		}
+
 		result := map[string]any{}
+
 		for _, wire := range slices.Sorted(maps.Keys(obj)) {
-			v := obj[wire]
-			matched := false
-			for _, name := range slices.Sorted(maps.Keys(s.members)) {
-				child := s.members[name]
-				if child.wireName(name) != wire {
-					continue
-				}
-				// Disambiguate the scalar/list link, string/number date and node message alternatives.
-				if !child.accepts(v) {
-					continue
-				}
-				matched = true
-				if name == "in" {
-					list, ok := v.([]any)
-					if !ok {
-						break
-					}
-					choices := make([]any, len(list))
-					for i, item := range list {
-						choice := map[string]any{}
-						switch item.(type) {
-						case nil:
-						case string:
-							choice["string"] = item
-						case json.Number:
-							choice["number"] = item
-						default:
-							diags.AddAttributeError(p.AtName(name).AtListIndex(i), "Unrepresentable predefined choice", "Expected a string, number or null.")
-						}
-						choices[i] = choice
-					}
-					result[name] = choices
-				} else if v != nil || child.jsonValue {
-					result[name] = child.fromWire(v, p.AtName(name), diags)
-				}
-				break
+			name, child, found := s.memberForWire(wire, obj[wire])
+			if !found {
+				diags.AddAttributeError(valuePath, "Unrepresentable Content Type validation", fmt.Sprintf("The CMA member %q or its value cannot be represented at %s. Use a provider version that supports this rule before managing the Content Type.", wire, valuePath))
+
+				continue
 			}
-			if !matched {
-				diags.AddAttributeError(p, "Unrepresentable Content Type validation", fmt.Sprintf("The CMA member %q or its value cannot be represented at %s. Use a provider version that supports this rule before managing the Content Type.", wire, p))
+
+			if name == "in" {
+				choices, _ := obj[wire].([]any)
+				result[name] = choicesFromWire(choices, valuePath.AtName(name), diags)
+			} else if obj[wire] != nil || child.jsonValue {
+				result[name] = child.fromWire(obj[wire], valuePath.AtName(name), diags)
 			}
 		}
+
 		return result
 	case s.element != nil:
 		list, ok := value.([]any)
 		if !ok {
 			break
 		}
+
 		result := make([]any, len(list))
 		for i, v := range list {
-			if v != nil {
-				result[i] = s.element.fromWire(v, p.AtListIndex(i), diags)
+			if v == nil {
+				diags.AddAttributeError(valuePath.AtListIndex(i), "Unrepresentable null element", "This native list requires non-null elements.")
+
+				continue
 			}
+
+			result[i] = s.element.fromWire(v, valuePath.AtListIndex(i), diags)
 		}
+
 		return result
 	case s.accepts(value):
+		if num, ok := value.(json.Number); ok {
+			checkValidationNumber(num, valuePath, diags)
+		}
+
 		return value
 	}
-	diags.AddAttributeError(p, "Unrepresentable Content Type validation", fmt.Sprintf("Unexpected CMA value of type %T at %s.", value, p))
+
+	diags.AddAttributeError(valuePath, "Unrepresentable Content Type validation", fmt.Sprintf("Unexpected CMA value of type %T at %s.", value, valuePath))
+
 	return nil
+}
+
+// Scalar and list link restrictions and numeric date bounds have distinct
+// Terraform types. Optional null limits, flags and ordinary messages have
+// the same native representation as omission.
+func (s validationShape) memberForWire(wire string, value any) (string, validationShape, bool) {
+	for _, name := range slices.Sorted(maps.Keys(s.members)) {
+		child := s.members[name]
+		if child.wireName(name) != wire || !child.accepts(value) {
+			continue
+		}
+
+		if value == nil && !child.jsonValue {
+			if name == "message" && s.members["message_json"].jsonValue {
+				continue
+			}
+
+			switch name {
+			case "min", "max", "flags", "message":
+			default:
+				continue
+			}
+		}
+
+		return name, child, true
+	}
+
+	return "", validationShape{}, false
+}
+
+func choicesFromWire(choices []any, valuePath path.Path, diags *diag.Diagnostics) []any {
+	result := make([]any, len(choices))
+	for index, value := range choices {
+		choice := map[string]any{}
+
+		switch primitive := value.(type) {
+		case nil:
+		case string:
+			choice["string"] = value
+		case json.Number:
+			checkValidationNumber(primitive, valuePath.AtListIndex(index), diags)
+
+			choice["number"] = value
+		default:
+			diags.AddAttributeError(valuePath.AtListIndex(index), "Unrepresentable predefined choice", "Expected a string, number or null.")
+		}
+
+		result[index] = choice
+	}
+
+	return result
 }
 
 func (s validationShape) accepts(v any) bool {
 	if s.jsonValue {
 		return true
 	}
+
 	if v == nil {
 		return s.scalar != nil
 	}
+
 	switch v.(type) {
 	case map[string]any:
 		return s.members != nil
@@ -134,171 +187,328 @@ func (s validationShape) accepts(v any) bool {
 	case string:
 		return s.scalar == types.StringType
 	}
+
 	return false
 }
 
-func NewValidationsListFromResponse(ctx context.Context, p path.Path, rules []jx.Raw) (TypedList[ContentTypeValidation], diag.Diagnostics) {
+func NewValidationsListFromResponse(ctx context.Context, valuePath path.Path, rules []jx.Raw) (TypedList[ContentTypeValidation], diag.Diagnostics) {
 	result := make([]ContentTypeValidation, 0, len(rules))
+
 	var diags diag.Diagnostics
+
 	for i, raw := range rules {
-		at := p.AtListIndex(i)
+		rulePath := valuePath.AtListIndex(i)
+
 		wire, err := readValidationJSON(string(raw))
 		if err != nil {
-			diags.AddAttributeError(at, "Invalid Content Type validation", err.Error())
+			diags.AddAttributeError(rulePath, "Invalid Content Type validation", err.Error())
+
 			continue
 		}
-		native := ruleShape.fromWire(wire, at, &diags)
+
+		native := ruleShape.fromWire(wire, rulePath, &diags)
 		if diags.HasError() {
 			continue
 		}
+
 		data, err := json.Marshal(native)
 		if err != nil {
-			diags.AddAttributeError(at, "Cannot encode validation", err.Error())
+			diags.AddAttributeError(rulePath, "Cannot encode validation", err.Error())
+
 			continue
 		}
-		tf, err := tftypes.ValueFromJSON(data, ruleObjectType.TerraformType(ctx))
+
+		terraformValue, err := tftypes.ValueFromJSONWithOpts(data, ruleObjectType.TerraformType(ctx), tftypes.ValueFromJSONOpts{})
 		if err != nil {
-			diags.AddAttributeError(at, "Cannot decode native validation", err.Error())
+			diags.AddAttributeError(rulePath, "Cannot decode native validation", err.Error())
+
 			continue
 		}
-		val, err := (contentTypeValidationType{ruleObjectType}).ValueFromTerraform(ctx, tf)
+
+		val, err := (contentTypeValidationType{ruleObjectType}).ValueFromTerraform(ctx, terraformValue)
 		if err != nil {
-			diags.AddAttributeError(at, "Cannot decode native validation", err.Error())
+			diags.AddAttributeError(rulePath, "Cannot decode native validation", err.Error())
+
 			continue
 		}
+
 		result = append(result, val.(ContentTypeValidation)) //nolint:forcetypeassert // Converted by contentTypeValidationType.
 	}
+
 	return NewTypedList(result), diags
 }
 
 // Unknown leaves defer checks that need their eventual values. At the request
 // boundary each unresolved leaf instead produces its own attribute diagnostic.
-func (s validationShape) toWire(v attr.Value, p path.Path, strict bool, diags *diag.Diagnostics) (any, bool) {
+func (s validationShape) toWire(v attr.Value, valuePath path.Path, strict bool, diags *diag.Diagnostics) (any, bool) {
 	if v.IsUnknown() {
 		if strict {
-			diags.AddAttributeError(p, "Unknown Content Type validation", "This value must be known before writing the Content Type.")
+			diags.AddAttributeError(valuePath, "Unknown Content Type validation", "This value must be known before writing the Content Type.")
 		}
+
 		return nil, false
 	}
+
 	if v.IsNull() {
 		return nil, true
 	}
+
 	switch val := v.(type) {
 	case types.Object:
-		object := map[string]any{}
-		known := true
-		for _, name := range slices.Sorted(maps.Keys(val.Attributes())) {
-			childValue := val.Attributes()[name]
-			if childValue.IsNull() {
-				continue
-			}
-			child := s.members[name]
-			key := child.wireName(name)
-			if _, exists := object[key]; exists {
-				diags.AddAttributeError(p.AtName(name), "Conflicting validation arguments", "Select only one representation of "+key+".")
-				continue
-			}
-			item, ok := child.toWire(childValue, p.AtName(name), strict, diags)
-			known = known && ok
-			if name == "in" && ok {
-				choices, _ := item.([]any)
-				for i, choice := range choices {
-					members, _ := choice.(map[string]any)
-					if len(members) > 1 {
-						diags.AddAttributeError(p.AtName(name).AtListIndex(i), "Ambiguous predefined choice", "Set either string or number for this choice.")
-					}
-					choices[i] = nil
-					for _, primitive := range members {
-						choices[i] = primitive
-					}
-				}
-			}
-			object[key] = item
-		}
-		return object, known
+		return s.objectToWire(val, valuePath, strict, diags)
 	case types.List:
 		list := make([]any, len(val.Elements()))
 		known := true
-		for i, el := range val.Elements() {
-			item, ok := s.element.toWire(el, p.AtListIndex(i), strict, diags)
+
+		for i, element := range val.Elements() {
+			if element.IsNull() {
+				diags.AddAttributeError(valuePath.AtListIndex(i), "Null validation element", "Supply a value for every list element.")
+
+				continue
+			}
+
+			elementPath := valuePath.AtListIndex(i)
+
+			item, ok := s.element.toWire(element, elementPath, strict, diags)
+			if s.wire == "in" && ok {
+				item = choiceToWire(item, elementPath, diags)
+			}
+
 			list[i] = item
 			known = known && ok
 		}
+
 		return list, known
 	case types.Bool:
 		return val.ValueBool(), true
 	case types.Number:
-		return json.Number(val.ValueBigFloat().Text('g', -1)), true
-	case types.String:
-		if s.jsonValue {
-			item, err := readValidationJSON(val.ValueString())
-			if err != nil {
-				diags.AddAttributeError(p, "Invalid validation JSON", err.Error())
-			}
-			if _, ok := item.(string); ok && s.wire == "message" {
-				diags.AddAttributeError(p, "Use message for a string", "Use message for a string and message_json for other JSON values.")
-			}
-			return item, true
+		number := val.ValueBigFloat()
+		if integer, accuracy := number.Int64(); accuracy == big.Exact {
+			return json.Number(strconv.FormatInt(integer, 10)), true
 		}
+
+		return json.Number(number.Text('g', -1)), true
+	case jsontypes.Normalized:
+		item, err := readValidationJSON(val.ValueString())
+		if err != nil {
+			diags.AddAttributeError(valuePath, "Invalid validation JSON", err.Error())
+		}
+
+		if _, ok := item.(string); ok && s.wire == "message" {
+			diags.AddAttributeError(valuePath, "Use message for a string", "Use message for a string and message_json for other JSON values.")
+		}
+
+		return item, true
+	case types.String:
 		return val.ValueString(), true
 	}
-	diags.AddAttributeError(p, "Invalid validation value", fmt.Sprintf("Unexpected Terraform value %T.", v))
+
+	diags.AddAttributeError(valuePath, "Invalid validation value", fmt.Sprintf("Unexpected Terraform value %T.", v))
+
 	return nil, false
 }
 
-func (target validationTarget) nativeValidationDiagnostics(p path.Path, list TypedList[ContentTypeValidation]) diag.Diagnostics {
-	_, diags := target.nativeRules(p, list, false)
+func (s validationShape) objectToWire(val types.Object, valuePath path.Path, strict bool, diags *diag.Diagnostics) (any, bool) {
+	object := map[string]any{}
+	known := true
+
+	attributes := val.Attributes()
+	for _, name := range slices.Sorted(maps.Keys(attributes)) {
+		childValue := attributes[name]
+		if childValue.IsNull() {
+			continue
+		}
+
+		child := s.members[name]
+
+		key := child.wireName(name)
+		if previous, exists := object[key]; exists && previous != nil && !childValue.IsUnknown() {
+			diags.AddAttributeError(valuePath.AtName(name), "Conflicting validation arguments", "Select only one representation of "+key+".")
+
+			continue
+		}
+
+		item, ok := child.toWire(childValue, valuePath.AtName(name), strict, diags)
+
+		known = known && ok
+
+		if !childValue.IsUnknown() || object[key] == nil {
+			object[key] = item
+		}
+	}
+
+	if _, isRule := s.members["message"]; isRule && !known {
+		s.validatePartialCardinality(attributes, valuePath, diags)
+	}
+
+	return object, known
+}
+
+func (s validationShape) validatePartialCardinality(attributes map[string]attr.Value, valuePath path.Path, diags *diag.Diagnostics) {
+	selected, unresolved := 0, 0
+
+	for name, value := range attributes {
+		if s.members[name].wireName(name) == "message" || value.IsNull() {
+			continue
+		}
+
+		if value.IsUnknown() {
+			unresolved++
+		} else {
+			selected++
+		}
+	}
+
+	if selected > 1 || (selected == 0 && unresolved == 0) {
+		diags.AddAttributeError(valuePath, "Invalid Content Type field validation", "Each validation object must select exactly one rule.")
+	}
+}
+
+func choiceToWire(value any, valuePath path.Path, diags *diag.Diagnostics) any {
+	members, _ := value.(map[string]any)
+	if len(members) > 1 {
+		diags.AddAttributeError(valuePath, "Ambiguous predefined choice", "Set either string or number for this choice.")
+	}
+
+	for _, primitive := range members {
+		return primitive
+	}
+
+	return nil
+}
+
+func (target validationTarget) nativeValidationDiagnostics(valuePath path.Path, list TypedList[ContentTypeValidation]) diag.Diagnostics {
+	_, diags := target.nativeRules(valuePath, list, false)
+
 	return diags
 }
-func (target validationTarget) nativeRequestValidations(p path.Path, list TypedList[ContentTypeValidation]) ([]jx.Raw, diag.Diagnostics) {
-	return target.nativeRules(p, list, true)
+
+func (target validationTarget) nativeRequestValidations(valuePath path.Path, list TypedList[ContentTypeValidation]) ([]jx.Raw, diag.Diagnostics) {
+	return target.nativeRules(valuePath, list, true)
 }
-func (target validationTarget) nativeRules(p path.Path, list TypedList[ContentTypeValidation], strict bool) ([]jx.Raw, diag.Diagnostics) {
+
+func (target validationTarget) nativeRules(valuePath path.Path, list TypedList[ContentTypeValidation], strict bool) ([]jx.Raw, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if list.IsUnknown() && strict {
-		diags.AddAttributeError(p, "Unknown Content Type validations", "The rule list must be known before writing the Content Type.")
+		diags.AddAttributeError(valuePath, "Unknown Content Type validations", "The rule list must be known before writing the Content Type.")
 	}
+
 	rules := make([]jx.Raw, 0, len(list.Elements()))
 	deps := resourceNodeDependencies{configured: map[string]bool{}}
+
 	for i, rule := range list.Elements() {
-		at := p.AtListIndex(i)
+		rulePath := valuePath.AtListIndex(i)
 		if rule.IsNull() {
-			diags.AddAttributeError(at, "Null Content Type validation", "Supply one validation object.")
+			diags.AddAttributeError(rulePath, "Null Content Type validation", "Supply one validation object.")
+
 			continue
 		}
-		value, known := ruleShape.toWire(rule.ObjectValue, at, strict, &diags)
-		member := validationMember{path: at, diags: &diags}
+
+		value, known := ruleShape.toWire(rule.ObjectValue, rulePath, strict, &diags)
+		member := validationMember{path: rulePath, diags: &diags}
 		object, _ := value.(map[string]any)
+
 		if !known {
 			deps.undetermined = true
-			count := 0
-			for key := range object {
-				if key != "message" && object[key] != nil {
-					count++
-					target.applies(key, member.child(key, object[key]))
-				}
-			}
-			if count > 1 {
-				diags.AddAttributeError(at, "Ambiguous Content Type validation", "Each validation object must select exactly one rule.")
-			}
+
+			target.validatePartialRule(rule, object, member)
+
 			continue
 		}
+
 		target.validateMembers(object, member)
+
 		if target.fieldType == "RichText" {
 			deps.observe(object, member)
 		}
+
 		if strict {
-			b, err := json.Marshal(object)
+			encoded, err := json.Marshal(object)
 			if err != nil {
-				diags.AddAttributeError(at, "Cannot encode Content Type validation", err.Error())
+				diags.AddAttributeError(rulePath, "Cannot encode Content Type validation", err.Error())
+
 				continue
 			}
-			rules = append(rules, b)
+
+			rules = append(rules, encoded)
 		}
 	}
+
 	deps.check()
+
 	if diags.HasError() {
 		return nil, diags
 	}
+
 	return rules, diags
+}
+
+func (target validationTarget) validatePartialRule(rule ContentTypeValidation, object map[string]any, member validationMember) {
+	for name, value := range rule.Attributes() {
+		if name == "message" || value.IsNull() || value.IsUnknown() {
+			continue
+		}
+
+		key := ruleShape.members[name].wireName(name)
+		if validationValueKnown(value) {
+			target.validateMembers(map[string]any{key: object[key]}, member)
+
+			continue
+		}
+
+		child := member.child(key, object[key])
+		target.applies(key, child)
+
+		switch key {
+		case "size", "range", "assetFileSize":
+			bounds, _ := child.value.(map[string]any)
+			child.checkBounds(bounds, key == "size")
+		}
+	}
+}
+
+func validationValueKnown(value attr.Value) bool {
+	if value.IsUnknown() {
+		return false
+	}
+
+	switch v := value.(type) {
+	case types.Object:
+		for _, child := range v.Attributes() {
+			if !validationValueKnown(child) {
+				return false
+			}
+		}
+	case types.List:
+		for _, child := range v.Elements() {
+			if !validationValueKnown(child) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// Terraform uses a 512-bit mantissa for numbers decoded from provider JSON.
+// Reject values that would change when sent back in Terraform's numeric form.
+func checkValidationNumber(number json.Number, valuePath path.Path, diags *diag.Diagnostics) {
+	const decimalBase, terraformPrecision = 10, 512
+
+	parsed, _, err := big.ParseFloat(number.String(), decimalBase, terraformPrecision, big.ToNearestEven)
+	if err == nil && !parsed.IsInf() {
+		text := parsed.Text('g', -1)
+		if text == number.String() {
+			return
+		}
+
+		original, originalOK := new(big.Rat).SetString(number.String())
+
+		roundTrip, roundTripOK := new(big.Rat).SetString(text)
+		if originalOK && roundTripOK && original.Cmp(roundTrip) == 0 {
+			return
+		}
+	}
+
+	diags.AddAttributeError(valuePath, "Unrepresentable validation number", "This CMA number exceeds Terraform's supported precision or range and would change in a subsequent write.")
 }

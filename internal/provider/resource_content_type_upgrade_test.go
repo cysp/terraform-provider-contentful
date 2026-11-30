@@ -11,6 +11,7 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
+	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	testingresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
@@ -30,7 +31,10 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 	server.RegisterSpaceEnvironment("space", "environment")
 
 	contentTypeID := "registry-v0062-import"
-	draft := seedContentTypeDraft(t, server, contentTypeID)
+	request := contentTypeDraftRequest(contentTypeID)
+	request.Fields[0].Validations = []jx.Raw{jx.Raw(`{"size":{"min":1},"message":"Too short"}`), jx.Raw(`{"size":{"max":80},"message":"Too long"}`)}
+	request.Fields[1].Items.Value.Validations = []jx.Raw{jx.Raw(`{"in":["2",2,null]}`)}
+	draft := putContentTypeDraft(t, server, contentTypeID, request)
 	require.Equal(t, 1, draft.Sys.Version)
 	require.False(t, draft.Sys.PublishedVersion.IsSet())
 
@@ -61,7 +65,7 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 						VersionConstraint: "= 0.0.62",
 					},
 				},
-				Config:             registryV0062ImportContentTypeConfig,
+				Config:             fmt.Sprintf(registryV0062ImportContentTypeConfig, `[jsonencode({size={min=1},message="Too short"}),jsonencode({size={max=80},message="Too long"})]`, `[jsonencode({in=["2",2,null]})]`),
 				ConfigVariables:    variables,
 				ResourceName:       "contentful_content_type.test",
 				ImportState:        true,
@@ -70,6 +74,10 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 				ImportStateCheck: func(states []*terraform.InstanceState) error {
 					if len(states) != 1 {
 						return fmt.Errorf("%w: expected one imported resource state, got %d", errUnexpectedRegistryV0062UpgradeEvidence, len(states))
+					}
+
+					if states[0].Attributes["fields.1.items.validations.0"] != `{"in":["2",2,null]}` {
+						return fmt.Errorf("%w: missing legacy Array item JSON string in imported state: %q", errUnexpectedRegistryV0062UpgradeEvidence, states[0].Attributes["fields.1.items.validations.0"])
 					}
 
 					if states[0].Attributes["name"] != "Test" {
@@ -107,7 +115,7 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 			},
 			{
 				ProtoV6ProviderFactories: makeTestAccProtoV6ProviderFactories(options...),
-				Config:                   registryV0062ContentTypeConfig,
+				Config:                   fmt.Sprintf(registryV0062ContentTypeConfig, `[{size={min=1},message="Too short"},{size={max=80},message="Too long"}]`, `[{in=[{string="2"},{number=2},{}]}]`),
 				ConfigVariables:          variables,
 				ConfigPlanChecks: testingresource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Null()),
@@ -125,7 +133,7 @@ func TestAccContentTypeResourceRegistryV0062ImportRemainsObservational(t *testin
 					handler.resetRequestHistory()
 				},
 				ProtoV6ProviderFactories: makeTestAccProtoV6ProviderFactories(options...),
-				Config:                   registryV0062ContentTypeConfig,
+				Config:                   fmt.Sprintf(registryV0062ContentTypeConfig, `[{size={min=1},message="Too short"},{size={max=80},message="Too long"}]`, `[{in=[{string="2"},{number=2},{}]}]`),
 				ConfigVariables:          variables,
 				ConfigPlanChecks: testingresource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Null()),
@@ -182,6 +190,7 @@ resource "contentful_content_type" "test" {
 
   fields = [
     {
+      validations = %s
       id        = "name"
       name      = "Name"
       type      = "Symbol"
@@ -193,6 +202,7 @@ resource "contentful_content_type" "test" {
       name = "Flags"
       type = "Array"
       items = {
+        validations = %s
         type = "Symbol"
       }
       required  = false
@@ -205,7 +215,11 @@ resource "contentful_content_type" "test" {
 func seedContentTypeDraft(t *testing.T, server *cmt.Server, contentTypeID string) cm.ContentType {
 	t.Helper()
 
-	request := cm.ContentTypeRequestData{
+	return putContentTypeDraft(t, server, contentTypeID, contentTypeDraftRequest(contentTypeID))
+}
+
+func contentTypeDraftRequest(contentTypeID string) cm.ContentTypeRequestData {
+	return cm.ContentTypeRequestData{
 		Name:         "Test",
 		Description:  cm.NewOptNilString("Test content type (" + contentTypeID + ")"),
 		DisplayField: "name",
@@ -223,6 +237,10 @@ func seedContentTypeDraft(t *testing.T, server *cmt.Server, contentTypeID string
 			},
 		},
 	}
+}
+
+func putContentTypeDraft(t *testing.T, server *cmt.Server, contentTypeID string, request cm.ContentTypeRequestData) cm.ContentType {
+	t.Helper()
 	putResponse, err := server.Handler().PutContentType(t.Context(), &request, cm.PutContentTypeParams{
 		SpaceID: "space", EnvironmentID: "environment", ContentTypeID: contentTypeID,
 	})

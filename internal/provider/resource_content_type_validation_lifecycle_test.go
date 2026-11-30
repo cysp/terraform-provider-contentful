@@ -107,49 +107,31 @@ resource "contentful_content_type" "test" {
       id = "links", name = "Links", type = "Array", localized = false, required = false
       items = {
         type = "Link", link_type = terraform_data.later.output
-        validations = [%s, jsonencode({ linkContentType = terraform_data.later.output })]
+        validations = [%s, { link_content_type_scalar = terraform_data.later.output }]
       }
     },
     {
       id = "body", name = "Body", type = "RichText", localized = false, required = false
-      validations = [jsonencode({ nodes = { "entry-hyperlink" = [
-        { size = { max = 2 }, message = { id = 9007199254740993, value = null } }
-      ] } })]
+      validations = [{ nodes = { entry_hyperlink = [
+        { size = { max = 2 }, message_json = jsonencode({ id = 9007199254740993, value = null }) }
+      ] } }]
     }
   ]
 }
 `, rule)
 	}
-	runtime.writeConfig(t, config(`jsonencode({ linkContentTyp = ["author"] })`))
-	output, err := runtime.run(t.Context(), "plan", "-input=false", "-no-color")
-	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentTyp")
-	require.Contains(t, output, "unsupported")
-	output, err = runtime.run(t.Context(), "validate", "-no-color")
-	require.Error(t, err, output)
-	require.Contains(t, output, "unsupported")
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [null], future = true })`))
-	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
-	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType[0] requires string, got null")
-	output, err = runtime.run(t.Context(), "validate", "-no-color")
+	runtime.writeConfig(t, config(`{ link_content_type = [null] }`))
+	output, err := runtime.run(t.Context(), "validate", "-no-color")
 	require.Error(t, err, output)
 	require.Contains(t, output, "linkContentType")
-
-	// Terraform can validate this expression before it knows the referenced
-	// input. Planning resolves the rule to an array containing a boolean.
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [terraform_data.later.input == "Entry"] })`))
-	output, err = runtime.run(t.Context(), "validate", "-no-color")
-	require.NoError(t, err, output)
-	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
-	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType[0] requires string, got boolean")
-
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", message = null })`))
+	// The alternate scalar can still resolve to null. Keep the known list
+	// available for validation until both alternatives resolve.
+	runtime.writeConfig(t, config(`{link_content_type = ["author"], link_content_type_scalar = terraform_data.later.output}`))
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.NoError(t, err, output)
-
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = "author", message = null })`))
+	runtime.writeConfig(t, config(`{link_content_type_scalar = "author", misspelled_sibling = true}`))
+	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
+	require.NoError(t, err, output)
 	output, err = runtime.run(t.Context(), "apply", "-input=false", "-auto-approve", "-no-color")
 	require.NoError(t, err, output)
 
@@ -164,17 +146,21 @@ resource "contentful_content_type" "test" {
 	require.NoError(t, json.Unmarshal(handler.lastPutBody(), &draft))
 	require.Len(t, draft.Fields, 3)
 	require.Equal(t, []json.RawMessage{
-		json.RawMessage(`{"linkContentType":"author","message":null}`),
+		json.RawMessage(`{"linkContentType":"author"}`),
 		json.RawMessage(`{"linkContentType":"Entry"}`),
 	}, draft.Fields[1].Items.Validations)
 	require.Equal(t, []json.RawMessage{
 		json.RawMessage(`{"nodes":{"entry-hyperlink":[{"message":{"id":9007199254740993,"value":null},"size":{"max":2}}]}}`),
 	}, draft.Fields[2].Validations)
 
-	runtime.writeConfig(t, config(`jsonencode({ linkContentType = [terraform_data.later.output == "Entry"] })`))
-	output, err = runtime.run(t.Context(), "plan", "-replace=contentful_content_type.test", "-input=false", "-no-color")
-	require.Error(t, err, output)
-	require.Contains(t, output, "linkContentType[0] requires string, got boolean")
+	output, err = runtime.run(t.Context(), "plan", "-detailed-exitcode", "-input=false", "-no-color")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "state", "rm", "contentful_content_type.test")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "import", "-input=false", "-no-color", "contentful_content_type.test", "space/master/type")
+	require.NoError(t, err, output)
+	output, err = runtime.run(t.Context(), "plan", "-detailed-exitcode", "-input=false", "-no-color")
+	require.NoError(t, err, output)
 }
 
 func TestAccContentTypeResourceImportedFieldValidation(t *testing.T) {
@@ -184,14 +170,16 @@ func TestAccContentTypeResourceImportedFieldValidation(t *testing.T) {
 	server := newTestCMAServer(t)
 
 	const storedRule = `{"serverOnly":{"id":9007199254740993,"value":null}}`
-	server.SetContentType("space", "master", "type", cm.ContentTypeRequestData{
+
+	remote := cm.ContentTypeRequestData{
 		Name: "Type", Description: cm.NewOptNilString(""), DisplayField: "title",
 		Fields: []cm.ContentTypeRequestDataFieldsItem{{
 			ID: "title", Name: "Title", Type: "Symbol",
 			Localized: cm.NewOptBool(false), Required: cm.NewOptBool(false), Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false),
 			Validations: []jx.Raw{jx.Raw(storedRule)},
 		}},
-	})
+	}
+	server.SetContentType("space", "master", "type", remote)
 
 	var writes atomic.Int64
 
@@ -204,7 +192,7 @@ func TestAccContentTypeResourceImportedFieldValidation(t *testing.T) {
 	}))
 	t.Cleanup(httpServer.Close)
 	runtime.providerURL = httpServer.URL
-	config := func(description, extra string) string {
+	config := func(description, options string) string {
 		return fmt.Sprintf(`
 resource "contentful_content_type" "test" {
   space_id = "space"
@@ -217,28 +205,23 @@ resource "contentful_content_type" "test" {
   lifecycle { ignore_changes = [fields] }
   %s
 }
-`, description, extra)
+`, description, options)
 	}
 	runtime.writeConfig(t, config("", ""))
 	output, err := runtime.run(t.Context(), "import", "-input=false", "-no-color", "contentful_content_type.test", "space/master/type")
-	require.NoError(t, err, output)
-	output, err = runtime.run(t.Context(), "show", "-json")
-	require.NoError(t, err, output)
+	require.Error(t, err, output)
+	require.Contains(t, output, "serverOnly")
+	require.Zero(t, writes.Load())
 
-	var state tfjson.State
-	require.NoError(t, json.Unmarshal([]byte(output), &state))
-	require.Len(t, state.Values.RootModule.Resources, 1)
-	fields, ok := state.Values.RootModule.Resources[0].AttributeValues["fields"].([]any)
-	require.True(t, ok)
-	require.Len(t, fields, 1)
-	imported, ok := fields[0].(map[string]any)
-	require.True(t, ok)
-	require.Equal(t, []any{storedRule}, imported["validations"])
+	// This shape can be read exactly even though range cannot be written on a Symbol.
+	remote.Fields[0].Validations = []jx.Raw{jx.Raw(`{"range":{"min":1},"message":"Only numbers"}`)}
+	server.SetContentType("space", "master", "type", remote)
+
+	output, err = runtime.run(t.Context(), "import", "-input=false", "-no-color", "contentful_content_type.test", "space/master/type")
+	require.NoError(t, err, output)
 
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color", "-detailed-exitcode")
 	require.NoError(t, err, output)
-	// For replacement Core plans a new draft from configuration. The
-	// malformed ignored field belongs to the old object.
 	output, err = runtime.run(t.Context(), "plan", "-replace=contentful_content_type.test", "-out=replacement", "-input=false", "-no-color")
 	require.NoError(t, err, output)
 	output, err = runtime.run(t.Context(), "show", "-json", "replacement")
@@ -249,22 +232,23 @@ resource "contentful_content_type" "test" {
 	require.Len(t, replacement.ResourceChanges, 1)
 	change := replacement.ResourceChanges[0].Change
 	require.True(t, change.Actions.Replace())
-	after := testJSON(change.After)
-	require.NotContains(t, after, "serverOnly")
+	require.Contains(t, testJSON(change.Before), "Only numbers")
+	require.NotContains(t, testJSON(change.After), "Only numbers")
 	runtime.writeConfig(t, config("", `timeouts = { update = "2m" }`))
 	output, err = runtime.run(t.Context(), "apply", "-input=false", "-auto-approve", "-no-color")
 	require.NoError(t, err, output)
-
-	runtime.writeConfig(t, config("Changed", ""))
+	runtime.writeConfig(t, config("Unrelated edit", ""))
 	output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color")
 	require.Error(t, err, output)
-	require.Contains(t, output, "serverOnly")
-	require.Contains(t, output, "unsupported")
+	require.Contains(t, output, "range requires a field of type Integer or Number")
 	require.Zero(t, writes.Load())
 
-	runtime.writeConfig(t, config("", ""))
-	output, err = runtime.run(t.Context(), "destroy", "-input=false", "-auto-approve", "-no-color")
-	require.NoError(t, err, output)
+	remote.Fields[0].Validations = []jx.Raw{jx.Raw(storedRule)}
+	server.SetContentType("space", "master", "type", remote)
+	runtime.writeConfig(t, config("Unrelated edit", ""))
+	output, err = runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
+	require.Error(t, err, output)
+	require.Contains(t, output, "serverOnly")
 	require.Zero(t, writes.Load())
 }
 
@@ -285,7 +269,7 @@ func TestAccContentTypeResourceFieldValidationResolvedAtApply(t *testing.T) {
 	t.Cleanup(server.Close)
 	runtime.providerURL = server.URL
 	runtime.writeConfig(t, `
-resource "terraform_data" "selector" { input = "sizee" }
+resource "terraform_data" "selector" { input = -2 }
 resource "contentful_content_type" "test" {
   space_id = "space"
   environment_id = "master"
@@ -295,7 +279,7 @@ resource "contentful_content_type" "test" {
   display_field = "title"
   fields = [{
     id = "title", name = "Title", type = "Symbol", localized = false, required = false
-    validations = [jsonencode({(terraform_data.selector.output) = {min = 2}})]
+    validations = [{size={min=terraform_data.selector.output}}]
   }]
 }
 `)
@@ -303,6 +287,6 @@ resource "contentful_content_type" "test" {
 	require.NoError(t, err, output)
 	output, err = runtime.run(t.Context(), "apply", "-input=false", "-no-color", "plan")
 	require.Error(t, err, output)
-	require.Contains(t, output, "sizee is an unsupported member")
+	require.Contains(t, output, "nonnegative whole number")
 	require.Zero(t, writes.Load())
 }

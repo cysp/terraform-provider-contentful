@@ -251,6 +251,10 @@ func (r *contentTypeResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), &activated.state, activated.version, activated.identityConfirmed)...)
 
 	if resp.Diagnostics.HasError() {
@@ -616,6 +620,10 @@ func (r *contentTypeResource) applyContentTypeActivationTransition(
 		return
 	}
 
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), &activated.state, activated.version, activated.identityConfirmed)...)
 
 	if resp.Diagnostics.HasError() {
@@ -709,6 +717,10 @@ func projectContentTypeDraftMutationResponse(
 	response cm.ContentType,
 ) (contentTypeMutationResult, diag.Diagnostics) {
 	mutationState, diagnostics, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(ctx, response, appliedPlan)
+	if diagnostics.HasError() {
+		diagnostics.AddError("Contentful accepted the draft but Terraform could not record it", fmt.Sprintf("Inspect Content Type %s/%s/%s at version %d. Once its field definitions are representable, refresh the resource or import it at its original address if creation did not record state.", appliedPlan.SpaceID.ValueString(), appliedPlan.EnvironmentID.ValueString(), appliedPlan.ContentTypeID.ValueString(), response.Sys.Version))
+	}
+
 	consistencyDiags.Append(validateContentTypeDraftResponse(response)...)
 
 	return contentTypeMutationResult{

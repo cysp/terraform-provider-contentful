@@ -21,6 +21,14 @@ func TestContentTypeFieldRequestProperties(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		field := testdata.ContentTypeFieldValue("field").Draw(t, "field")
 
+		var expectedRules, expectedItemRules []jx.Raw
+
+		field.Validations, expectedRules = testdata.ContentTypeValidationSamples(t, field.FieldType.ValueString(), field.LinkType.ValueString())
+		if items, ok := field.Items.GetValue(); ok {
+			items.Validations, expectedItemRules = testdata.ContentTypeValidationSamples(t, items.ItemsType.ValueString(), items.LinkType.ValueString())
+			field.Items = NewTypedObject(items)
+		}
+
 		request, diags := ToContentTypeRequestDataFieldsItem(ctx, path.Root("fields").AtListIndex(0), field)
 		if diags.HasError() {
 			t.Fatalf("ToContentTypeRequestDataFieldsItem failed: %v", diags.Errors())
@@ -44,12 +52,7 @@ func TestContentTypeFieldRequestProperties(t *testing.T) {
 			assert.Equal(t, !items.LinkType.IsNull(), request.Items.Value.LinkType.IsSet())
 			assert.Equal(t, items.LinkType.ValueString(), request.Items.Value.LinkType.Value)
 
-			expectedValidations := make([]jx.Raw, len(items.Validations.Elements()))
-			for index, validation := range items.Validations.Elements() {
-				expectedValidations[index] = jx.Raw(validation.ValueString())
-			}
-
-			assert.Equal(t, expectedValidations, request.Items.Value.Validations)
+			assert.Equal(t, expectedItemRules, request.Items.Value.Validations)
 		}
 
 		expectedDefault := jx.Raw(nil)
@@ -59,12 +62,7 @@ func TestContentTypeFieldRequestProperties(t *testing.T) {
 
 		assert.Equal(t, expectedDefault, request.DefaultValue)
 
-		expectedValidations := make([]jx.Raw, len(field.Validations.Elements()))
-		for index, validation := range field.Validations.Elements() {
-			expectedValidations[index] = jx.Raw(validation.ValueString())
-		}
-
-		assert.Equal(t, expectedValidations, request.Validations)
+		assert.Equal(t, expectedRules, request.Validations)
 
 		expectedAllowedResources := cm.OptNilResourceLinkArray{}
 
@@ -116,6 +114,8 @@ func TestContentTypeModelRoundTrip(t *testing.T) {
 			t.Fatalf("NewContentTypeResourceModelFromResponse failed: %v", diags.Errors())
 		}
 
+		assert.True(t, model.Fields.Equal(result.Fields), "round trip changed Content Type fields")
+		model.Fields = result.Fields
 		assert.Equal(t, model, result)
 	})
 }

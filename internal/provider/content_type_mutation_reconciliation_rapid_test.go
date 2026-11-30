@@ -38,9 +38,9 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 				DefaultValue: jsontypes.NewNormalizedValue(plannedJSON),
 				Items: NewTypedObject(ContentTypeFieldItemsValue{
 					ItemsType: types.StringValue("Symbol"), LinkType: types.StringNull(),
-					Validations: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(plannedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
+					Validations: nativeTestRules(ctx, t, `{"size":{"min":1}}`, `{"size":{"max":9}}`),
 				}),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(plannedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
+				Validations:      nativeTestRules(ctx, t, `{"size":{"min":1}}`, `{"size":{"max":9}}`),
 				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 			})
 			returnedFields[index] = NewTypedObject(ContentTypeFieldValue{
@@ -49,18 +49,18 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 				DefaultValue: jsontypes.NewNormalizedValue(returnedJSON),
 				Items: NewTypedObject(ContentTypeFieldItemsValue{
 					ItemsType: types.StringValue("Symbol"), LinkType: types.StringNull(),
-					Validations: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(returnedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
+					Validations: nativeTestRules(ctx, t, `{"size":{"min":1}}`, `{"size":{"max":9}}`),
 				}),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(returnedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
+				Validations:      nativeTestRules(ctx, t, `{"size":{"min":1}}`, `{"size":{"max":9}}`),
 				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 			})
 			fields[index] = cm.ContentTypeFieldsItem{
 				ID: fieldID, Name: fieldID, Type: "Array", Required: cm.NewOptBool(required), Localized: cm.NewOptBool(localized),
 				Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false), DefaultValue: jx.Raw(returnedJSON),
 				Items: cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
-					Type: cm.NewOptString("Symbol"), Validations: []jx.Raw{jx.Raw(returnedJSON), jx.Raw(reversedJSON)},
+					Type: cm.NewOptString("Symbol"), Validations: []jx.Raw{jx.Raw(`{"size":{"min":1}}`), jx.Raw(`{"size":{"max":9}}`)},
 				}),
-				Validations: []jx.Raw{jx.Raw(returnedJSON), jx.Raw(reversedJSON)},
+				Validations: []jx.Raw{jx.Raw(`{"size":{"min":1}}`), jx.Raw(`{"size":{"max":9}}`)},
 			}
 		}
 
@@ -137,14 +137,14 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			expectedPath = fmt.Sprintf("fields[%d].default_value", index)
 		case 2:
 			items := field.Items.Value()
-			items.Validations = NewTypedList([]jsontypes.Normalized{items.Validations.Elements()[1], items.Validations.Elements()[0]})
+			items.Validations = NewTypedList([]ContentTypeValidation{items.Validations.Elements()[1], items.Validations.Elements()[0]})
 			field.Items = NewTypedObject(items)
 			returnedFields[index] = NewTypedObject(field)
 			validations := response.Fields[index].Items.Value.Validations
 			validations[0], validations[1] = validations[1], validations[0]
 			expectedPath = fmt.Sprintf("fields[%d].items.validations[0]", index)
 		case 3:
-			field.Validations = NewTypedList([]jsontypes.Normalized{field.Validations.Elements()[1], field.Validations.Elements()[0]})
+			field.Validations = NewTypedList([]ContentTypeValidation{field.Validations.Elements()[1], field.Validations.Elements()[0]})
 			returnedFields[index] = NewTypedObject(field)
 			response.Fields[index].Validations[0], response.Fields[index].Validations[1] = response.Fields[index].Validations[1], response.Fields[index].Validations[0]
 			expectedPath = fmt.Sprintf("fields[%d].validations[0]", index)

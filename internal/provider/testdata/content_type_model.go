@@ -3,6 +3,8 @@ package testdata
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/go-faster/jx"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 
 	provider "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -75,6 +77,7 @@ func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentType
 			allowedResources = RandomZeroable(rapid.Map(rapid.SliceOfN(rapid.Map(ContentTypeFieldAllowedResourceItemValue(), provider.NewTypedObject), 0, 2), provider.NewTypedList)).Draw(t, "allowedResources")
 		}
 
+		validations, _ := ContentTypeValidationSamples(t, fieldType, linkType.ValueString())
 		return provider.ContentTypeFieldValue{
 			ID:               types.StringValue(fieldId),
 			Name:             rapid.Map(AlphanumericStringOfN(1, 10), types.StringValue).Draw(t, "name"),
@@ -86,7 +89,7 @@ func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentType
 			DefaultValue:     RandomZeroable(contentTypeJSONObject("en-US")).Draw(t, "defaultValue"),
 			Items:            items,
 			Localized:        rapid.Map(rapid.Bool(), types.BoolValue).Draw(t, "localized"),
-			Validations:      contentTypeValidations(t, fieldType, linkType.ValueString()),
+			Validations:      validations,
 			AllowedResources: allowedResources,
 		}
 	})
@@ -100,25 +103,26 @@ func ContentTypeFieldItemsValue() *rapid.Generator[provider.ContentTypeFieldItem
 			linkType = types.StringValue(rapid.SampledFrom([]string{"Entry", "Asset"}).Draw(t, "linkType"))
 		}
 
+		validations, _ := ContentTypeValidationSamples(t, itemsType, linkType.ValueString())
 		return provider.ContentTypeFieldItemsValue{
 			ItemsType:   types.StringValue(itemsType),
 			LinkType:    linkType,
-			Validations: contentTypeValidations(t, itemsType, linkType.ValueString()),
+			Validations: validations,
 		}
 	})
 }
 
 // Generate supported draft rules independently of the validation schema.
 // Rich Text child messages can carry arbitrary JSON through a round trip.
-func contentTypeValidations(t *rapid.T, fieldType, linkType string) provider.TypedList[jsontypes.Normalized] {
-	rules := []jsontypes.Normalized{}
+func ContentTypeValidationSamples(t *rapid.T, fieldType, linkType string) (provider.TypedList[provider.ContentTypeValidation], []jx.Raw) {
+	rules := []jx.Raw{}
 	for range rapid.IntRange(0, 2).Draw(t, "ruleCount") {
 		var rule map[string]any
 		switch fieldType {
 		case "Symbol", "Text", "Integer", "Number":
 			rule = map[string]any{"in": []any{rapid.Int64().Draw(t, "choice"), nil}}
 		case "Object", "Array":
-			rule = map[string]any{"size": map[string]any{"min": rapid.IntRange(0, 20).Draw(t, "min"), "max": nil}}
+			rule = map[string]any{"size": map[string]any{"min": rapid.IntRange(0, 20).Draw(t, "min"), "max": 25}}
 		case "Date":
 			rule = map[string]any{"dateRange": map[string]any{"max": "2026-03-01", "before": nil}}
 		case "Link":
@@ -131,17 +135,20 @@ func contentTypeValidations(t *rapid.T, fieldType, linkType string) provider.Typ
 			child := map[string]any{"linkContentType": "article", "message": jsonValue(2).Draw(t, "message")}
 			rule = map[string]any{"nodes": map[string]any{"entry-hyperlink": []any{child}}}
 		default:
-			return provider.NewTypedList(rules)
+			return provider.NewTypedList([]provider.ContentTypeValidation{}), rules
 		}
 
 		encoded, err := json.Marshal(rule)
 		if err != nil {
 			t.Fatalf("marshal validation: %v", err)
 		}
-		rules = append(rules, jsontypes.NewNormalizedValue(string(encoded)))
+		rules = append(rules, encoded)
 	}
-
-	return provider.NewTypedList(rules)
+	native, diags := provider.NewValidationsListFromResponse(t.Context(), path.Root("rules"), rules)
+	if diags.HasError() {
+		t.Fatalf("invalid generated rule: %v", diags)
+	}
+	return native, rules
 }
 
 func ContentTypeFieldAllowedResourceItemValue() *rapid.Generator[provider.ContentTypeFieldAllowedResourceItemValue] {

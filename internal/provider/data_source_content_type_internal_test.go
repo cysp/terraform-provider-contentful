@@ -3,12 +3,14 @@ package provider
 import (
 	"context"
 	"fmt"
+	"math/big"
 	"net/http"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,7 +52,8 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	assert.Equal(t, "title", title.ID.ValueString())
 	assert.Equal(t, "Symbol", title.FieldType.ValueString())
 	assert.JSONEq(t, testJSON(map[string]any{"en-US": "Untitled"}), title.DefaultValue.ValueString())
-	assert.JSONEq(t, testJSON(map[string]any{"size": map[string]any{"min": 1}}), title.Validations.Elements()[0].ValueString())
+	//nolint:forcetypeassert // Assert the published nested schema.
+	assert.True(t, types.NumberValue(big.NewFloat(1)).Equal(title.Validations.Elements()[0].Attributes()["size"].(types.Object).Attributes()["min"]))
 	assert.True(t, title.Disabled.ValueBool())
 	assert.False(t, title.Omitted.ValueBool())
 	assert.True(t, title.Required.ValueBool())
@@ -61,8 +64,10 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	assert.Equal(t, "Array", array.FieldType.ValueString())
 	assert.Equal(t, "Link", array.Items.Value().ItemsType.ValueString())
 	assert.Equal(t, "Entry", array.Items.Value().LinkType.ValueString())
-	assert.JSONEq(t, testJSON(map[string]any{"linkContentType": []any{"author"}}), array.Items.Value().Validations.Elements()[0].ValueString())
-	assert.JSONEq(t, testJSON(map[string]any{"size": map[string]any{"max": 3}}), array.Validations.Elements()[0].ValueString())
+	//nolint:forcetypeassert // Assert the published nested schema.
+	assert.Equal(t, types.StringValue("author"), array.Items.Value().Validations.Elements()[0].Attributes()["link_content_type"].(types.List).Elements()[0])
+	//nolint:forcetypeassert // Assert the published nested schema.
+	assert.True(t, types.NumberValue(big.NewFloat(3)).Equal(array.Validations.Elements()[0].Attributes()["size"].(types.Object).Attributes()["max"]))
 	link := single.Fields.Elements()[2].Value()
 	assert.Equal(t, "Link", link.FieldType.ValueString())
 	assert.Equal(t, "Asset", link.LinkType.ValueString())

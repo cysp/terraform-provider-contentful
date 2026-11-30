@@ -5,11 +5,14 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestContentTypeDraftMutationRequired(t *testing.T) {
@@ -54,13 +57,13 @@ func TestContentTypeDraftMutationRequired(t *testing.T) {
 		},
 		"field JSON representation only": {
 			mutatePlan: func(model *ContentTypeModel) {
-				model.Fields = contentTypeLifecycleJSONFields(
+				model.Fields = contentTypeLifecycleJSONFields(t,
 					jsontypes.NewNormalizedValue(`{"b":2,"a":1}`),
 					jsontypes.NewNormalizedValue(`{"size":{"max":20,"min":1}}`),
 				)
 			},
 			mutateState: func(model *ContentTypeModel) {
-				model.Fields = contentTypeLifecycleJSONFields(
+				model.Fields = contentTypeLifecycleJSONFields(t,
 					jsontypes.NewNormalizedValue(`{
   "a": 1, "b": 2
 }`),
@@ -312,7 +315,11 @@ func contentTypeLifecycleTestModel() ContentTypeModel {
 	}
 }
 
-func contentTypeLifecycleJSONFields(defaultValue, validation jsontypes.Normalized) TypedList[TypedObject[ContentTypeFieldValue]] {
+func contentTypeLifecycleJSONFields(t *testing.T, defaultValue, validation jsontypes.Normalized) TypedList[TypedObject[ContentTypeFieldValue]] {
+	t.Helper()
+	rules, diags := NewValidationsListFromResponse(t.Context(), path.Root("validations"), []jx.Raw{jx.Raw(validation.ValueString())})
+	require.Empty(t, diags)
+
 	return NewTypedList([]TypedObject[ContentTypeFieldValue]{
 		NewTypedObject(ContentTypeFieldValue{
 			ID:               types.StringValue("value"),
@@ -325,7 +332,7 @@ func contentTypeLifecycleJSONFields(defaultValue, validation jsontypes.Normalize
 			DefaultValue:     defaultValue,
 			Items:            NewTypedObjectNull[ContentTypeFieldItemsValue](),
 			Localized:        types.BoolValue(false),
-			Validations:      NewTypedList([]jsontypes.Normalized{validation}),
+			Validations:      rules,
 			AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 		}),
 	})

@@ -228,7 +228,7 @@ func contentTypeValidationListEquivalentAt(valuePath path.Path, planned, remote 
 
 	limit := min(len(planned.Elements()), len(remote.Elements()))
 	for index := range limit {
-		if !planned.Elements()[index].Equal(remote.Elements()[index]) {
+		if !validationValuesEquivalent(planned.Elements()[index].ObjectValue, remote.Elements()[index].ObjectValue) {
 			return valuePath.AtListIndex(index), false
 		}
 	}
@@ -238,6 +238,52 @@ func contentTypeValidationListEquivalentAt(valuePath path.Path, planned, remote 
 	}
 
 	return valuePath, true
+}
+
+// Match the JSON-valued leaves using the same number-preserving normalization
+// as other Content Type JSON, and preserve list order everywhere.
+func validationValuesEquivalent(left, right attr.Value) bool {
+	if left.Equal(right) {
+		return true
+	}
+
+	if left.IsNull() || right.IsNull() || left.IsUnknown() || right.IsUnknown() {
+		return false
+	}
+
+	switch value := left.(type) {
+	case jsontypes.Normalized:
+		other, ok := right.(jsontypes.Normalized)
+
+		return ok && contentTypeNormalizedJSONEquivalent(value, other)
+	case types.Object:
+		other, ok := right.(types.Object)
+		if !ok {
+			return false
+		}
+
+		attrs := other.Attributes()
+		for key, child := range value.Attributes() {
+			if !validationValuesEquivalent(child, attrs[key]) {
+				return false
+			}
+		}
+	case types.List:
+		other, ok := right.(types.List)
+		if !ok || len(value.Elements()) != len(other.Elements()) {
+			return false
+		}
+
+		for index, child := range value.Elements() {
+			if !validationValuesEquivalent(child, other.Elements()[index]) {
+				return false
+			}
+		}
+	default:
+		return false
+	}
+
+	return true
 }
 
 func contentTypeFieldItemsEquivalentAt(valuePath path.Path, planned, remote TypedObject[ContentTypeFieldItemsValue]) (path.Path, bool) {

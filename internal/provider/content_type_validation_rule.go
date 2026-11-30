@@ -12,13 +12,11 @@ import (
 	"time"
 
 	"github.com/cysp/terraform-provider-contentful/schemas/fieldvalidation"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
 
-// Inspect known constraints in the effective field or item context. The JSON
-// strings themselves remain the source for the CMA request.
+// Check each rule in the context of its owning field or Array item.
 func validateContentTypeFieldRules(fields TypedList[TypedObject[ContentTypeFieldValue]]) diag.Diagnostics {
 	var diags diag.Diagnostics
 
@@ -43,80 +41,6 @@ func validateContentTypeFieldRules(fields TypedList[TypedObject[ContentTypeField
 
 type validationTarget struct {
 	fieldType, linkType string
-}
-
-func (target validationTarget) validateList(listPath path.Path, rules TypedList[jsontypes.Normalized], requireKnown bool) diag.Diagnostics {
-	var diags diag.Diagnostics
-	if rules.IsUnknown() && requireKnown {
-		diags.AddAttributeError(listPath, "Unexpected unknown content type field validations",
-			"Content type field validations must be known before they can be sent to Contentful.")
-
-		return diags
-	}
-
-	dependencies := resourceNodeDependencies{configured: map[string]bool{}}
-
-	for index, rule := range rules.Elements() {
-		elementPath := listPath.AtListIndex(index)
-
-		switch {
-		case rule.IsUnknown():
-			dependencies.undetermined = true
-
-			if requireKnown {
-				diags.AddAttributeError(elementPath, "Unexpected unknown content type field validation",
-					"The validation must be known before it can be sent to Contentful.")
-			}
-
-			continue
-		case rule.IsNull():
-			if requireKnown {
-				diags.AddAttributeError(elementPath, "Unexpected null content type field validation",
-					"Null validations cannot be sent to Contentful.")
-			}
-
-			continue
-		}
-
-		raw := rule.ValueString()
-
-		object := decodeValidationObject(raw)
-		if object == nil {
-			// Normalized supplies the syntax diagnostic in configuration.
-			if requireKnown || json.Valid([]byte(raw)) {
-				diags.Append(contentTypeJSONObjectValidator().validate(raw, elementPath)...)
-			}
-
-			continue
-		}
-
-		member := validationMember{path: elementPath, diags: &diags}
-
-		target.validateMembers(object, member)
-
-		if target.fieldType == "RichText" {
-			dependencies.observe(object, member)
-		}
-	}
-
-	dependencies.check()
-
-	return diags
-}
-
-func decodeValidationObject(raw string) map[string]any {
-	// Inspect the full JSON number domain without rewriting the request.
-	var object map[string]any
-
-	decoder := json.NewDecoder(strings.NewReader(raw))
-	decoder.UseNumber()
-
-	err := decoder.Decode(&object)
-	if err != nil || strings.Trim(raw[decoder.InputOffset():], " \t\r\n") != "" {
-		return nil
-	}
-
-	return object
 }
 
 func (target validationTarget) validateMembers(object map[string]any, member validationMember) {

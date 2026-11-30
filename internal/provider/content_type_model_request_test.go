@@ -213,7 +213,7 @@ func TestContentTypeFieldRejectsUnresolvedOptionalValues(t *testing.T) {
 		},
 		"validations": {
 			mutate: func(value *ContentTypeFieldValue) {
-				value.Validations = NewTypedListUnknown[jsontypes.Normalized]()
+				value.Validations = NewTypedListUnknown[ContentTypeValidation]()
 			},
 			expectedPath: "fields[0].validations",
 		},
@@ -251,7 +251,7 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 			value: ContentTypeFieldItemsValue{
 				ItemsType:   types.StringUnknown(),
 				LinkType:    types.StringNull(),
-				Validations: NewTypedList([]jsontypes.Normalized{}),
+				Validations: NewTypedList([]ContentTypeValidation{}),
 			},
 			expectedPath: "fields[0].items.type",
 		},
@@ -259,7 +259,7 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 			value: ContentTypeFieldItemsValue{
 				ItemsType:   types.StringNull(),
 				LinkType:    types.StringNull(),
-				Validations: NewTypedList([]jsontypes.Normalized{}),
+				Validations: NewTypedList([]ContentTypeValidation{}),
 			},
 			expectedPath: "fields[0].items.type",
 		},
@@ -267,7 +267,7 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 			value: ContentTypeFieldItemsValue{
 				ItemsType:   types.StringValue("Link"),
 				LinkType:    types.StringUnknown(),
-				Validations: NewTypedList([]jsontypes.Normalized{}),
+				Validations: NewTypedList([]ContentTypeValidation{}),
 			},
 			expectedPath: "fields[0].items.link_type",
 		},
@@ -275,7 +275,7 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 			value: ContentTypeFieldItemsValue{
 				ItemsType:   types.StringValue("Link"),
 				LinkType:    types.StringNull(),
-				Validations: NewTypedListUnknown[jsontypes.Normalized](),
+				Validations: NewTypedListUnknown[ContentTypeValidation](),
 			},
 			expectedPath: "fields[0].items.validations",
 		},
@@ -299,10 +299,10 @@ func TestContentTypeValidationsFailClosedWithExactPaths(t *testing.T) {
 	t.Parallel()
 
 	field := validContentTypeFieldValue()
-	field.Validations = NewTypedList([]jsontypes.Normalized{
-		jsontypes.NewNormalizedValue(testJSON(map[string]any{"size": map[string]any{"min": 1}})),
-		jsontypes.NewNormalizedNull(),
-		jsontypes.NewNormalizedUnknown(),
+	field.Validations = NewTypedList([]ContentTypeValidation{
+		nativeTestRules(t.Context(), t, `{"size":{"min":1}}`).Elements()[0],
+		{ObjectValue: types.ObjectNull(nil)},
+		{ObjectValue: types.ObjectUnknown(nil)},
 	})
 
 	actual, diags := ToContentTypeRequestDataFieldsItem(t.Context(), path.Root("fields").AtListIndex(0), field)
@@ -334,7 +334,7 @@ func validContentTypeFieldValue() ContentTypeFieldValue {
 		DefaultValue:     jsontypes.NewNormalizedNull(),
 		Items:            NewTypedObjectNull[ContentTypeFieldItemsValue](),
 		Localized:        types.BoolValue(false),
-		Validations:      NewTypedList([]jsontypes.Normalized{}),
+		Validations:      NewTypedList([]ContentTypeValidation{}),
 		AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 	}
 }

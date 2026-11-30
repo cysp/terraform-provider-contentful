@@ -43,13 +43,13 @@ func TestContentTypeFieldValueToTerraformValueRoundTrip(t *testing.T) {
 			input: DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldValue](ctx, map[string]attr.Value{
 				"type":        types.StringValue("Link"),
 				"link_type":   types.StringValue("Entry"),
-				"validations": NewTypedList([]jsontypes.Normalized{}),
+				"validations": NewTypedList([]ContentTypeValidation{}),
 				"id":          types.StringValue("id"),
 				"name":        types.StringValue("name"),
 				"items": DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldItemsValue](ctx, map[string]attr.Value{
 					"type":        types.StringValue("Link"),
 					"link_type":   types.StringValue("Entry"),
-					"validations": NewTypedList([]jsontypes.Normalized{}),
+					"validations": NewTypedList([]ContentTypeValidation{}),
 				})),
 				"default_value":     jsontypes.NewNormalizedNull(),
 				"localized":         types.BoolValue(true),
@@ -115,7 +115,7 @@ func TestContentTypeFieldItemsValueToTerraformValueRoundTrip(t *testing.T) {
 			input: DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldItemsValue](ctx, map[string]attr.Value{
 				"type":        types.StringValue("Link"),
 				"link_type":   types.StringValue("Entry"),
-				"validations": NewTypedList([]jsontypes.Normalized{}),
+				"validations": NewTypedList([]ContentTypeValidation{}),
 			})),
 			check: func(t *testing.T, v tftypes.Value) {
 				t.Helper()

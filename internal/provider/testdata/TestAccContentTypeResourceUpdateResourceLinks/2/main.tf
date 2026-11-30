@@ -23,12 +23,12 @@ resource "contentful_content_type" "test" {
       required  = true
       localized = false
       validations = [
-        jsonencode({
+        {
           regexp = {
             pattern = "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             flags   = null
           }
-        }),
+        },
       ]
     },
     {
@@ -38,9 +38,9 @@ resource "contentful_content_type" "test" {
       items = {
         type = "Symbol"
         validations = [
-          jsonencode({
-            in = ["abc", "def", "ghi"]
-          }),
+          {
+            in = [{ string = "abc" }, { string = "def" }, { string = "ghi" }]
+          },
         ]
       }
       default_value = jsonencode({

@@ -36,91 +36,45 @@ func TestContentTypeJSONValidation(t *testing.T) {
 	server, err := providerserver.NewProtocol6WithError(New("test"))()
 	require.NoError(t, err)
 
-	for _, attribute := range []string{"default_value", "validations", "items.validations"} {
-		t.Run(attribute, func(t *testing.T) {
+	for _, testCase := range []struct {
+		name, raw string
+		valid     bool
+	}{
+		{"empty object", "{}", true},
+		{"preserve object", `{ "en-US":null,"value":9007199254740993 }`, true},
+		{"JSON null", "null", false},
+		{"string", `"value"`, false},
+		{"number", "42", false},
+		{"Boolean", "false", false},
+		{"array", "[]", false},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			const invalidObject = "Invalid Content Type JSON object"
+			field := contentTypeValidationField()
+			field["default_value"] = testCase.raw
+			plan := contentTypeValidationPlan(t, []any{field})
+			dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
+			require.NoError(t, err)
+			resp, err := server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{TypeName: "contentful_content_type", Config: &dynamic})
+			require.NoError(t, err)
 
-			emptyObjectSummary := "Invalid Content Type field validation"
-			rawObject := `{ "in":[null,9007199254740993] }`
+			var model ContentTypeModel
+			require.Empty(t, plan.Get(t.Context(), &model))
 
-			if attribute == "default_value" {
-				emptyObjectSummary = ""
-				rawObject = `{ "en-US":null,"value":9007199254740993,"future":{"enabled":false} }`
+			req, diags := model.ToContentTypeRequestData(t.Context(), model)
+			if testCase.valid {
+				require.Empty(t, resp.Diagnostics)
+				require.Empty(t, diags)
+				assert.Equal(t, testCase.raw, string(req.Fields[0].DefaultValue))
+
+				return
 			}
 
-			for _, test := range []struct {
-				name, raw, summary string
-			}{
-				{"empty object", "{}", emptyObjectSummary},
-				{"preserve object", rawObject, ""},
-				{"JSON null", "null", invalidObject},
-				{"string", `"value"`, invalidObject},
-				{"number", "42", invalidObject},
-				{"Boolean", "false", invalidObject},
-				{"array", "[]", invalidObject},
-			} {
-				t.Run(test.name, func(t *testing.T) {
-					t.Parallel()
-
-					field := contentTypeValidationField()
-					valuePath := path.Root("fields").AtListIndex(0)
-					diagnosticPath := tftypes.NewAttributePath().WithAttributeName("fields").WithElementKeyInt(0)
-
-					switch attribute {
-					case "default_value":
-						field[attribute] = test.raw
-						valuePath = valuePath.AtName(attribute)
-						diagnosticPath = diagnosticPath.WithAttributeName(attribute)
-					case "validations":
-						field[attribute] = []any{test.raw}
-						valuePath = valuePath.AtName(attribute).AtListIndex(0)
-						diagnosticPath = diagnosticPath.WithAttributeName(attribute).WithElementKeyInt(0)
-					case "items.validations":
-						field["type"] = "Array"
-						field["items"] = map[string]any{"type": "Symbol", "validations": []any{test.raw}}
-						valuePath = valuePath.AtName("items").AtName("validations").AtListIndex(0)
-						diagnosticPath = diagnosticPath.WithAttributeName("items").WithAttributeName("validations").WithElementKeyInt(0)
-					}
-
-					plan := contentTypeValidationPlan(t, []any{field})
-					dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
-					require.NoError(t, err)
-					response, err := server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{TypeName: "contentful_content_type", Config: &dynamic})
-					require.NoError(t, err)
-
-					var model ContentTypeModel
-					require.Empty(t, plan.Get(t.Context(), &model))
-
-					converted, diags := model.ToContentTypeRequestData(t.Context(), model)
-					if test.summary != "" {
-						require.Len(t, response.Diagnostics, 1)
-						assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
-
-						assert.Equal(t, test.summary, response.Diagnostics[0].Summary)
-						require.Equal(t, []string{valuePath.String()}, mutationDiagnosticPaths(t, diags))
-						require.Nil(t, converted.Fields)
-					} else {
-						require.Empty(t, response.Diagnostics)
-						require.Empty(t, diags)
-						require.Len(t, converted.Fields, 1)
-
-						var raw []byte
-
-						switch attribute {
-						case "default_value":
-							raw = converted.Fields[0].DefaultValue
-						case "validations":
-							raw = converted.Fields[0].Validations[0]
-						case "items.validations":
-							raw = converted.Fields[0].Items.Value.Validations[0]
-						}
-
-						assert.Equal(t, test.raw, string(raw))
-					}
-				})
-			}
+			require.Len(t, resp.Diagnostics, 1)
+			assert.Equal(t, "Invalid Content Type JSON object", resp.Diagnostics[0].Summary)
+			require.Equal(t, []string{"fields[0].default_value"}, mutationDiagnosticPaths(t, diags))
+			require.Nil(t, req.Fields)
 		})
 	}
 }
@@ -166,9 +120,6 @@ func TestContentTypeJSONRequestRejectsMalformedJSON(t *testing.T) {
 			converted, diags := model.ToContentTypeRequestData(t.Context(), model)
 			require.Nil(t, converted.Fields)
 			require.Equal(t, []string{"fields[0].default_value"}, mutationDiagnosticPaths(t, diags))
-			validations, diags := (validationTarget{}).requestValidations(path.Root("validations"), NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(raw)}))
-			require.Nil(t, validations)
-			require.Equal(t, []string{"validations[0]"}, mutationDiagnosticPaths(t, diags))
 		})
 	}
 }

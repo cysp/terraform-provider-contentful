@@ -5,7 +5,6 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/go-faster/jx"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
@@ -242,23 +241,6 @@ func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
 		LinkType:    linkType,
 		Validations: validations,
 	}, diags
-}
-
-func (target validationTarget) requestValidations(
-	valuePath path.Path,
-	validationsList TypedList[jsontypes.Normalized],
-) ([]jx.Raw, diag.Diagnostics) {
-	diags := target.validateList(valuePath, validationsList, true)
-	if diags.HasError() {
-		return nil, diags
-	}
-
-	validations := make([]jx.Raw, 0, len(validationsList.Elements()))
-	for _, validation := range validationsList.Elements() {
-		validations = append(validations, jx.Raw(validation.ValueString()))
-	}
-
-	return validations, diags
 }
 
 func AllowedResourceListToContentTypeRequestDataFieldAllowedResources(

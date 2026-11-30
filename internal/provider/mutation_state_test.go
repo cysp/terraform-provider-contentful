@@ -53,7 +53,7 @@ func TestContentTypeMutationStateRejectsUnknownOwnedFieldsWithoutPublishingUnkno
 	nestedUnknownItems := NewTypedObject(ContentTypeFieldItemsValue{
 		ItemsType:   types.StringValue("Link"),
 		LinkType:    types.StringValue("Entry"),
-		Validations: NewTypedListUnknown[jsontypes.Normalized](),
+		Validations: NewTypedListUnknown[ContentTypeValidation](),
 	})
 
 	for name, plannedFields := range map[string]TypedList[TypedObject[ContentTypeFieldValue]]{
@@ -189,13 +189,9 @@ func TestContentTypeMutationStateAcceptsNormalizedJSONEquivalence(t *testing.T) 
 	plan.Metadata = NewTypedObject(planMetadata)
 	planField := plan.Fields.Elements()[0].Value()
 	planField.DefaultValue = jsontypes.NewNormalizedValue(`{"z":2,"a":1}`)
-	planField.Validations = NewTypedList([]jsontypes.Normalized{
-		jsontypes.NewNormalizedValue(`{"size":{"max":20,"min":1}}`),
-	})
+	planField.Validations = nativeTestRules(t.Context(), t, `{"size":{"max":20,"min":1}}`)
 	planItems := planField.Items.Value()
-	planItems.Validations = NewTypedList([]jsontypes.Normalized{
-		jsontypes.NewNormalizedValue(`{"size":{"max":5,"min":1}}`),
-	})
+	planItems.Validations = nativeTestRules(t.Context(), t, `{"size":{"max":5,"min":1}}`)
 	planField.Items = NewTypedObject(planItems)
 	plan.Fields = NewTypedList([]TypedObject[ContentTypeFieldValue]{NewTypedObject(planField)})
 	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, plan)
@@ -203,8 +199,8 @@ func TestContentTypeMutationStateAcceptsNormalizedJSONEquivalence(t *testing.T) 
 	assert.False(t, consistencyDiags.HasError())
 	assert.Equal(t, plan.Metadata.Value().Annotations.ValueString(), state.Metadata.Value().Annotations.ValueString())
 	assert.Equal(t, planField.DefaultValue.ValueString(), state.Fields.Elements()[0].Value().DefaultValue.ValueString())
-	assert.Equal(t, planField.Validations.Elements()[0].ValueString(), state.Fields.Elements()[0].Value().Validations.Elements()[0].ValueString())
-	assert.Equal(t, planItems.Validations.Elements()[0].ValueString(), state.Fields.Elements()[0].Value().Items.Value().Validations.Elements()[0].ValueString())
+	assert.Equal(t, planField.Validations.Elements()[0], state.Fields.Elements()[0].Value().Validations.Elements()[0])
+	assert.Equal(t, planItems.Validations.Elements()[0], state.Fields.Elements()[0].Value().Items.Value().Validations.Elements()[0])
 }
 
 func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testing.T) {
@@ -287,7 +283,7 @@ func contentTypeMutationStateTestFields(fieldID, fieldName string, fieldItems Ty
 			DefaultValue:     jsontypes.NewNormalizedNull(),
 			Items:            fieldItems,
 			Localized:        types.BoolValue(false),
-			Validations:      NewTypedList([]jsontypes.Normalized{}),
+			Validations:      NewTypedList([]ContentTypeValidation{}),
 			AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 		}),
 	})
@@ -325,7 +321,7 @@ func TestContentTypeMutationStateRejectsContradictoryKnownTaxonomyPlan(t *testin
 				DefaultValue:     jsontypes.NewNormalizedValue(testJSON(map[string]any{"a": 1, "z": 2})),
 				Items:            NewTypedObjectNull[ContentTypeFieldItemsValue](),
 				Localized:        types.BoolNull(),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(testJSON(map[string]any{"size": map[string]any{"min": 1, "max": 20}}))}),
+				Validations:      nativeTestRules(t.Context(), t, `{"size":{"min":1,"max":20}}`),
 				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 			}),
 		}),

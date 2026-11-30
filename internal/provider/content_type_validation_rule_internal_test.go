@@ -3,9 +3,11 @@ package provider
 import (
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/go-faster/jx"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
@@ -199,34 +201,25 @@ func TestContentTypeRichTextResourceNodeDependencies(t *testing.T) {
 
 			target := validationTarget{fieldType: "RichText"}
 			listPath := path.Root("fields").AtListIndex(1).AtName("validations")
-			enabled := jsontypes.NewNormalizedValue(`{"enabledNodeTypes":["` + node + `"]}`)
-			definition := jsontypes.NewNormalizedValue(`{"nodes":{"` + node + `":{"validations":[{"size":{"max":2}},{"linkContentType":"post"}],"allowedResources":[{"type":"Contentful:Entry","source":"crn:contentful:::content:spaces/foreign","contentTypes":["post"]}]}}}`)
-			oneRule := NewTypedList([]jsontypes.Normalized{enabled})
-			diags := target.validateList(listPath, oneRule, false)
+			enabled := jx.Raw(`{"enabledNodeTypes":["` + node + `"]}`)
+			definition := jx.Raw(`{"nodes":{"` + node + `":{"validations":[{"size":{"max":2}},{"linkContentType":"post"}],"allowedResources":[{"type":"Contentful:Entry","source":"crn:contentful:::content:spaces/foreign","contentTypes":["post"]}]}}}`)
+			oneRule, diags := NewValidationsListFromResponse(t.Context(), listPath, []jx.Raw{enabled})
+			require.Empty(t, diags)
+			diags = target.nativeValidationDiagnostics(listPath, oneRule)
 			require.Equal(t, []string{listPath.AtListIndex(0).String()}, mutationDiagnosticPaths(t, diags))
 			require.Contains(t, diags[0].Detail(), "enabledNodeTypes[0] requires a matching nodes."+node)
-			_, diags = target.requestValidations(listPath, oneRule)
+			_, diags = target.nativeRequestValidations(listPath, oneRule)
 			require.Equal(t, []string{listPath.AtListIndex(0).String()}, mutationDiagnosticPaths(t, diags))
 
-			withExtension := jsontypes.NewNormalizedValue(`{"enabledNodeTypes":["` + node + `"],"extension":true}`)
-			diags = target.validateList(listPath, NewTypedList([]jsontypes.Normalized{withExtension}), false)
-			require.Len(t, diags, 2)
-			require.Contains(t, diags[0].Detail(), "extension is an unsupported member")
-			require.Contains(t, diags[1].Detail(), "enabledNodeTypes[0] requires a matching nodes."+node)
-
-			rules := NewTypedList([]jsontypes.Normalized{enabled, jsontypes.NewNormalizedUnknown()})
-			require.Empty(t, target.validateList(listPath, rules, false))
-
-			rules = NewTypedList([]jsontypes.Normalized{enabled, definition, definition})
-			values, diags := target.requestValidations(listPath, rules)
+			partial := NewTypedList([]ContentTypeValidation{oneRule.Elements()[0], {ObjectValue: types.ObjectUnknown(ruleObjectType.AttrTypes)}})
+			require.Empty(t, target.nativeValidationDiagnostics(listPath, partial))
+			rules, diags := NewValidationsListFromResponse(t.Context(), listPath, []jx.Raw{enabled, definition, definition})
+			require.Empty(t, diags)
+			values, diags := target.nativeRequestValidations(listPath, rules)
 			require.Empty(t, diags)
 			require.Len(t, values, 3)
-			require.Equal(t, definition.ValueString(), string(values[1]))
+			require.JSONEq(t, string(definition), string(values[1]))
 			require.Equal(t, values[1], values[2])
-
-			disabled := jsontypes.NewNormalizedValue(`{"enabledNodeTypes":[]}`)
-			rules = NewTypedList([]jsontypes.Normalized{definition, disabled})
-			require.Empty(t, target.validateList(listPath, rules, false))
 		})
 	}
 }
@@ -240,8 +233,24 @@ func checkFieldValidations(t *testing.T, cases []fieldValidationCase) {
 
 			listPath := path.Root("fields").AtListIndex(1).AtName("validations")
 			elementPath := listPath.AtListIndex(0)
-			rules := NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(test.raw)})
-			diags := (validationTarget{fieldType: test.field, linkType: test.link}).validateList(listPath, rules, false)
+			raw, err := readValidationJSON(test.raw)
+			require.NoError(t, err)
+
+			object, ok := raw.(map[string]any)
+			require.True(t, ok)
+
+			var diags diag.Diagnostics
+
+			target := validationTarget{fieldType: test.field, linkType: test.link}
+			member := validationMember{path: elementPath, diags: &diags}
+			target.validateMembers(object, member)
+
+			if target.fieldType == "RichText" {
+				deps := resourceNodeDependencies{configured: map[string]bool{}}
+				deps.observe(object, member)
+				deps.check()
+			}
+
 			require.Len(t, diags, len(test.problems))
 
 			paths := mutationDiagnosticPaths(t, diags)
@@ -262,8 +271,8 @@ func TestContentTypeFieldValidationItemPath(t *testing.T) {
 	field := contentTypeValidationField()
 	field["id"] = "links"
 	field["type"] = "Array"
-	field["validations"] = []string{`{"size":{"min":0}}`}
-	field["items"] = map[string]any{"type": "Link", "link_type": "Asset", "validations": []string{`{"linkContentType":["post"]}`}}
+	field["validations"] = []any{map[string]any{"size": map[string]any{"min": 0}}}
+	field["items"] = map[string]any{"type": "Link", "link_type": "Asset", "validations": []any{map[string]any{"link_content_type": []string{"post"}}}}
 	plan := contentTypeValidationPlan(t, []any{contentTypeValidationField(), field})
 	dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
 	require.NoError(t, err)
