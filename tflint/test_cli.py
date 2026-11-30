@@ -208,6 +208,16 @@ class FieldValidationCLI(unittest.TestCase):
         self.assertCountEqual(actual, [(filename, line, rule, "error" if rule == ERROR else "warning", f"contentful_content_type.{resource}.{msg}")
                                        for line, rule, msg in expected])
 
+    def assertSourceTokens(self, source, issues, expected):
+        lines = source.splitlines()
+        tokens = []
+        for issue in issues:
+            start = issue["range"]["start"]
+            end = issue["range"]["end"]
+            self.assertEqual(start["line"], end["line"])
+            tokens.append(lines[start["line"] - 1][start["column"] - 1:end["column"] - 1])
+        self.assertCountEqual(tokens, expected)
+
     def test_field_and_item_applicability(self):
         kinds = ["Symbol", "Text", "RichText", "Number", "Integer", "Object", "Boolean", "Date",
                  "Location", "Entry", "Asset", "ResourceLink"]
@@ -348,10 +358,7 @@ resource "contentful_content_type" "example" {
             (8, ERROR, base + "entry-hyperlink[0].stray is unsupported by the validation schema"),
             (11, ERROR, 'fields[0].validations[1].linkContentTyp is unsupported by the validation schema. Did you mean "linkContentType"?'),
         ])
-        ranges = [i["range"] for i in issues]
-        tokens = [source.splitlines()[r["start"]["line"] - 1][r["start"]["column"] - 1:r["end"]["column"] - 1]
-                  for r in ranges]
-        self.assertCountEqual(tokens, ['entry-hyperlnk', '"banana"', 'mx', 'stray', 'linkContentTyp'])
+        self.assertSourceTokens(source, issues, ['entry-hyperlnk', '"banana"', 'mx', 'stray', 'linkContentTyp'])
 
     def test_unknown_inside_local_jsonencode(self):
         source = """variable "ids" { type = list(string) }
@@ -363,6 +370,92 @@ resource "contentful_content_type" "example" { fields = local.fields }
 """
         self.assertIssues(self.lint(source), [
             (3, ERROR, 'fields[0].validations[0].link_content_type is unsupported by the validation schema. Did you mean "linkContentType"?')])
+
+    def test_native_validation_keys(self):
+        source = """variable "limit" { type = number }
+variable "key" { type = string }
+locals {
+  size_rule = {
+    size = { max = 80, mx = var.limit }
+    szie = var.limit
+  }
+}
+resource "contentful_content_type" "example" {
+  fields = [
+    { type = "Text", validations = [local.size_rule] },
+    { type = "Array", items = { type = "Symbol", validations = [
+      { size = { (var.key) = var.limit, min = 1 }, stray = var.limit }
+    ] } },
+    { type = "Symbol", validations = [jsonencode({ link_content_type = var.limit })] }
+  ]
+}
+"""
+        field = "fields[0].validations[0]"
+        item = "fields[1].items.validations[0]"
+        expected = [
+            (5, ERROR, field + ".size.mx is unsupported by the native Terraform validation schema"),
+            (6, ERROR, field + '.szie is unsupported by the native Terraform validation schema. Did you mean "size"?'),
+            (13, ERROR, item + ".stray is unsupported by the native Terraform validation schema"),
+            (15, ERROR, 'fields[2].validations[0].link_content_type is unsupported by the validation schema. Did you mean "linkContentType"?'),
+        ]
+        for variables in (None, {"key": "max"}, {"key": "misspelled"}):
+            issues = self.lint(source, variables=variables)
+            dynamic = variables == {"key": "misspelled"}
+            self.assertIssues(issues, expected + ([
+                (13, ERROR, item + ".size.misspelled is unsupported by the native Terraform validation schema")
+            ] if dynamic else []))
+            self.assertSourceTokens(source, issues, ["mx", "szie", "stray", "link_content_type"] + (["(var.key)"] if dynamic else []))
+
+    def test_evaluated_native_rules(self):
+        source = """variable "rules" {}
+resource "contentful_content_type" "example" {
+  fields = [{ type = "Array", items = { type = "Symbol", validations = var.rules } }]
+}
+"""
+        self.assertIssues(self.lint(source), [])
+        self.assertIssues(self.lint(source, variables={"rules": [{"size": {"max": 80}}]}), [])
+        wider = {"rules": [{"size": {"max": 80, "other": 1}}]}
+        issues = self.lint(source, variables=wider)
+        self.assertIssues(issues, [(3, ERROR, "fields[0].items.validations[0].size.other is unsupported by the native Terraform validation schema")])
+        self.assertSourceTokens(source, issues, ["var.rules"])
+        typed = source.replace('variable "rules" {}', 'variable "rules" { type = list(object({ size = object({ max = number }) })) }')
+        self.assertIssues(self.lint(typed, variables=wider), [])
+
+    def test_native_and_wire_vocabularies(self):
+        source = """variable "ids" { type = list(string) }
+resource "contentful_content_type" "example" {
+  fields = [
+    { type = "RichText", validations = [{ nodes = {
+      entry_hyperlink = [{ link_content_type_scalar = "article", message_json = "true" }]
+      entry-hyperlink = var.ids
+      embedded_resource_inline = {
+        allowed_resources = [{ type = "Example:Product", contentTypes = var.ids }]
+        validations = [{ size = { max = 7, extra = var.ids } }]
+      }
+    } }] },
+    { type = "Array", items = { type = "Link", link_type = "Entry", validations = [
+      { link_content_type = var.ids, linkContentType = var.ids },
+      jsonencode({ linkContentType = var.ids })
+    ] } },
+    { type = "Date", validations = [{ date_range = { min_number = 0, before_json = "null" } }] },
+    { type = "Number", validations = [{ in = [{ number = 3 }, { string = "n" }, {}] }] }
+  ]
+}
+"""
+        nodes = "fields[0].validations[0].nodes."
+        base = " is unsupported by the native Terraform validation schema"
+        issues = self.lint(source)
+        self.assertIssues(issues, [
+            (6, ERROR, nodes + 'entry-hyperlink' + base + '. Did you mean "entry_hyperlink"?'),
+            (8, ERROR, nodes + 'embedded_resource_inline.allowed_resources[0].contentTypes' + base + '. Did you mean "content_types"?'),
+            (9, ERROR, nodes + 'embedded_resource_inline.validations[0].size.extra' + base),
+            (13, ERROR, 'fields[1].items.validations[0].linkContentType' + base + '. Did you mean "link_content_type"?')
+        ])
+        self.assertSourceTokens(source, issues, ["entry-hyperlink", "contentTypes", "extra", "linkContentType"])
+        corrected = (source.replace('      entry-hyperlink = var.ids\n', '')
+                     .replace(', contentTypes = var.ids', '').replace(', extra = var.ids', '')
+                     .replace(', linkContentType = var.ids', ''))
+        self.assertIssues(self.lint(corrected), [])
 
     def test_dynamic_member_names(self):
         source = """variable "key" { type = string }

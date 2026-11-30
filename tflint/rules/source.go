@@ -27,6 +27,7 @@ type (
 	unknown     struct{}
 	invalidJSON struct{}
 	object      map[string]value
+	nativeRule  object // An object supplied directly as a validations element.
 	array       []value
 )
 
@@ -38,7 +39,7 @@ const (
 	fieldObject
 	itemsObject
 	validationsList
-	encodedValidation
+	validationElement
 )
 
 func (p projection) member(key string) (projection, bool) {
@@ -64,7 +65,7 @@ func (p projection) element() projection {
 	}
 
 	if p == validationsList {
-		return encodedValidation
+		return validationElement
 	}
 
 	return jsonValue
@@ -87,10 +88,15 @@ func (r *reader) inspect(expr hcl.Expression, shape projection) (value, error) {
 		}
 	}
 
-	if shape == encodedValidation {
+	if shape == validationElement {
 		call, diags := hcl.ExprCall(expr)
 		if !diags.HasErrors() && call.Name == "jsonencode" && len(call.Arguments) == 1 {
 			return r.inspect(call.Arguments[0], jsonValue)
+		}
+
+		pairs, diags := hcl.ExprMap(expr)
+		if !diags.HasErrors() {
+			return r.inspectObject(pairs, expr.Range(), shape)
 		}
 
 		return r.evaluated(expr, shape)
@@ -196,6 +202,10 @@ func (r *reader) inspectObject(pairs []hcl.KeyValuePair, loc hcl.Range, shape pr
 		members[name] = child
 	}
 
+	if shape == validationElement {
+		result.data = nativeRule(members)
+	}
+
 	return result, nil
 }
 
@@ -221,7 +231,7 @@ func fromTerraform(val cty.Value, loc hcl.Range, shape projection) value {
 	switch {
 	case val.IsMarked(), !val.IsKnown():
 		result.data = unknown{}
-	case shape == encodedValidation:
+	case shape == validationElement && (val.IsNull() || !val.Type().IsObjectType() && !val.Type().IsMapType()):
 		result.data = invalidJSON{}
 
 		if val.Type() == cty.String && !val.IsNull() {
@@ -242,6 +252,9 @@ func fromTerraform(val cty.Value, loc hcl.Range, shape projection) value {
 		}
 
 		result.data = members
+		if shape == validationElement {
+			result.data = nativeRule(members)
+		}
 	case val.Type().IsListType(), val.Type().IsTupleType(), val.Type().IsSetType():
 		items := array{}
 		for _, child := range val.Elements() {

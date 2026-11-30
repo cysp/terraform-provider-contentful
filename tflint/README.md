@@ -1,6 +1,6 @@
 # Lint Content Type field validations
 
-Run TFLint in a Terraform module to check the JSON validation objects in `contentful_content_type.fields[*].validations` and `fields[*].items.validations`. The ruleset checks both field-level rules and nested Rich Text rules. It runs offline after installation, including before `terraform init`, and needs no Contentful token.
+Run TFLint in a Terraform module to check `contentful_content_type.fields[*].validations` and `fields[*].items.validations`. Serialized JSON rules receive structural and semantic checks, including nested Rich Text rules. For the provider proposal that accepts native Terraform objects, the ruleset also checks authored attribute names. It runs offline after installation, including before `terraform init`, and needs no Contentful token.
 
 ## Install
 
@@ -56,6 +56,12 @@ validations = [jsonencode({ linkContentType = var.article_types })]
 
 Keep `link_type` on the Terraform item. A size bound on the enclosing Array uses its own `validations`, for example `[jsonencode({ size = { min = 1 } })]`. Quoting a nonnumeric bound such as `"banana"` produces an error at `size.min`.
 
+### Native Terraform objects
+
+With the typed provider proposal, write a validation as an HCL object. For example, `validations = [{ size = { max = 80, mx = 4 } }]` contains a valid maximum and a stray key. Terraform can discard `mx` during conversion to the provider's object type. TFLint points to `mx`. Removing it leaves `validations = [{ size = { max = 80 } }]`. [Terraform object conversion](https://developer.hashicorp.com/terraform/language/expressions/type-constraints#conversion-of-complex-types)
+
+The installed provider determines which representation Terraform accepts. The ruleset selects the vocabulary per element. An Entry-link restriction uses `link_content_type` in a native object and `linkContentType` in a JSON string or `jsonencode` argument. Inside `nodes`, the native path `embedded_resource_inline.allowed_resources` corresponds to `embedded-resource-inline.allowedResources` on the wire. Native checks cover extra keys. Terraform and the typed provider check value types, required selectors and their semantics.
+
 ## Diagnostics
 
 | TFLint rule | Default | What it reports |
@@ -76,6 +82,6 @@ The provider and ruleset use a closed schema for authored validation objects. Un
 
 ## Static evaluation
 
-The ruleset follows direct local references and inspects object constructors, lists and `jsonencode` arguments. TFLint evaluates other expressions, including literal JSON strings, comprehensions and supplied variables. A diagnostic points to the member expression where available, or the expression supplying a computed value. The message includes the resource address, field and validation indices, item context, and JSON member path.
+The ruleset follows direct local references and inspects object constructors, lists and `jsonencode` arguments. TFLint evaluates other expressions, including literal JSON strings, comprehensions and supplied variables. A diagnostic points to the member expression where available, or the expression supplying a computed value. The message includes the resource address, field and validation indices, item context, and member path. Keys discarded by an earlier conversion, such as a caller passing a wider object through a typed module variable, are no longer visible in the evaluated value.
 
 A wholly unknown JSON string, a dynamically generated key that TFLint cannot resolve, or a sensitive value can hide details until apply. Known siblings still receive checks. Source-level inspection does not expand every possible result of conditionals, comprehensions or iteration. Contentful checks referenced resources, organization membership, entry contents and uniqueness at publication. See the [constraint inventory and first-party evidence](CONTRACT.md) for accepted forms, advisory checks and differences between the CMA, SDKs and migration tooling.

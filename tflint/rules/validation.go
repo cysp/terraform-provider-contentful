@@ -94,7 +94,7 @@ func (p position) choices(key string) {
 	case "enabledMarks":
 		vocabulary = "bold italic underline code superscript subscript strikethrough"
 	case "enabledNodeTypes":
-		vocabulary = strings.Join(propertyNames(property(p.schema, "nodes")), " ")
+		vocabulary = strings.Join(propertyNames(property(p.wire, "nodes")), " ")
 	}
 
 	names := strings.Fields(vocabulary)

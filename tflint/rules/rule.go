@@ -98,10 +98,10 @@ type finding struct {
 
 type position struct {
 	value
+	*validationSchemas
 
 	path   string
 	issues *[]finding
-	schema *jsonschema.Schema
 }
 
 func (p position) report(level class, msg string) {
@@ -109,11 +109,17 @@ func (p position) report(level class, msg string) {
 }
 
 func (p position) child(key string, item value) position {
-	return position{item, p.path + "." + key, p.issues, p.schema}
+	p.value = item
+	p.path += "." + key
+
+	return p
 }
 
 func (p position) index(i int, item value) position {
-	return position{item, fmt.Sprintf("%s[%d]", p.path, i), p.issues, p.schema}
+	p.value = item
+	p.path = fmt.Sprintf("%s[%d]", p.path, i)
+
+	return p
 }
 
 func (p position) expect(description string) {
@@ -131,12 +137,12 @@ func (p position) list() array {
 	return items
 }
 
-func (p position) unsupported(key string, names []string) {
+func (p position) unsupported(key string, names []string, schemaName string) {
 	if p.keyLoc.Filename != "" {
 		p.loc = p.keyLoc
 	}
 
-	msg := "is unsupported by the validation schema"
+	msg := "is unsupported by the " + schemaName
 	if match := correction(key, names); match != "" {
 		msg += fmt.Sprintf(". Did you mean %q?", match)
 	}
@@ -201,7 +207,7 @@ func nearSpelling(actual, expected string) bool {
 	return len(expected) == len(actual)+1
 }
 
-func checkFields(fields value, space string, schema *jsonschema.Schema) []finding {
+func checkFields(fields value, space string, schemas *validationSchemas) []finding {
 	var (
 		issues       []finding
 		enabledBlock *position
@@ -209,7 +215,7 @@ func checkFields(fields value, space string, schema *jsonschema.Schema) []findin
 
 	referenceFields := 0
 
-	root := position{fields, "fields", &issues, schema}
+	root := position{fields, schemas, "fields", &issues}
 
 	items, _ := fields.data.(array)
 	for i, field := range items {
@@ -309,6 +315,12 @@ func (p position) checkList(ctx owner) {
 	items := p.list()
 	for i, validation := range items {
 		member := p.index(i, validation)
+		if native, ok := validation.data.(nativeRule); ok {
+			member.data = object(native)
+			member.checkNativeKeys(p.native)
+
+			continue
+		}
 
 		encoded, err := json.Marshal(validation)
 		if err == nil {
@@ -320,8 +332,8 @@ func (p position) checkList(ctx owner) {
 			}
 		}
 
-		member.checkStructure(p.schema)
-		member.checkRule(ctx, p.schema)
+		member.checkStructure(p.wire)
+		member.checkRule(ctx, p.wire)
 	}
 
 	for name, where := range ctx.enabled {

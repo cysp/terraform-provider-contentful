@@ -12,7 +12,7 @@ var (
 )
 
 func (p position) isResourceNode(name string) bool {
-	definition := property(property(p.schema, "nodes"), name)
+	definition := property(property(p.wire, "nodes"), name)
 
 	return property(definition, "allowedResources") != nil
 }
@@ -20,7 +20,7 @@ func (p position) isResourceNode(name string) bool {
 func (p position) nodes(ctx owner) {
 	members, _ := p.data.(object)
 	for name, val := range members {
-		if property(property(p.schema, "nodes"), name) == nil {
+		if property(property(p.wire, "nodes"), name) == nil {
 			continue
 		}
 
@@ -52,7 +52,7 @@ func (p position) resourceNode(ctx owner) {
 }
 
 func (p position) checkRuleList(ctx owner) {
-	definition := property(property(p.schema, "nodes"), ctx.node)
+	definition := property(property(p.wire, "nodes"), ctx.node)
 	if p.isResourceNode(ctx.node) {
 		definition = property(definition, "validations")
 	}
