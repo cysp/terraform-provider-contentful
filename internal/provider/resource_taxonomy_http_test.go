@@ -91,13 +91,6 @@ type taxonomyResponseFailure struct {
 	called           bool
 }
 
-type taxonomyRequestRecorder struct {
-	next http.Handler
-
-	mu       sync.Mutex
-	requests []string
-}
-
 type taxonomyRequestBodyRecorder struct {
 	next http.Handler
 
@@ -201,36 +194,6 @@ func (r *taxonomyRequestBodyRecorder) request(method, path string) (map[string]j
 	}
 
 	return nil, false
-}
-
-func (r *taxonomyRequestRecorder) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	r.mu.Lock()
-	r.requests = append(r.requests, request.Method+" "+request.URL.Path)
-	r.mu.Unlock()
-
-	r.next.ServeHTTP(responseWriter, request)
-}
-
-func (r *taxonomyRequestRecorder) reset() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	r.requests = nil
-}
-
-func (r *taxonomyRequestRecorder) count(method, path string) int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	count := 0
-
-	for _, request := range r.requests {
-		if request == method+" "+"/organizations/organization-id"+path {
-			count++
-		}
-	}
-
-	return count
 }
 
 func (f *taxonomyResponseFailure) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
