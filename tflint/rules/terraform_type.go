@@ -51,7 +51,7 @@ func (p position) checkTerraform(shape projection) {
 		}
 	}
 
-	p.report(invalid, "cannot be converted to "+want.FriendlyName()+" in the installed Contentful provider schema")
+	p.report("cannot be converted to " + want.FriendlyName() + " in the installed Contentful provider schema")
 }
 
 func (p position) checkObjectMembers(data object, shape projection) {
@@ -62,7 +62,40 @@ func (p position) checkObjectMembers(data object, shape projection) {
 		if want.IsObjectType() && !want.HasAttribute(key) {
 			member.unsupported(key, slices.Sorted(maps.Keys(want.AttributeTypes())), "installed Contentful provider schema")
 		} else {
-			member.checkTerraform(shape.member(key))
+			attribute := shape.member(key)
+			member.checkTerraform(attribute)
+
+			if shape.site == validationElement && want.IsObjectType() {
+				member.checkNativeValues(key, attribute.typ)
+			}
+		}
+	}
+}
+
+// Only check selectors declared with a recognized representation by this provider.
+func (p position) checkNativeValues(key string, typ cty.Type) {
+	if p.data == nil {
+		return // Optional native selectors can be unset.
+	}
+
+	switch key {
+	case "enabled_marks", "enabled_node_types", "link_mimetype_group":
+		if (typ.IsListType() || typ.IsSetType()) && typ.ElementType() == cty.String {
+			names := p.names(key)
+
+			items, _ := p.data.(array)
+			for i, item := range items {
+				p.index(i, item).checkName(names)
+			}
+		}
+	case "link_mimetype_group_scalar":
+		if typ == cty.String {
+			p.checkName(p.names(key))
+		}
+	case "regexp", "prohibit_regexp":
+		if typ.IsObjectType() && typ.HasAttribute("flags") && typ.AttributeType("flags") == cty.String {
+			members, _ := p.data.(object)
+			p.child("flags", members["flags"]).checkFlags()
 		}
 	}
 }
@@ -73,13 +106,13 @@ func (p position) checkRepresentation(want cty.Type) bool {
 	case p.data == nil && (want == cty.String || want.IsObjectType()):
 		p.expect("an object")
 	case want == cty.String:
-		p.report(invalid, "requires a JSON string containing a validation object; use jsonencode for an object expression")
+		p.report("requires a JSON string containing a validation object; use jsonencode for an object expression")
 	case want.IsObjectType():
 		if _, ok := p.data.(object); ok {
 			return false
 		}
 
-		p.report(invalid, "requires a native Terraform validation object; supply the object directly")
+		p.report("requires a native Terraform validation object; supply the object directly")
 	default:
 		return false
 	}

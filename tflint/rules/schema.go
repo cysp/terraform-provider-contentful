@@ -146,12 +146,12 @@ func (p position) schemaFailure(root *jsonschema.Schema, failure *jsonschema.Val
 	case *kind.Required:
 		if !target.open {
 			for _, key := range reason.Missing {
-				target.report(invalid, "requires "+key)
+				target.report("requires " + key)
 			}
 		}
 	case *kind.MinProperties:
 		if !target.open {
-			target.report(invalid, "contains no validation rule")
+			target.report("contains no validation rule")
 		}
 	case *kind.MaxProperties:
 		// Removing unsupported keys may leave a valid single selector.
@@ -164,7 +164,7 @@ func (p position) schemaFailure(root *jsonschema.Schema, failure *jsonschema.Val
 		}
 
 		if count > 1 {
-			target.report(invalid, "combines validation rules. Use a separate object for each rule")
+			target.report("combines validation rules. Use a separate object for each rule")
 		}
 	case *kind.Type:
 		target.expect(typeList(reason.Want))
@@ -174,7 +174,7 @@ func (p position) schemaFailure(root *jsonschema.Schema, failure *jsonschema.Val
 		target.expect("a nonempty string")
 	default:
 		if _, unresolved := target.data.(unknown); !unresolved {
-			target.report(invalid, reason.LocalizedString(message.NewPrinter(language.English)))
+			target.report(reason.LocalizedString(message.NewPrinter(language.English)))
 		}
 	}
 }

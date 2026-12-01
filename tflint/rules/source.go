@@ -2,10 +2,7 @@
 package rules
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"math/big"
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/terraform-linters/tflint-plugin-sdk/hclext"
@@ -310,32 +307,4 @@ func fromTerraform(val cty.Value, loc hcl.Range, shape projection) value {
 	}
 
 	return result
-}
-
-var errUnresolved = errors.New("validation is not fully known")
-
-// MarshalJSON compares complete validation objects without their HCL locations.
-// encoding/json orders map keys and calls this method for each child.
-func (v value) MarshalJSON() ([]byte, error) {
-	if v.open {
-		return nil, errUnresolved
-	}
-
-	switch data := v.data.(type) {
-	case unknown, invalidJSON:
-		return nil, errUnresolved
-	case *big.Float:
-		if data.Sign() == 0 {
-			return []byte("0"), nil
-		}
-
-		return []byte(data.Text('g', -1)), nil
-	default:
-		encoded, err := json.Marshal(data)
-		if err != nil {
-			return nil, fmt.Errorf("encode validation: %w", err)
-		}
-
-		return encoded, nil
-	}
 }

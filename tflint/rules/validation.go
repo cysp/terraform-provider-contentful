@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"fmt"
 	"math/big"
 	"regexp"
 	"slices"
@@ -46,7 +47,7 @@ func (p position) checkApplicability(key string, ctx owner) {
 	}
 
 	if !slices.Contains(strings.Fields(types), ctx.fieldType) {
-		p.report(invalid, "is documented for "+strings.ReplaceAll(types, " ", ", ")+" fields (this field is "+ctx.fieldType+")")
+		p.report("is documented for " + strings.ReplaceAll(types, " ", ", ") + " fields (this field is " + ctx.fieldType + ")")
 
 		return
 	}
@@ -58,24 +59,29 @@ func (p position) checkApplicability(key string, ctx owner) {
 		}
 
 		if ctx.linkType != target {
-			p.report(invalid, "requires a Link to "+target+" (link_type is "+ctx.linkType+")")
+			p.report("requires a Link to " + target + " (link_type is " + ctx.linkType + ")")
 		}
 	}
 }
 
 func (p position) checkValue(key string, ctx owner) {
 	switch key {
-	case "in", "linkMimetypeGroup", "enabledMarks", "enabledNodeTypes":
-		p.choices(key)
+	case "linkMimetypeGroup", "enabledMarks", "enabledNodeTypes":
+		p.wireNames(key)
 	case "assetImageDimensions":
 		p.dimensions()
 	case "range", "size", "assetFileSize":
 		members := p.bounds(key == "size")
 		if p.missingBounds(members) {
-			p.report(invalid, "requires a non-null min or max")
+			p.report("requires a non-null min or max")
 		}
 	case "regexp", "prohibitRegexp":
-		p.regexp()
+		members, _ := p.data.(object)
+
+		flags := members["flags"]
+		if _, ok := flags.data.(string); ok {
+			p.child("flags", flags).checkFlags()
+		}
 	case "dateRange":
 		p.dateRange()
 	case "nodes":
@@ -85,56 +91,76 @@ func (p position) checkValue(key string, ctx owner) {
 	}
 }
 
-func (p position) choices(key string) {
-	var vocabulary string
-
+// The same Contentful names are used in serialized JSON and native Terraform.
+func (p position) names(key string) []string {
 	switch key {
-	case "linkMimetypeGroup":
-		vocabulary = "attachment plaintext image audio video richtext presentation spreadsheet pdfdocument archive code markup message"
-	case "enabledMarks":
-		vocabulary = "bold italic underline code superscript subscript strikethrough"
-	case "enabledNodeTypes":
-		vocabulary = strings.Join(propertyNames(property(p.wire, "nodes")), " ")
+	case "linkMimetypeGroup", "link_mimetype_group", "link_mimetype_group_scalar":
+		return strings.Fields("attachment plaintext image audio video richtext presentation spreadsheet pdfdocument archive code markup message")
+	case "enabledMarks", "enabled_marks":
+		return strings.Fields("bold italic underline code superscript subscript strikethrough")
+	case "enabledNodeTypes", "enabled_node_types":
+		return propertyNames(property(p.wire, "nodes"))
+	default:
+		return nil
+	}
+}
+
+func (p position) checkFlags() {
+	switch text := p.data.(type) {
+	case string:
+		for _, flag := range text {
+			if !strings.ContainsRune("gimsu", flag) {
+				p.report("contains an unsupported regex flag: " + string(flag))
+
+				return
+			}
+		}
+	case bool, *big.Float:
+		// Terraform converts native primitive values to strings.
+		p.report("must contain only the supported regex flags g, i, m, s or u")
+	}
+}
+
+func (p position) wireNames(key string) {
+	names := p.names(key)
+	if _, ok := p.data.(string); ok && key == "linkMimetypeGroup" {
+		p.checkName(names)
 	}
 
-	names := strings.Fields(vocabulary)
-	if text, ok := p.data.(string); ok && key == "linkMimetypeGroup" {
-		p.suggest(text, names)
-	}
-
-	list, _ := p.data.(array)
-
-	const maxEditorChoices = 50
-	if key == "in" && len(list) > maxEditorChoices {
-		p.report(advisory, "exceeds the editor limit of 50 predefined values")
-	}
-
-	for i, item := range list {
-		if text, ok := item.data.(string); ok {
-			p.index(i, item).suggest(text, names)
+	items, _ := p.data.(array)
+	for i, item := range items {
+		// These are the wire types admitted by the shared choices schema.
+		// Other types already have a structural diagnostic.
+		switch item.data.(type) {
+		case string, *big.Float, nil:
+			p.index(i, item).checkName(names)
 		}
 	}
 }
 
-const resourceID = "[A-Za-z0-9_.-]{1,64}"
-
-var validID = regexp.MustCompile("^" + resourceID + "$")
-
-func (p position) contentTypeIDs() {
-	list, _ := p.data.(array)
-	if list != nil && len(list) == 0 {
-		p.report(invalid, "must contain at least one content type ID")
-	}
-
-	for i, item := range list {
-		member := p.index(i, item)
-		if id, ok := item.data.(string); ok && !validID.MatchString(id) {
-			member.report(advisory, "is outside the documented Contentful resource ID format")
+func (p position) checkName(names []string) {
+	text, ok := p.data.(string)
+	if !ok {
+		switch p.data.(type) {
+		case nil, *big.Float, bool:
+			p.report("must be a supported name")
 		}
+
+		return
 	}
+
+	if slices.Contains(names, text) {
+		return
+	}
+
+	msg := fmt.Sprintf("has unsupported value %q", text)
+	if match := correction(text, names); match != "" {
+		msg += fmt.Sprintf(". Did you mean %q?", match)
+	}
+
+	p.report(msg)
 }
 
-// A dynamic key or unresolved endpoint can still supply a usable bound.
 func (p position) missingBounds(members object) bool {
 	return members != nil && !p.open && members["min"].data == nil && members["max"].data == nil
 }
@@ -156,7 +182,7 @@ func (p position) dimensions() {
 	}
 
 	if missing {
-		p.report(invalid, "requires a non-null min or max in width or height")
+		p.report("requires a non-null min or max in width or height")
 	}
 }
 
@@ -172,7 +198,7 @@ func (p position) bounds(whole bool) object {
 
 		num, ok := child.data.(*big.Float)
 		if ok && whole && (num.Sign() < 0 || !num.IsInt()) {
-			member.report(invalid, "must be a nonnegative whole number")
+			member.report("must be a nonnegative whole number")
 		}
 	}
 
@@ -180,7 +206,7 @@ func (p position) bounds(whole bool) object {
 
 	maximum, maxOK := members["max"].data.(*big.Float)
 	if minOK && maxOK && minimum.Cmp(maximum) > 0 {
-		p.report(invalid, "has min greater than max")
+		p.report("has min greater than max")
 	}
 
 	return members
@@ -189,7 +215,7 @@ func (p position) bounds(whole bool) object {
 func (p position) dateRange() {
 	members, _ := p.data.(object)
 	if p.missingBounds(members) {
-		p.report(invalid, "requires a non-null min or max")
+		p.report("requires a non-null min or max")
 	}
 
 	dates := map[string]time.Time{}
@@ -209,15 +235,13 @@ func (p position) dateRange() {
 		case valid:
 			dates[key] = date
 		case isoDay.MatchString(text):
-			member.report(invalid, "must be a valid date")
-		default:
-			member.report(advisory, "is outside the documented ISO 8601 date and time formats")
+			member.report("must be a valid date")
 		}
 	}
 
 	if lower, minOK := dates["min"]; minOK {
 		if upper, maxOK := dates["max"]; maxOK && lower.After(upper) {
-			p.report(invalid, "has min later than max")
+			p.report("has min later than max")
 		}
 	}
 }

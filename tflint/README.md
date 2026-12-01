@@ -27,7 +27,7 @@ plugin "contentful" {
 }
 ```
 
-Declare `source = "cysp/contentful"` in each module's `required_providers`. The plugin resolves local names and provider aliases there. From an initialized Terraform root, run `tflint`. The first applicable managed resource triggers `terraform providers schema -json` in that root. All visited modules and both lint rules reuse the result for that root within the process. A schema-loading failure stops the check and identifies the missing input.
+Declare `source = "cysp/contentful"` in each module's `required_providers`. The plugin resolves local names and provider aliases there. From an initialized Terraform root, run `tflint`. The first applicable managed resource triggers `terraform providers schema -json` in that root. All visited modules reuse the result for that root within the process. A schema-loading failure stops the check and identifies the missing input.
 
 For repeated or offline runs, export the schema from a root initialized with the same provider selection. Supply that file when linting:
 
@@ -73,12 +73,9 @@ The installed provider determines which representation Terraform accepts. The de
 
 ## Diagnostics
 
-| TFLint rule | Default | What it reports |
-| --- | --- | --- |
-| `contentful_field_validation` | Error, enabled | An authored object uses an unsupported name, or a known value contradicts the modeled shape, bound or context. A close spelling match is included with the error. |
-| `contentful_field_validation_advisory` | Warning, enabled | Editor and migration conventions, regex compatibility, and likely misspellings in open data values. |
+The enabled rule `contentful_field_validation` reports errors. Rich Text marks, node types, asset MIME groups and regex flags use Contentful’s known values in both serialized JSON and native HCL. For example, `enabledMarks = ["itlaic", "futureMark"]` inside `jsonencode` produces two errors. The first suggests `italic`. The second identifies the unsupported value. The native selector `enabled_marks` gives the same diagnostics. A new Contentful name may require a ruleset update. Content Type IDs, predefined choices in `in`, and integration-specific resource types remain user-defined.
 
-TFLint normally exits with status 2 for findings. To display warnings while failing CI only for errors, run `tflint --minimum-failure-severity=error`. To suppress an individual finding, place the ignore comment immediately above the reported line:
+TFLint normally exits with status 2 for findings. To suppress an individual finding, place the ignore comment immediately above the reported line:
 
 ```hcl
 validations = [
@@ -97,4 +94,4 @@ TFLint supplies the effective arguments after merging Terraform override files. 
 
 The ruleset follows direct local references and inspects object constructors, lists and `jsonencode` arguments. TFLint evaluates other expressions, including literal JSON strings, comprehensions and supplied variables. A diagnostic points to the member expression where available, or the expression supplying a computed value. The message includes the resource address, field and validation indices, item context, and member path. Keys discarded by an earlier conversion, such as a caller passing a wider object through a typed module variable, are no longer visible in the evaluated value.
 
-A wholly unknown JSON string, a dynamically generated key that TFLint cannot resolve, or a sensitive value can hide details until apply. Known siblings still receive checks. Source-level inspection does not expand every possible result of conditionals, comprehensions or iteration. Contentful checks referenced resources, organization membership, entry contents and uniqueness at publication. See the [constraint inventory and first-party evidence](CONTRACT.md) for accepted forms, advisory checks and differences between the CMA, SDKs and migration tooling.
+A wholly unknown JSON string, a dynamically generated key that TFLint cannot resolve, or a sensitive value can hide details until apply. Known siblings still receive checks. Source-level inspection does not expand every possible result of conditionals, comprehensions or iteration. Contentful checks referenced resources, organization membership, entry contents and uniqueness at publication. See the [constraint inventory and first-party evidence](CONTRACT.md) for accepted forms and differences between the CMA, SDKs and migration tooling.

@@ -32,7 +32,7 @@ type schemaResult struct {
 	err    error
 }
 
-// The two rules and all visited modules of a root share its provider selection.
+// All visited modules of a root share its provider selection.
 type providerSchemas struct {
 	mu    sync.Mutex
 	roots map[string]*schemaResult

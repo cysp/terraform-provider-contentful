@@ -9,7 +9,6 @@ import unittest
 
 MODULE = Path(__file__).resolve().parent
 ERROR = "contentful_field_validation"
-WARNING = "contentful_field_validation_advisory"
 ENTRY = {"type": "Contentful:Entry", "source": "crn:contentful:::content:spaces/other",
          "contentTypes": ["post"]}
 EXTERNAL = {"type": "Shopify:Product"}
@@ -62,7 +61,7 @@ CASES = [
     ("Symbol", {"in": ["", "news", "news"]}, []),
     ("Text", {"in": [2]}, []),
     ("Number", {"in": [2.3]}, []),
-    ("Symbol", {"in": ["v"] * 51}, [(WARNING, ".in exceeds the editor limit of 50 predefined values")]),
+    ("Symbol", {"in": ["v"] * 51}, []),
     ("Object", {"size": {"min": 0}}, []),
     ("RichText", {"size": {"max": 7}}, []),
     ("Array", {"size": {"min": "2"}}, [(ERROR, ".size.min must be a number or null")]),
@@ -78,9 +77,9 @@ CASES = [
     ("Symbol", {"prohibitRegexp": {"pattern": "admin", "flags": "gimsu"}}, []),
     ("Symbol", {"regexp": {"pattern": 1}}, [(ERROR, ".regexp.pattern must be a string")]),
     ("Symbol", {"prohibitRegexp": {"flags": "i"}}, [(ERROR, ".prohibitRegexp requires pattern")]),
-    ("Text", {"regexp": {"pattern": "a(?=b)"}}, [(WARNING, ".regexp.pattern uses lookaround, which Contentful's RE2JS engine does not support")]),
-    ("Text", {"regexp": {"pattern": r"(a)\1"}}, [(WARNING, ".regexp.pattern uses a backreference, which Contentful's RE2JS engine does not support")]),
-    ("Text", {"regexp": {"pattern": "(a+)+"}}, [(WARNING, ".regexp.pattern contains a nested quantifier restricted by Contentful's RE2JS guidance")]),
+    ("Text", {"regexp": {"pattern": "a(?=b)"}}, []),
+    ("Text", {"regexp": {"pattern": r"(a)\1"}}, []),
+    ("Text", {"regexp": {"pattern": "(a+)+"}}, []),
     ("Text", {"regexp": {"pattern": r"\(\?=literal", "flags": "u"}}, []),
     ("Integer", {"unique": False, "message": ""}, []),
     ("Text", {"unique": True}, [(ERROR, ".unique is documented for Symbol, Integer, Number fields (this field is Text)")]),
@@ -88,16 +87,16 @@ CASES = [
     ("Entry", {"linkContentType": ["my_doc", "ID.2-3"]}, []),
     ("Entry", {"linkContentType": ["space/id"]}, []),
     ("Asset", {"linkContentType": ["post"]}, [(ERROR, ".linkContentType requires a Link to Entry (link_type is Asset)")]),
-    ("Asset", {"linkMimetypeGroup": ["pdfdocument", "archive", "future-media"]}, []),
+    ("Asset", {"linkMimetypeGroup": ["pdfdocument", "archive", "future-media"]}, [(ERROR, '.linkMimetypeGroup[2] has unsupported value "future-media"')]),
     ("Entry", {"linkMimetypeGroup": ["image"]}, [(ERROR, ".linkMimetypeGroup requires a Link to Asset (link_type is Entry)")]),
     ("Asset", {"assetFileSize": {"min": 0, "max": 1048576}}, []),
     ("Asset", {"assetFileSize": {"min": False}}, [(ERROR, ".assetFileSize.min must be a number or null")]),
     ("Asset", {"assetImageDimensions": {"width": {"min": None, "max": 400}}}, []),
     ("Asset", {"assetImageDimensions": {"height": []}}, [(ERROR, ".assetImageDimensions.height must be an object")]),
-    ("RichText", {"enabledMarks": ["bold", "strikethrough", "subscript", "futureMark"]}, []),
-    ("RichText", {"enabledMarks": ["itlaic"]}, [(WARNING, '.enabledMarks[0] is unrecognized. Did you mean "italic"?')]),
+    ("RichText", {"enabledMarks": ["bold", "strikethrough", "subscript", "futureMark"]}, [(ERROR, '.enabledMarks[3] has unsupported value "futureMark"')]),
+    ("RichText", {"enabledMarks": ["itlaic"]}, [(ERROR, '.enabledMarks[0] has unsupported value "itlaic". Did you mean "italic"?')]),
     ("RichText", {"enabledNodeTypes": ["text", "table", "paragraph", "blockquote", "quote", "table-row"]}, []),
-    ("RichText", {"enabledNodeTypes": [None]}, []),
+    ("RichText", {"enabledNodeTypes": [None]}, [(ERROR, ".enabledNodeTypes[0] must be a supported name")]),
     ("RichText", {"nodes": {"entry-hyperlink": [{"linkContentType": ["doc"]}, {"size": {"min": None, "max": 2}, "message": None}],
                             "hyperlink": [{"size": {"min": 1}}]}}, []),
     ("RichText", {"nodes": {"embedded-asset-block": [{"linkContentType": []}]}},
@@ -114,9 +113,9 @@ CASES = [
     ("RichText", resource_node([dict(ENTRY, contentTypes=[])]),
      [(ERROR, ".nodes.resource-hyperlink.allowedResources[0].contentTypes must contain at least one content type ID")]),
     ("RichText", resource_node([ENTRY, dict(ENTRY, source=ENTRY["source"] + "/environments/master")]),
-     [(ERROR, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
+     [(ERROR, ".nodes.resource-hyperlink.allowedResources[1] duplicates the Contentful source at index 0")]),
     ("RichText", resource_node([EXTERNAL, EXTERNAL]),
-     [(WARNING, ".nodes.resource-hyperlink.allowedResources[1] duplicates the source or external type at index 0")]),
+     []),
     ("RichText", resource_node([]), [(ERROR, ".nodes.resource-hyperlink.allowedResources must be a nonempty array")]),
     ("RichText", {"enabledNodeTypes": ["embedded-resource-block"]},
      [(ERROR, ".enabledNodeTypes[0] requires nodes.embedded-resource-block.allowedResources")]),
@@ -138,7 +137,7 @@ CASES = [
     ("Entry", {"relationshipType": ["Composition"]},
      [(ERROR, ".relationshipType is unsupported by the validation schema")]),
     ("Asset", {"linkMimetypeGroup": "message"}, []),
-    ("Asset", {"linkMimetypeGroup": ["image", None, 3]}, []),
+    ("Asset", {"linkMimetypeGroup": ["image", None, 3]}, [(ERROR, ".linkMimetypeGroup[1] must be a supported name"), (ERROR, ".linkMimetypeGroup[2] must be a supported name")]),
     ("Asset", {"linkMimetypeGroup": []}, [(ERROR, ".linkMimetypeGroup must be a nonempty array")]),
     ("Number", {"in": ["a", None, 2.5]}, []),
     ("Symbol", {"in": []}, [(ERROR, ".in must be a nonempty array")]),
@@ -155,7 +154,7 @@ CASES = [
     ("Text", {"prohibitRegexp": {"pattern": "a", "flags": "iq"}},
      [(ERROR, ".prohibitRegexp.flags contains an unsupported regex flag: q")]),
     ("Symbol", {"regexp": {"pattern": "["}},
-     [(WARNING, ".regexp.pattern has incomplete or unmatched regular expression syntax")]),
+     []),
     ("Symbol", {"present": True}, [(ERROR, ".present is unsupported by the validation schema")]),
     ("Entry", {"linkField": True}, [(ERROR, ".linkField is unsupported by the validation schema")]),
     ("Symbol", {"prohibitRegexp": {"pattern": ""}}, [(ERROR, ".prohibitRegexp.pattern must be a nonempty string")]),
@@ -188,6 +187,9 @@ def object_type(**attributes):
 
 BOUNDS_TYPE = object_type(min="number", max="number")
 NATIVE_TYPE = object_type(
+    enabled_marks=["list", "string"], enabled_node_types=["list", "string"],
+    link_mimetype_group=["list", "string"], link_mimetype_group_scalar="string",
+    regexp=object_type(pattern="string", flags="string"), prohibit_regexp=object_type(pattern="string", flags="string"),
     size=BOUNDS_TYPE, link_content_type=["list", "string"], link_content_type_scalar="string",
     date_range=object_type(min_number="number", before_json="string"),
     nodes=object_type(entry_hyperlink=["list", object_type(link_content_type_scalar="string", message_json="string")],
@@ -250,7 +252,7 @@ class FieldValidationCLI(unittest.TestCase):
     def assertIssues(self, issues, expected, resource="example", filename="main.tf"):
         actual = [(i["range"]["filename"], i["range"]["start"]["line"], i["rule"]["name"],
                    i["rule"]["severity"], i["message"]) for i in issues]
-        self.assertCountEqual(actual, [(filename, line, rule, "error" if rule == ERROR else "warning", f"contentful_content_type.{resource}.{msg}")
+        self.assertCountEqual(actual, [(filename, line, rule, "error", f"contentful_content_type.{resource}.{msg}")
                                        for line, rule, msg in expected])
 
     def assertSourceTokens(self, source, issues, expected):
@@ -510,7 +512,14 @@ resource "contentful_content_type" "parent" {
             errors = {issue["range"]["start"]["line"] for issue in issues if issue["rule"]["severity"] == "error"}
             for line, case in enumerate(fixtures, start=3):
                 with self.subTest(description=case["description"], jsonencode=encoded):
-                    self.assertEqual(line not in errors, case["valid"])
+                    # Two structurally valid wire fixtures contain names outside the lint vocabulary.
+                    if case["description"] in ("open formatting data", "open MIME data"):
+                        found = [i for i in issues if i["range"]["start"]["line"] == line]
+                        self.assertEqual(len(found), 3)
+                        self.assertTrue(all("has unsupported value" in i["message"] or
+                                            "must be a supported name" in i["message"] for i in found))
+                    else:
+                        self.assertEqual(line not in errors, case["valid"])
                     if case["description"].startswith("Portal "):
                         self.assertEqual([i for i in issues if i["range"]["start"]["line"] == line], [])
 
@@ -539,6 +548,58 @@ resource "contentful_content_type" "parent" {
         for line, rule, msg, label in expected:
             self.assertIssues([i for i in issues if i["range"]["start"]["line"] == line],
                               [(line, rule, msg)], label)
+
+    def test_closed_vocabulary_at_known_and_unknown_values(self):
+        for native in (False, True):
+            with self.subTest(native=native):
+                mark, node, mime, scalar, regex = (
+                    ("enabled_marks", "enabled_node_types", "link_mimetype_group", "link_mimetype_group_scalar", "prohibit_regexp")
+                    if native else ("enabledMarks", "enabledNodeTypes", "linkMimetypeGroup", "linkMimetypeGroup", "prohibitRegexp"))
+                def rule(selector, value):
+                    obj = f"{{ {selector} = {value} }}"
+                    return obj if native else f"jsonencode({obj})"
+                source = "\n".join([
+                    'variable "mark" { type = string }',
+                    'resource "contentful_content_type" "example" {',
+                    ' fields = [{type="RichText", validations=[',
+                    rule(mark, '["italic", "itlaic", var.mark, "futureMark"]') + ',',
+                    rule(node, '["quote", "text", "paragraph", "table-row", "futureNode"]'),
+                    ']}, {type="Array", items={type="Link", link_type="Asset", validations=[',
+                    rule(mime, '["message", "futureGroup"]') + ',',
+                    rule(scalar, '"image/png"'),
+                    ']}}, {type="Text", validations=[',
+                    rule(regex, '{pattern="abc", flags="iz"}'),
+                    ']}]', '}'])
+                issues = self.lint(source, schema=export(NATIVE_TYPE, NATIVE_TYPE) if native else export())
+                self.assertIssues(issues, [
+                    (4, ERROR, f'fields[0].validations[0].{mark}[1] has unsupported value "itlaic". Did you mean "italic"?'),
+                    (4, ERROR, f'fields[0].validations[0].{mark}[3] has unsupported value "futureMark"'),
+                    (5, ERROR, f'fields[0].validations[1].{node}[4] has unsupported value "futureNode"'),
+                    (7, ERROR, f'fields[1].items.validations[0].{mime}[1] has unsupported value "futureGroup"'),
+                    (8, ERROR, f'fields[1].items.validations[1].{scalar} has unsupported value "image/png"'),
+                    (10, ERROR, f'fields[2].validations[0].{regex}.flags contains an unsupported regex flag: z'),
+                ])
+                self.assertSourceTokens(source, issues, ['"itlaic"', '"futureMark"', '"futureNode"', '"futureGroup"', '"image/png"', '"iz"'])
+
+    def test_native_value_checks_follow_declared_selector_types(self):
+        source = '''resource "contentful_content_type" "example" {
+  fields = [{validations=[
+    {enabled_marks=[true, null], enabled_node_types=null},
+    {regexp={pattern=".", flags=23}},
+    {link_content_type=["futureMark"]},
+    {in=[{string="futureMark"}]}
+  ]}]
+}'''
+        self.assertIssues(self.lint(source, schema=export(NATIVE_TYPE)), [
+            (3, ERROR, "fields[0].validations[0].enabled_marks[0] must be a supported name"),
+            (3, ERROR, "fields[0].validations[0].enabled_marks[1] must be a supported name"),
+            (4, ERROR, "fields[0].validations[1].regexp.flags must contain only the supported regex flags g, i, m, s or u"),
+        ])
+        changed = object_type(enabled_marks=["list", "bool"], enabled_node_types="dynamic",
+                              regexp=object_type(pattern="string", flags="number"),
+                              link_content_type=["list", "string"])
+        changed[1]["in"] = NATIVE_TYPE[1]["in"]
+        self.assertIssues(self.lint(source, schema=export(changed)), [])
 
     def test_wire_contract(self):
         lines = ['resource "contentful_content_type" "example" {', '  space_id = "origin"', '  fields = [']
@@ -743,7 +804,7 @@ resource "contentful_content_type" "example" {
         self.assertIssues(self.lint(source), [
             (4, ERROR, "fields[0].validations[0].nodes.entry-hyperlink[0].size.min must be a number or null")])
 
-    def test_reference_field_limit_and_item_target(self):
+    def test_item_target_and_portal_limits(self):
         items = [{"type": "ResourceLink"}, {"type": "Link"}, {"type": "Array", "items": {"type": "ResourceLink"}},
                  {"type": "RichText", "validations": [json.dumps({"enabledNodeTypes": ["embedded-resource-block"]}),
                                                      json.dumps(resource_node([EXTERNAL], "embedded-resource-block"))]},
@@ -756,12 +817,10 @@ resource "contentful_content_type" "example" {
         ])
         source = 'resource "contentful_content_type" "example" { fields = ' + json.dumps(items) + ' }'
         self.assertIssues(self.lint(source), [
-            (1, WARNING, "fields[3].validations[0].enabledNodeTypes[0] contributes to more than three cross-space reference fields on this Content Type"),
             (1, ERROR, "fields[5].items.validations[0].linkContentType requires a Link to Entry (link_type is Asset)"),
-            (1, ERROR, "fields[6].items.validations requires an enclosing Array field"),
-            (1, WARNING, "fields[7].items.validations is on an item type outside Contentful's documented Symbol, Link and ResourceLink array items")])
+            (1, ERROR, "fields[6].items.validations requires an enclosing Array field")])
 
-    def test_partial_local_and_duplicates(self):
+    def test_repeated_validations_in_partial_local(self):
         source = '''variable "unknown_json" {}
 locals {
   fields = [{type = "Symbol", validations = [var.unknown_json, "{\\"unique\\":true}", "{\\"unique\\":true}"]}]
@@ -769,7 +828,7 @@ locals {
 resource "contentful_content_type" "model" {
   fields = local.fields
 }'''
-        self.assertIssues(self.lint(source), [(3, WARNING, "fields[0].validations[2] duplicates validations[1], which Contentful migration disallows")], "model")
+        self.assertIssues(self.lint(source), [], "model")
 
 
 if __name__ == "__main__":

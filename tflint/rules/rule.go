@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,36 +11,20 @@ import (
 	"github.com/zclconf/go-cty/cty"
 )
 
-// ContentTypeFieldValidation registers errors and optional authoring advice.
+// ContentTypeFieldValidation checks authored resource and validation objects.
 func ContentTypeFieldValidation() []tflint.Rule {
-	schemas := &providerSchemas{roots: make(map[string]*schemaResult)}
-
-	return []tflint.Rule{&rule{class: invalid, schemas: schemas}, &rule{class: advisory, schemas: schemas}}
+	return []tflint.Rule{&rule{schemas: providerSchemas{roots: make(map[string]*schemaResult)}}}
 }
-
-type class string
-
-const (
-	invalid  class = "contentful_field_validation"
-	advisory class = "contentful_field_validation_advisory"
-)
 
 type rule struct {
 	tflint.DefaultRule
 
-	class   class
-	schemas *providerSchemas
+	schemas providerSchemas
 }
 
-func (r *rule) Name() string  { return string(r.class) }
-func (r *rule) Enabled() bool { return true }
-func (r *rule) Severity() tflint.Severity {
-	if r.class == invalid {
-		return tflint.ERROR
-	}
-
-	return tflint.WARNING
-}
+func (r *rule) Name() string              { return "contentful_field_validation" }
+func (r *rule) Enabled() bool             { return true }
+func (r *rule) Severity() tflint.Severity { return tflint.ERROR }
 
 func (r *rule) Check(runner tflint.Runner) error {
 	resources, err := contentfulResources(runner)
@@ -67,11 +50,9 @@ func (r *rule) Check(runner tflint.Runner) error {
 		}
 
 		for _, issue := range issues {
-			if issue.class == r.class {
-				err := runner.EmitIssue(r, resource.Labels[0]+"."+resource.Labels[1]+"."+issue.message, issue.loc)
-				if err != nil {
-					return fmt.Errorf("report validation: %w", err)
-				}
+			err := runner.EmitIssue(r, resource.Labels[0]+"."+resource.Labels[1]+"."+issue.message, issue.loc)
+			if err != nil {
+				return fmt.Errorf("report validation: %w", err)
 			}
 		}
 	}
@@ -80,7 +61,6 @@ func (r *rule) Check(runner tflint.Runner) error {
 }
 
 type finding struct {
-	class   class
 	message string
 	loc     hcl.Range
 }
@@ -94,8 +74,8 @@ type position struct {
 	issues *[]finding
 }
 
-func (p position) report(level class, msg string) {
-	*p.issues = append(*p.issues, finding{level, p.path + " " + msg, p.loc})
+func (p position) report(msg string) {
+	*p.issues = append(*p.issues, finding{p.path + " " + msg, p.loc})
 }
 
 func (p position) child(key string, item value) position {
@@ -114,7 +94,7 @@ func (p position) index(i int, item value) position {
 
 func (p position) expect(description string) {
 	if _, unknown := p.data.(unknown); !unknown {
-		p.report(invalid, "must be "+description)
+		p.report("must be " + description)
 	}
 }
 
@@ -137,13 +117,7 @@ func (p position) unsupported(key string, names []string, schemaName string) {
 		msg += fmt.Sprintf(". Did you mean %q?", match)
 	}
 
-	p.report(invalid, msg)
-}
-
-func (p position) suggest(key string, names []string) {
-	if match := correction(key, names); match != "" {
-		p.report(advisory, fmt.Sprintf("is unrecognized. Did you mean %q?", match))
-	}
+	p.report(msg)
 }
 
 func correction(key string, names []string) string {
@@ -198,46 +172,19 @@ func nearSpelling(actual, expected string) bool {
 }
 
 func (p position) checkFields(space string, fieldsShape projection) {
-	var enabledBlock *position
-
-	referenceFields := 0
-
 	items, _ := p.data.(array)
 	for i, field := range items {
 		fieldPosition := p.index(i, field)
 		fieldShape := fieldsShape.element(i)
 
-		var enabled map[string]position
 		if fieldShape.hasJSONValidations() {
-			enabled = fieldPosition.checkOwner(space)
+			fieldPosition.checkOwner(space)
 		}
 
 		members, _ := field.data.(object)
-		item := members["items"]
-
-		itemMembers, _ := item.data.(object)
-		switch members["type"].data {
-		case "RichText":
-			if block, ok := enabled["embedded-resource-block"]; ok {
-				referenceFields++
-				enabledBlock = &block
-			}
-		case "ResourceLink":
-			referenceFields++
-		case "Array":
-			if itemMembers["type"].data == "ResourceLink" {
-				referenceFields++
-			}
-		}
-
 		if item, ok := members["items"]; ok && fieldShape.member("items").hasJSONValidations() {
 			fieldPosition.child("items", item).checkItem(space, members["type"])
 		}
-	}
-
-	const maxReferenceFields = 3
-	if referenceFields > maxReferenceFields && enabledBlock != nil {
-		enabledBlock.report(advisory, "contributes to more than three cross-space reference fields on this Content Type")
 	}
 }
 
@@ -265,38 +212,33 @@ func (p position) checkItem(space string, parentType value) {
 	}
 
 	parent, _ := parentType.data.(string)
-	itemType, _ := members["type"].data.(string)
 
 	target := p.child("validations", validations)
 	if parent != "Array" && slices.Contains(strings.Fields(knownFieldTypes), parent) {
-		target.report(invalid, "requires an enclosing Array field")
-	}
-
-	if slices.Contains(strings.Fields(knownFieldTypes), itemType) && !slices.Contains([]string{"Symbol", "Link", "ResourceLink"}, itemType) {
-		target.report(advisory, "is on an item type outside Contentful's documented Symbol, Link and ResourceLink array items")
+		target.report("requires an enclosing Array field")
 	}
 
 	p.checkOwner(space)
 }
 
-func (p position) checkOwner(space string) map[string]position {
+func (p position) checkOwner(space string) {
 	field, _ := p.data.(object)
 
 	validations, ok := field["validations"]
 	if !ok {
-		return nil
+		return
 	}
 
 	fieldType, _ := field["type"].data.(string)
 	linkType, _ := field["link_type"].data.(string)
 	// An omitted/null optional validations attribute is valid Terraform.
 	if validations.data == nil {
-		return nil
+		return
 	}
 
 	items, ok := validations.data.(array)
 	if !ok {
-		return nil
+		return
 	}
 	// Preserve indexes and defer semantic checks for unknown values and
 	// representation errors already diagnosed against the installed type.
@@ -317,26 +259,12 @@ func (p position) checkOwner(space string) map[string]position {
 	}
 
 	member.checkList(ctx)
-
-	return ctx.enabled
 }
 
 func (p position) checkList(ctx owner) {
-	seen := map[string]int{}
-
 	items := p.list()
 	for i, validation := range items {
 		member := p.index(i, validation)
-
-		encoded, err := json.Marshal(validation)
-		if err == nil {
-			key := string(encoded)
-			if first, ok := seen[key]; ok {
-				member.report(advisory, fmt.Sprintf("duplicates validations[%d], which Contentful migration disallows", first))
-			} else {
-				seen[key] = i
-			}
-		}
 
 		member.checkStructure(p.wire)
 		member.checkRule(ctx, p.wire)
@@ -344,7 +272,7 @@ func (p position) checkList(ctx owner) {
 
 	for name, where := range ctx.enabled {
 		if !slices.ContainsFunc(items, func(item value) bool { return mayConfigureResource(item, name) }) {
-			where.report(invalid, "requires nodes."+name+".allowedResources")
+			where.report("requires nodes." + name + ".allowedResources")
 		}
 	}
 }

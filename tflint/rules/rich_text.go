@@ -3,13 +3,11 @@ package rules
 import (
 	"fmt"
 	"regexp"
-	"strings"
 )
 
-var (
-	sourceCRN    = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
-	externalType = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9]*:[A-Za-z0-9]+$")
-)
+const resourceID = "[A-Za-z0-9_.-]{1,64}"
+
+var sourceCRN = regexp.MustCompile("^crn:contentful:::content:spaces/(" + resourceID + ")(/environments/(" + resourceID + "))?$")
 
 func (p position) isResourceNode(name string) bool {
 	definition := property(property(p.wire, "nodes"), name)
@@ -69,86 +67,65 @@ func (p position) allowedResources(space string) {
 		return
 	}
 
-	const maxSources = 20
-	if len(list) > maxSources {
-		p.report(advisory, "is outside the documented range of 1 to 20 allowed resources")
-	}
-
 	seen := map[string]int{}
 
 	for i, item := range list {
 		member := p.index(i, item)
 
-		key, level := member.allowedResource(space)
+		key := member.contentfulSource(space)
 		if key == "" {
 			continue
 		}
 
 		if prev, ok := seen[key]; ok {
-			member.report(level, fmt.Sprintf("duplicates the source or external type at index %d", prev))
+			member.report(fmt.Sprintf("duplicates the Contentful source at index %d", prev))
 		} else {
 			seen[key] = i
 		}
 	}
 }
 
-func (p position) allowedResource(space string) (string, class) {
+func (p position) contentfulSource(space string) string {
 	members, _ := p.data.(object)
-	t := members["type"]
-
-	name, ok := t.data.(string)
-	if !ok {
-		return "", invalid
-	}
-
-	member := p.child("type", t)
-
-	if name != "Contentful:Entry" {
-		if !externalType.MatchString(name) {
-			member.report(advisory, "does not match the migration format Provider:ResourceType")
-		}
-		// New Contentful resource kinds may define different members.
-		if strings.HasPrefix(name, "Contentful:") {
-			member.suggest(name, []string{"Contentful:Entry"})
-
-			return "", advisory
-		}
-
-		return name, advisory
+	if members["type"].data != "Contentful:Entry" {
+		return ""
 	}
 
 	if val, ok := members["contentTypes"]; ok {
-		p.child("contentTypes", val).contentTypeIDs()
+		ids, ok := val.data.(array)
+		if ok && len(ids) == 0 {
+			p.child("contentTypes", val).report("must contain at least one content type ID")
+		}
 	}
 
 	source, ok := members["source"]
 	if !ok {
-		return "", invalid
+		return ""
 	}
 
-	member = p.child("source", source)
+	member := p.child("source", source)
 
 	crn, ok := source.data.(string)
 	if !ok {
-		return "", invalid
+		return ""
 	}
 
 	parts := sourceCRN.FindStringSubmatch(crn)
 	if parts == nil {
-		member.report(invalid, "must be a Contentful space or environment CRN")
+		member.report("must be a Contentful space or environment CRN")
 
-		return "", invalid
+		return ""
 	}
 
 	if parts[1] == space {
-		member.report(invalid, "must identify a different space from space_id")
+		member.report("must identify a different space from space_id")
 	}
 
 	if parts[2] == "" {
 		crn += "/environments/master"
 	}
 
-	return crn, invalid
+	return crn
 }
 
 // An unknown validation or dynamic map key could still configure this node.

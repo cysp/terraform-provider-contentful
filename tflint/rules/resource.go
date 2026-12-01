@@ -147,7 +147,7 @@ func (r *reader) checkResource(block *hclext.Block, installed *tfjson.ProviderSc
 
 	schema := installed.ResourceSchemas[kind]
 	if schema == nil {
-		return []finding{{invalid, "resource type is unsupported by the installed Contentful provider", block.LabelRanges[0]}}, nil
+		return []finding{{"resource type is unsupported by the installed Contentful provider", block.LabelRanges[0]}}, nil
 	}
 
 	if schema.Block == nil {
