@@ -27,7 +27,7 @@ func checkpointEntryDraft(
 	diags.Append(validateEntryDraftResponse(version, response.PublishedVersion)...)
 	diags.Append(consistencyDiags...)
 
-	if !diags.HasError() {
+	if !diags.HasError() && !plan.PublishOnWrite.Equal(types.BoolValue(false)) {
 		diags.Append(SetPrivateProviderData(ctx, private, entryPendingPublicationVersionPrivateKey, version)...)
 	}
 

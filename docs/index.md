@@ -31,7 +31,7 @@ provider "contentful" {}
 
 ## Common tasks
 
-- **Work with existing content.** Use [data sources](guides/existing-configuration) to reference objects managed elsewhere. To bring Entries, Content Types, or Locales under Terraform management, [discover and import them](guides/resource-discovery). Managed changes to [Entries](resources/entry) publish content. Managed changes to [Content Types](resources/content_type) activate the content model.
+- **Work with existing content.** Use [data sources](guides/existing-configuration) to reference objects managed elsewhere. To bring Entries, Content Types, or Locales under Terraform management, [discover and import them](guides/resource-discovery). Managed changes to [Entries](resources/entry) publish content by default. Set `publish_on_write = false` to save a draft for [separate publication](actions/entry_publish). Managed changes to [Content Types](resources/content_type) activate the content model.
 - **Clone an environment.** [Wait for the copy to become ready](resources/environment#environment-readiness) before pointing an alias at it. The [timeouts guide](guides/operation-timeouts) covers slow copies and interrupted writes.
 - **Configure content preview.** Set [preview URLs](resources/preview_environment) for Content Types and [custom preview tokens](resources/live_preview_variables) for an environment.
 - **Manage access.** Assign [roles](resources/role) to [teams](resources/team) through [space memberships](resources/team_space_membership). Use [Delivery API keys](resources/delivery_api_key) for applications that read published content.

@@ -25,6 +25,8 @@ type EntryModel struct {
 	EntryIdentityModel
 
 	ContentTypeID    types.String `tfsdk:"content_type_id"`
+	PublishOnWrite   types.Bool   `tfsdk:"publish_on_write"`
+	Version          types.Int64  `tfsdk:"version"`
 	PublishedVersion types.Int64  `tfsdk:"published_version"`
 
 	Fields   TypedMap[jsontypes.Normalized]  `tfsdk:"fields"`
