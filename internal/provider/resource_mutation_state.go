@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// setResourceMutationState publishes representable response values while retaining
+// setResourceMutationState sets representable response values while retaining
 // the endpoint actually mutated. endpoint contains addressed path components and
 // supplied creation IDs; generated IDs and related-resource references remain
 // response-owned.
@@ -24,9 +24,9 @@ func setResourceMutationState(
 	resourceName string,
 	endpoint map[string]string,
 ) (diag.Diagnostics, diag.Diagnostics) {
-	stagedState := *state
+	encoded := *state
 
-	diags := stagedState.Set(ctx, stateModel)
+	diags := encoded.Set(ctx, stateModel)
 	if diags.HasError() {
 		return diags, nil
 	}
@@ -38,7 +38,7 @@ func setResourceMutationState(
 		attributePath := path.Root(attributeName)
 
 		var value types.String
-		diags.Append(stagedState.GetAttribute(ctx, attributePath, &value)...)
+		diags.Append(encoded.GetAttribute(ctx, attributePath, &value)...)
 
 		if diags.HasError() {
 			return diags, nil
@@ -46,7 +46,7 @@ func setResourceMutationState(
 
 		if requested, owned := endpoint[attributeName]; owned {
 			reconciler.pinIdentity(attributePath, types.StringValue(requested), value, &value)
-			diags.Append(stagedState.SetAttribute(ctx, attributePath, value)...)
+			diags.Append(encoded.SetAttribute(ctx, attributePath, value)...)
 
 			if diags.HasError() {
 				return diags, nil
@@ -56,18 +56,18 @@ func setResourceMutationState(
 		components = append(components, value.ValueString())
 	}
 
-	diags.Append(stagedState.SetAttribute(ctx, path.Root("id"), NewIDIdentityModelFromMultipartID(components...).ID)...)
+	diags.Append(encoded.SetAttribute(ctx, path.Root("id"), NewIDIdentityModelFromMultipartID(components...).ID)...)
 
 	if diags.HasError() {
 		return diags, nil
 	}
 
-	diags.Append(publishResourceIdentityAndState(ctx, identity, state, identityAttributeNames, stagedState)...)
+	diags.Append(setEncodedResourceState(ctx, identity, state, identityAttributeNames, encoded)...)
 
 	return diags, reconciler.diagnostics
 }
 
-// setResourceMutationStateAndVersion publishes recovery state and identity before
+// setResourceMutationStateAndVersion sets recovery state and identity before
 // recording or revoking the version. Encoding errors leave private data unchanged;
 // private-write errors do not suppress the response's identity contradictions.
 func setResourceMutationStateAndVersion(

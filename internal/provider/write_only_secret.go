@@ -12,6 +12,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/sync/semaphore"
@@ -217,7 +218,33 @@ func encodeVerifierChange(value any) (writeOnlySecretVerifierChange, diag.Diagno
 	return writeOnlySecretVerifierChange{changed: true, data: data}, nil
 }
 
-func (change writeOnlySecretVerifierChange) publish(ctx context.Context, private PrivateProviderData) diag.Diagnostics {
+// Encode state and identity first. Set them in the response only after the
+// private write succeeds, so the public values acknowledge the stored verifiers.
+func setResourceStateWithVerifiers(ctx context.Context, private PrivateProviderData, change writeOnlySecretVerifierChange, identity *tfsdk.ResourceIdentity, state *tfsdk.State, identityNames []string, model any) diag.Diagnostics {
+	encoded := *state
+
+	diags := encoded.Set(ctx, model)
+	if diags.HasError() {
+		return diags
+	}
+
+	newIdentity, identityDiags := resourceIdentityFromState(ctx, identity, encoded, identityNames)
+	diags.Append(identityDiags...)
+
+	if diags.HasError() {
+		return diags
+	}
+
+	diags.Append(change.write(ctx, private)...)
+
+	if !diags.HasError() {
+		*identity, *state = newIdentity, encoded
+	}
+
+	return diags
+}
+
+func (change writeOnlySecretVerifierChange) write(ctx context.Context, private PrivateProviderData) diag.Diagnostics {
 	if !change.changed {
 		return nil
 	}

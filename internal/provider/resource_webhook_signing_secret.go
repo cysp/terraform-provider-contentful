@@ -97,7 +97,7 @@ func (r *webhookSigningSecretResource) Create(ctx context.Context, req resource.
 		return
 	}
 
-	resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &data)...)
 }
 
 func (r *webhookSigningSecretResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -174,7 +174,7 @@ func (r *webhookSigningSecretResource) Update(ctx context.Context, req resource.
 		change := writeOnlySecretVerifierChange{changed: verifier.superseded}
 
 		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &state)...)
+		resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &state)...)
 
 		return
 	}
@@ -209,7 +209,7 @@ func (r *webhookSigningSecretResource) Update(ctx context.Context, req resource.
 		state.Value = plan.Value
 		state.ValueWO = types.StringNull()
 		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &state)...)
+		resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &state)...)
 
 		return
 	}
@@ -222,7 +222,7 @@ func (r *webhookSigningSecretResource) Update(ctx context.Context, req resource.
 		return
 	}
 
-	resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, webhookSigningSecretIdentityAttributeNames(), &data)...)
 }
 
 const webhookSigningSecretMutationRecovery = " The operation may have reached Contentful. Reads cannot verify the complete secret. Coordinate with all webhook receivers before retrying; a later apply can overwrite or delete intervening changes."

@@ -336,7 +336,8 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, contentTypeIdentityAttributeNames(), &data)...)
+	encoded, readDiags := encodeAndCheckReadState(ctx, req.State, contentTypeIdentityAttributeNames(), &data)
+	resp.Diagnostics.Append(readDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -364,7 +365,7 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
 	}
 
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), encoded, version)...)
 }
 
 func (r *contentTypeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

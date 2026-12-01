@@ -6,7 +6,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -95,14 +94,6 @@ func prepareSigningSecretValue(ctx context.Context, verifier signingSecretVerifi
 	diags.Append(encodeDiags...)
 
 	return matches, change, diags
-}
-
-// Encode public state and identity before publishing the prepared private
-// value. Diagnostics do not roll back Framework response mutations.
-func publishSigningSecretState(ctx context.Context, private PrivateProviderData, change writeOnlySecretVerifierChange, identity *tfsdk.ResourceIdentity, state *tfsdk.State, identityNames []string, model any) diag.Diagnostics {
-	return publishStateAfterPrivate(ctx, identity, state, identityNames, model, func() diag.Diagnostics {
-		return change.publish(ctx, private)
-	})
 }
 
 func maskSigningSecretValues(ctx context.Context, values ...types.String) context.Context {

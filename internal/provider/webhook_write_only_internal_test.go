@@ -91,7 +91,7 @@ func TestWebhookReadsPathBoundVerifiers(t *testing.T) {
 
 	change, diags := store.encode()
 	require.Empty(t, diags)
-	require.Empty(t, change.publish(t.Context(), private))
+	require.Empty(t, change.write(t.Context(), private))
 	require.Zero(t, private.writes)
 
 	// Even if public state already names a different user, this hash cannot
@@ -101,7 +101,7 @@ func TestWebhookReadsPathBoundVerifiers(t *testing.T) {
 	require.Nil(t, store.Basic)
 	change, diags = store.encode()
 	require.Empty(t, diags)
-	require.Empty(t, change.publish(t.Context(), private))
+	require.Empty(t, change.write(t.Context(), private))
 	require.JSONEq(t, `{"headers":{"X-Token.v1":"`+header+`"}}`, string(private.data[writeOnlySecretHashesPrivateKey]))
 }
 
@@ -160,7 +160,7 @@ func TestWebhookRefreshPrunesOnlyObsoleteVerifierWithMalformedSibling(t *testing
 	private := &writeOnlyTestPrivateData{data: map[string][]byte{writeOnlySecretHashesPrivateKey: []byte(input)}}
 	change, diags := webhookVerifiersAfterRead(ctx, private, state, state, true)
 	require.Empty(t, diags)
-	require.Empty(t, change.publish(ctx, private))
+	require.Empty(t, change.write(ctx, private))
 	require.JSONEq(t, `{"headers":{"X-Token":"`+hash+`"}}`, string(private.data[writeOnlySecretHashesPrivateKey]))
 	_, diags = readWebhookVerifierRecords(ctx, private, webhookReadRedaction(state), state.HTTPBasicUsername, true)
 	require.True(t, diags.HasError())
@@ -178,7 +178,7 @@ func TestWebhookRefreshDiscardsInvalidVerifiersWhenNoCredentialContinues(t *test
 	private := &writeOnlyTestPrivateData{data: map[string][]byte{writeOnlySecretHashesPrivateKey: []byte(`{"unknown":"envelope"}`)}}
 	change, diags := webhookVerifiersAfterRead(t.Context(), private, prior, refreshed, false)
 	require.Empty(t, diags)
-	require.Empty(t, change.publish(t.Context(), private))
+	require.Empty(t, change.write(t.Context(), private))
 	require.Nil(t, private.data[writeOnlySecretHashesPrivateKey])
 	_, diags = readWebhookVerifierRecords(t.Context(), private, webhookReadRedaction(refreshed), refreshed.HTTPBasicUsername, true)
 	require.Empty(t, diags)

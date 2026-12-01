@@ -1,7 +1,7 @@
 # Terraform value semantics
 
 This contract is for maintainers changing schemas, planning, request conversion,
-response projection, or state publication. For resource-specific rules, use the
+response projection, or how the provider sets state. For resource-specific rules, use the
 [design index](README.md#design-contracts).
 
 `Config`, `Plan`, and `State` refer to Terraform configuration, the
@@ -57,7 +57,7 @@ following remain errors because they cannot be safely represented:
 - invalid JSON or failed JSON normalization;
 - a framework model/schema mismatch;
 - failure to encode state or identity; and
-- a missing identity where resource identity publication is required.
+- a missing identity when Terraform requires the provider to return one.
 
 The generated OpenAPI client remains a stricter, earlier boundary. A payload
 that cannot be decoded through its closed enums or discriminated unions may fail
@@ -128,9 +128,8 @@ and Content Type activation authority is also revoked after an identity contradi
 follow-up publish or activate request uses that response's version. No path
 repairs a conflict by reading and retrying a newer version.
 
-The [local publication contract](#diagnostics-and-local-publication) defines the
-state/identity encoding boundary and subsequent private-data writes. These local
-guarantees do not make a remote mutation transactional.
+See [Diagnostics and response state](#diagnostics-and-response-state) for the
+order of state, identity, and private-data writes.
 
 App and Webhook Signing Secret mutation responses must identify the requested
 singleton before the provider acknowledges the submitted value. A PUT can take
@@ -234,10 +233,10 @@ recorded in the [Space Enablements request values note](../research/space-enable
 ## Read identity
 
 Managed Read compares response identity with the state attributes used to address
-its GET before publishing response state, ResourceIdentity, or changes to private
+its GET before setting response state and ResourceIdentity or changing private
 versions and pending lifecycle authority. A contradictory response produces an
 attribute error and leaves prior state intact. App Action and App Event Subscription
-perform this check before publishing their endpoint-preserving projections;
+perform this check before setting state from their endpoint-preserving projections.
 Webhook Signing Secret retains its existing explicit check.
 
 The comparison uses addressing attributes rather than requiring an existing
@@ -245,8 +244,10 @@ ResourceIdentity, so it also applies when reading legacy state and immediately
 after import. An import with a contradictory Read fails without recording the
 resource as managed. The requested environment or alias remains the address;
 related-resource references and singleton body IDs are not endpoint identity.
-Matching responses still expose ordinary remote drift and retain established
-redacted-value and narrow canonicalization rules.
+Reads that check identity on encoded state finish projecting the response before
+the check and return that same state with its identity. Matching responses
+still expose ordinary remote drift and retain established redacted-value and
+narrow canonicalization rules.
 
 When a managed resource recognizes absence, Read returns null state and retains
 the incoming resource identity. If the identity is fully null, Read copies the
@@ -259,31 +260,30 @@ recovery, which may need to retain the addressed target and returned values to
 record a completed remote effect. Neither policy establishes that a successful
 response is a transactionally stable snapshot of Contentful.
 
-## Diagnostics and local publication
+## Diagnostics and response state
 
-Warnings from a representable response projection accompany the published
-result. Encoding errors must not publish half of a state/identity pair: both
-values are encoded into staged copies, and both are assigned only after both
-encodings succeed. This is local publication only; it does not make remote API
-operations or private provider data transactional.
+Warnings from a representable response projection accompany the result. The
+provider encodes state and identity in local variables, then sets both in the
+Terraform response. An encoding error leaves both response values intact.
 
-For versioned responses, the provider records or revokes the private `version`
+For ordinary versioned responses, the provider records or revokes the private `version`
 under the [endpoint identity policy](#mutation-endpoint-identity) only after
-publishing the matching state and identity. An encoding error leaves the prior
+setting the matching state and identity. An encoding error leaves the prior
 private version unchanged. A later private-data write error is reported without
-rolling back the published state and identity. Pending lifecycle authority and
+rolling back the response state and identity. [Webhook credential verifier
+changes](mutation-reconciliation.md#write-only-webhook-credentials) require
+private writes before public acknowledgement. Pending lifecycle authority and
 resource-specific missing-version handling remain separate operations.
 
 An error diagnostic does not universally prohibit returning state. Terraform
 can persist state returned with an error so that a provider can record remote
 effects completed before a later failure. Any such intermediate state must be
 truthful and is a resource-local lifecycle decision because the resource owns
-the meaning of its remote operations. The generic local publication boundary
-does not infer remote success or construct recovery state.
+the meaning of its remote operations.
 
-List results follow the same local rule. When a resource representation is
-requested, identity and resource encoding are staged and published together;
-warnings accompany a complete result, while encoding errors publish neither.
+List results follow the same rule. When a resource representation is requested,
+the provider returns identity and resource together once both encodings succeed.
+Warnings accompany a complete result. An encoding error leaves both values unset.
 An identity-only result remains valid when the request did not ask for the
 resource representation.
 

@@ -239,8 +239,14 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	data.Timeouts = state.Timeouts
+	data.Fields = mergeEntryResponseFieldsWithOmissionFallback(data.Fields, state.Fields)
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, entryIdentityAttributeNames(), &data)...)
+	if entryMetadataEquivalent(data.Metadata, state.Metadata) {
+		data.Metadata = state.Metadata
+	}
+
+	encoded, readDiags := encodeAndCheckReadState(ctx, req.State, entryIdentityAttributeNames(), &data)
+	resp.Diagnostics.Append(readDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -263,12 +269,7 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
 	}
 
-	data.Fields = mergeEntryResponseFieldsWithOmissionFallback(data.Fields, state.Fields)
-	if entryMetadataEquivalent(data.Metadata, state.Metadata) {
-		data.Metadata = state.Metadata
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, entryIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, entryIdentityAttributeNames(), encoded, version)...)
 }
 
 func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

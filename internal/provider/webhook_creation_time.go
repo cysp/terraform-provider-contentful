@@ -50,7 +50,7 @@ func observeWebhookCreation(prior *time.Time, version types.Int64, sys cm.Webhoo
 	return webhookCreationObservation{recreated: lower || (prior != nil && changed), changed: changed, createdAt: &utc}
 }
 
-func (o webhookCreationObservation) publish(ctx context.Context, private PrivateProviderData) diag.Diagnostics {
+func (o webhookCreationObservation) write(ctx context.Context, private PrivateProviderData) diag.Diagnostics {
 	if !o.changed {
 		return nil
 	}

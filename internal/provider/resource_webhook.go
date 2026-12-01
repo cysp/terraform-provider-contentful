@@ -129,7 +129,7 @@ func (r *webhookResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	resp.Diagnostics.Append(publishWebhookResponse(ctx, resp.Private, webhookVerifiers{}, change, nil, resp.Identity, &resp.State, definition.Response, WebhookModel{}, plan, mask, requestModel)...)
+	resp.Diagnostics.Append(setWebhookMutationState(ctx, resp.Private, webhookVerifiers{}, change, nil, resp.Identity, &resp.State, definition.Response, WebhookModel{}, plan, mask, requestModel)...)
 }
 
 func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -221,7 +221,8 @@ func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, webhookIdentityAttributeNames(), &data)...)
+	encoded, readDiags := encodeAndCheckReadState(ctx, req.State, webhookIdentityAttributeNames(), &data)
+	resp.Diagnostics.Append(readDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -239,7 +240,7 @@ func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	resp.Diagnostics.Append(publishWebhookState(ctx, resp.Private, change, creation, resp.Identity, &resp.State, data, version, true)...)
+	resp.Diagnostics.Append(setWebhookState(ctx, resp.Private, change, creation, resp.Identity, &resp.State, encoded, version, true)...)
 }
 
 func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -311,7 +312,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		state.HTTPBasicPassword = plan.HTTPBasicPassword
 		state.Headers = plan.Headers
 		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(publishStateAfterPrivate(ctx, resp.Identity, &resp.State, webhookIdentityAttributeNames(), &state, func() diag.Diagnostics { return change.publish(ctx, resp.Private) })...)
+		resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, webhookIdentityAttributeNames(), &state)...)
 
 		return
 	}
@@ -377,7 +378,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		}
 	}
 
-	resp.Diagnostics.Append(publishWebhookResponse(ctx, resp.Private, priorVerifiers, change, priorCreation, resp.Identity, &resp.State, definition.Response, state, responsePlan, mask, requestModel)...)
+	resp.Diagnostics.Append(setWebhookMutationState(ctx, resp.Private, priorVerifiers, change, priorCreation, resp.Identity, &resp.State, definition.Response, state, responsePlan, mask, requestModel)...)
 }
 
 // Core stores strings in NFC. A delegated PUT sent no username, so its

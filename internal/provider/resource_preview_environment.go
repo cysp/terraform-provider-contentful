@@ -209,13 +209,7 @@ func (r *previewEnvironmentResource) Read(ctx context.Context, req resource.Read
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, previewEnvironmentIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, previewEnvironmentIdentityAttributeNames(), &data, previewEnvironment.Sys.Version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, previewEnvironmentIdentityAttributeNames(), &data, previewEnvironment.Sys.Version)...)
 }
 
 func (r *previewEnvironmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
