@@ -115,20 +115,6 @@ func TestEntryListResourceListSendsFiltersAndOwnsPagination(t *testing.T) {
 	assert.NotContains(t, logOutput.String(), fieldValueSentinel)
 }
 
-func TestSetEntryListQueryParamSkipsPaginatorParams(t *testing.T) {
-	t.Parallel()
-
-	query := url.Values{}
-
-	setEntryListQueryParam(query, "fields.name[ne]", "nonexistent")
-	setEntryListQueryParam(query, "limit", "1")
-	setEntryListQueryParam(query, "skip", "100")
-
-	assert.Equal(t, url.Values{
-		"fields.name[ne]": []string{"nonexistent"},
-	}, query)
-}
-
 func newEntryListResourceConfig(ctx context.Context, queryKey string, queryValue string) tfsdk.Config {
 	schema := EntryListResourceConfigSchema(ctx)
 
