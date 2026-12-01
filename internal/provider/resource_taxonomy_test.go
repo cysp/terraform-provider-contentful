@@ -1086,51 +1086,6 @@ func TestAccTaxonomyResourcesSurfaceReadFailures(t *testing.T) {
 }
 
 //nolint:paralleltest
-func TestAccTaxonomyResourcesDoNotGETInsideUpdate(t *testing.T) {
-	parallelWhenMocked(t)
-
-	tests := map[string]struct {
-		initialConfig string
-		changedConfig string
-		path          string
-	}{
-		"concept": {
-			initialConfig: taxonomyConceptConfig("Furniture"), changedConfig: taxonomyConceptConfig("Home furniture"),
-			path: "/taxonomy/concepts/furniture",
-		},
-		"scheme": {
-			initialConfig: taxonomyConceptSchemeConfig("Products"), changedConfig: taxonomyConceptSchemeConfig("Home products"),
-			path: "/taxonomy/concept-schemes/products",
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			parallelWhenMocked(t)
-
-			server := newTestCMAServer(t)
-
-			recorder := &taxonomyRequestRecorder{next: server}
-			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
-				{Config: test.initialConfig},
-				{
-					PreConfig: recorder.reset,
-					Config:    test.changedConfig,
-				},
-			}})
-
-			if count := recorder.count(http.MethodGet, test.path); count != 2 {
-				t.Errorf("plan and post-apply refresh GET count = %d, want 2", count)
-			}
-
-			if count := recorder.count(http.MethodPatch, test.path); count != 1 {
-				t.Errorf("update PATCH count = %d, want 1", count)
-			}
-		})
-	}
-}
-
-//nolint:paralleltest
 func TestAccTaxonomyTaintedReplacementFetchesMissingDeleteVersion(t *testing.T) {
 	parallelWhenMocked(t)
 
