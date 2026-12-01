@@ -22,6 +22,7 @@ type mutationEndpointCase struct {
 	name                                 string
 	schema                               schema.Schema
 	plan                                 map[string]any
+	prior                                map[string]any
 	body                                 map[string]any
 	createMethod, createPath, updatePath string
 	createIdentity, updateIdentity       map[string]string
@@ -100,6 +101,7 @@ func testMutationEndpoint(t *testing.T, test mutationEndpointCase, operation str
 			previous["parameters"] = map[string]string{"value": `"prior"`}
 		}
 
+		maps.Copy(previous, test.prior)
 		prior = mutationEndpointDynamicValue(t, test.schema, previous)
 	}
 
@@ -426,6 +428,7 @@ func mutationEndpointCases(t *testing.T) []mutationEndpointCase {
 		{
 			name:              "team_space_membership",
 			schema:            TeamSpaceMembershipResourceSchema(ctx),
+			prior:             map[string]any{"admin": true},
 			plan:              map[string]any{"space_id": "space", "team_space_membership_id": "membership", "team_id": "team", "admin": false, "roles": []any{}},
 			body:              mutationEndpointBody("TeamSpaceMembership", map[string]any{"admin": true, "roles": []any{}}),
 			createMethod:      "POST",
