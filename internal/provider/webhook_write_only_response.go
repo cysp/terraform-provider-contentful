@@ -15,7 +15,7 @@ import (
 )
 
 // A full PUT can include ordinary and write-only credentials together. Record
-// which individual paths require redaction before staging verifier changes.
+// which individual paths require redaction before computing verifier changes.
 type webhookRedaction struct {
 	password bool
 	headers  map[string]bool
@@ -254,7 +254,7 @@ func webhookVerifiersAfterRead(ctx context.Context, private PrivateProviderData,
 // An inconsistent response can still identify a newly created webhook. Keep
 // its ordinary recovery state and endpoint version while retaining only
 // previously acknowledged credentials and verifiers.
-func publishWebhookResponse(ctx context.Context, private PrivateProviderData, priorVerifiers webhookVerifiers, change writeOnlySecretVerifierChange, priorCreation *time.Time, identity *tfsdk.ResourceIdentity, target *tfsdk.State, response cm.WebhookDefinition, state, plan WebhookModel, mask webhookRedaction, submitted WebhookModel) diag.Diagnostics {
+func setWebhookMutationState(ctx context.Context, private PrivateProviderData, priorVerifiers webhookVerifiers, change writeOnlySecretVerifierChange, priorCreation *time.Time, identity *tfsdk.ResourceIdentity, target *tfsdk.State, response cm.WebhookDefinition, state, plan WebhookModel, mask webhookRedaction, submitted WebhookModel) diag.Diagnostics {
 	guard := mask.guardMutationResponse(state, plan)
 	sanitized, secretDiags := guard.redact(response, plan)
 
@@ -319,38 +319,48 @@ func publishWebhookResponse(ctx context.Context, private PrivateProviderData, pr
 		}
 	}
 
-	diags.Append(publishWebhookState(ctx, private, change, creation, identity, target, data, response.Sys.Version, confirmed)...)
+	encoded := *target
+	encodeDiags := encoded.Set(ctx, &data)
+	diags.Append(encodeDiags...)
+
+	if !encodeDiags.HasError() {
+		diags.Append(setWebhookState(ctx, private, change, creation, identity, target, encoded, response.Sys.Version, confirmed)...)
+	}
 
 	diags.Append(consistency...)
 
 	return diags
 }
 
-func publishWebhookState(ctx context.Context, private PrivateProviderData, change writeOnlySecretVerifierChange, creation webhookCreationObservation, identity *tfsdk.ResourceIdentity, state *tfsdk.State, model WebhookModel, version int, confirmed bool) diag.Diagnostics {
-	if !change.changed {
-		// With no verifier publication pending, retain the ordinary webhook's
-		// state/identity checkpoint even if recording the version fails.
-		diags := setResourceIdentityStateAndMutationVersion(ctx, identity, state, private, webhookIdentityAttributeNames(), &model, version, confirmed)
-		if !diags.HasError() {
-			diags.Append(creation.publish(ctx, private)...)
-		}
-
+func setWebhookState(ctx context.Context, private PrivateProviderData, change writeOnlySecretVerifierChange, creation webhookCreationObservation, identity *tfsdk.ResourceIdentity, state *tfsdk.State, encoded tfsdk.State, version int, confirmed bool) diag.Diagnostics {
+	newIdentity, diags := resourceIdentityFromState(ctx, identity, encoded, webhookIdentityAttributeNames())
+	if diags.HasError() {
 		return diags
 	}
 
-	return publishStateAfterPrivate(ctx, identity, state, webhookIdentityAttributeNames(), &model, func() diag.Diagnostics {
-		// A private write failure may leave a newer lock version for a confirmed
-		// endpoint. It must never acknowledge unrecorded secret bytes.
-		diags := setResourceMutationVersion(ctx, private, version, confirmed)
-		if !diags.HasError() {
-			diags.Append(change.publish(ctx, private)...)
-		}
+	if !change.changed {
+		// An ordinary response keeps its state and identity if a private write fails.
+		*identity, *state = newIdentity, encoded
+	}
 
-		// Keep the prior timestamp until inherited verifiers have been removed.
-		if !diags.HasError() {
-			diags.Append(creation.publish(ctx, private)...)
-		}
+	diags.Append(setResourceMutationVersion(ctx, private, version, confirmed)...)
 
+	if diags.HasError() {
 		return diags
-	})
+	}
+
+	diags.Append(change.write(ctx, private)...)
+
+	if diags.HasError() {
+		return diags
+	}
+
+	// Keep the prior timestamp until inherited verifiers have been removed.
+	diags.Append(creation.write(ctx, private)...)
+
+	if change.changed && !diags.HasError() {
+		*identity, *state = newIdentity, encoded
+	}
+
+	return diags
 }

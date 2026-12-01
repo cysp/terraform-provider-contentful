@@ -11,10 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// setResourceIdentityAndState encodes state into a staged copy, derives the
-// declared string identity attributes from that state, and assigns neither
-// target if any operation reports an error. This publishes local Terraform
-// values only; it does not make remote operations transactional or recoverable.
+// Set the response state and identity together after both encodings succeed.
 func setResourceIdentityAndState(
 	ctx context.Context,
 	identity *tfsdk.ResourceIdentity,
@@ -22,43 +19,41 @@ func setResourceIdentityAndState(
 	identityAttributeNames []string,
 	stateModel any,
 ) diag.Diagnostics {
-	stagedState := *state
+	encoded := *state
 
-	diags := stagedState.Set(ctx, stateModel)
+	diags := encoded.Set(ctx, stateModel)
 	if diags.HasError() {
 		return diags
 	}
 
-	diags.Append(publishResourceIdentityAndState(ctx, identity, state, identityAttributeNames, stagedState)...)
+	diags.Append(setEncodedResourceState(ctx, identity, state, identityAttributeNames, encoded)...)
 
 	return diags
 }
 
-// publishResourceIdentityAndState commits an already encoded state and its
-// derived identity together. Neither target changes if identity encoding fails.
-func publishResourceIdentityAndState(
+func setEncodedResourceState(
 	ctx context.Context,
 	identity *tfsdk.ResourceIdentity,
 	state *tfsdk.State,
 	identityAttributeNames []string,
-	stagedState tfsdk.State,
+	encoded tfsdk.State,
 ) diag.Diagnostics {
-	diags := setResourceIdentityFromState(ctx, identity, stagedState, identityAttributeNames)
+	newIdentity, diags := resourceIdentityFromState(ctx, identity, encoded, identityAttributeNames)
 	if !diags.HasError() {
-		*state = stagedState
+		*identity, *state = newIdentity, encoded
 	}
 
 	return diags
 }
 
-func setResourceIdentityFromState(
+func resourceIdentityFromState(
 	ctx context.Context,
 	identity *tfsdk.ResourceIdentity,
 	state tfsdk.State,
 	identityAttributeNames []string,
-) diag.Diagnostics {
+) (tfsdk.ResourceIdentity, diag.Diagnostics) {
 	if identity == nil {
-		return diag.Diagnostics{
+		return tfsdk.ResourceIdentity{}, diag.Diagnostics{
 			diag.NewErrorDiagnostic(
 				"Missing resource identity",
 				"The provider attempted to publish state without a resource identity schema.",
@@ -66,7 +61,7 @@ func setResourceIdentityFromState(
 		}
 	}
 
-	stagedIdentity := *identity
+	result := *identity
 
 	var diags diag.Diagnostics
 
@@ -78,19 +73,17 @@ func setResourceIdentityFromState(
 		diags.Append(state.GetAttribute(ctx, attributePath, &value)...)
 
 		if diags.HasError() {
-			return diags
+			return tfsdk.ResourceIdentity{}, diags
 		}
 
-		diags.Append(stagedIdentity.SetAttribute(ctx, attributePath, value)...)
+		diags.Append(result.SetAttribute(ctx, attributePath, value)...)
 
 		if diags.HasError() {
-			return diags
+			return tfsdk.ResourceIdentity{}, diags
 		}
 	}
 
-	*identity = stagedIdentity
-
-	return diags
+	return result, diags
 }
 
 // Framework requires an identity even when Read returns null state. Preserve a
@@ -103,7 +96,12 @@ func removeResourceFromStateWithIdentity(
 ) {
 	if identity != nil && identity.Raw.IsFullyNull() {
 		names := slices.Sorted(maps.Keys(identity.Schema.GetAttributes()))
-		diags.Append(setResourceIdentityFromState(ctx, identity, *state, names)...)
+		newIdentity, identityDiags := resourceIdentityFromState(ctx, identity, *state, names)
+		diags.Append(identityDiags...)
+
+		if !identityDiags.HasError() {
+			*identity = newIdentity
+		}
 	}
 
 	if !diags.HasError() {
@@ -111,21 +109,17 @@ func removeResourceFromStateWithIdentity(
 	}
 }
 
-// setResourceIdentityStateAndVersion publishes the state/identity pair before
-// recording its Contentful version. Encoding errors leave all three unchanged;
-// a private-data error leaves the published state/identity pair intact. Callers
-// decide when response-derived recovery state is publishable and report any
-// consistency diagnostics after this checkpoint.
-func setResourceIdentityStateAndVersion(
+// Set state and identity first so the response retains them if the version write fails.
+func setEncodedResourceStateAndVersion(
 	ctx context.Context,
 	identity *tfsdk.ResourceIdentity,
 	state *tfsdk.State,
 	private PrivateProviderData,
 	identityAttributeNames []string,
-	stateModel any,
+	encoded tfsdk.State,
 	version int,
 ) diag.Diagnostics {
-	diags := setResourceIdentityAndState(ctx, identity, state, identityAttributeNames, stateModel)
+	diags := setEncodedResourceState(ctx, identity, state, identityAttributeNames, encoded)
 	if diags.HasError() {
 		return diags
 	}
@@ -135,7 +129,7 @@ func setResourceIdentityStateAndVersion(
 	return diags
 }
 
-// setResourceIdentityStateAndMutationVersion publishes representable recovery
+// setResourceIdentityStateAndMutationVersion sets representable recovery
 // state, then records a version only when the response identified the endpoint.
 // A contradiction clears the previous lock token: neither a response from another
 // object nor the stale pre-mutation version may authorize the next write.
@@ -165,37 +159,4 @@ func setResourceMutationVersion(ctx context.Context, private PrivateProviderData
 	}
 
 	return SetPrivateProviderData(ctx, private, "version", version)
-}
-
-// Verifiers, public credential values and identity must move together. Encode
-// the proposed state and identity before changing private data. Framework
-// diagnostics alone do not roll back assignments to the response.
-func publishStateAfterPrivate(ctx context.Context, identity *tfsdk.ResourceIdentity, state *tfsdk.State, identityNames []string, model any, publishPrivate func() diag.Diagnostics) diag.Diagnostics {
-	stagedState := *state
-
-	var stagedIdentity *tfsdk.ResourceIdentity
-
-	if identity != nil {
-		copied := *identity
-		stagedIdentity = &copied
-	}
-
-	diags := setResourceIdentityAndState(ctx, stagedIdentity, &stagedState, identityNames, model)
-	if diags.HasError() {
-		return diags
-	}
-
-	diags.Append(publishPrivate()...)
-
-	if diags.HasError() {
-		return diags
-	}
-
-	if identity != nil {
-		*identity = *stagedIdentity
-	}
-
-	*state = stagedState
-
-	return diags
 }

@@ -170,13 +170,7 @@ func (r *deliveryAPIKeyResource) Read(ctx context.Context, req resource.ReadRequ
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, deliveryAPIKeyIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, version)...)
 }
 
 func (r *deliveryAPIKeyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

@@ -255,13 +255,7 @@ func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, extensionIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, version)...)
 }
 
 func (r *extensionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

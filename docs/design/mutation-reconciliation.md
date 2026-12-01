@@ -2,13 +2,13 @@
 
 After Create or Update, compare the complete response with the effective plan. Restore the plan's exact representation only if every constrained value is equivalent. On a mismatch, keep response-derived values and diagnose the affected top-level attribute. Keep projection warnings alongside errors. Read uses the remote representation, with the credential fallbacks below.
 
-The requested endpoint stays fixed and `timeouts` always comes from the plan. Publish state and handle the private version under the [endpoint identity policy](terraform-value-semantics.md#mutation-endpoint-identity) before returning consistency diagnostics. A conflicting known composite `id` gets its own error.
+The requested endpoint stays fixed and `timeouts` always comes from the plan. Set response state and handle the private version under the [endpoint identity policy](terraform-value-semantics.md#mutation-endpoint-identity) before returning consistency diagnostics. A conflicting known composite `id` gets its own error.
 
 | Resource | Create | Update |
 | --- | --- | --- |
 | Role | POST to the space. Contentful assigns `role_id`. | PUT to the planned space and role IDs with the private version. |
 | Editor Interface | Versioned PUT to the interface identified by space, environment, and Content Type. | PUT to the same endpoint using the [activation count](#editor-interface-version-preconditions). |
-| Webhook | POST to the space. Contentful assigns `webhook_id`. An empty returned ID prevents state publication. Inspect the space before retrying the POST. | Persist timeout-only changes locally. Changes to webhook fields require a versioned PUT to the planned space and webhook IDs. |
+| Webhook | POST to the space. Contentful assigns `webhook_id`. The provider can only set state if Contentful returns a nonempty ID. Inspect the space before retrying the POST. | Persist timeout-only changes locally. Changes to webhook fields require a versioned PUT to the planned space and webhook IDs. |
 
 Create retains the server-assigned Role or Webhook ID even if it contradicts a known plan. Update retains requested IDs on a contradiction. Webhook request conversion consults configuration for Optional+Computed omission. All three resources compare the response against the effective plan, including values retained by `ignore_changes`.
 
@@ -135,6 +135,12 @@ The provider uses the observed `sys.version` to schedule updates when a write-on
 Each Webhook instance stores its verifiers together under the private key `write_only_secret_hashes`. The optional `basic` object holds the username and password hash. The optional `headers` object maps exact header names to individual hashes. Removing the last verifier removes the key. Webhook credentials share the [Argon2id parameters, PHC encoding and process-wide hashing slot](signing-secret-write-only.md#private-verifier-format) with signing secrets. Each record binds the exact credential bytes to its Terraform path, either `http_basic_password_wo` or `headers["name"].value_wo`. The provider encodes header names with Go string quoting and preserves their exact case. The encoded path is independent of Framework diagnostic formatting. When all prior credentials are absent or ordinary, their public state supersedes obsolete private contents. With redacted siblings, an ordinary value can supersede its own hash in a readable envelope. An invalid envelope blocks comparison because it can contain the only verifier for a sibling. A version advance by itself never acknowledges any secret. If an ephemeral credential first appears at apply and would require a PUT despite a known planned version, return an error before HTTP and require a fresh plan.
 
 An otherwise consistent successful PUT acknowledges a planned Basic credential removal even if its response omits the username.
+
+For a Webhook response that changes credential verifiers, encode the state and
+derive its identity first. Record or revoke the private version, write the
+verifier change, then record any new creation time. Set state and identity in
+the Terraform response only after those writes succeed. If a write fails,
+earlier private writes can persist and the response retains its prior values.
 
 Use provider-authored text for Webhook GET, POST, PUT and DELETE errors. A remote error or decoder message can contain credentials absent from Terraform state. Keep Webhook password and header diagnostic paths in the detail without attaching their HCL source excerpts. The header map validator identifies a null entry by key in the diagnostic detail. A decoded HTTP 422 `ValidationFailed` on POST or PUT directs the practitioner to review the definition. A decoded HTTP 401 directs the practitioner to check the provider’s Contentful management access token. A decoded HTTP 409 `Conflict` on a versioned PUT calls for a fresh plan and review of remote changes. Contentful returned that response for [stale Webhook versions](../research/webhooks.md#webhook-definition-versions). A transport or response-decoding error leaves the outcome of a write uncertain.
 

@@ -142,13 +142,7 @@ func (r *taxonomyConceptResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, taxonomyConceptIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, taxonomyConceptIdentityAttributeNames(), &data, concept.Sys.Version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, taxonomyConceptIdentityAttributeNames(), &data, concept.Sys.Version)...)
 }
 
 func (r *taxonomyConceptResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

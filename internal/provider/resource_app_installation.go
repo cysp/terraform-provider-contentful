@@ -161,13 +161,7 @@ func (r *appInstallationResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, appInstallationIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, appInstallationIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceReadState(ctx, req.State, resp.Identity, &resp.State, appInstallationIdentityAttributeNames(), &data)...)
 }
 
 func (r *appInstallationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

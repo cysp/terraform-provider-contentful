@@ -95,7 +95,7 @@ func (r *appSigningSecretResource) Create(ctx context.Context, req resource.Crea
 		return
 	}
 
-	resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
 }
 
 func (r *appSigningSecretResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -157,13 +157,7 @@ func (r *appSigningSecretResource) Read(ctx context.Context, req resource.ReadRe
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, appSigningSecretIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceReadState(ctx, req.State, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
 }
 
 func (r *appSigningSecretResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -188,7 +182,7 @@ func (r *appSigningSecretResource) Update(ctx context.Context, req resource.Upda
 		change := writeOnlySecretVerifierChange{changed: verifier.superseded}
 
 		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &state)...)
+		resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &state)...)
 
 		return
 	}
@@ -223,7 +217,7 @@ func (r *appSigningSecretResource) Update(ctx context.Context, req resource.Upda
 		state.Value = plan.Value
 		state.ValueWO = types.StringNull()
 		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &state)...)
+		resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &state)...)
 
 		return
 	}
@@ -235,7 +229,7 @@ func (r *appSigningSecretResource) Update(ctx context.Context, req resource.Upda
 		return
 	}
 
-	resp.Diagnostics.Append(publishSigningSecretState(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
+	resp.Diagnostics.Append(setResourceStateWithVerifiers(ctx, resp.Private, change, resp.Identity, &resp.State, appSigningSecretIdentityAttributeNames(), &data)...)
 }
 
 func appSigningSecretLogError(err error, values ...types.String) any {

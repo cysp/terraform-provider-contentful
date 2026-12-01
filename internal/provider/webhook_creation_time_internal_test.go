@@ -1,12 +1,12 @@
 package provider
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -47,27 +47,23 @@ func TestWebhookCreationObservations(t *testing.T) {
 	}
 }
 
-type failingWebhookCreationTime struct {
-	writeOnlyTestPrivateData
-
-	reject bool
-}
-
-func (p *failingWebhookCreationTime) SetKey(ctx context.Context, key string, data []byte) diag.Diagnostics {
-	if key == createdAtPrivateKey && p.reject {
-		return diag.Diagnostics{diag.NewErrorDiagnostic("Creation time write failed", "Injected failure.")}
-	}
-
-	return p.writeOnlyTestPrivateData.SetKey(ctx, key, data)
-}
-
-func TestWebhookCreationTimePublicationRetry(t *testing.T) {
+func TestWebhookCreationTimeWriteRetry(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	private := &failingWebhookCreationTime{data: map[string][]byte{
-		"created_at":                    []byte(`"2026-11-20T01:00:00Z"`),
-		writeOnlySecretHashesPrivateKey: []byte(`"prior"`),
-	}, reject: true}
+	rejectKey := writeOnlySecretHashesPrivateKey
+	private := &testPrivateData{
+		data: map[string][]byte{
+			createdAtPrivateKey:             []byte(`"2026-11-20T01:00:00Z"`),
+			writeOnlySecretHashesPrivateKey: []byte(`"prior"`),
+		},
+		write: func(key string, _ []byte) diag.Diagnostics {
+			if key == rejectKey {
+				return diag.Diagnostics{diag.NewErrorDiagnostic("Private write failed", key)}
+			}
+
+			return nil
+		},
+	}
 	state := tfsdk.State{Schema: WebhookResourceSchema(ctx)}
 	identitySchema := resourceIdentitySchema(webhookIdentityAttributeNames())
 	identity := tfsdk.ResourceIdentity{Schema: identitySchema, Raw: tftypes.NewValue(identitySchema.Type().TerraformType(ctx), nil)}
@@ -76,24 +72,87 @@ func TestWebhookCreationTimePublicationRetry(t *testing.T) {
 	before := state.Raw
 	model.HTTPBasicPassword = types.StringNull()
 	observed := cm.WebhookDefinitionSys{Version: 1, CreatedAt: cm.NewOptDateTime(time.Date(2026, 11, 21, 1, 0, 0, 0, time.UTC))}
-	publish := func() diag.Diagnostics {
+	refresh := func() diag.Diagnostics {
 		prior, diags := readWebhookCreationTime(ctx, private)
 		require.Empty(t, diags)
 
 		creation := observeWebhookCreation(prior, model.Version, observed)
 		require.True(t, creation.recreated)
 
-		return publishWebhookState(ctx, private, writeOnlySecretVerifierChange{changed: true}, creation, &identity, &state, model, 1, true)
-	}
-	result := publish()
-	require.Len(t, result, 1)
-	require.Equal(t, "Creation time write failed", result[0].Summary())
-	require.True(t, before.Equal(state.Raw))
-	require.Empty(t, private.data[writeOnlySecretHashesPrivateKey])
-	require.JSONEq(t, `"2026-11-20T01:00:00Z"`, string(private.data["created_at"]))
-	private.reject = false
+		encoded, readDiags := encodeAndCheckReadState(ctx, state, webhookIdentityAttributeNames(), &model)
+		require.Empty(t, readDiags)
 
-	require.Empty(t, publish())
+		return setWebhookState(ctx, private, writeOnlySecretVerifierChange{changed: true}, creation, &identity, &state, encoded, 1, true)
+	}
+	result := refresh()
+	require.Len(t, result, 1)
+	require.Equal(t, writeOnlySecretHashesPrivateKey, result[0].Detail())
+	require.True(t, before.Equal(state.Raw))
+	require.True(t, identity.Raw.IsFullyNull())
+	require.Equal(t, []byte("1"), private.data["version"])
+	require.JSONEq(t, `"prior"`, string(private.data[writeOnlySecretHashesPrivateKey]))
+	require.JSONEq(t, `"2026-11-20T01:00:00Z"`, string(private.data[createdAtPrivateKey]))
+
+	rejectKey = createdAtPrivateKey
+	result = refresh()
+	require.Len(t, result, 1)
+	require.Equal(t, createdAtPrivateKey, result[0].Detail())
+	require.True(t, before.Equal(state.Raw))
+	require.True(t, identity.Raw.IsFullyNull())
+	require.Empty(t, private.data[writeOnlySecretHashesPrivateKey])
+	require.JSONEq(t, `"2026-11-20T01:00:00Z"`, string(private.data[createdAtPrivateKey]))
+
+	rejectKey = ""
+
+	require.Empty(t, refresh())
 	require.False(t, before.Equal(state.Raw))
-	require.JSONEq(t, `"2026-11-21T01:00:00Z"`, string(private.data["created_at"]))
+	require.False(t, identity.Raw.IsFullyNull())
+	require.JSONEq(t, `"2026-11-21T01:00:00Z"`, string(private.data[createdAtPrivateKey]))
+}
+
+func TestWebhookVersionWriteFailureWithAndWithoutVerifierChange(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name            string
+		verifierChanged bool
+		wantName        string
+		wantIdentity    types.String
+	}{
+		{name: "ordinary refresh", wantName: "returned", wantIdentity: types.StringValue("hook")},
+		{name: "verifier change", verifierChanged: true, wantName: "prior", wantIdentity: types.StringNull()},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := t.Context()
+			state := tfsdk.State{Schema: WebhookResourceSchema(ctx)}
+			model := WebhookModel{WebhookID: types.StringValue("hook"), Name: types.StringValue("prior"), Timeouts: TimeoutsNull()}
+			require.Empty(t, state.Set(ctx, &model))
+
+			identitySchema := resourceIdentitySchema(webhookIdentityAttributeNames())
+			identity := tfsdk.ResourceIdentity{Schema: identitySchema, Raw: tftypes.NewValue(identitySchema.Type().TerraformType(ctx), nil)}
+			private := &testPrivateData{
+				data: map[string][]byte{"version": []byte("17")},
+				write: func(key string, _ []byte) diag.Diagnostics {
+					require.Equal(t, "version", key)
+
+					return diag.Diagnostics{diag.NewErrorDiagnostic("Private write failed", "The version could not be stored.")}
+				},
+			}
+
+			model.Name = types.StringValue("returned")
+			encoded, diags := encodeAndCheckReadState(ctx, state, webhookIdentityAttributeNames(), &model)
+			require.Empty(t, diags)
+			diags = setWebhookState(ctx, private, writeOnlySecretVerifierChange{changed: test.verifierChanged}, webhookCreationObservation{}, &identity, &state, encoded, 42, true)
+			require.Len(t, diags, 1)
+			require.Equal(t, "Private write failed", diags[0].Summary())
+			require.Equal(t, []byte("17"), private.data["version"])
+
+			var name, webhookID types.String
+			require.Empty(t, state.GetAttribute(ctx, path.Root("name"), &name))
+			require.Empty(t, identity.GetAttribute(ctx, path.Root("webhook_id"), &webhookID))
+			require.Equal(t, types.StringValue(test.wantName), name)
+			require.Equal(t, test.wantIdentity, webhookID)
+		})
+	}
 }

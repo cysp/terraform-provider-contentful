@@ -58,7 +58,7 @@ func TestSigningSecretReadsAcknowledgedVerifier(t *testing.T) {
 
 	change, diags := verifier.changeTo(verifier.hash)
 	require.Empty(t, diags)
-	require.Empty(t, change.publish(t.Context(), private))
+	require.Empty(t, change.write(t.Context(), private))
 	assert.Zero(t, private.writes)
 	assert.Equal(t, data, private.data[writeOnlySecretHashesPrivateKey])
 }
@@ -111,7 +111,7 @@ func TestWriteOnlySecretMissingIsNotCorrupt(t *testing.T) {
 	assert.False(t, matched)
 }
 
-func TestWriteOnlySecretCancellationDoesNotPrepareOrPublish(t *testing.T) {
+func TestWriteOnlySecretCancellationPreservesPriorVerifier(t *testing.T) {
 	t.Parallel()
 
 	writeOnlyTestPrivate := testJSON(writeOnlyTestHash)
@@ -173,7 +173,7 @@ func TestSigningSecretQueuedHashesRespectCancellation(t *testing.T) {
 	})
 }
 
-func TestSigningSecretPublicationFailurePreservesAcknowledgedState(t *testing.T) {
+func TestSigningSecretEncodingAndWriteErrorsPreserveAcknowledgedState(t *testing.T) {
 	t.Parallel()
 
 	writeOnlyTestPrivate := testJSON(writeOnlyTestHash)
@@ -224,7 +224,7 @@ func TestSigningSecretPublicationFailurePreservesAcknowledgedState(t *testing.T)
 				model = "cannot encode a string as resource state"
 			}
 
-			diags = publishSigningSecretState(ctx, private, change, identity, &state, appSigningSecretIdentityAttributeNames(), model)
+			diags = setResourceStateWithVerifiers(ctx, private, change, identity, &state, appSigningSecretIdentityAttributeNames(), model)
 			require.True(t, diags.HasError())
 			assert.True(t, priorState.Equal(state.Raw))
 			assert.True(t, priorIdentity.Equal(identity.Raw))

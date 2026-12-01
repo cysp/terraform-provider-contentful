@@ -1,6 +1,5 @@
 package provider
 
-// This tests the private staged publication boundary after endpoint correction.
 import (
 	"testing"
 
@@ -29,8 +28,8 @@ func TestMutationRecoveryEncodingFailureLeavesStateAndIdentityUnchanged(t *testi
 		ID: types.StringValue("other-org/returned-team"), OrganizationID: types.StringValue("other-org"), TeamID: types.StringValue("returned-team"),
 		Name: types.StringValue("Returned"), Description: types.StringNull(), Timeouts: TimeoutsNull(),
 	}
-	publicationDiags, identityDiags := setResourceMutationState(ctx, &identity, &state, []string{"organization_id", "team_id"}, &response, "team", map[string]string{"organization_id": "org"})
-	require.True(t, publicationDiags.HasError())
+	stateDiags, identityDiags := setResourceMutationState(ctx, &identity, &state, []string{"organization_id", "team_id"}, &response, "team", map[string]string{"organization_id": "org"})
+	require.True(t, stateDiags.HasError())
 	require.True(t, identityDiags.HasError())
 	assert.True(t, originalState.Equal(state.Raw))
 	assert.True(t, originalIdentity.Equal(identity.Raw))
@@ -38,7 +37,7 @@ func TestMutationRecoveryEncodingFailureLeavesStateAndIdentityUnchanged(t *testi
 	assert.Equal(t, types.StringValue("other-org/returned-team"), response.ID)
 }
 
-func TestMutationVersionPublicationPreservesFailureBoundaries(t *testing.T) {
+func TestMutationWritesVersionAfterSettingState(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
@@ -56,7 +55,7 @@ func TestMutationVersionPublicationPreservesFailureBoundaries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			identity, state := emptyPublicationTargets()
+			identity, state := emptyIdentityAndState()
 
 			attributes := []string{"id"}
 			if test.encodingFails {
@@ -64,12 +63,12 @@ func TestMutationVersionPublicationPreservesFailureBoundaries(t *testing.T) {
 			}
 
 			writes := 0
-			private := &publicationPrivateData{data: map[string][]byte{"version": []byte("17")}, write: func(key string, _ []byte) diag.Diagnostics {
+			private := &testPrivateData{data: map[string][]byte{"version": []byte("17")}, write: func(key string, _ []byte) diag.Diagnostics {
 				writes++
 
 				assert.Equal(t, "version", key)
 
-				var model publicationStateModel
+				var model stringIDModel
 				require.Empty(t, state.Get(t.Context(), &model))
 				assert.Equal(t, types.StringValue("new"), model.ID)
 
@@ -79,17 +78,17 @@ func TestMutationVersionPublicationPreservesFailureBoundaries(t *testing.T) {
 
 				return nil
 			}}
-			diags := setResourceIdentityStateAndMutationVersion(t.Context(), identity, state, private, attributes, &publicationStateModel{ID: types.StringValue("new")}, 42, test.identityConfirmed)
+			diags := setResourceIdentityStateAndMutationVersion(t.Context(), identity, state, private, attributes, &stringIDModel{ID: types.StringValue("new")}, 42, test.identityConfirmed)
 			assert.Equal(t, test.encodingFails || test.privateFails, diags.HasError())
 			assert.Equal(t, test.expectedVersion, string(private.data["version"]))
 
 			if test.encodingFails {
 				assert.Zero(t, writes)
-				assertPublicationTargetsNull(t, identity, state)
+				assertIdentityAndStateNull(t, identity, state)
 			} else {
 				assert.Equal(t, 1, writes)
 
-				var model publicationIdentityModel
+				var model stringIDModel
 				require.Empty(t, identity.Get(t.Context(), &model))
 				assert.Equal(t, types.StringValue("new"), model.ID)
 			}
@@ -97,7 +96,7 @@ func TestMutationVersionPublicationPreservesFailureBoundaries(t *testing.T) {
 	}
 }
 
-func TestMutationEndpointPublicationPreservesFailureBoundaries(t *testing.T) {
+func TestMutationChecksEndpointBeforeWritingVersion(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
@@ -115,7 +114,7 @@ func TestMutationEndpointPublicationPreservesFailureBoundaries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			identity, state := emptyPublicationTargets()
+			identity, state := emptyIdentityAndState()
 
 			attributes := []string{"id"}
 			if test.encodingFails {
@@ -123,14 +122,14 @@ func TestMutationEndpointPublicationPreservesFailureBoundaries(t *testing.T) {
 			}
 
 			writes := 0
-			private := &publicationPrivateData{data: map[string][]byte{"version": []byte("17")}, write: func(key string, _ []byte) diag.Diagnostics {
+			private := &testPrivateData{data: map[string][]byte{"version": []byte("17")}, write: func(key string, _ []byte) diag.Diagnostics {
 				writes++
 
 				assert.Equal(t, "version", key)
 
-				var stateModel publicationStateModel
+				var stateModel stringIDModel
 
-				var identityModel publicationIdentityModel
+				var identityModel stringIDModel
 
 				require.Empty(t, state.Get(t.Context(), &stateModel))
 				require.Empty(t, identity.Get(t.Context(), &identityModel))
@@ -143,7 +142,7 @@ func TestMutationEndpointPublicationPreservesFailureBoundaries(t *testing.T) {
 
 				return nil
 			}}
-			model := publicationStateModel{ID: types.StringValue(test.responseID)}
+			model := stringIDModel{ID: types.StringValue(test.responseID)}
 			diags := setResourceMutationStateAndVersion(t.Context(), identity, state, private, attributes, &model, "resource", map[string]string{"id": "target"}, 42)
 			assert.Equal(t, test.expectedVersion, string(private.data["version"]))
 			assert.Equal(t, types.StringValue(test.responseID), model.ID)
@@ -151,7 +150,7 @@ func TestMutationEndpointPublicationPreservesFailureBoundaries(t *testing.T) {
 			if test.encodingFails {
 				require.True(t, diags.HasError())
 				assert.Zero(t, writes)
-				assertPublicationTargetsNull(t, identity, state)
+				assertIdentityAndStateNull(t, identity, state)
 
 				return
 			}

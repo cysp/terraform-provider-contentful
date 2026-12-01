@@ -153,13 +153,7 @@ func (r *livePreviewVariablesResource) Read(ctx context.Context, req resource.Re
 	}
 
 	data.Timeouts = state.Timeouts
-	resp.Diagnostics.Append(validateResourceReadIdentity(ctx, req.State, livePreviewVariablesIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, livePreviewVariablesIdentityAttributeNames(), &data, variables.Sys.Version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, livePreviewVariablesIdentityAttributeNames(), &data, variables.Sys.Version)...)
 }
 
 func (r *livePreviewVariablesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
