@@ -3,6 +3,7 @@ package provider
 
 import (
 	"context"
+	"reflect"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
@@ -178,9 +179,10 @@ func (r *teamSpaceMembershipResource) Read(ctx context.Context, req resource.Rea
 
 //nolint:dupl
 func (r *teamSpaceMembershipResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan TeamSpaceMembershipModel
+	var plan, state TeamSpaceMembershipModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -195,16 +197,23 @@ func (r *teamSpaceMembershipResource) Update(ctx context.Context, req resource.U
 
 	defer cancel()
 
-	params := cm.PutTeamSpaceMembershipParams{
-		SpaceID:               plan.SpaceID.ValueString(),
-		TeamSpaceMembershipID: plan.TeamSpaceMembershipID.ValueString(),
-	}
-
 	request, requestDiags := plan.ToTeamSpaceMembershipData(ctx, path.Empty())
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	if plan.Admin.Equal(state.Admin) && reflect.DeepEqual(plan.Roles, state.Roles) {
+		state.Timeouts = plan.Timeouts
+		resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, teamSpaceMembershipIdentityAttributeNames(), &state)...)
+
+		return
+	}
+
+	params := cm.PutTeamSpaceMembershipParams{
+		SpaceID:               plan.SpaceID.ValueString(),
+		TeamSpaceMembershipID: plan.TeamSpaceMembershipID.ValueString(),
 	}
 
 	response, err := r.providerData.client.PutTeamSpaceMembership(ctx, &request, params)
