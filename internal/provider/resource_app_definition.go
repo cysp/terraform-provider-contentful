@@ -227,6 +227,10 @@ func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateR
 		AppDefinitionID: plan.AppDefinitionID.ValueString(),
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, appDefinitionIdentityAttributeNames()) {
+		return
+	}
+
 	response, err := r.providerData.client.PutAppDefinition(ctx, &request, params)
 
 	tflog.Info(ctx, "app_definition.update", map[string]any{

@@ -106,6 +106,18 @@ values come from the response. Projection warnings are retained. A later Read
 skips this reconciliation and projects the remote
 representation so meaningful remote drift remains visible.
 
+### Timeout-only updates
+
+For a change confined to Terraform timeouts, the provider sets the planned timeouts
+in prior state and returns that state and its identity. A later Read observes external edits made after planning.
+If refresh already placed a correction in the effective plan, apply performs the
+remote update under its usual preconditions, including when timeouts also change.
+A local update preserves private `version` data without decoding it. A remote write
+requiring that version must still pass the optimistic-lock barrier below.
+
+Resources with write-only inputs or pending publication or activation determine
+whether remote work is due from their own lifecycle contracts.
+
 ### Mutation endpoint identity
 
 Mutation recovery retains requested path components in state, structured identity,
