@@ -47,11 +47,16 @@ func TestAccExtensionResourceConfigurationValidationRecovery(t *testing.T) {
 			runtime.providerURL = httpServer.URL
 			configuration := func(name string) string {
 				return fmt.Sprintf(`
+ variable "timeouts" {
+ type = object({ update = string })
+ default = null
+ }
  resource "contentful_extension" "test" {
  space_id="space"
  environment_id="master"
  extension_id="extension"
  extension={name=%q,srcdoc="",field_types=%s,parameters=%s}
+ timeouts=var.timeouts
  lifecycle {ignore_changes=[%s]}
  }
  `, name, test.fields, test.parameters, test.ignored)
@@ -61,6 +66,11 @@ func TestAccExtensionResourceConfigurationValidationRecovery(t *testing.T) {
 			require.NoError(t, err, output)
 			output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color", "-detailed-exitcode")
 			require.NoError(t, err, output)
+			output, err = runtime.run(t.Context(), "plan", "-out=timeout.tfplan", "-input=false", "-no-color", `-var=timeouts={update="3m"}`)
+			require.NoError(t, err, output)
+			output, err = runtime.run(t.Context(), "apply", "-input=false", "-no-color", "timeout.tfplan")
+			require.NoError(t, err, output)
+			require.Zero(t, writes.Load())
 			runtime.writeConfig(t, configuration("Changed"))
 			output, err = runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
 			require.Error(t, err, output)

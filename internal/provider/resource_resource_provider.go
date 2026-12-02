@@ -172,6 +172,10 @@ func (r *appDefinitionResourceProviderResource) Read(ctx context.Context, req re
 
 //nolint:dupl
 func (r *appDefinitionResourceProviderResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceProviderIdentityAttributeNames()) {
+		return
+	}
+
 	var plan ResourceProviderModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -198,10 +202,6 @@ func (r *appDefinitionResourceProviderResource) Update(ctx context.Context, req 
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceProviderIdentityAttributeNames()) {
 		return
 	}
 

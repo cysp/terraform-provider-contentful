@@ -176,6 +176,10 @@ func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *environmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentIdentityAttributeNames()) {
+		return
+	}
+
 	var plan EnvironmentModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -197,10 +201,6 @@ func (r *environmentResource) Update(ctx context.Context, req resource.UpdateReq
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentIdentityAttributeNames()) {
 		return
 	}
 

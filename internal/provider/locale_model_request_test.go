@@ -42,8 +42,10 @@ func TestLocaleResourceRejectsUnresolvedValuesBeforeIO(t *testing.T) {
 			t.Parallel()
 
 			model := validLocaleRequestModel()
-
 			model.Timeouts = provider.TimeoutsNull()
+			state := tfsdk.State{Schema: provider.LocaleResourceSchema(t.Context())}
+			require.Empty(t, state.Set(t.Context(), model))
+
 			if test.identity {
 				model.SpaceID, model.EnvironmentID, model.LocaleID = types.StringUnknown(), types.StringNull(), types.StringUnknown()
 			} else {
@@ -51,7 +53,7 @@ func TestLocaleResourceRejectsUnresolvedValuesBeforeIO(t *testing.T) {
 				model.ContentDeliveryAPI, model.ContentManagementAPI, model.Optional = test.boolean, test.boolean, test.boolean
 			}
 
-			plan := tfsdk.Plan{Schema: provider.LocaleResourceSchema(t.Context())}
+			plan := tfsdk.Plan{Schema: state.Schema}
 			require.Empty(t, plan.Set(t.Context(), model))
 
 			// An unconfigured resource has no client: validation must stop before I/O.
@@ -61,7 +63,7 @@ func TestLocaleResourceRejectsUnresolvedValuesBeforeIO(t *testing.T) {
 			assert.Equal(t, test.paths, attributeDiagnosticPaths(t, create.Diagnostics))
 
 			update := resource.UpdateResponse{}
-			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan}, &update)
+			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, State: state}, &update)
 
 			updatePaths := test.paths
 			if test.identity {

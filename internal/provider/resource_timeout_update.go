@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -11,27 +12,30 @@ import (
 // saveTimeoutOnlyUpdate handles edits confined to Terraform timeouts. Callers
 // with pending lifecycle work or write-only inputs must decide those separately.
 func saveTimeoutOnlyUpdate(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse, identityNames []string) bool {
-	var planned, prior types.Object
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &planned)...)
-	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
+	timeoutPath := path.Root("timeouts")
+
+	var plannedTimeouts, priorTimeouts timeouts.Value
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, timeoutPath, &plannedTimeouts)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, timeoutPath, &priorTimeouts)...)
 
 	if resp.Diagnostics.HasError() {
 		return true
 	}
 
-	plan, state := planned.Attributes(), prior.Attributes()
-	if plan["timeouts"].Equal(state["timeouts"]) {
+	if plannedTimeouts.Equal(priorTimeouts) {
 		return false
 	}
 
-	var config types.Object
+	var planned, prior, config types.Object
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &planned)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 
 	if resp.Diagnostics.HasError() {
 		return true
 	}
 
-	configured := config.Attributes()
+	plan, state, configured := planned.Attributes(), prior.Attributes(), config.Attributes()
 
 	for name, attribute := range req.Plan.Schema.GetAttributes() {
 		if name == "timeouts" || plan[name].Equal(state[name]) {
@@ -49,8 +53,15 @@ func saveTimeoutOnlyUpdate(ctx context.Context, req resource.UpdateRequest, resp
 		return false
 	}
 
+	_, timeoutDiags := plannedTimeouts.Update(ctx, defaultResourceOperationTimeout)
+	resp.Diagnostics.Append(timeoutDiags...)
+
+	if resp.Diagnostics.HasError() {
+		return true
+	}
+
 	encoded := req.State
-	resp.Diagnostics.Append(encoded.SetAttribute(ctx, path.Root("timeouts"), plan["timeouts"])...)
+	resp.Diagnostics.Append(encoded.SetAttribute(ctx, timeoutPath, plannedTimeouts)...)
 
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(setEncodedResourceState(ctx, resp.Identity, &resp.State, identityNames, encoded)...)
