@@ -5,6 +5,49 @@ Entries through 0.0.70 preserve the existing
 [GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
 dates are UTC publication dates.
 
+## [0.3.2](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.1...v0.3.2) (2026-12-02)
+
+
+### Bug fixes
+
+* **provider:** check for timeout-only updates before validating CMA writes ([983cefa](https://github.com/cysp/terraform-provider-contentful/commit/983cefa8eada2a1999fdd92855aad8443ce35fc8))
+* **provider:** keep timeout-only team space membership updates local ([08dbd57](https://github.com/cysp/terraform-provider-contentful/commit/08dbd574c1f5cc74bf5c7f0f98d0459411000439))
+* **provider:** persist versioned resource timeout edits locally ([a52617f](https://github.com/cysp/terraform-provider-contentful/commit/a52617fac7733a84a3cc36d35c0ce00f499b9bc1))
+* **provider:** preserve external app and preview edits on timeout updates ([8eca2a9](https://github.com/cysp/terraform-provider-contentful/commit/8eca2a9dc01b2099a88fc30e8aba3a28ee29550b))
+
+
+### Documentation
+
+* **provider:** clarify when app updates validate request models ([94f0e57](https://github.com/cysp/terraform-provider-contentful/commit/94f0e57bcedadff3152d1f4a0400ebd5c6bc2dbf))
+* **provider:** scope timeout validation order to participating resources ([5f542f4](https://github.com/cysp/terraform-provider-contentful/commit/5f542f4507abc918a4513ed94c9c7550f0134e93))
+
+
+### Continuous integration
+
+* cancel superseded PR jobs while live acceptance finishes ([2cdda24](https://github.com/cysp/terraform-provider-contentful/commit/2cdda24a94fa2e71ddd7343ee7cc32259a320838))
+
+
+### Tests
+
+* **provider:** apply the planned Taxonomy label edits ([411c6eb](https://github.com/cysp/terraform-provider-contentful/commit/411c6eb743641e9600185da7c44924b3f5325ff4))
+* **provider:** consolidate Entry pagination coverage ([ce3a92a](https://github.com/cysp/terraform-provider-contentful/commit/ce3a92aedba2cb3d2f627e772ee31c1197189b53))
+* **provider:** exercise Entry upgrades from v0.0.62 state ([ca88a01](https://github.com/cysp/terraform-provider-contentful/commit/ca88a01f0306bcd813984bfea995866947bf5932))
+* **provider:** reproduce timeout-only team space membership writes ([c2da15e](https://github.com/cysp/terraform-provider-contentful/commit/c2da15e81152c8fe227d3df72cfc7b70220c76d1))
+* **provider:** skip mock-only cases in live acceptance runs ([392c31a](https://github.com/cysp/terraform-provider-contentful/commit/392c31ac3eb668a06c93ee0d218622aee89b3cf2))
+* **provider:** verify Taxonomy Update at the protocol boundary ([c685971](https://github.com/cysp/terraform-provider-contentful/commit/c685971d4b0076f9bf13ef49a912d6c77aa10e00))
+* **provider:** verify timeout updates retain every identity attribute ([69d1941](https://github.com/cysp/terraform-provider-contentful/commit/69d1941a5ee57fc11ce1527983447aa55057de12))
+
+
+### Refactoring
+
+* **provider:** encode managed resource read state once ([94a9896](https://github.com/cysp/terraform-provider-contentful/commit/94a989685447d58fa48c439c9092b0f887eacb26))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([0287cee](https://github.com/cysp/terraform-provider-contentful/commit/0287cee7b8c750b21e7870029f53c186619ab583))
+* **deps:** bump indirect dependencies ([727bfc3](https://github.com/cysp/terraform-provider-contentful/commit/727bfc3a6262b5b87f79f6c349fab626ea7796ee))
+
 ## [0.3.1](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.0...v0.3.1) (2026-11-29)
 
 
