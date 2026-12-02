@@ -5,10 +5,11 @@ these resource-specific contracts.
 
 ## App Definition configuration
 
-Configuration validation checks known location and parameter values. Create/Update
-validate the final Plan before model decoding or mutation, including values retained
-by `ignore_changes`. Read/import preserve representable responses without imposing
-write restrictions. Shared UI Extension conversion does not acquire App Definition
+Configuration validation checks known location and parameter values. When Create
+or Update needs to write to Contentful, it validates the final Plan, including
+values retained by `ignore_changes`, before decoding the request model.
+Read/import preserve representable responses without imposing write restrictions.
+Shared UI Extension conversion does not acquire App Definition
 validation rules. Location and field-type collection uniqueness is left to CMA;
 the provider preserves duplicate entries in requests. Recognized field relationships
 share validation with Extensions, descending only into known Array definitions.
@@ -68,8 +69,9 @@ are recorded in the
 Extension field-type and parameter-definition validation is scoped to
 `extension.field_types` and `extension.parameters`; it does not validate the
 resource-level installation values. Configuration validation defers unknowns.
-Create and Update validate the effective Plan before decoding the native model
-and sending a mutation, including definitions retained by `ignore_changes`.
+When Create or Update needs to write to Contentful, it validates the effective
+Plan, including definitions retained by `ignore_changes`, before decoding the
+request model.
 Read/import preserve representable definitions without imposing request rules.
 Validation is not performed during plan modification, so replacement planning
 can select configuration values after an intermediate plan retaining old state.
