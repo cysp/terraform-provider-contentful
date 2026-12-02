@@ -50,7 +50,6 @@ func (r *appDefinitionResourceTypeResource) ImportState(ctx context.Context, req
 	ImportStatePassthroughMultipartID(ctx, resourceTypeIdentityAttributeNames(), req, resp)
 }
 
-//nolint:dupl
 func (r *appDefinitionResourceTypeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan ResourceTypeModel
 
@@ -170,7 +169,6 @@ func (r *appDefinitionResourceTypeResource) Read(ctx context.Context, req resour
 	resp.Diagnostics.Append(setResourceReadState(ctx, req.State, resp.Identity, &resp.State, resourceTypeIdentityAttributeNames(), &data)...)
 }
 
-//nolint:dupl
 func (r *appDefinitionResourceTypeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan ResourceTypeModel
 
@@ -199,6 +197,10 @@ func (r *appDefinitionResourceTypeResource) Update(ctx context.Context, req reso
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceTypeIdentityAttributeNames()) {
 		return
 	}
 

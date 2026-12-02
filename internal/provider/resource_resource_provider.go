@@ -201,6 +201,10 @@ func (r *appDefinitionResourceProviderResource) Update(ctx context.Context, req 
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceProviderIdentityAttributeNames()) {
+		return
+	}
+
 	response, err := r.providerData.client.PutResourceProvider(ctx, &request, params)
 
 	tflog.Info(ctx, "resource_provider.update", map[string]any{

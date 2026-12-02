@@ -182,6 +182,10 @@ func (r *livePreviewVariablesResource) Update(ctx context.Context, req resource.
 	environmentID, environmentDiagnostics := requestRequiredString(plan.EnvironmentID, path.Root("environment_id"))
 	resp.Diagnostics.Append(environmentDiagnostics...)
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, livePreviewVariablesIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiagnostics := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiagnostics...)
 

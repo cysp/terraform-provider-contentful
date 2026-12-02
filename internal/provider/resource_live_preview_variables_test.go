@@ -1,12 +1,10 @@
 package provider_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
-	"sync"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -17,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -123,25 +120,7 @@ func TestAccLivePreviewVariablesResourceIgnoreChanges(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
 
-	var (
-		mutex  sync.Mutex
-		writes []string
-	)
-
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPut {
-			body, readErr := io.ReadAll(r.Body)
-			assert.NoError(t, readErr)
-			mutex.Lock()
-
-			writes = append(writes, string(body))
-			mutex.Unlock()
-
-			r.Body = io.NopCloser(strings.NewReader(string(body)))
-		}
-
-		server.ServeHTTP(w, r)
-	})
+	requests := &taxonomyRequestBodyRecorder{next: server}
 	initial := livePreviewVariablesStep(testJSON(map[string]any{"managed": "original"}))
 	initial.ConfigDirectory = config.StaticDirectory("testdata/TestAccLivePreviewVariablesResourceIgnoreChanges")
 	ignored := initial
@@ -151,15 +130,11 @@ func TestAccLivePreviewVariablesResourceIgnoreChanges(t *testing.T) {
 		statecheck.ExpectKnownValue(livePreviewVariablesAddress, tfjsonpath.New("timeouts").AtMapKey("read"), knownvalue.StringExact("4m")),
 	}
 	ignored.ConfigPlanChecks = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(livePreviewVariablesAddress, plancheck.ResourceActionUpdate)}}
-	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{initial, ignored}})
-	mutex.Lock()
-	defer mutex.Unlock()
+	testAccMockedResource(t, requests, resource.TestCase{Steps: []resource.TestStep{initial, ignored}})
 
-	require.Len(t, writes, 2)
-
-	for _, body := range writes {
-		require.JSONEq(t, testJSON(map[string]any{"variables": map[string]any{"managed": "original"}}), body)
-	}
+	puts := requests.matchingRequests(http.MethodPut, "")
+	require.Len(t, puts, 1)
+	require.JSONEq(t, testJSON(map[string]any{"variables": map[string]any{"managed": "original"}}), string(puts[0].body))
 }
 
 func TestAccLivePreviewVariablesResourceIdentityReplacement(t *testing.T) {
