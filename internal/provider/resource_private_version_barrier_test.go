@@ -394,7 +394,7 @@ func requiredPrivateVersionResourceCases(t *testing.T) []requiredPrivateVersionR
 				IDIdentityModel:   IDIdentityModel{ID: types.StringValue("organization/team")},
 				TeamIdentityModel: TeamIdentityModel{OrganizationID: types.StringValue("organization"), TeamID: types.StringValue("team")},
 				Name:              types.StringValue("Team"),
-				Description:       types.StringNull(),
+				Description:       types.StringValue(""),
 				Timeouts:          TimeoutsNull(),
 			},
 		},

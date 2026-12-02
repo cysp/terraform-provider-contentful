@@ -248,6 +248,10 @@ func (r *previewEnvironmentResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, previewEnvironmentIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiagnostics := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiagnostics...)
 

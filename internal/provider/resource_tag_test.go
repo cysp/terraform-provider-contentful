@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"maps"
+	"net/http"
 	"regexp"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAccTagResourceImport(t *testing.T) {
@@ -158,4 +160,52 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccTagResourceTimeoutOnlyUpdatePreservesConcurrentRename(t *testing.T) {
+	t.Parallel()
+
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("space", "master")
+	requests := &taxonomyRequestBodyRecorder{next: server}
+
+	const address = "contentful_tag.test"
+
+	testAccMockedResource(t, requests, resource.TestCase{Steps: []resource.TestStep{
+		{ConfigDirectory: config.TestNameDirectory()},
+		{
+			ConfigDirectory: config.TestNameDirectory(),
+			ConfigVariables: config.Variables{"timeouts": config.ObjectVariable(map[string]config.Variable{"update": config.StringVariable("3m")})},
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+					afterPlan(func() {
+						requests.reset()
+
+						result, err := server.Handler().PutTag(t.Context(), &cm.TagRequest{Name: "external", Sys: cm.TagRequestSys{Type: cm.TagRequestSysTypeTag}}, cm.PutTagParams{
+							SpaceID: "space", EnvironmentID: "master", TagID: "tag", XContentfulVersion: cm.NewOptInt(1),
+						})
+						require.NoError(t, err)
+						require.IsType(t, &cm.TagStatusCode{}, result)
+					}),
+				},
+				PostApplyPostRefresh: []plancheck.PlanCheck{
+					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("name"), knownvalue.StringExact("external"))},
+				},
+			},
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue(address, tfjsonpath.New("timeouts").AtMapKey("update"), knownvalue.StringExact("3m")),
+			},
+			ExpectNonEmptyPlan: true, // The next plan corrects the external rename.
+			PostApplyFunc:      func() { require.Empty(t, requests.matchingRequests(http.MethodPut, "")) },
+		},
+		{
+			ConfigDirectory: config.TestNameDirectory(),
+			PostApplyFunc: func() {
+				puts := requests.matchingRequests(http.MethodPut, "")
+				require.Len(t, puts, 1)
+				require.Equal(t, "2", puts[0].version)
+			},
+		},
+	}})
 }

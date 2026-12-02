@@ -200,6 +200,10 @@ func (r *environmentResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 

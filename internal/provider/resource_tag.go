@@ -186,6 +186,10 @@ func (r *tagResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, tagIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 

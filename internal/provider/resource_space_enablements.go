@@ -200,6 +200,10 @@ func (r *spaceEnablementsResource) Update(ctx context.Context, req resource.Upda
 
 	defer cancel()
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, spaceEnablementsIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 

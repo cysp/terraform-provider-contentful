@@ -212,6 +212,10 @@ func (r *localeResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, localeIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiagnostics := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiagnostics...)
 

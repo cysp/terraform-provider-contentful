@@ -196,6 +196,10 @@ func (r *environmentAliasResource) Update(ctx context.Context, req resource.Upda
 		return
 	}
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentAliasIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 
