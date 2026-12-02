@@ -42,6 +42,18 @@ func TestTimeoutOnlyPlanAndApplyPreservePrivateVersion(t *testing.T) {
 
 			var values map[string]tftypes.Value
 			require.NoError(t, raw.As(&values))
+
+			identities, err := server.GetResourceIdentitySchemas(t.Context(), &tfprotov6.GetResourceIdentitySchemasRequest{})
+			require.NoError(t, err)
+			require.Empty(t, identities.Diagnostics)
+			identity := identities.IdentitySchemas[test.typeName]
+			identityValues := make(map[string]tftypes.Value, len(identity.IdentityAttributes))
+
+			for _, attribute := range identity.IdentityAttributes {
+				identityValues[attribute.Name] = values[attribute.Name]
+			}
+
+			wantIdentity := tftypes.NewValue(identity.ValueType(), identityValues)
 			values["timeouts"], err = tftypes.ValueFromJSONWithOpts([]byte(testJSON(map[string]string{"update": "3m"})), values["timeouts"].Type(), tftypes.ValueFromJSONOpts{})
 			require.NoError(t, err)
 
@@ -85,6 +97,10 @@ func TestTimeoutOnlyPlanAndApplyPreservePrivateVersion(t *testing.T) {
 				require.NoError(t, err)
 				require.True(t, want.Equal(got), "expected %s, got %s", want, got)
 				require.NotNil(t, result.NewIdentity)
+				require.NotNil(t, result.NewIdentity.IdentityData)
+				gotIdentity, err := result.NewIdentity.IdentityData.Unmarshal(identity.ValueType())
+				require.NoError(t, err)
+				require.True(t, wantIdentity.Equal(gotIdentity), "expected identity %s, got %s", wantIdentity, gotIdentity)
 				require.Zero(t, calls.Load())
 			}
 		})
