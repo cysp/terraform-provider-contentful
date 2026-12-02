@@ -34,6 +34,9 @@ func recordError(string, error) {}
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published
 func (s *Server) handleActivateContentTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -129,7 +132,8 @@ func (s *Server) handleActivateContentTypeRequest(args [3]string, argsEscaped bo
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -174,6 +178,9 @@ func (s *Server) handleActivateContentTypeRequest(args [3]string, argsEscaped bo
 //
 // POST /spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}/access_tokens
 func (s *Server) handleCreateAppAccessTokenRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}/access_tokens"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -265,7 +272,8 @@ func (s *Server) handleCreateAppAccessTokenRequest(args [3]string, argsEscaped b
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -308,6 +316,9 @@ func (s *Server) handleCreateAppAccessTokenRequest(args [3]string, argsEscaped b
 //
 // POST /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (s *Server) handleCreateAppActionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -410,7 +421,8 @@ func (s *Server) handleCreateAppActionRequest(args [2]string, argsEscaped bool, 
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -455,6 +467,9 @@ func (s *Server) handleCreateAppActionRequest(args [2]string, argsEscaped bool, 
 //
 // POST /organizations/{organization_id}/app_definitions
 func (s *Server) handleCreateAppDefinitionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -553,7 +568,8 @@ func (s *Server) handleCreateAppDefinitionRequest(args [1]string, argsEscaped bo
 					In:   "path",
 				}: params.OrganizationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -598,6 +614,9 @@ func (s *Server) handleCreateAppDefinitionRequest(args [1]string, argsEscaped bo
 //
 // POST /organizations/{organization_id}/app_definitions/{app_definition_id}/keys
 func (s *Server) handleCreateAppKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/keys"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -700,7 +719,8 @@ func (s *Server) handleCreateAppKeyRequest(args [2]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -745,6 +765,9 @@ func (s *Server) handleCreateAppKeyRequest(args [2]string, argsEscaped bool, w h
 //
 // POST /spaces/{space_id}/api_keys
 func (s *Server) handleCreateDeliveryAPIKeyRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/api_keys"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -843,7 +866,8 @@ func (s *Server) handleCreateDeliveryAPIKeyRequest(args [1]string, argsEscaped b
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -888,6 +912,9 @@ func (s *Server) handleCreateDeliveryAPIKeyRequest(args [1]string, argsEscaped b
 //
 // POST /spaces/{space_id}/environments/{environment_id}/entries
 func (s *Server) handleCreateEntryRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -994,7 +1021,8 @@ func (s *Server) handleCreateEntryRequest(args [2]string, argsEscaped bool, w ht
 					In:   "header",
 				}: params.XContentfulContentType,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1039,6 +1067,9 @@ func (s *Server) handleCreateEntryRequest(args [2]string, argsEscaped bool, w ht
 //
 // POST /spaces/{space_id}/environments/{environment_id}/locales
 func (s *Server) handleCreateLocaleRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/locales"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1141,7 +1172,8 @@ func (s *Server) handleCreateLocaleRequest(args [2]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1186,6 +1218,9 @@ func (s *Server) handleCreateLocaleRequest(args [2]string, argsEscaped bool, w h
 //
 // PUT /spaces/{space_id}/environments/{environment_id}
 func (s *Server) handleCreateOrUpdateEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1296,7 +1331,8 @@ func (s *Server) handleCreateOrUpdateEnvironmentRequest(args [2]string, argsEsca
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1341,6 +1377,9 @@ func (s *Server) handleCreateOrUpdateEnvironmentRequest(args [2]string, argsEsca
 //
 // PUT /spaces/{space_id}/environment_aliases/{environment_alias_id}
 func (s *Server) handleCreateOrUpdateEnvironmentAliasRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environment_aliases/{environment_alias_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1447,7 +1486,8 @@ func (s *Server) handleCreateOrUpdateEnvironmentAliasRequest(args [2]string, arg
 					In:   "path",
 				}: params.EnvironmentAliasID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1492,6 +1532,9 @@ func (s *Server) handleCreateOrUpdateEnvironmentAliasRequest(args [2]string, arg
 //
 // POST /users/me/access_tokens
 func (s *Server) handleCreatePersonalAccessTokenRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/users/me/access_tokens"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1575,6 +1618,7 @@ func (s *Server) handleCreatePersonalAccessTokenRequest(args [0]string, argsEsca
 			Body:             request,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -1620,6 +1664,9 @@ func (s *Server) handleCreatePersonalAccessTokenRequest(args [0]string, argsEsca
 //
 // POST /spaces/{space_id}/preview_environments
 func (s *Server) handleCreatePreviewEnvironmentRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/preview_environments"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1718,7 +1765,8 @@ func (s *Server) handleCreatePreviewEnvironmentRequest(args [1]string, argsEscap
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1763,6 +1811,9 @@ func (s *Server) handleCreatePreviewEnvironmentRequest(args [1]string, argsEscap
 //
 // POST /spaces/{space_id}/roles
 func (s *Server) handleCreateRoleRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/roles"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -1861,7 +1912,8 @@ func (s *Server) handleCreateRoleRequest(args [1]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1906,6 +1958,9 @@ func (s *Server) handleCreateRoleRequest(args [1]string, argsEscaped bool, w htt
 //
 // POST /organizations/{organization_id}/teams
 func (s *Server) handleCreateTeamRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/teams"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2004,7 +2059,8 @@ func (s *Server) handleCreateTeamRequest(args [1]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.OrganizationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2049,6 +2105,9 @@ func (s *Server) handleCreateTeamRequest(args [1]string, argsEscaped bool, w htt
 //
 // POST /spaces/{space_id}/team_space_memberships
 func (s *Server) handleCreateTeamSpaceMembershipRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/team_space_memberships"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2151,7 +2210,8 @@ func (s *Server) handleCreateTeamSpaceMembershipRequest(args [1]string, argsEsca
 					In:   "header",
 				}: params.XContentfulTeam,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2196,6 +2256,9 @@ func (s *Server) handleCreateTeamSpaceMembershipRequest(args [1]string, argsEsca
 //
 // POST /spaces/{space_id}/webhook_definitions
 func (s *Server) handleCreateWebhookDefinitionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_definitions"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2294,7 +2357,8 @@ func (s *Server) handleCreateWebhookDefinitionRequest(args [1]string, argsEscape
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2339,6 +2403,9 @@ func (s *Server) handleCreateWebhookDefinitionRequest(args [1]string, argsEscape
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published
 func (s *Server) handleDeactivateContentTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2430,7 +2497,8 @@ func (s *Server) handleDeactivateContentTypeRequest(args [3]string, argsEscaped 
 					In:   "path",
 				}: params.ContentTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2473,6 +2541,9 @@ func (s *Server) handleDeactivateContentTypeRequest(args [3]string, argsEscaped 
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleDeleteAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2564,7 +2635,8 @@ func (s *Server) handleDeleteAppActionRequest(args [3]string, argsEscaped bool, 
 					In:   "path",
 				}: params.AppActionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2609,6 +2681,9 @@ func (s *Server) handleDeleteAppActionRequest(args [3]string, argsEscaped bool, 
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}
 func (s *Server) handleDeleteAppDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2696,7 +2771,8 @@ func (s *Server) handleDeleteAppDefinitionRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2741,6 +2817,9 @@ func (s *Server) handleDeleteAppDefinitionRequest(args [2]string, argsEscaped bo
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription
 func (s *Server) handleDeleteAppEventSubscriptionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2828,7 +2907,8 @@ func (s *Server) handleDeleteAppEventSubscriptionRequest(args [2]string, argsEsc
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2873,6 +2953,9 @@ func (s *Server) handleDeleteAppEventSubscriptionRequest(args [2]string, argsEsc
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}
 func (s *Server) handleDeleteAppInstallationRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -2964,7 +3047,8 @@ func (s *Server) handleDeleteAppInstallationRequest(args [3]string, argsEscaped 
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3009,6 +3093,9 @@ func (s *Server) handleDeleteAppInstallationRequest(args [3]string, argsEscaped 
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/keys/{key_kid}
 func (s *Server) handleDeleteAppKeyRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/keys/{key_kid}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3100,7 +3187,8 @@ func (s *Server) handleDeleteAppKeyRequest(args [3]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.KeyKid,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3145,6 +3233,9 @@ func (s *Server) handleDeleteAppKeyRequest(args [3]string, argsEscaped bool, w h
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret
 func (s *Server) handleDeleteAppSigningSecretRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3232,7 +3323,8 @@ func (s *Server) handleDeleteAppSigningSecretRequest(args [2]string, argsEscaped
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3277,6 +3369,9 @@ func (s *Server) handleDeleteAppSigningSecretRequest(args [2]string, argsEscaped
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}
 func (s *Server) handleDeleteContentTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3368,7 +3463,8 @@ func (s *Server) handleDeleteContentTypeRequest(args [3]string, argsEscaped bool
 					In:   "path",
 				}: params.ContentTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3413,6 +3509,9 @@ func (s *Server) handleDeleteContentTypeRequest(args [3]string, argsEscaped bool
 //
 // DELETE /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleDeleteDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/api_keys/{api_key_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3500,7 +3599,8 @@ func (s *Server) handleDeleteDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 					In:   "path",
 				}: params.APIKeyID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3545,6 +3645,9 @@ func (s *Server) handleDeleteDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}
 func (s *Server) handleDeleteEntryRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3636,7 +3739,8 @@ func (s *Server) handleDeleteEntryRequest(args [3]string, argsEscaped bool, w ht
 					In:   "path",
 				}: params.EntryID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3681,6 +3785,9 @@ func (s *Server) handleDeleteEntryRequest(args [3]string, argsEscaped bool, w ht
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}
 func (s *Server) handleDeleteEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3768,7 +3875,8 @@ func (s *Server) handleDeleteEnvironmentRequest(args [2]string, argsEscaped bool
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3813,6 +3921,9 @@ func (s *Server) handleDeleteEnvironmentRequest(args [2]string, argsEscaped bool
 //
 // DELETE /spaces/{space_id}/environment_aliases/{environment_alias_id}
 func (s *Server) handleDeleteEnvironmentAliasRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environment_aliases/{environment_alias_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -3900,7 +4011,8 @@ func (s *Server) handleDeleteEnvironmentAliasRequest(args [2]string, argsEscaped
 					In:   "path",
 				}: params.EnvironmentAliasID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3945,6 +4057,9 @@ func (s *Server) handleDeleteEnvironmentAliasRequest(args [2]string, argsEscaped
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}
 func (s *Server) handleDeleteExtensionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4036,7 +4151,8 @@ func (s *Server) handleDeleteExtensionRequest(args [3]string, argsEscaped bool, 
 					In:   "path",
 				}: params.ExtensionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4081,6 +4197,9 @@ func (s *Server) handleDeleteExtensionRequest(args [3]string, argsEscaped bool, 
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/live_preview/variables
 func (s *Server) handleDeleteLivePreviewVariablesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/live_preview/variables"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4168,7 +4287,8 @@ func (s *Server) handleDeleteLivePreviewVariablesRequest(args [2]string, argsEsc
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4213,6 +4333,9 @@ func (s *Server) handleDeleteLivePreviewVariablesRequest(args [2]string, argsEsc
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/locales/{locale_id}
 func (s *Server) handleDeleteLocaleRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/locales/{locale_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4304,7 +4427,8 @@ func (s *Server) handleDeleteLocaleRequest(args [3]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.LocaleID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4349,6 +4473,9 @@ func (s *Server) handleDeleteLocaleRequest(args [3]string, argsEscaped bool, w h
 //
 // DELETE /spaces/{space_id}/preview_environments/{preview_environment_id}
 func (s *Server) handleDeletePreviewEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/preview_environments/{preview_environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4436,7 +4563,8 @@ func (s *Server) handleDeletePreviewEnvironmentRequest(args [2]string, argsEscap
 					In:   "path",
 				}: params.PreviewEnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4481,6 +4609,9 @@ func (s *Server) handleDeletePreviewEnvironmentRequest(args [2]string, argsEscap
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider
 func (s *Server) handleDeleteResourceProviderRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4568,7 +4699,8 @@ func (s *Server) handleDeleteResourceProviderRequest(args [2]string, argsEscaped
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4613,6 +4745,9 @@ func (s *Server) handleDeleteResourceProviderRequest(args [2]string, argsEscaped
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}
 func (s *Server) handleDeleteResourceTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4704,7 +4839,8 @@ func (s *Server) handleDeleteResourceTypeRequest(args [3]string, argsEscaped boo
 					In:   "path",
 				}: params.ResourceTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4749,6 +4885,9 @@ func (s *Server) handleDeleteResourceTypeRequest(args [3]string, argsEscaped boo
 //
 // DELETE /spaces/{space_id}/roles/{role_id}
 func (s *Server) handleDeleteRoleRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/roles/{role_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4836,7 +4975,8 @@ func (s *Server) handleDeleteRoleRequest(args [2]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.RoleID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4881,6 +5021,9 @@ func (s *Server) handleDeleteRoleRequest(args [2]string, argsEscaped bool, w htt
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/tags/{tag_id}
 func (s *Server) handleDeleteTagRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/tags/{tag_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -4976,7 +5119,8 @@ func (s *Server) handleDeleteTagRequest(args [3]string, argsEscaped bool, w http
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5021,6 +5165,9 @@ func (s *Server) handleDeleteTagRequest(args [3]string, argsEscaped bool, w http
 //
 // DELETE /organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}
 func (s *Server) handleDeleteTaxonomyConceptRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5112,7 +5259,8 @@ func (s *Server) handleDeleteTaxonomyConceptRequest(args [2]string, argsEscaped 
 					In:   "path",
 				}: params.TaxonomyConceptID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5157,6 +5305,9 @@ func (s *Server) handleDeleteTaxonomyConceptRequest(args [2]string, argsEscaped 
 //
 // DELETE /organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}
 func (s *Server) handleDeleteTaxonomyConceptSchemeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5248,7 +5399,8 @@ func (s *Server) handleDeleteTaxonomyConceptSchemeRequest(args [2]string, argsEs
 					In:   "path",
 				}: params.TaxonomyConceptSchemeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5293,6 +5445,9 @@ func (s *Server) handleDeleteTaxonomyConceptSchemeRequest(args [2]string, argsEs
 //
 // DELETE /organizations/{organization_id}/teams/{team_id}
 func (s *Server) handleDeleteTeamRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/teams/{team_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5380,7 +5535,8 @@ func (s *Server) handleDeleteTeamRequest(args [2]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.TeamID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5425,6 +5581,9 @@ func (s *Server) handleDeleteTeamRequest(args [2]string, argsEscaped bool, w htt
 //
 // DELETE /spaces/{space_id}/team_space_memberships/{team_space_membership_id}
 func (s *Server) handleDeleteTeamSpaceMembershipRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/team_space_memberships/{team_space_membership_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5512,7 +5671,8 @@ func (s *Server) handleDeleteTeamSpaceMembershipRequest(args [2]string, argsEsca
 					In:   "path",
 				}: params.TeamSpaceMembershipID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5557,6 +5717,9 @@ func (s *Server) handleDeleteTeamSpaceMembershipRequest(args [2]string, argsEsca
 //
 // DELETE /spaces/{space_id}/webhook_definitions/{webhook_definition_id}
 func (s *Server) handleDeleteWebhookDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_definitions/{webhook_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5644,7 +5807,8 @@ func (s *Server) handleDeleteWebhookDefinitionRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.WebhookDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5689,6 +5853,9 @@ func (s *Server) handleDeleteWebhookDefinitionRequest(args [2]string, argsEscape
 //
 // DELETE /spaces/{space_id}/webhook_settings/signing_secret
 func (s *Server) handleDeleteWebhookSigningSecretRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_settings/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5772,7 +5939,8 @@ func (s *Server) handleDeleteWebhookSigningSecretRequest(args [1]string, argsEsc
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5815,6 +5983,9 @@ func (s *Server) handleDeleteWebhookSigningSecretRequest(args [1]string, argsEsc
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -5906,7 +6077,8 @@ func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.AppActionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5949,6 +6121,9 @@ func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w h
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (s *Server) handleGetAppActionsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6044,7 +6219,8 @@ func (s *Server) handleGetAppActionsRequest(args [2]string, argsEscaped bool, w 
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6089,6 +6265,9 @@ func (s *Server) handleGetAppActionsRequest(args [2]string, argsEscaped bool, w 
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}
 func (s *Server) handleGetAppDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6176,7 +6355,8 @@ func (s *Server) handleGetAppDefinitionRequest(args [2]string, argsEscaped bool,
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6221,6 +6401,9 @@ func (s *Server) handleGetAppDefinitionRequest(args [2]string, argsEscaped bool,
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription
 func (s *Server) handleGetAppEventSubscriptionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6308,7 +6491,8 @@ func (s *Server) handleGetAppEventSubscriptionRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6353,6 +6537,9 @@ func (s *Server) handleGetAppEventSubscriptionRequest(args [2]string, argsEscape
 //
 // GET /spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}
 func (s *Server) handleGetAppInstallationRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6444,7 +6631,8 @@ func (s *Server) handleGetAppInstallationRequest(args [3]string, argsEscaped boo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6489,6 +6677,9 @@ func (s *Server) handleGetAppInstallationRequest(args [3]string, argsEscaped boo
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/keys/{key_kid}
 func (s *Server) handleGetAppKeyRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/keys/{key_kid}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6580,7 +6771,8 @@ func (s *Server) handleGetAppKeyRequest(args [3]string, argsEscaped bool, w http
 					In:   "path",
 				}: params.KeyKid,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6625,6 +6817,9 @@ func (s *Server) handleGetAppKeyRequest(args [3]string, argsEscaped bool, w http
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/keys
 func (s *Server) handleGetAppKeysRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/keys"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6720,7 +6915,8 @@ func (s *Server) handleGetAppKeysRequest(args [2]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6765,6 +6961,9 @@ func (s *Server) handleGetAppKeysRequest(args [2]string, argsEscaped bool, w htt
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret
 func (s *Server) handleGetAppSigningSecretRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6852,7 +7051,8 @@ func (s *Server) handleGetAppSigningSecretRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6897,6 +7097,9 @@ func (s *Server) handleGetAppSigningSecretRequest(args [2]string, argsEscaped bo
 //
 // GET /users/me
 func (s *Server) handleGetAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/users/me"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -6965,6 +7168,7 @@ func (s *Server) handleGetAuthenticatedUserRequest(args [0]string, argsEscaped b
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -7010,6 +7214,9 @@ func (s *Server) handleGetAuthenticatedUserRequest(args [0]string, argsEscaped b
 //
 // GET /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}
 func (s *Server) handleGetContentTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7101,7 +7308,8 @@ func (s *Server) handleGetContentTypeRequest(args [3]string, argsEscaped bool, w
 					In:   "path",
 				}: params.ContentTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7146,6 +7354,9 @@ func (s *Server) handleGetContentTypeRequest(args [3]string, argsEscaped bool, w
 //
 // GET /spaces/{space_id}/environments/{environment_id}/content_types
 func (s *Server) handleGetContentTypesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7245,7 +7456,8 @@ func (s *Server) handleGetContentTypesRequest(args [2]string, argsEscaped bool, 
 					In:   "query",
 				}: params.Order,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7290,6 +7502,9 @@ func (s *Server) handleGetContentTypesRequest(args [2]string, argsEscaped bool, 
 //
 // GET /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleGetDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/api_keys/{api_key_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7377,7 +7592,8 @@ func (s *Server) handleGetDeliveryAPIKeyRequest(args [2]string, argsEscaped bool
 					In:   "path",
 				}: params.APIKeyID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7422,6 +7638,9 @@ func (s *Server) handleGetDeliveryAPIKeyRequest(args [2]string, argsEscaped bool
 //
 // GET /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface
 func (s *Server) handleGetEditorInterfaceRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7513,7 +7732,8 @@ func (s *Server) handleGetEditorInterfaceRequest(args [3]string, argsEscaped boo
 					In:   "path",
 				}: params.ContentTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7558,6 +7778,9 @@ func (s *Server) handleGetEditorInterfaceRequest(args [3]string, argsEscaped boo
 //
 // GET /spaces/{space_id}/environments/{environment_id}/entries
 func (s *Server) handleGetEntriesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7661,7 +7884,8 @@ func (s *Server) handleGetEntriesRequest(args [2]string, argsEscaped bool, w htt
 					In:   "query",
 				}: params.ContentType,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7706,6 +7930,9 @@ func (s *Server) handleGetEntriesRequest(args [2]string, argsEscaped bool, w htt
 //
 // GET /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}
 func (s *Server) handleGetEntryRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7797,7 +8024,8 @@ func (s *Server) handleGetEntryRequest(args [3]string, argsEscaped bool, w http.
 					In:   "path",
 				}: params.EntryID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7842,6 +8070,9 @@ func (s *Server) handleGetEntryRequest(args [3]string, argsEscaped bool, w http.
 //
 // GET /spaces/{space_id}/environments/{environment_id}
 func (s *Server) handleGetEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -7929,7 +8160,8 @@ func (s *Server) handleGetEnvironmentRequest(args [2]string, argsEscaped bool, w
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7974,6 +8206,9 @@ func (s *Server) handleGetEnvironmentRequest(args [2]string, argsEscaped bool, w
 //
 // GET /spaces/{space_id}/environment_aliases/{environment_alias_id}
 func (s *Server) handleGetEnvironmentAliasRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environment_aliases/{environment_alias_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8061,7 +8296,8 @@ func (s *Server) handleGetEnvironmentAliasRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.EnvironmentAliasID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8106,6 +8342,9 @@ func (s *Server) handleGetEnvironmentAliasRequest(args [2]string, argsEscaped bo
 //
 // GET /spaces/{space_id}/environment_aliases
 func (s *Server) handleGetEnvironmentAliasesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environment_aliases"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8197,7 +8436,8 @@ func (s *Server) handleGetEnvironmentAliasesRequest(args [1]string, argsEscaped 
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8242,6 +8482,9 @@ func (s *Server) handleGetEnvironmentAliasesRequest(args [1]string, argsEscaped 
 //
 // GET /spaces/{space_id}/environments
 func (s *Server) handleGetEnvironmentsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8333,7 +8576,8 @@ func (s *Server) handleGetEnvironmentsRequest(args [1]string, argsEscaped bool, 
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8378,6 +8622,9 @@ func (s *Server) handleGetEnvironmentsRequest(args [1]string, argsEscaped bool, 
 //
 // GET /spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}
 func (s *Server) handleGetExtensionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8469,7 +8716,8 @@ func (s *Server) handleGetExtensionRequest(args [3]string, argsEscaped bool, w h
 					In:   "path",
 				}: params.ExtensionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8514,6 +8762,9 @@ func (s *Server) handleGetExtensionRequest(args [3]string, argsEscaped bool, w h
 //
 // GET /spaces/{space_id}/environments/{environment_id}/live_preview/variables
 func (s *Server) handleGetLivePreviewVariablesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/live_preview/variables"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8601,7 +8852,8 @@ func (s *Server) handleGetLivePreviewVariablesRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8646,6 +8898,9 @@ func (s *Server) handleGetLivePreviewVariablesRequest(args [2]string, argsEscape
 //
 // GET /spaces/{space_id}/environments/{environment_id}/locales/{locale_id}
 func (s *Server) handleGetLocaleRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/locales/{locale_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8737,7 +8992,8 @@ func (s *Server) handleGetLocaleRequest(args [3]string, argsEscaped bool, w http
 					In:   "path",
 				}: params.LocaleID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8782,6 +9038,9 @@ func (s *Server) handleGetLocaleRequest(args [3]string, argsEscaped bool, w http
 //
 // GET /spaces/{space_id}/environments/{environment_id}/locales
 func (s *Server) handleGetLocalesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/locales"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -8877,7 +9136,8 @@ func (s *Server) handleGetLocalesRequest(args [2]string, argsEscaped bool, w htt
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8922,6 +9182,9 @@ func (s *Server) handleGetLocalesRequest(args [2]string, argsEscaped bool, w htt
 //
 // GET /app_definitions
 func (s *Server) handleGetMarketplaceAppDefinitionsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/app_definitions"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9005,7 +9268,8 @@ func (s *Server) handleGetMarketplaceAppDefinitionsRequest(args [0]string, argsE
 					In:   "query",
 				}: params.SysIDIn,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9050,6 +9314,9 @@ func (s *Server) handleGetMarketplaceAppDefinitionsRequest(args [0]string, argsE
 //
 // GET /users/me/access_tokens/{access_token_id}
 func (s *Server) handleGetPersonalAccessTokenRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/users/me/access_tokens/{access_token_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9133,7 +9400,8 @@ func (s *Server) handleGetPersonalAccessTokenRequest(args [1]string, argsEscaped
 					In:   "path",
 				}: params.AccessTokenID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9178,6 +9446,9 @@ func (s *Server) handleGetPersonalAccessTokenRequest(args [1]string, argsEscaped
 //
 // GET /spaces/{space_id}/preview_api_keys/{preview_api_key_id}
 func (s *Server) handleGetPreviewAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/preview_api_keys/{preview_api_key_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9265,7 +9536,8 @@ func (s *Server) handleGetPreviewAPIKeyRequest(args [2]string, argsEscaped bool,
 					In:   "path",
 				}: params.PreviewAPIKeyID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9310,6 +9582,9 @@ func (s *Server) handleGetPreviewAPIKeyRequest(args [2]string, argsEscaped bool,
 //
 // GET /spaces/{space_id}/preview_environments/{preview_environment_id}
 func (s *Server) handleGetPreviewEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/preview_environments/{preview_environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9397,7 +9672,8 @@ func (s *Server) handleGetPreviewEnvironmentRequest(args [2]string, argsEscaped 
 					In:   "path",
 				}: params.PreviewEnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9442,6 +9718,9 @@ func (s *Server) handleGetPreviewEnvironmentRequest(args [2]string, argsEscaped 
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider
 func (s *Server) handleGetResourceProviderRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9529,7 +9808,8 @@ func (s *Server) handleGetResourceProviderRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9574,6 +9854,9 @@ func (s *Server) handleGetResourceProviderRequest(args [2]string, argsEscaped bo
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}
 func (s *Server) handleGetResourceTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9665,7 +9948,8 @@ func (s *Server) handleGetResourceTypeRequest(args [3]string, argsEscaped bool, 
 					In:   "path",
 				}: params.ResourceTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9710,6 +9994,9 @@ func (s *Server) handleGetResourceTypeRequest(args [3]string, argsEscaped bool, 
 //
 // GET /spaces/{space_id}/roles/{role_id}
 func (s *Server) handleGetRoleRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/roles/{role_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9797,7 +10084,8 @@ func (s *Server) handleGetRoleRequest(args [2]string, argsEscaped bool, w http.R
 					In:   "path",
 				}: params.RoleID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9842,6 +10130,9 @@ func (s *Server) handleGetRoleRequest(args [2]string, argsEscaped bool, w http.R
 //
 // GET /spaces/{space_id}/roles
 func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/roles"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -9933,7 +10224,8 @@ func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -9978,6 +10270,9 @@ func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.
 //
 // GET /spaces/{space_id}
 func (s *Server) handleGetSpaceRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10061,7 +10356,8 @@ func (s *Server) handleGetSpaceRequest(args [1]string, argsEscaped bool, w http.
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10106,6 +10402,9 @@ func (s *Server) handleGetSpaceRequest(args [1]string, argsEscaped bool, w http.
 //
 // GET /spaces/{space_id}/enablements
 func (s *Server) handleGetSpaceEnablementsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/enablements"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10189,7 +10488,8 @@ func (s *Server) handleGetSpaceEnablementsRequest(args [1]string, argsEscaped bo
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10234,6 +10534,9 @@ func (s *Server) handleGetSpaceEnablementsRequest(args [1]string, argsEscaped bo
 //
 // GET /spaces
 func (s *Server) handleGetSpacesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10325,7 +10628,8 @@ func (s *Server) handleGetSpacesRequest(args [0]string, argsEscaped bool, w http
 					In:   "header",
 				}: params.XContentfulOrganization,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10370,6 +10674,9 @@ func (s *Server) handleGetSpacesRequest(args [0]string, argsEscaped bool, w http
 //
 // GET /spaces/{space_id}/environments/{environment_id}/tags/{tag_id}
 func (s *Server) handleGetTagRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/tags/{tag_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10461,7 +10768,8 @@ func (s *Server) handleGetTagRequest(args [3]string, argsEscaped bool, w http.Re
 					In:   "path",
 				}: params.TagID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10506,6 +10814,9 @@ func (s *Server) handleGetTagRequest(args [3]string, argsEscaped bool, w http.Re
 //
 // GET /organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}
 func (s *Server) handleGetTaxonomyConceptRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10593,7 +10904,8 @@ func (s *Server) handleGetTaxonomyConceptRequest(args [2]string, argsEscaped boo
 					In:   "path",
 				}: params.TaxonomyConceptID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10638,6 +10950,9 @@ func (s *Server) handleGetTaxonomyConceptRequest(args [2]string, argsEscaped boo
 //
 // GET /organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}
 func (s *Server) handleGetTaxonomyConceptSchemeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10725,7 +11040,8 @@ func (s *Server) handleGetTaxonomyConceptSchemeRequest(args [2]string, argsEscap
 					In:   "path",
 				}: params.TaxonomyConceptSchemeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10770,6 +11086,9 @@ func (s *Server) handleGetTaxonomyConceptSchemeRequest(args [2]string, argsEscap
 //
 // GET /organizations/{organization_id}/teams/{team_id}
 func (s *Server) handleGetTeamRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/teams/{team_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10857,7 +11176,8 @@ func (s *Server) handleGetTeamRequest(args [2]string, argsEscaped bool, w http.R
 					In:   "path",
 				}: params.TeamID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -10902,6 +11222,9 @@ func (s *Server) handleGetTeamRequest(args [2]string, argsEscaped bool, w http.R
 //
 // GET /spaces/{space_id}/team_space_memberships/{team_space_membership_id}
 func (s *Server) handleGetTeamSpaceMembershipRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/team_space_memberships/{team_space_membership_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -10989,7 +11312,8 @@ func (s *Server) handleGetTeamSpaceMembershipRequest(args [2]string, argsEscaped
 					In:   "path",
 				}: params.TeamSpaceMembershipID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11034,6 +11358,9 @@ func (s *Server) handleGetTeamSpaceMembershipRequest(args [2]string, argsEscaped
 //
 // GET /organizations/{organization_id}/teams
 func (s *Server) handleGetTeamsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/teams"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11125,7 +11452,8 @@ func (s *Server) handleGetTeamsRequest(args [1]string, argsEscaped bool, w http.
 					In:   "path",
 				}: params.OrganizationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11170,6 +11498,9 @@ func (s *Server) handleGetTeamsRequest(args [1]string, argsEscaped bool, w http.
 //
 // GET /spaces/{space_id}/webhook_definitions/{webhook_definition_id}
 func (s *Server) handleGetWebhookDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_definitions/{webhook_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11257,7 +11588,8 @@ func (s *Server) handleGetWebhookDefinitionRequest(args [2]string, argsEscaped b
 					In:   "path",
 				}: params.WebhookDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11302,6 +11634,9 @@ func (s *Server) handleGetWebhookDefinitionRequest(args [2]string, argsEscaped b
 //
 // GET /spaces/{space_id}/webhook_settings/signing_secret
 func (s *Server) handleGetWebhookSigningSecretRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_settings/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11385,7 +11720,8 @@ func (s *Server) handleGetWebhookSigningSecretRequest(args [1]string, argsEscape
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11430,6 +11766,9 @@ func (s *Server) handleGetWebhookSigningSecretRequest(args [1]string, argsEscape
 //
 // PATCH /organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}
 func (s *Server) handlePatchTaxonomyConceptRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11536,7 +11875,8 @@ func (s *Server) handlePatchTaxonomyConceptRequest(args [2]string, argsEscaped b
 					In:   "path",
 				}: params.TaxonomyConceptID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11581,6 +11921,9 @@ func (s *Server) handlePatchTaxonomyConceptRequest(args [2]string, argsEscaped b
 //
 // PATCH /organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}
 func (s *Server) handlePatchTaxonomyConceptSchemeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11687,7 +12030,8 @@ func (s *Server) handlePatchTaxonomyConceptSchemeRequest(args [2]string, argsEsc
 					In:   "path",
 				}: params.TaxonomyConceptSchemeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11732,6 +12076,9 @@ func (s *Server) handlePatchTaxonomyConceptSchemeRequest(args [2]string, argsEsc
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published
 func (s *Server) handlePublishEntryRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11827,7 +12174,8 @@ func (s *Server) handlePublishEntryRequest(args [3]string, argsEscaped bool, w h
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -11872,6 +12220,9 @@ func (s *Server) handlePublishEntryRequest(args [3]string, argsEscaped bool, w h
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}
 func (s *Server) handlePutAppDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -11974,7 +12325,8 @@ func (s *Server) handlePutAppDefinitionRequest(args [2]string, argsEscaped bool,
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12019,6 +12371,9 @@ func (s *Server) handlePutAppDefinitionRequest(args [2]string, argsEscaped bool,
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription
 func (s *Server) handlePutAppEventSubscriptionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12121,7 +12476,8 @@ func (s *Server) handlePutAppEventSubscriptionRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12166,6 +12522,9 @@ func (s *Server) handlePutAppEventSubscriptionRequest(args [2]string, argsEscape
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}
 func (s *Server) handlePutAppInstallationRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12276,7 +12635,8 @@ func (s *Server) handlePutAppInstallationRequest(args [3]string, argsEscaped boo
 					In:   "header",
 				}: params.XContentfulMarketplace,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12321,6 +12681,9 @@ func (s *Server) handlePutAppInstallationRequest(args [3]string, argsEscaped boo
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret
 func (s *Server) handlePutAppSigningSecretRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12423,7 +12786,8 @@ func (s *Server) handlePutAppSigningSecretRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12468,6 +12832,9 @@ func (s *Server) handlePutAppSigningSecretRequest(args [2]string, argsEscaped bo
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}
 func (s *Server) handlePutContentTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12578,7 +12945,8 @@ func (s *Server) handlePutContentTypeRequest(args [3]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12623,6 +12991,9 @@ func (s *Server) handlePutContentTypeRequest(args [3]string, argsEscaped bool, w
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface
 func (s *Server) handlePutEditorInterfaceRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12733,7 +13104,8 @@ func (s *Server) handlePutEditorInterfaceRequest(args [3]string, argsEscaped boo
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12778,6 +13150,9 @@ func (s *Server) handlePutEditorInterfaceRequest(args [3]string, argsEscaped boo
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}
 func (s *Server) handlePutEntryRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -12892,7 +13267,8 @@ func (s *Server) handlePutEntryRequest(args [3]string, argsEscaped bool, w http.
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -12937,6 +13313,9 @@ func (s *Server) handlePutEntryRequest(args [3]string, argsEscaped bool, w http.
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}
 func (s *Server) handlePutExtensionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13047,7 +13426,8 @@ func (s *Server) handlePutExtensionRequest(args [3]string, argsEscaped bool, w h
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13092,6 +13472,9 @@ func (s *Server) handlePutExtensionRequest(args [3]string, argsEscaped bool, w h
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/live_preview/variables
 func (s *Server) handlePutLivePreviewVariablesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/live_preview/variables"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13198,7 +13581,8 @@ func (s *Server) handlePutLivePreviewVariablesRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.EnvironmentID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13243,6 +13627,9 @@ func (s *Server) handlePutLivePreviewVariablesRequest(args [2]string, argsEscape
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/locales/{locale_id}
 func (s *Server) handlePutLocaleRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/locales/{locale_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13353,7 +13740,8 @@ func (s *Server) handlePutLocaleRequest(args [3]string, argsEscaped bool, w http
 					In:   "path",
 				}: params.LocaleID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13398,6 +13786,9 @@ func (s *Server) handlePutLocaleRequest(args [3]string, argsEscaped bool, w http
 //
 // PUT /spaces/{space_id}/preview_environments/{preview_environment_id}
 func (s *Server) handlePutPreviewEnvironmentRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/preview_environments/{preview_environment_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13504,7 +13895,8 @@ func (s *Server) handlePutPreviewEnvironmentRequest(args [2]string, argsEscaped 
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13549,6 +13941,9 @@ func (s *Server) handlePutPreviewEnvironmentRequest(args [2]string, argsEscaped 
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider
 func (s *Server) handlePutResourceProviderRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13651,7 +14046,8 @@ func (s *Server) handlePutResourceProviderRequest(args [2]string, argsEscaped bo
 					In:   "path",
 				}: params.AppDefinitionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13696,6 +14092,9 @@ func (s *Server) handlePutResourceProviderRequest(args [2]string, argsEscaped bo
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}
 func (s *Server) handlePutResourceTypeRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13802,7 +14201,8 @@ func (s *Server) handlePutResourceTypeRequest(args [3]string, argsEscaped bool, 
 					In:   "path",
 				}: params.ResourceTypeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13847,6 +14247,9 @@ func (s *Server) handlePutResourceTypeRequest(args [3]string, argsEscaped bool, 
 //
 // PUT /spaces/{space_id}/enablements
 func (s *Server) handlePutSpaceEnablementsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/enablements"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -13949,7 +14352,8 @@ func (s *Server) handlePutSpaceEnablementsRequest(args [1]string, argsEscaped bo
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -13994,6 +14398,9 @@ func (s *Server) handlePutSpaceEnablementsRequest(args [1]string, argsEscaped bo
 //
 // PUT /spaces/{space_id}/environments/{environment_id}/tags/{tag_id}
 func (s *Server) handlePutTagRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/tags/{tag_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14108,7 +14515,8 @@ func (s *Server) handlePutTagRequest(args [3]string, argsEscaped bool, w http.Re
 					In:   "header",
 				}: params.XContentfulTagVisibility,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14153,6 +14561,9 @@ func (s *Server) handlePutTagRequest(args [3]string, argsEscaped bool, w http.Re
 //
 // PUT /organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}
 func (s *Server) handlePutTaxonomyConceptRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14255,7 +14666,8 @@ func (s *Server) handlePutTaxonomyConceptRequest(args [2]string, argsEscaped boo
 					In:   "path",
 				}: params.TaxonomyConceptID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14300,6 +14712,9 @@ func (s *Server) handlePutTaxonomyConceptRequest(args [2]string, argsEscaped boo
 //
 // PUT /organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}
 func (s *Server) handlePutTaxonomyConceptSchemeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14402,7 +14817,8 @@ func (s *Server) handlePutTaxonomyConceptSchemeRequest(args [2]string, argsEscap
 					In:   "path",
 				}: params.TaxonomyConceptSchemeID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14447,6 +14863,9 @@ func (s *Server) handlePutTaxonomyConceptSchemeRequest(args [2]string, argsEscap
 //
 // PUT /organizations/{organization_id}/teams/{team_id}
 func (s *Server) handlePutTeamRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/teams/{team_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14553,7 +14972,8 @@ func (s *Server) handlePutTeamRequest(args [2]string, argsEscaped bool, w http.R
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14598,6 +15018,9 @@ func (s *Server) handlePutTeamRequest(args [2]string, argsEscaped bool, w http.R
 //
 // PUT /spaces/{space_id}/team_space_memberships/{team_space_membership_id}
 func (s *Server) handlePutTeamSpaceMembershipRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/team_space_memberships/{team_space_membership_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14700,7 +15123,8 @@ func (s *Server) handlePutTeamSpaceMembershipRequest(args [2]string, argsEscaped
 					In:   "path",
 				}: params.TeamSpaceMembershipID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14745,6 +15169,9 @@ func (s *Server) handlePutTeamSpaceMembershipRequest(args [2]string, argsEscaped
 //
 // PUT /spaces/{space_id}/webhook_settings/signing_secret
 func (s *Server) handlePutWebhookSigningSecretRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_settings/signing_secret"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14843,7 +15270,8 @@ func (s *Server) handlePutWebhookSigningSecretRequest(args [1]string, argsEscape
 					In:   "path",
 				}: params.SpaceID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -14888,6 +15316,9 @@ func (s *Server) handlePutWebhookSigningSecretRequest(args [1]string, argsEscape
 //
 // PUT /users/me/access_tokens/{access_token_id}/revoked
 func (s *Server) handleRevokePersonalAccessTokenRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/users/me/access_tokens/{access_token_id}/revoked"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -14971,7 +15402,8 @@ func (s *Server) handleRevokePersonalAccessTokenRequest(args [1]string, argsEsca
 					In:   "path",
 				}: params.AccessTokenID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -15016,6 +15448,9 @@ func (s *Server) handleRevokePersonalAccessTokenRequest(args [1]string, argsEsca
 //
 // DELETE /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published
 func (s *Server) handleUnpublishEntryRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -15107,7 +15542,8 @@ func (s *Server) handleUnpublishEntryRequest(args [3]string, argsEscaped bool, w
 					In:   "path",
 				}: params.EntryID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -15150,6 +15586,9 @@ func (s *Server) handleUnpublishEntryRequest(args [3]string, argsEscaped bool, w
 //
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -15256,7 +15695,8 @@ func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, 
 					In:   "path",
 				}: params.AppActionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -15301,6 +15741,9 @@ func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, 
 //
 // PUT /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleUpdateDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/api_keys/{api_key_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -15407,7 +15850,8 @@ func (s *Server) handleUpdateDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -15452,6 +15896,9 @@ func (s *Server) handleUpdateDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 //
 // PUT /spaces/{space_id}/roles/{role_id}
 func (s *Server) handleUpdateRoleRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/roles/{role_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -15558,7 +16005,8 @@ func (s *Server) handleUpdateRoleRequest(args [2]string, argsEscaped bool, w htt
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -15604,6 +16052,9 @@ func (s *Server) handleUpdateRoleRequest(args [2]string, argsEscaped bool, w htt
 //
 // PUT /spaces/{space_id}/webhook_definitions/{webhook_definition_id}
 func (s *Server) handleUpdateWebhookDefinitionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/spaces/{space_id}/webhook_definitions/{webhook_definition_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	ctx := r.Context()
@@ -15710,7 +16161,8 @@ func (s *Server) handleUpdateWebhookDefinitionRequest(args [2]string, argsEscape
 					In:   "header",
 				}: params.XContentfulVersion,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
