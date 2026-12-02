@@ -259,6 +259,10 @@ func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, 
 }
 
 func (r *extensionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, extensionIdentityAttributeNames()) {
+		return
+	}
+
 	var (
 		plan   ExtensionModel
 		config ExtensionModel
@@ -292,10 +296,6 @@ func (r *extensionResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	defer cancel()
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, extensionIdentityAttributeNames()) {
-		return
-	}
 
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)

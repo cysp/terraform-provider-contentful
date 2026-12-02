@@ -12,7 +12,7 @@ resource "contentful_app_definition" "test" {
   organization_id = "org"
   name            = "Test"
   src             = "https://planned.example.invalid/"
-  locations       = []
+  locations       = [{ location = "app-config" }]
   timeouts        = var.timeouts
 }
 

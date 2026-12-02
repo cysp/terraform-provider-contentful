@@ -213,6 +213,10 @@ func (r *previewEnvironmentResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *previewEnvironmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, previewEnvironmentIdentityAttributeNames()) {
+		return
+	}
+
 	var state PreviewEnvironmentModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 
@@ -245,10 +249,6 @@ func (r *previewEnvironmentResource) Update(ctx context.Context, req resource.Up
 	resp.Diagnostics.Append(previewEnvironmentIDDiagnostics...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, previewEnvironmentIdentityAttributeNames()) {
 		return
 	}
 

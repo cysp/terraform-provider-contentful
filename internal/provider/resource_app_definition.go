@@ -187,6 +187,10 @@ func (r *appDefinitionResource) Read(ctx context.Context, req resource.ReadReque
 
 //nolint:dupl
 func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, appDefinitionIdentityAttributeNames()) {
+		return
+	}
+
 	var (
 		plan   AppDefinitionResourceModel
 		config AppDefinitionResourceModel
@@ -225,10 +229,6 @@ func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateR
 	params := cm.PutAppDefinitionParams{
 		OrganizationID:  plan.OrganizationID.ValueString(),
 		AppDefinitionID: plan.AppDefinitionID.ValueString(),
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, appDefinitionIdentityAttributeNames()) {
-		return
 	}
 
 	response, err := r.providerData.client.PutAppDefinition(ctx, &request, params)

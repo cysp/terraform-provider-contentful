@@ -172,6 +172,10 @@ func (r *environmentAliasResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *environmentAliasResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentAliasIdentityAttributeNames()) {
+		return
+	}
+
 	var plan EnvironmentAliasModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -193,10 +197,6 @@ func (r *environmentAliasResource) Update(ctx context.Context, req resource.Upda
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, environmentAliasIdentityAttributeNames()) {
 		return
 	}
 

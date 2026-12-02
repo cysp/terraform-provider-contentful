@@ -157,6 +157,10 @@ func (r *livePreviewVariablesResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *livePreviewVariablesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, livePreviewVariablesIdentityAttributeNames()) {
+		return
+	}
+
 	var plan LivePreviewVariablesModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 
@@ -181,10 +185,6 @@ func (r *livePreviewVariablesResource) Update(ctx context.Context, req resource.
 
 	environmentID, environmentDiagnostics := requestRequiredString(plan.EnvironmentID, path.Root("environment_id"))
 	resp.Diagnostics.Append(environmentDiagnostics...)
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, livePreviewVariablesIdentityAttributeNames()) {
-		return
-	}
 
 	version, versionDiagnostics := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiagnostics...)

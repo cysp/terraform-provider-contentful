@@ -162,6 +162,10 @@ func (r *tagResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 }
 
 func (r *tagResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, tagIdentityAttributeNames()) {
+		return
+	}
+
 	var plan TagModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -183,10 +187,6 @@ func (r *tagResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, tagIdentityAttributeNames()) {
 		return
 	}
 

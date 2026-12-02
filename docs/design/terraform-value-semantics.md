@@ -108,8 +108,11 @@ representation so meaningful remote drift remains visible.
 
 ### Timeout-only updates
 
-For a change confined to Terraform timeouts, the provider sets the planned timeouts
-in prior state and returns that state and its identity. A later Read observes external edits made after planning.
+For a change confined to Terraform timeouts, the provider sets the planned
+timeouts in a copy of prior state and returns that state and its identity.
+A later Read observes external edits made after planning. Apply checks whether
+a remote write is due before validating its payload, so an imported value
+retained by `ignore_changes` can survive a local timeout edit.
 If refresh already placed a correction in the effective plan, apply performs the
 remote update under its usual preconditions, including when timeouts also change.
 A local update preserves private `version` data without decoding it. A remote write

@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/assert"
@@ -19,11 +20,16 @@ func TestAccAppDefinitionResourceImportedLocationLifecycle(t *testing.T) {
 	t.Parallel()
 
 	var (
-		ignored = `resource "contentful_app_definition" "test" {
+		ignored = `variable "timeouts" {
+ type = object({ update = string })
+ default = null
+}
+resource "contentful_app_definition" "test" {
  organization_id = "org"
  name = "Before"
  src = "https://example.invalid/app"
  locations = [{ location = "app-config" }]
+ timeouts = var.timeouts
  lifecycle { ignore_changes = [locations] }
 }`
 		renamed = `resource "contentful_app_definition" "test" {
@@ -110,6 +116,14 @@ func TestAccAppDefinitionResourceImportedLocationLifecycle(t *testing.T) {
 			steps := []resource.TestStep{
 				{Config: ignored, ResourceName: "contentful_app_definition.test", ImportState: true, ImportStateId: "org/app", ImportStatePersist: true},
 				{Config: ignored, PlanOnly: true},
+				{
+					Config:          ignored,
+					ConfigVariables: config.Variables{"timeouts": config.ObjectVariable(map[string]config.Variable{"update": config.StringVariable("3m")})},
+					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("contentful_app_definition.test", plancheck.ResourceActionUpdate),
+					}},
+					PostApplyFunc: func() { require.Zero(t, puts.Load()) },
+				},
 				{Config: renamed, PlanOnly: true, ExpectNonEmptyPlan: true},
 				{Config: renamed, ExpectError: regexp.MustCompile(`field_types cannot be configured for location "dialog"`)},
 			}

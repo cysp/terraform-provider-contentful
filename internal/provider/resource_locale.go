@@ -179,6 +179,10 @@ func (r *localeResource) Read(ctx context.Context, req resource.ReadRequest, res
 }
 
 func (r *localeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, localeIdentityAttributeNames()) {
+		return
+	}
+
 	var plan LocaleModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -209,10 +213,6 @@ func (r *localeResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp.Diagnostics.Append(requestDiagnostics...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, localeIdentityAttributeNames()) {
 		return
 	}
 

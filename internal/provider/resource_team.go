@@ -170,6 +170,10 @@ func (r *teamResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 
 //nolint:dupl
 func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, teamIdentityAttributeNames()) {
+		return
+	}
+
 	var plan TeamModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -187,17 +191,6 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	defer cancel()
 
-	request, requestDiags := plan.ToTeamData(path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, teamIdentityAttributeNames()) {
-		return
-	}
-
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 
@@ -209,6 +202,13 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		OrganizationID:     plan.OrganizationID.ValueString(),
 		TeamID:             plan.TeamID.ValueString(),
 		XContentfulVersion: version,
+	}
+
+	request, requestDiags := plan.ToTeamData(path.Empty())
+	resp.Diagnostics.Append(requestDiags...)
+
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	response, err := r.providerData.client.PutTeam(ctx, &request, params)

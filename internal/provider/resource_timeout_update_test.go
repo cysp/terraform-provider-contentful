@@ -20,7 +20,7 @@ func TestAccTimeoutOnlyUpdatePreservesExternalChanges(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
 	server.SetAppDefinition("org", "app", cm.AppDefinitionData{
-		Name: "Test", Src: cm.NewOptString("https://planned.example.invalid/"), Locations: []cm.AppDefinitionLocationsItem{},
+		Name: "Test", Src: cm.NewOptString("https://planned.example.invalid/"), Locations: []cm.AppDefinitionLocationsItem{{Location: "app-config"}},
 	})
 	requests := &taxonomyRequestBodyRecorder{next: server}
 
@@ -48,7 +48,7 @@ func TestAccTimeoutOnlyUpdatePreservesExternalChanges(t *testing.T) {
 	editAfterPlan := afterPlan(func() {
 		requests.reset()
 		server.SetAppDefinition("org", "app", cm.AppDefinitionData{
-			Name: "Test", Src: cm.NewOptString("https://external.example.invalid/"), Locations: []cm.AppDefinitionLocationsItem{},
+			Name: "Test", Src: cm.NewOptString("https://external.example.invalid/"), Locations: []cm.AppDefinitionLocationsItem{{Location: "app-config"}},
 		})
 		server.SetResourceProvider("org", "app", cm.ResourceProviderRequest{
 			Sys: cm.NewResourceProviderRequestSys("provider"), Type: cm.ResourceProviderRequestTypeFunction, Function: cm.NewFunctionLink("external"),

@@ -170,6 +170,10 @@ func (r *appDefinitionResourceTypeResource) Read(ctx context.Context, req resour
 }
 
 func (r *appDefinitionResourceTypeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceTypeIdentityAttributeNames()) {
+		return
+	}
+
 	var plan ResourceTypeModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -197,10 +201,6 @@ func (r *appDefinitionResourceTypeResource) Update(ctx context.Context, req reso
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceTypeIdentityAttributeNames()) {
 		return
 	}
 

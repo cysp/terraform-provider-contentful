@@ -172,6 +172,10 @@ func (r *spaceEnablementsResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *spaceEnablementsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if saveTimeoutOnlyUpdate(ctx, req, resp, spaceEnablementsIdentityAttributeNames()) {
+		return
+	}
+
 	var (
 		plan   SpaceEnablementsModel
 		config SpaceEnablementsModel
@@ -199,10 +203,6 @@ func (r *spaceEnablementsResource) Update(ctx context.Context, req resource.Upda
 	}
 
 	defer cancel()
-
-	if saveTimeoutOnlyUpdate(ctx, req, resp, spaceEnablementsIdentityAttributeNames()) {
-		return
-	}
 
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
