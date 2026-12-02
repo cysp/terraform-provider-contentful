@@ -238,6 +238,17 @@ func (r *editorInterfaceResource) Update(ctx context.Context, req resource.Updat
 
 	defer cancel()
 
+	request, requestDiags := plan.ToEditorInterfaceData(ctx)
+	resp.Diagnostics.Append(requestDiags...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if saveTimeoutOnlyUpdate(ctx, req, resp, editorInterfaceIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 
@@ -252,13 +263,6 @@ func (r *editorInterfaceResource) Update(ctx context.Context, req resource.Updat
 		EnvironmentID:      plan.EnvironmentID.ValueString(),
 		ContentTypeID:      plan.ContentTypeID.ValueString(),
 		XContentfulVersion: version,
-	}
-
-	request, requestDiags := plan.ToEditorInterfaceData(ctx)
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
 	}
 
 	response, err := r.providerData.client.PutEditorInterface(ctx, &request, params)

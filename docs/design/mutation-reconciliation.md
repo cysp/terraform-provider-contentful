@@ -4,11 +4,13 @@ After Create or Update, compare the complete response with the effective plan. R
 
 The requested endpoint stays fixed and `timeouts` always comes from the plan. Set response state and handle the private version under the [endpoint identity policy](terraform-value-semantics.md#mutation-endpoint-identity) before returning consistency diagnostics. A conflicting known composite `id` gets its own error.
 
+[Timeout-only updates](terraform-value-semantics.md#timeout-only-updates) set Terraform response state locally. The following operations perform remote writes.
+
 | Resource | Create | Update |
 | --- | --- | --- |
 | Role | POST to the space. Contentful assigns `role_id`. | PUT to the planned space and role IDs with the private version. |
 | Editor Interface | Versioned PUT to the interface identified by space, environment, and Content Type. | PUT to the same endpoint using the [activation count](#editor-interface-version-preconditions). |
-| Webhook | POST to the space. Contentful assigns `webhook_id`. The provider can only set state if Contentful returns a nonempty ID. Inspect the space before retrying the POST. | Persist timeout-only changes locally. Changes to webhook fields require a versioned PUT to the planned space and webhook IDs. |
+| Webhook | POST to the space. Contentful assigns `webhook_id`. The provider can only set state if Contentful returns a nonempty ID. Inspect the space before retrying the POST. | Changes to webhook fields require a versioned PUT to the planned space and webhook IDs. |
 
 Create retains the server-assigned Role or Webhook ID even if it contradicts a known plan. Update retains requested IDs on a contradiction. Webhook request conversion consults configuration for Optional+Computed omission. All three resources compare the response against the effective plan, including values retained by `ignore_changes`.
 

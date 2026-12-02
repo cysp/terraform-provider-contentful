@@ -207,6 +207,17 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	defer cancel()
 
+	request, requestDiags := plan.ToRoleData()
+	resp.Diagnostics.Append(requestDiags...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if saveTimeoutOnlyUpdate(ctx, req, resp, roleIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 
@@ -218,13 +229,6 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		SpaceID:            plan.SpaceID.ValueString(),
 		RoleID:             plan.RoleID.ValueString(),
 		XContentfulVersion: version,
-	}
-
-	request, requestDiags := plan.ToRoleData()
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
 	}
 
 	response, err := r.providerData.client.UpdateRole(ctx, &request, params)

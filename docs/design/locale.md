@@ -17,7 +17,7 @@ Mutation reconciliation retains the addressed identity and returned configuratio
 before reporting Plan contradictions. A confirmed endpoint's version is retained
 for nonidentity Plan contradictions; an identity contradiction clears it under the
 [shared identity policy](terraform-value-semantics.md#mutation-endpoint-identity).
-Update sends the saved version, which may be unchanged for a no-op. Delete is
+Remote updates send the saved version. Contentful may retain it for an identical payload. Delete is
 unversioned and accepts 404.
 
 The shared client keeps `sys.version` optional for discovery compatibility.

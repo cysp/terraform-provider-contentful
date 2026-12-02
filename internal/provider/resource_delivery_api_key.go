@@ -202,6 +202,10 @@ func (r *deliveryAPIKeyResource) Update(ctx context.Context, req resource.Update
 
 	defer cancel()
 
+	if saveTimeoutOnlyUpdate(ctx, req, resp, deliveryAPIKeyIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 

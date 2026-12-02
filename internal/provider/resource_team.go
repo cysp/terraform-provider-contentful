@@ -187,6 +187,17 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	defer cancel()
 
+	request, requestDiags := plan.ToTeamData(path.Empty())
+	resp.Diagnostics.Append(requestDiags...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if saveTimeoutOnlyUpdate(ctx, req, resp, teamIdentityAttributeNames()) {
+		return
+	}
+
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
 
@@ -198,13 +209,6 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		OrganizationID:     plan.OrganizationID.ValueString(),
 		TeamID:             plan.TeamID.ValueString(),
 		XContentfulVersion: version,
-	}
-
-	request, requestDiags := plan.ToTeamData(path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
 	}
 
 	response, err := r.providerData.client.PutTeam(ctx, &request, params)
