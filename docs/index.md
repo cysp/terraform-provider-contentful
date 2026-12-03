@@ -43,5 +43,5 @@ provider "contentful" {}
 
 ### Optional
 
-- `access_token` (String, Sensitive) Content Management API access token. Defaults to `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` when omitted or null. An explicit empty string overrides the environment variable and fails validation. The token must be known at provider configuration.
+- `access_token` (String, Sensitive) Content Management API access token. Defaults to `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` when omitted or null. A supplied token must be known and nonempty. If neither is set, the provider reports a missing token on the first request that requires one.
 - `url` (String) Content Management API base URL. Defaults to `CONTENTFUL_URL` when omitted or null. An empty resolved URL selects the public Contentful Management API at `https://api.contentful.com`. Use the final endpoint directly because the provider rejects redirects on writes.

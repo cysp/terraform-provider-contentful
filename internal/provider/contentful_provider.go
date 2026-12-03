@@ -99,7 +99,7 @@ func (p *ContentfulProvider) Schema(_ context.Context, _ provider.SchemaRequest,
 				Optional:    true,
 			},
 			"access_token": schema.StringAttribute{
-				Description: "Content Management API access token. Defaults to `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` when omitted or null. An explicit empty string overrides the environment variable and fails validation. The token must be known at provider configuration.",
+				Description: "Content Management API access token. Defaults to `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` when omitted or null. A supplied token must be known and nonempty. If neither is set, the provider reports a missing token on the first request that requires one.",
 				Optional:    true,
 				Sensitive:   true,
 			},
@@ -155,7 +155,7 @@ func (p *ContentfulProvider) Configure(ctx context.Context, req provider.Configu
 
 	accessToken := accessTokenValue.ValueString()
 
-	if accessToken == "" {
+	if !accessTokenValue.IsNull() && accessToken == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("access_token"), "Missing Contentful management access token", "Set the access_token provider attribute or the CONTENTFUL_MANAGEMENT_ACCESS_TOKEN environment variable.")
 	}
 
