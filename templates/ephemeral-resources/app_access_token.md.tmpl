@@ -10,19 +10,13 @@ description: |-
 
 {{ .Description | trimspace }}
 
-Requests made with this token [act as the installed app](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identity/) in that space and environment. The app can read its own installation, including Secret parameters. Use a management credential with installation permissions to update or uninstall the app. See [how the credential affects imported state](../guides/secrets-and-state#importing-an-installation).
+To sign the JWT in Terraform and configure the provider with the issued token, see [Authenticate as an installed app](../guides/app-authentication).
 
-## Publish an Entry as the installed app
-
-Register the public [app key](../resources/app_key) on the app definition and [install the app](../resources/app_installation) in the target environment. This example uses the [Author content type](../resources/content_type#example-usage). Set `default_locale_code` to the environment's default locale for the Author's non-localized `name` field.
-
-The default provider is already configured with a Content Management API access token. It exchanges the app's signed JWT for an app access token. The `editorial` provider uses that token to create and publish the [Entry](../resources/entry).
+## Example Usage
 
 {{- range .ExampleFiles }}
 
 {{ tffile . }}
 {{- end }}
-
-Applying a saved plan with this configuration obtains a new app access token. The provider does not renew a token during a long-running operation. Requests made after it expires can return HTTP 401.
 
 {{ .SchemaMarkdown | trimspace }}

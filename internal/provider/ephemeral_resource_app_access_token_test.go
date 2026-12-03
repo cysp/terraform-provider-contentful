@@ -53,6 +53,7 @@ func TestAccAppAccessTokenEphemeralResourceSavedPlan(t *testing.T) {
 	applyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: applyDER})
 
 	t.Setenv(variable, string(planPEM))
+	t.Setenv(resource.EnvTfAccProviderNamespace, "cysp")
 	unsetManagementAccessToken(t)
 	cma := appAccessTokenTestServer(t, defaultLocale, &planKey.PublicKey, &applyKey.PublicKey)
 
@@ -140,7 +141,7 @@ func TestAccAppAccessTokenEphemeralResourceSavedPlan(t *testing.T) {
 	}
 	dir := t.TempDir()
 	fixture := t.TempDir()
-	require.NoError(t, os.CopyFS(fixture, os.DirFS("../../examples/ephemeral-resources/contentful_app_access_token")))
+	require.NoError(t, os.CopyFS(fixture, os.DirFS("../../examples/guides/app-authentication")))
 	require.NoError(t, os.CopyFS(fixture, os.DirFS(filepath.Join("testdata", t.Name()))))
 
 	var stateFilename string

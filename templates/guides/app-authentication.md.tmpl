@@ -1,0 +1,21 @@
+---
+page_title: "Authenticate as an installed app"
+description: |-
+  Use an installed Contentful app's private key to manage content in its environment.
+---
+
+# Authenticate as an installed app
+
+Use the private key that matches a [public key registered on the app definition](../resources/app_key). Contentful accepts a JWT signed with that key and issues a token with the [app's permissions](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identity/) in the [environment where the app is installed](../resources/app_installation).
+
+Supply the app definition ID, space ID, and concrete environment ID. Set `TF_VAR_app_private_key` to the PEM contents of the private key in both the plan and apply jobs.
+
+{{ tffile "examples/guides/app-authentication/provider.tf" }}
+
+Applying a saved plan obtains a fresh ten-minute app access token. If a plan or apply outlasts its token, subsequent requests can fail with HTTP 401.
+
+## Publish an Entry
+
+In an environment with the [Author content type](../resources/content_type#example-usage), this configuration creates and publishes an Entry as the app. Supply the environment's default locale code for the non-localized `name` field.
+
+{{ tffile "examples/guides/app-authentication/entry.tf" }}

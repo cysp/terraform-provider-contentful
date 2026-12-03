@@ -10,6 +10,8 @@ description: |-
 
 Installs a Contentful app in an environment and manages its installation parameters.
 
+An app access token can read the app's own installation. To update or uninstall the app, use a credential with installation permissions.
+
 ## Example Usage
 
 Terraform shows changes to `refreshInterval` in the plan while it redacts `apiKey`, which the example supplies through a sensitive variable. The [App Definition example](app_definition#example-usage) declares both parameters. Restrict access to state and saved plans.
@@ -94,7 +96,7 @@ Optional:
 
 ## Import
 
-Import records the values Contentful returns, including any masks. Before applying changes, configure the values you want Terraform to manage.
+The credential used for import determines [which Secret parameter values Terraform stores in state](../guides/secrets-and-state#importing-an-installation). Before applying changes, configure the values you want Terraform to manage.
 
 ### By identity (Terraform 1.12 or later)
 
