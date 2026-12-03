@@ -5,6 +5,24 @@ Entries through 0.0.70 preserve the existing
 [GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
 dates are UTC publication dates.
 
+## [0.3.3](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.2...v0.3.3) (2026-12-03)
+
+
+### Features
+
+* **provider:** allow configuration without a management access token ([c2c37a1](https://github.com/cysp/terraform-provider-contentful/commit/c2c37a12c3ff15153ee19c3a53fd3882fd2f398e))
+
+
+### Documentation
+
+* **provider:** show how to authenticate as an installed app ([7171e5b](https://github.com/cysp/terraform-provider-contentful/commit/7171e5b100c3d08fbf50819d0acb7ea25acb539b))
+
+
+### Maintenance
+
+* **deps:** bump github.com/ogen-go/ogen from 1.25.0 to 1.26.0 ([ea0cb62](https://github.com/cysp/terraform-provider-contentful/commit/ea0cb62236ac9f6c666616c39a7a0d006663c954))
+* **deps:** bump indirect dependencies ([a21d17b](https://github.com/cysp/terraform-provider-contentful/commit/a21d17b3ee3468eaa50ac1e4a80921cbfe2f0904))
+
 ## [0.3.2](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.1...v0.3.2) (2026-12-02)
 
 
