@@ -1,5 +1,4 @@
 data "contentful_locales" "plan" {
-  provider       = contentful.editorial
   space_id       = var.contentful_space_id
   environment_id = var.contentful_environment_id
 

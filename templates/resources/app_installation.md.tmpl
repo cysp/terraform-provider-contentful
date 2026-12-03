@@ -10,6 +10,8 @@ description: |-
 
 {{ .Description | trimspace }}
 
+An app access token can read the app's own installation. To update or uninstall the app, use a credential with installation permissions.
+
 {{ if .HasExamples -}}
 ## Example Usage
 
@@ -46,7 +48,7 @@ If refresh cannot read the old state, back it up before removing the old state b
 
 ## Import
 
-Import records the values Contentful returns, including any masks. Before applying changes, configure the values you want Terraform to manage.
+The credential used for import determines [which Secret parameter values Terraform stores in state](../guides/secrets-and-state#importing-an-installation). Before applying changes, configure the values you want Terraform to manage.
 {{- end }}
 {{- if .HasImportIdentityConfig }}
 

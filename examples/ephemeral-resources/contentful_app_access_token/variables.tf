@@ -9,7 +9,3 @@ variable "contentful_environment_id" {
 variable "app_definition_id" {
   type = string
 }
-
-variable "default_locale_code" {
-  type = string
-}
