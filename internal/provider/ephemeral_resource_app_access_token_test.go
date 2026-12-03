@@ -53,7 +53,7 @@ func TestAccAppAccessTokenEphemeralResourceSavedPlan(t *testing.T) {
 	applyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: applyDER})
 
 	t.Setenv(variable, string(planPEM))
-	t.Setenv("CONTENTFUL_MANAGEMENT_ACCESS_TOKEN", cmt.ValidAccessToken)
+	unsetManagementAccessToken(t)
 	cma := appAccessTokenTestServer(t, defaultLocale, &planKey.PublicKey, &applyKey.PublicKey)
 
 	var exchangeMu sync.Mutex

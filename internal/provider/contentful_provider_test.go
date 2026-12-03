@@ -2,6 +2,11 @@ package provider_test
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"regexp"
+	"sync/atomic"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -9,6 +14,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-testing/config"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,6 +25,15 @@ var providerConfigType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
 	"url":          tftypes.String,
 	"access_token": tftypes.String,
 }}
+
+func unsetManagementAccessToken(t *testing.T) {
+	t.Helper()
+
+	const key = "CONTENTFUL_MANAGEMENT_ACCESS_TOKEN"
+
+	t.Setenv(key, "") // Restore the caller's environment at cleanup.
+	require.NoError(t, os.Unsetenv(key))
+}
 
 func providerConfigValue(config map[string]any) tftypes.Value {
 	return tftypes.NewValue(providerConfigType, map[string]tftypes.Value{
@@ -114,9 +131,6 @@ func TestProtocol6ProviderServerConfigure(t *testing.T) {
 			config: map[string]any{
 				"url": "https://api.test.contentful.com",
 			},
-			expectedDiagnostics: []providerDiagnosticExpectation{
-				providerAttributeError("Missing Contentful management access token", missingAccessTokenDetail, "access_token"),
-			},
 		},
 		"config: access_token": {
 			config: map[string]any{
@@ -162,6 +176,11 @@ func TestProtocol6ProviderServerConfigure(t *testing.T) {
 		"env: url": {
 			env: map[string]string{
 				"CONTENTFUL_URL": "https://api.test.contentful.com",
+			},
+		},
+		"env: empty access_token": {
+			env: map[string]string{
+				"CONTENTFUL_MANAGEMENT_ACCESS_TOKEN": "",
 			},
 			expectedDiagnostics: []providerDiagnosticExpectation{
 				providerAttributeError("Missing Contentful management access token", missingAccessTokenDetail, "access_token"),
@@ -277,7 +296,7 @@ func TestProtocol6ProviderServerConfigure(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("CONTENTFUL_URL", "")
-			t.Setenv("CONTENTFUL_MANAGEMENT_ACCESS_TOKEN", "")
+			unsetManagementAccessToken(t)
 
 			for key, value := range test.env {
 				t.Setenv(key, value)
@@ -308,6 +327,35 @@ func TestProtocol6ProviderServerConfigure(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAccProviderMissingAccessToken(t *testing.T) {
+	skipWhenNotMocked(t)
+	unsetManagementAccessToken(t)
+
+	var requests atomic.Int64
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+
+	t.Cleanup(func() {
+		server.Close()
+		assert.Zero(t, requests.Load(), "unexpected Contentful requests")
+	})
+	t.Setenv("CONTENTFUL_URL", server.URL)
+
+	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			ConfigDirectory: config.TestNameDirectory(),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction("contentful_tag.example", plancheck.ResourceActionCreate),
+			}},
+			ExpectError: regexp.MustCompile(`(?s)Failed to create tag\s+with contentful_tag\.example,.*missing\s+Contentful\s+management\s+access\s+token`),
+		}},
+	}))
 }
 
 func TestProviderConfigureErrorsDoNotSetProviderData(t *testing.T) {

@@ -17,7 +17,13 @@ func NewAccessTokenSecuritySource(accessToken string) AccessTokenSecuritySource 
 	}
 }
 
+var errMissingAccessToken = errors.New("missing Contentful management access token")
+
 func (c AccessTokenSecuritySource) AccessToken(_ context.Context, _ string, _ *Client) (AccessToken, error) {
+	if c.accessToken == "" {
+		return AccessToken{}, errMissingAccessToken
+	}
+
 	return AccessToken{Token: c.accessToken}, nil
 }
 
