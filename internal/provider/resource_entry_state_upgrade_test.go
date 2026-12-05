@@ -27,7 +27,7 @@ func TestUpgradeEntryResourceStateV0ToV1LocalizesFields(t *testing.T) {
 		PublishedVersion: types.Int64Value(9),
 		Fields: NewTypedMap(map[string]jsontypes.Normalized{
 			"omitted": jsontypes.NewNormalizedNull(),
-			"name":    NewNormalizedJSONValue([]byte(`{"en-AU":"Name","en-US":"Name"}`)),
+			"name":    jsontypes.NewNormalizedValue(`{"en-AU":"Name","en-US":"re\u0301dige\u0301"}`),
 			"blurb":   NewNormalizedJSONValue([]byte(`{"en-AU":{"nodeType":"document","data":{},"content":[]}}`)),
 		}),
 		Metadata: NewTypedObject[entryMetadataV0](entryMetadataV0{
@@ -59,7 +59,7 @@ func TestUpgradeEntryResourceStateV0ToV1LocalizesFields(t *testing.T) {
 
 	name := stateV1.Fields.Elements()["name"].Elements()
 	assert.Equal(t, `"Name"`, name["en-AU"].ValueString())
-	assert.Equal(t, `"Name"`, name["en-US"].ValueString())
+	assert.Equal(t, `"re\u0301dige\u0301"`, name["en-US"].ValueString())
 
 	blurb := stateV1.Fields.Elements()["blurb"].Elements()
 	assert.JSONEq(t, `{"content":[],"data":{},"nodeType":"document"}`, blurb["en-AU"].ValueString())

@@ -106,10 +106,9 @@ func (r *entryListResource) List(ctx context.Context, req list.ListRequest, stre
 				NewEntryIdentityModel(item.Sys.Space.Sys.ID, item.Sys.Environment.Sys.ID, item.Sys.ID),
 				func() (*EntryModel, diag.Diagnostics) {
 					responseModel, responseDiags := NewEntryResourceModelFromResponse(ctx, item)
-					responseModel.Fields = mergeEntryFieldsWithFallback(
-						responseModel.Fields,
-						NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{}),
-					)
+					if responseModel.Fields.IsNull() {
+						responseModel.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{})
+					}
 
 					return &responseModel, responseDiags
 				},

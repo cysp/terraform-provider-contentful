@@ -23,49 +23,22 @@ func TestNewEntryFieldsFromResponsePreservesOmissionAsNull(t *testing.T) {
 	assert.Empty(t, fields.Elements())
 }
 
-func TestNewEntryFieldsFromResponseRejectsWholeFieldJSONNull(t *testing.T) {
-	t.Parallel()
-	_, diags := NewEntryFieldsFromResponse(t.Context(), path.Root("fields"), cm.NewOptEntryFields(cm.EntryFields{"optional": jx.Raw("null")}))
-	require.True(t, diags.HasError())
-	assert.Equal(t, []string{`fields["optional"]`}, attributeDiagnosticPaths(t, diags))
-}
-
-func TestMergeEntryFieldsWithFallback(t *testing.T) {
+func TestNewEntryFieldsFromResponseRejectsUnrepresentableFields(t *testing.T) {
 	t.Parallel()
 
-	returnedValue := NewTypedMap(map[string]jsontypes.Normalized{"en-US": jsontypes.NewNormalizedValue(testJSON("returned"))})
-	configuredValue := NewTypedMap(map[string]jsontypes.Normalized{"en-US": jsontypes.NewNormalizedValue(testJSON("configured"))})
-	missingValue := NewTypedMap(map[string]jsontypes.Normalized{"en-US": jsontypes.NewNormalizedValue(testJSON("missing"))})
-	returned := NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"returned": returnedValue})
-	configured := NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
-		"returned": configuredValue,
-		"missing":  missingValue,
-	})
+	for summary, raw := range map[string]jx.Raw{
+		"Unrepresentable Entry field":       jx.Raw("null"),
+		"Unrepresentable Entry locale code": jx.Raw(`{"x-e\u0301":"value"}`),
+	} {
+		t.Run(summary, func(t *testing.T) {
+			t.Parallel()
 
-	actual := mergeEntryFieldsWithFallback(returned, configured)
-
-	assert.Equal(t, map[string]TypedMap[jsontypes.Normalized]{
-		"returned": returnedValue,
-		"missing":  missingValue,
-	}, actual.Elements())
-	assert.Equal(t, map[string]TypedMap[jsontypes.Normalized]{"returned": returnedValue}, returned.Elements())
-	assert.Equal(t, map[string]TypedMap[jsontypes.Normalized]{
-		"returned": configuredValue,
-		"missing":  missingValue,
-	}, configured.Elements())
-}
-
-func TestMergeEntryFieldsWithFallbackInitializesNullResponse(t *testing.T) {
-	t.Parallel()
-
-	value := NewTypedMap(map[string]jsontypes.Normalized{"en-US": jsontypes.NewNormalizedValue(testJSON("configured"))})
-	actual := mergeEntryFieldsWithFallback(
-		NewTypedMapNull[TypedMap[jsontypes.Normalized]](),
-		NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"field": value}),
-	)
-
-	assert.False(t, actual.IsNull())
-	assert.Equal(t, map[string]TypedMap[jsontypes.Normalized]{"field": value}, actual.Elements())
+			_, diags := NewEntryFieldsFromResponse(t.Context(), path.Root("fields"), cm.NewOptEntryFields(cm.EntryFields{"optional": raw}))
+			require.Len(t, diags.Errors(), 1)
+			assert.Equal(t, summary, diags.Errors()[0].Summary())
+			assert.Equal(t, []string{`fields["optional"]`}, attributeDiagnosticPaths(t, diags))
+		})
+	}
 }
 
 func TestProjectEntryMutationResponse(t *testing.T) {

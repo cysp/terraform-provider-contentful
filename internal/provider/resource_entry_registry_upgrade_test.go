@@ -9,12 +9,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
 
-func TestAccEntryResourceRegistryV0074LocalizedFields(t *testing.T) {
+func TestAccEntryResourceRegistryV033LocalizedFields(t *testing.T) {
+	skipWhenNotMocked(t)
+
 	fixture := newEntryAcceptanceFixture(t)
 	server := httptest.NewServer(fixture.recorder)
 	t.Cleanup(server.Close)
@@ -52,7 +53,7 @@ resource "contentful_entry" "test" {
 				ExternalProviders: map[string]resource.ExternalProvider{
 					"contentful": {
 						Source:            "registry.terraform.io/cysp/contentful",
-						VersionConstraint: "= 0.0.74",
+						VersionConstraint: "= 0.3.3",
 					},
 				},
 				Config: fmt.Sprintf(config, `jsonencode({ "en-US" = "hello", "fr-FR" = "salut" })`),
@@ -74,24 +75,19 @@ resource "contentful_entry" "test" {
 				}},
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(address, tfjsonpath.New("fields").AtMapKey("title").AtMapKey("fr-FR"), knownvalue.StringExact(`"salut"`)),
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
 				},
-				Check: func(*terraform.State) error {
-					requireNoEntryMutations(t, fixture.recorder)
-
-					return nil
-				},
+				PostApplyFunc: func() { requireNoEntryMutations(t, fixture.recorder) },
 			},
 			{
 				PreConfig:                fixture.recorder.reset,
 				Config:                   fmt.Sprintf(config, `{ "en-US" = jsonencode("hi"), "fr-FR" = jsonencode("salut") }`),
 				ProtoV6ProviderFactories: factories,
-				Check: func(*terraform.State) error {
+				PostApplyFunc: func() {
 					draft, publish := requireEntryUpdateThenPublish(t, fixture.recorder.snapshot())
 					require.Equal(t, "2", draft.version)
 					require.Equal(t, "3", publish.version)
 					require.JSONEq(t, `{"en-US":"hi","fr-FR":"salut"}`, string(draft.fields["title"]))
-
-					return nil
 				},
 			},
 		},

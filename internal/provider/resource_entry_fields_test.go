@@ -21,6 +21,9 @@ func TestAccEntryResourceIgnoreChangesPreservesRemoteFieldLifecycle(t *testing.T
 
 	fixture := newEntryAcceptanceFixture(t)
 	server, recorder := fixture.server, fixture.recorder
+
+	const remoteTranslation = "re\u0301dige\u0301"
+
 	config := func(managed string) string {
 		return fmt.Sprintf(`
 resource "contentful_entry" "test" {
@@ -55,7 +58,7 @@ resource "contentful_entry" "test" {
 				entry := getTestEntry(t, server)
 				response, putErr := server.Handler().PutEntry(t.Context(), &cm.EntryRequest{
 					Fields: cm.NewOptEntryFields(cm.EntryFields{
-						"managed":  jx.Raw(testJSON(map[string]any{"en-US": "one", "fr-FR": "traduction"})),
+						"managed":  jx.Raw(testJSON(map[string]any{"en-US": "one", "fr-FR": remoteTranslation})),
 						"external": jx.Raw(testJSON(map[string]any{"en-US": "remote"})),
 					}),
 					Metadata: entry.Metadata,
@@ -84,7 +87,7 @@ resource "contentful_entry" "test" {
 			Config:    config("two"),
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
-				require.JSONEq(t, testJSON(map[string]any{"en-US": "two", "fr-FR": "traduction"}), string(update.fields["managed"]))
+				require.JSONEq(t, testJSON(map[string]any{"en-US": "two", "fr-FR": remoteTranslation}), string(update.fields["managed"]))
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "remote"}), string(update.fields["external"]))
 
 				return nil

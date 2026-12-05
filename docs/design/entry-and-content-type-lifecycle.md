@@ -79,7 +79,7 @@ Read exposes returned field and locale values, including additions and removals.
 
 The effective plan after `ignore_changes` controls the complete mutation payload. Paths can identify a whole field or a single locale. An ignored-only external draft remains untouched. A subsequent managed write includes the ignored values observed during refresh. Mutation response checks apply the same omission and empty-array rules as Read.
 
-The v0 decoder preserves supported state, including Terraform-null elements and metadata. The legacy whole-field JSON null cannot be represented in the nested map. Upgrading such state emits a diagnostic at the field path and stops before publishing any upgraded state.
+Response projection and the v0 state decoder use the same locale JSON conversion. JSON escaping preserves non-NFC text through Terraform's string normalization. A locale code that Terraform would normalize, or a whole-field JSON null that the nested map cannot express, produces a diagnostic at the field path. The upgrader preserves Terraform-null elements and metadata and returns upgraded state only after all fields decode successfully.
 
 Entry metadata tags and taxonomy concepts retain their public List schema.
 Configured values must be unique. Comparison ignores order but remains

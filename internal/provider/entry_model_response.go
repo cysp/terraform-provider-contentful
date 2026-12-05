@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"golang.org/x/text/unicode/norm"
 )
 
 func NewEntryResourceModelFromResponse(ctx context.Context, entry cm.Entry) (EntryModel, diag.Diagnostics) {
@@ -86,24 +87,23 @@ func entryLocalizedFieldFromJSON(path path.Path, raw []byte) (TypedMap[jsontypes
 
 	elements := make(map[string]jsontypes.Normalized, len(localizedValues))
 	for locale, value := range localizedValues {
-		elements[locale] = NewNormalizedJSONValue(value)
+		if !norm.NFC.IsNormalString(locale) {
+			diags.AddAttributeError(path, "Unrepresentable Entry locale code", "Terraform would change a locale code during Unicode normalization. The Entry fields map requires NFC-normalized locale codes.")
+
+			return NewTypedMapNull[jsontypes.Normalized](), diags
+		}
+
+		normalized, err := parseTerraformJSONValue(value)
+		if err != nil {
+			diags.AddAttributeError(path.AtMapKey(locale), "Invalid Entry Field Value", "The locale value could not be normalized as JSON.")
+
+			return NewTypedMapNull[jsontypes.Normalized](), diags
+		}
+
+		elements[locale] = normalized
 	}
 
 	return NewTypedMap(elements), diags
-}
-
-func mergeEntryFieldsWithFallback(responseFields, fallbackFields TypedMap[TypedMap[jsontypes.Normalized]]) TypedMap[TypedMap[jsontypes.Normalized]] {
-	elements := make(map[string]TypedMap[jsontypes.Normalized], len(responseFields.Elements())+len(fallbackFields.Elements()))
-
-	maps.Copy(elements, responseFields.Elements())
-
-	for key, value := range fallbackFields.Elements() {
-		if _, ok := elements[key]; !ok {
-			elements[key] = value
-		}
-	}
-
-	return NewTypedMap(elements)
 }
 
 func entryDraftMutationRequired(ctx context.Context, plan, state EntryModel) (bool, diag.Diagnostics) {
