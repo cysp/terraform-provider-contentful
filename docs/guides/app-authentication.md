@@ -69,7 +69,7 @@ resource "contentful_entry" "author" {
   content_type_id = "author"
 
   fields = {
-    name = jsonencode({ (var.default_locale_code) = "Ursula Le Guin" })
+    name = { (var.default_locale_code) = jsonencode("Ursula Le Guin") }
   }
 }
 ```

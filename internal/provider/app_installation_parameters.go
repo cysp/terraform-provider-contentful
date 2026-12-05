@@ -3,10 +3,6 @@ package provider
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"strings"
-	"unicode/utf16"
-	"unicode/utf8"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -127,41 +123,17 @@ func decodeInstallationParameters(valuePath path.Path, raw []byte) (types.Map, d
 			return null, diags
 		}
 
-		normalized, err := parseNormalizedJSONValue(member)
+		normalized, err := parseTerraformJSONValue(member)
 		if err != nil {
 			diags.AddAttributeError(valuePath.AtMapKey(parameterID), "Invalid installation parameter", "The parameter value could not be normalized as JSON.")
 
 			return null, diags
 		}
 
-		elements[parameterID] = jsontypes.NewNormalizedValue(escapeNonNFCJSON(normalized.ValueString()))
+		elements[parameterID] = normalized
 	}
 
 	return types.MapValue(elementType, elements)
-}
-
-// Terraform normalizes strings to NFC. Keep literal non-NFC content inside a
-// JSON member lossless by representing its non-ASCII runes with JSON escapes.
-func escapeNonNFCJSON(text string) string {
-	if norm.NFC.IsNormalString(text) {
-		return text
-	}
-
-	var out strings.Builder
-
-	for _, r := range text {
-		if r < utf8.RuneSelf {
-			out.WriteRune(r)
-
-			continue
-		}
-
-		for _, unit := range utf16.AppendRune(nil, r) {
-			fmt.Fprintf(&out, "\\u%04x", unit)
-		}
-	}
-
-	return out.String()
 }
 
 func installationParametersEquivalent(ctx context.Context, plan, state types.Map) (bool, diag.Diagnostics) {
