@@ -36,6 +36,7 @@ func TestGetRolesPagination(t *testing.T) {
 		prev   string
 	}{
 		{"first", cm.GetRolesParams{SpaceID: "space", Limit: cm.NewOptInt64(2)}, []string{"a", "b"}, "/spaces/space/roles?pageNext=2&limit=2", ""},
+		{"skip", cm.GetRolesParams{SpaceID: "space", Skip: cm.NewOptInt64(1), Limit: cm.NewOptInt64(1)}, []string{"b"}, "/spaces/space/roles?pageNext=2&limit=1", "/spaces/space/roles?pagePrev=0&limit=1"},
 		{"next", cm.GetRolesParams{SpaceID: "space", Limit: cm.NewOptInt64(2), PageNext: cm.NewOptString("2")}, []string{"c"}, "", "/spaces/space/roles?pagePrev=0&limit=2"},
 		{"previous", cm.GetRolesParams{SpaceID: "space", Limit: cm.NewOptInt64(2), PagePrev: cm.NewOptString("0")}, []string{"a", "b"}, "/spaces/space/roles?pageNext=2&limit=2", ""},
 		{"maximum cursor", cm.GetRolesParams{SpaceID: "space", Limit: cm.NewOptInt64(2), PageNext: cm.NewOptString(strconv.Itoa(math.MaxInt))}, []string{}, "", "/spaces/space/roles?pagePrev=1&limit=2"},
@@ -71,6 +72,7 @@ func TestGetRolesPagination(t *testing.T) {
 		{SpaceID: "space", PageNext: cm.NewOptString("9223372036854775808")},
 		{SpaceID: "space", PagePrev: cm.NewOptString("-1")},
 		{SpaceID: "space", Limit: cm.NewOptInt64(0)},
+		{SpaceID: "space", Skip: cm.NewOptInt64(-1)},
 		{SpaceID: "space", PageNext: cm.NewOptString("2"), PagePrev: cm.NewOptString("0")},
 	}
 	// On 32-bit platforms, int64 query values and cursor offsets can exceed

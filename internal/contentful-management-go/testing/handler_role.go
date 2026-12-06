@@ -50,6 +50,13 @@ func (ts *Handler) GetRoles(_ context.Context, params cm.GetRolesParams) (cm.Get
 		if err != nil || offset < 0 {
 			return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Invalid cursor"), nil)), nil
 		}
+	} else {
+		skip := params.Skip.Or(0)
+		if skip < 0 || skip > math.MaxInt {
+			return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(new("Invalid pagination parameters"), nil)), nil
+		}
+
+		offset = int(skip)
 	}
 
 	start := min(offset, len(values))
