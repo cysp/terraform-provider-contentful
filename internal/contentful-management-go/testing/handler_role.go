@@ -36,7 +36,8 @@ func (ts *Handler) GetRoles(_ context.Context, params cm.GetRolesParams) (cm.Get
 	}
 
 	limit := int(limit64)
-	offset := 0
+
+	var offset int
 
 	cursor := params.PageNext
 	if params.PagePrev.IsSet() {
