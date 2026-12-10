@@ -16,7 +16,7 @@ Use these notes to check Contentful request shapes, version preconditions, and o
 | Taxonomy | [Concept representations, pagination, and versions](taxonomy.md): response fields, relationships, cursor traversal, required headers, conflicts, and deletion |
 | Delivery API keys | [Environment selection and versions](delivery-api-keys.md): omission, empty arrays, null, Preview API key relationships, and locking |
 | UI Extensions | [Source values](ui-extensions.md): `src`, `srcdoc`, empty sources, and switching |
-| Editor Interfaces | [Response identity and sidebar values](editor-interfaces.md): list/detail metadata, collection envelope, and absent versus explicit `disabled: false` |
+| Editor Interfaces | [Editor Interfaces](editor-interfaces.md): list/detail identity, entry editor tabs, settings, sidebar, and layout constraints |
 | UI Config | [Identity, configuration, and updates](ui-config.md): metadata discrepancies, views, Timeline, preview-mode mutations, and omission limits |
 | Configuration discovery | [Spaces and scoped configuration endpoints](configuration-discovery.md): detail/list paths, organization scope, pagination evidence, and response discrepancies |
 | Locales | [Identity, configuration, and lifecycle](locales.md): identity, discovery, code changes, API flags, fallbacks, and publication |

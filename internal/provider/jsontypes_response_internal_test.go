@@ -61,7 +61,7 @@ func TestResponseJSONNormalization(t *testing.T) {
 			name: "editor sidebar",
 			path: path.Root("sidebar").AtListIndex(2).AtName("settings"),
 			project: func(raw []byte) (jsontypes.Normalized, diag.Diagnostics) {
-				model, diags := NewEditorInterfaceSidebarValueFromResponse(path.Root("sidebar").AtListIndex(2), cm.EditorInterfaceSidebarItem{Settings: raw})
+				model, diags := NewEditorInterfaceWidgetFromResponse(path.Root("sidebar").AtListIndex(2), cm.EditorInterfaceWidget{Settings: raw})
 
 				return model.Value().Settings, diags
 			},

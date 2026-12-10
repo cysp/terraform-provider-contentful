@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func (v EditorInterfaceSidebarValue) ToEditorInterfaceSidebarItem(valuePath path.Path) (cm.EditorInterfaceSidebarItem, diag.Diagnostics) {
+func ToEditorInterfaceWidget(_ context.Context, valuePath path.Path, v EditorInterfaceWidgetValue) (cm.EditorInterfaceWidget, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	widgetNamespace, widgetNamespaceDiags := requestRequiredString(v.WidgetNamespace, valuePath.AtName("widget_namespace"))
@@ -26,10 +26,10 @@ func (v EditorInterfaceSidebarValue) ToEditorInterfaceSidebarItem(valuePath path
 	diags.Append(settingsDiags...)
 
 	if diags.HasError() {
-		return cm.EditorInterfaceSidebarItem{}, diags
+		return cm.EditorInterfaceWidget{}, diags
 	}
 
-	return cm.EditorInterfaceSidebarItem{
+	return cm.EditorInterfaceWidget{
 		WidgetNamespace: widgetNamespace,
 		WidgetId:        widgetID,
 		Disabled:        disabled,
@@ -37,10 +37,10 @@ func (v EditorInterfaceSidebarValue) ToEditorInterfaceSidebarItem(valuePath path
 	}, diags
 }
 
-func NewEditorInterfaceSidebarValueFromResponse(path path.Path, item cm.EditorInterfaceSidebarItem) (TypedObject[EditorInterfaceSidebarValue], diag.Diagnostics) {
+func NewEditorInterfaceWidgetFromResponse(path path.Path, item cm.EditorInterfaceWidget) (TypedObject[EditorInterfaceWidgetValue], diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
-	value := EditorInterfaceSidebarValue{
+	value := EditorInterfaceWidgetValue{
 		WidgetNamespace: types.StringValue(item.WidgetNamespace),
 		WidgetID:        types.StringValue(item.WidgetId),
 		Disabled:        types.BoolNull(),
@@ -63,16 +63,16 @@ func NewEditorInterfaceSidebarValueFromResponse(path path.Path, item cm.EditorIn
 	return NewTypedObject(value), diags
 }
 
-func NewEditorInterfaceSidebarListValueFromResponse(_ context.Context, path path.Path, sidebarItems []cm.EditorInterfaceSidebarItem) (TypedList[TypedObject[EditorInterfaceSidebarValue]], diag.Diagnostics) {
+func editorInterfaceWidgetsFromResponse(path path.Path, widgets []cm.EditorInterfaceWidget) (TypedList[TypedObject[EditorInterfaceWidgetValue]], diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
-	listElementValues := make([]TypedObject[EditorInterfaceSidebarValue], len(sidebarItems))
+	listElementValues := make([]TypedObject[EditorInterfaceWidgetValue], len(widgets))
 
-	for index, item := range sidebarItems {
-		sidebarValue, sidebarValueDiags := NewEditorInterfaceSidebarValueFromResponse(path.AtListIndex(index), item)
-		diags.Append(sidebarValueDiags...)
+	for index, item := range widgets {
+		widgetValue, widgetValueDiags := NewEditorInterfaceWidgetFromResponse(path.AtListIndex(index), item)
+		diags.Append(widgetValueDiags...)
 
-		listElementValues[index] = sidebarValue
+		listElementValues[index] = widgetValue
 	}
 
 	list := NewTypedList(listElementValues)

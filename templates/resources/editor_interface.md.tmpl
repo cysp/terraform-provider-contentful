@@ -36,8 +36,34 @@ After removing Terraform management, import the existing interface to manage it
 again. Deleting its parent Content Type or environment can still delete the
 interface.
 
-Invalid settings or layout values block writes, including values retained by
+Invalid editor tabs, settings, or layout values block writes, including values retained by
 `ignore_changes`. Read and import preserve representable values.
+
+## Upgrading an interface with custom editor tabs
+
+In v0.3.3, Terraform did not track the `editors` list. After upgrading, the
+first refresh reads the existing tabs. If your configuration omits `editors`,
+Terraform plans to remove any custom list, even with unchanged configuration.
+Applying that plan restores Contentful's default tabs. The same rule applies
+after import. To keep existing tabs, choose one of the following before applying.
+
+- To manage them in Terraform, configure `editors` with the tabs in their current
+  order, including their settings and any explicit `disabled` values.
+- If another system manages the tabs, add `ignore_changes = [editors]` to the
+  resource's `lifecycle` block. Terraform then retains the refreshed list when
+  updating other interface settings.
+
+Some interfaces use the legacy singular CMA `editor` override. Terraform cannot
+read that override into `editors`, and updating the interface can clear it even
+with `ignore_changes = [editors]`. To migrate it, read the override from the
+CMA, configure the custom tab in `editors`, and remove `editors` from
+`ignore_changes` for that apply. For an app tab, use namespace `app` and the App
+Definition ID of an installed app with the `entry-editor` location. For a UI
+extension, use namespace `extension` and the extension ID. To keep the custom
+editor as a replacement for the default editor, include a second tab with
+`widget_namespace = "editor-builtin"`, `widget_id = "default-editor"`, and
+`disabled = true`.
+See [Contentful's custom editor guide](https://www.contentful.com/developers/docs/extensibility/app-framework/editor-interfaces/#custom-editor).
 
 {{ .SchemaMarkdown | trimspace }}
 {{- if or .HasImport .HasImportIDConfig .HasImportIdentityConfig }}

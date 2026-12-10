@@ -55,14 +55,14 @@ func (model *EditorInterfaceModel) ToEditorInterfaceData(ctx context.Context) (c
 		request.GroupControls.SetTo(groupControls)
 	}
 
-	sidebar, sidebarSet, sidebarDiags := editorInterfaceOptionalObjectList(
-		ctx,
-		path.Root("sidebar"),
-		model.Sidebar,
-		func(_ context.Context, valuePath path.Path, value EditorInterfaceSidebarValue) (cm.EditorInterfaceSidebarItem, diag.Diagnostics) {
-			return value.ToEditorInterfaceSidebarItem(valuePath)
-		},
-	)
+	editorsDiags := validateEditorInterfaceEditors(model.Editors)
+	if !editorsDiags.HasError() {
+		request.Editors, _, editorsDiags = editorInterfaceOptionalObjectList(ctx, path.Root("editors"), model.Editors, ToEditorInterfaceWidget)
+	}
+
+	diags.Append(editorsDiags...)
+
+	sidebar, sidebarSet, sidebarDiags := editorInterfaceOptionalObjectList(ctx, path.Root("sidebar"), model.Sidebar, ToEditorInterfaceWidget)
 	diags.Append(sidebarDiags...)
 
 	if sidebarSet {

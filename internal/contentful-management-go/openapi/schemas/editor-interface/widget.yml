@@ -1,4 +1,4 @@
-EditorInterfaceSidebarItem:
+EditorInterfaceWidget:
   type: object
   properties:
     widgetNamespace:

@@ -58,13 +58,20 @@ func newEditorInterfaceResourceModelFromResponse(ctx context.Context, editorInte
 		model.GroupControls = NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]]()
 	}
 
+	if editorInterface.Editors != nil {
+		editors, editorDiags := editorInterfaceWidgetsFromResponse(path.Root("editors"), editorInterface.Editors)
+		diags.Append(editorDiags...)
+
+		model.Editors = editors
+	}
+
 	if editorInterfaceSidebar, ok := editorInterface.Sidebar.Get(); ok {
-		sidebarListValue, sidebarListValueDiags := NewEditorInterfaceSidebarListValueFromResponse(ctx, path.Root("sidebar"), editorInterfaceSidebar)
+		sidebarListValue, sidebarListValueDiags := editorInterfaceWidgetsFromResponse(path.Root("sidebar"), editorInterfaceSidebar)
 		diags.Append(sidebarListValueDiags...)
 
 		model.Sidebar = sidebarListValue
 	} else {
-		model.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceSidebarValue]]()
+		model.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
 	}
 
 	return model, diags, editorLayoutDiags
@@ -117,10 +124,20 @@ func ReconcileEditorInterfaceMutationResponse(ctx context.Context, editorInterfa
 	}
 
 	if reconciler.compareSemantic(
+		path.Root("editors"), "Editor Interface editors", "Contentful returned different Editor Interface editors",
+		plan.Editors.IsUnknown(), diag.Diagnostics{},
+		func() (bool, diag.Diagnostics) {
+			return editorInterfaceWidgetsEquivalent(ctx, plan.Editors, state.Editors)
+		},
+	) {
+		candidateState.Editors = plan.Editors
+	}
+
+	if reconciler.compareSemantic(
 		path.Root("sidebar"), "Editor Interface sidebar", "Contentful returned a different Editor Interface sidebar",
 		plan.Sidebar.IsUnknown(), diag.Diagnostics{},
 		func() (bool, diag.Diagnostics) {
-			return editorInterfaceSidebarEquivalent(ctx, plan.Sidebar, state.Sidebar)
+			return editorInterfaceWidgetsEquivalent(ctx, plan.Sidebar, state.Sidebar)
 		},
 	) {
 		candidateState.Sidebar = plan.Sidebar
@@ -153,8 +170,8 @@ func editorInterfaceGroupControlsEquivalent(ctx context.Context, planned, respon
 	})
 }
 
-func editorInterfaceSidebarEquivalent(ctx context.Context, planned, response TypedList[TypedObject[EditorInterfaceSidebarValue]]) (bool, diag.Diagnostics) {
-	return orderedObjectListsEquivalent(planned, response, func(planned, response EditorInterfaceSidebarValue) (bool, diag.Diagnostics) {
+func editorInterfaceWidgetsEquivalent(ctx context.Context, planned, response TypedList[TypedObject[EditorInterfaceWidgetValue]]) (bool, diag.Diagnostics) {
+	return orderedObjectListsEquivalent(planned, response, func(planned, response EditorInterfaceWidgetValue) (bool, diag.Diagnostics) {
 		if !planned.WidgetNamespace.Equal(response.WidgetNamespace) || !planned.WidgetID.Equal(response.WidgetID) || !planned.Disabled.Equal(response.Disabled) {
 			return false, nil
 		}
