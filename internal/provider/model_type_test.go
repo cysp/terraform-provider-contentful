@@ -39,7 +39,7 @@ func TestModelTypesPreserveNullAndUnknown(t *testing.T) {
 		NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue]().Type(ctx),
 		NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]().Type(ctx),
 		NewTypedObjectNull[EditorInterfaceGroupControlValue]().Type(ctx),
-		NewTypedObjectNull[EditorInterfaceSidebarValue]().Type(ctx),
+		NewTypedObjectNull[EditorInterfaceWidgetValue]().Type(ctx),
 		NewTypedObjectNull[WebhookFilterEqualsValue]().Type(ctx),
 		NewTypedObjectNull[WebhookFilterInValue]().Type(ctx),
 		NewTypedObjectNull[WebhookFilterNotValue]().Type(ctx),

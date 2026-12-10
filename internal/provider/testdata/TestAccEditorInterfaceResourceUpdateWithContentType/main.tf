@@ -36,6 +36,8 @@ resource "contentful_editor_interface" "test" {
   environment_id  = var.environment_id
   content_type_id = contentful_content_type.test.content_type_id
 
+  editors = var.editors
+
   controls = concat(
     [
       {

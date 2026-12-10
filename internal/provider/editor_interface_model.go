@@ -19,7 +19,8 @@ type EditorInterfaceModel struct {
 	EditorLayout  TypedList[TypedObject[EditorInterfaceEditorLayoutItemValue]] `tfsdk:"editor_layout"`
 	Controls      TypedList[TypedObject[EditorInterfaceControlValue]]          `tfsdk:"controls"`
 	GroupControls TypedList[TypedObject[EditorInterfaceGroupControlValue]]     `tfsdk:"group_controls"`
-	Sidebar       TypedList[TypedObject[EditorInterfaceSidebarValue]]          `tfsdk:"sidebar"`
+	Editors       TypedList[TypedObject[EditorInterfaceWidgetValue]]           `tfsdk:"editors"`
+	Sidebar       TypedList[TypedObject[EditorInterfaceWidgetValue]]           `tfsdk:"sidebar"`
 
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
 }
@@ -67,7 +68,7 @@ type EditorInterfaceGroupControlValue struct {
 	Settings        jsontypes.Normalized `tfsdk:"settings"`
 }
 
-type EditorInterfaceSidebarValue struct {
+type EditorInterfaceWidgetValue struct {
 	WidgetNamespace types.String         `tfsdk:"widget_namespace"`
 	WidgetID        types.String         `tfsdk:"widget_id"`
 	Settings        jsontypes.Normalized `tfsdk:"settings"`

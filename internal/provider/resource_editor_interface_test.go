@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
 
@@ -316,6 +317,8 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 func TestAccEditorInterfaceResourceUpdateWithContentType(t *testing.T) {
 	parallelWhenMocked(t)
 
+	const address = "contentful_editor_interface.test"
+
 	server := newTestCMAServer(t)
 
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
@@ -328,45 +331,67 @@ func TestAccEditorInterfaceResourceUpdateWithContentType(t *testing.T) {
 		"content_type_id": config.StringVariable(contentTypeID),
 	}
 
-	configVariables1 := maps.Clone(configVariables)
+	defaultEditor := config.ObjectVariable(map[string]config.Variable{
+		"widget_namespace": config.StringVariable("editor-builtin"),
+		"widget_id":        config.StringVariable("default-editor"),
+		"disabled":         config.BoolVariable(false),
+	})
+	referenceTree := config.ObjectVariable(map[string]config.Variable{
+		"widget_namespace": config.StringVariable("editor-builtin"),
+		"widget_id":        config.StringVariable("reference-tree"),
+		"settings":         config.StringVariable(testJSON(map[string]any{"title": "References", "depth": 2, "expanded": false})),
+	})
+	tagsEditor := config.ObjectVariable(map[string]config.Variable{
+		"widget_namespace": config.StringVariable("editor-builtin"),
+		"widget_id":        config.StringVariable("tags-editor"),
+		"disabled":         config.BoolVariable(true),
+	})
+	initial := maps.Clone(configVariables)
+	initial["editors"] = config.ListVariable(defaultEditor, referenceTree, tagsEditor)
+	reordered := maps.Clone(configVariables)
+	reordered["editors"] = config.ListVariable(referenceTree, defaultEditor, tagsEditor)
 
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["content_type_additional_fields"] = config.ListVariable(
-		config.StringVariable("a"),
-	)
+	addField := maps.Clone(configVariables)
+	addField["content_type_additional_fields"] = config.ListVariable(config.StringVariable("a"))
+	addAnotherField := maps.Clone(configVariables)
+	addAnotherField["content_type_additional_fields"] = config.ListVariable(config.StringVariable("a"), config.StringVariable("b"))
 
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["content_type_additional_fields"] = config.ListVariable(
-		config.StringVariable("a"),
-		config.StringVariable("b"),
-	)
+	editorUpdate := []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
+		plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+	}
+	updateWithActivation := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+	}}
 
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: initial},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables1,
+				ConfigDirectory:  config.TestNameDirectory(),
+				ConfigVariables:  reordered,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: editorUpdate},
+			},
+			{
+				ConfigDirectory:   config.TestNameDirectory(),
+				ConfigVariables:   reordered,
+				ResourceName:      address,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables2,
+				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
-						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
+					PreApply: editorUpdate,
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("editors"), value: nil},
 					},
 				},
 			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables3,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
-						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
-					},
-				},
-			},
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: addField, ConfigPlanChecks: updateWithActivation},
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: addAnotherField, ConfigPlanChecks: updateWithActivation},
 		},
 	})
 }

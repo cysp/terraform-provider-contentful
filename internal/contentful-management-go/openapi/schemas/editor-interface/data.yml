@@ -20,4 +20,8 @@ EditorInterfaceData:
       type: array
       nullable: true
       items:
-        $ref: "./sidebar-item.yml#/EditorInterfaceSidebarItem"
+        $ref: "./widget.yml#/EditorInterfaceWidget"
+    editors:
+      type: array
+      items:
+        $ref: "./widget.yml#/EditorInterfaceWidget"
