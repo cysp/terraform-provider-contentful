@@ -84,7 +84,7 @@ func TestEditorInterfaceResponseProjectsWidgetValues(t *testing.T) {
 		}}),
 		Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{{
 			WidgetNamespace: "app", WidgetId: "custom", Disabled: cm.NewOptBool(true),
-			Settings: []byte(testJSON(map[string]any{"label": "Details"})),
+			Settings: []byte(`{"label":"Cafe\u0301","é":true,"e\u0301":false}`),
 		}}),
 	}
 
@@ -106,7 +106,7 @@ func TestEditorInterfaceResponseProjectsWidgetValues(t *testing.T) {
 		})}),
 		Sidebar: NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{NewTypedObject(EditorInterfaceWidgetValue{
 			WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"), Disabled: types.BoolValue(true),
-			Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"label": "Details"})),
+			Settings: jsontypes.NewNormalizedValue(`{"e\u0301":false,"label":"Cafe\u0301","\u00e9":true}`),
 		})}),
 	}, actual)
 }

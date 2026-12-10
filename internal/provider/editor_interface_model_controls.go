@@ -6,7 +6,6 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -59,22 +58,13 @@ func NewEditorInterfaceControlListValueFromResponse(_ context.Context, path path
 }
 
 func NewEditorInterfaceControlValueFromResponse(path path.Path, item cm.EditorInterfaceControlsItem) (TypedObject[EditorInterfaceControlValue], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
+	settings, diags := editorInterfaceSettingsFromResponse(path.AtName("settings"), item.Settings)
 
 	value := EditorInterfaceControlValue{
 		FieldID:         types.StringValue(item.FieldId),
 		WidgetNamespace: util.OptStringToStringValue(item.WidgetNamespace),
 		WidgetID:        util.OptStringToStringValue(item.WidgetId),
-		Settings:        jsontypes.NewNormalizedNull(),
-	}
-
-	if item.Settings != nil {
-		settings, settingsErr := parseNormalizedJSONValue(item.Settings)
-		if settingsErr != nil {
-			diags.AddAttributeError(path.AtName("settings"), "Failed to read settings", settingsErr.Error())
-		}
-
-		value.Settings = settings
+		Settings:        settings,
 	}
 
 	return NewTypedObject(value), diags
