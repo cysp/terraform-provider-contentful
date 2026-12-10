@@ -124,19 +124,10 @@ func (v EditorInterfaceControlValue) SchemaAttributes(_ context.Context) map[str
 	}
 }
 
-func (v EditorInterfaceEditorLayoutItemGroupItemFieldValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
+func (v EditorInterfaceLayoutFieldValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"field_id": schema.StringAttribute{
 			Description: "ID of the field to include in this group item.",
-			Required:    true,
-		},
-	}
-}
-
-func (v EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
-	return map[string]schema.Attribute{
-		"field_id": schema.StringAttribute{
-			Description: "ID of the field to include in this nested group item.",
 			Required:    true,
 		},
 	}
@@ -146,8 +137,8 @@ func (v EditorInterfaceEditorLayoutItemGroupItemGroupItemValue) SchemaAttributes
 	return map[string]schema.Attribute{
 		"field": schema.SingleNestedAttribute{
 			Description: "Field configuration for this nested group item.",
-			Attributes:  EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue{}.SchemaAttributes(ctx),
-			CustomType:  NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue]().CustomType(ctx),
+			Attributes:  EditorInterfaceLayoutFieldValue{}.SchemaAttributes(ctx),
+			CustomType:  NewTypedObjectNull[EditorInterfaceLayoutFieldValue]().CustomType(ctx),
 			Required:    true,
 		},
 	}
@@ -183,8 +174,8 @@ func (v EditorInterfaceEditorLayoutItemGroupItemValue) SchemaAttributes(ctx cont
 	return map[string]schema.Attribute{
 		"field": schema.SingleNestedAttribute{
 			Description: "Field to include in this group item.",
-			Attributes:  EditorInterfaceEditorLayoutItemGroupItemFieldValue{}.SchemaAttributes(ctx),
-			CustomType:  NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue]().CustomType(ctx),
+			Attributes:  EditorInterfaceLayoutFieldValue{}.SchemaAttributes(ctx),
+			CustomType:  NewTypedObjectNull[EditorInterfaceLayoutFieldValue]().CustomType(ctx),
 			Optional:    true,
 			Validators: []validator.Object{
 				objectvalidator.ExactlyOneOf(
