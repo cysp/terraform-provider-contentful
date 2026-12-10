@@ -7,6 +7,7 @@ import (
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -82,69 +83,7 @@ func (r *editorInterfaceResource) Create(ctx context.Context, req resource.Creat
 
 	defer cancel()
 
-	version := 1
-	version += r.providerData.editorInterfaceVersionOffset.Get(plan.SpaceID.ValueString(), plan.EnvironmentID.ValueString(), plan.ContentTypeID.ValueString())
-
-	params := cm.PutEditorInterfaceParams{
-		SpaceID:            plan.SpaceID.ValueString(),
-		EnvironmentID:      plan.EnvironmentID.ValueString(),
-		ContentTypeID:      plan.ContentTypeID.ValueString(),
-		XContentfulVersion: version,
-	}
-
-	request, requestDiags := plan.ToEditorInterfaceData(ctx)
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutEditorInterface(ctx, &request, params)
-
-	tflog.Info(ctx, "editor_interface.create", map[string]any{
-		"params":   params,
-		"request":  request,
-		"response": response,
-		"err":      err,
-	})
-
-	var (
-		data              EditorInterfaceModel
-		consistencyDiags  diag.Diagnostics
-		identityConfirmed bool
-	)
-
-	switch response := response.(type) {
-	case *cm.EditorInterfaceStatusCode:
-		var responseDiags diag.Diagnostics
-
-		data, responseDiags, consistencyDiags, identityConfirmed = ReconcileEditorInterfaceMutationResponse(ctx, response.Response, plan)
-		resp.Diagnostics.Append(responseDiags...)
-
-		version = response.Response.Sys.Version
-
-	default:
-		if contentfulResponseIsVersionMismatch(response) {
-			resp.Diagnostics.AddError("Editor Interface version mismatch", editorInterfaceVersionMismatchDetail+" To adopt an existing modified Editor Interface, import it into this resource.")
-		} else {
-			resp.Diagnostics.AddError("Failed to create editor interface", util.ErrorDetailFromContentfulManagementResponse(response, err))
-		}
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, editorInterfaceIdentityAttributeNames(), &data, version, identityConfirmed)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	r.providerData.editorInterfaceVersionOffset.Reset(data.SpaceID.ValueString(), data.EnvironmentID.ValueString(), data.ContentTypeID.ValueString())
-	resp.Diagnostics.Append(consistencyDiags...)
+	resp.Diagnostics.Append(r.put(ctx, plan, 1, "create", resp.Identity, &resp.State, resp.Private)...)
 }
 
 func (r *editorInterfaceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -249,71 +188,68 @@ func (r *editorInterfaceResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	version += r.providerData.editorInterfaceVersionOffset.Get(plan.SpaceID.ValueString(), plan.EnvironmentID.ValueString(), plan.ContentTypeID.ValueString())
+	resp.Diagnostics.Append(r.put(ctx, plan, version, "update", resp.Identity, &resp.State, resp.Private)...)
+}
 
+func (r *editorInterfaceResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
+	// Cannot delete editor interfaces
+}
+
+func (r *editorInterfaceResource) put(ctx context.Context, plan EditorInterfaceModel, version int, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State, private PrivateProviderData) diag.Diagnostics {
 	params := cm.PutEditorInterfaceParams{
 		SpaceID:            plan.SpaceID.ValueString(),
 		EnvironmentID:      plan.EnvironmentID.ValueString(),
 		ContentTypeID:      plan.ContentTypeID.ValueString(),
 		XContentfulVersion: version,
 	}
+	params.XContentfulVersion += r.providerData.editorInterfaceVersionOffset.Get(params.SpaceID, params.EnvironmentID, params.ContentTypeID)
 
-	request, requestDiags := plan.ToEditorInterfaceData(ctx)
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
+	request, diags := plan.ToEditorInterfaceData(ctx)
+	if diags.HasError() {
+		return diags
 	}
 
 	response, err := r.providerData.client.PutEditorInterface(ctx, &request, params)
 
-	tflog.Info(ctx, "editor_interface.update", map[string]any{
+	tflog.Info(ctx, "editor_interface."+operation, map[string]any{
 		"params":   params,
 		"request":  request,
 		"response": response,
 		"err":      err,
 	})
 
-	var (
-		data              EditorInterfaceModel
-		consistencyDiags  diag.Diagnostics
-		identityConfirmed bool
-	)
-
-	switch response := response.(type) {
-	case *cm.EditorInterfaceStatusCode:
-		var responseDiags diag.Diagnostics
-
-		data, responseDiags, consistencyDiags, identityConfirmed = ReconcileEditorInterfaceMutationResponse(ctx, response.Response, plan)
-
-		resp.Diagnostics.Append(responseDiags...)
-
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.EditorInterfaceStatusCode)
+	if !ok {
 		if contentfulResponseIsVersionMismatch(response) {
-			resp.Diagnostics.AddError("Editor Interface version mismatch", editorInterfaceVersionMismatchDetail)
+			detail := editorInterfaceVersionMismatchDetail
+			if operation == "create" {
+				detail += " To adopt an existing modified Editor Interface, import it into this resource."
+			}
+
+			diags.AddError("Editor Interface version mismatch", detail)
 		} else {
-			resp.Diagnostics.AddError("Failed to update editor interface", util.ErrorDetailFromContentfulManagementResponse(response, err))
+			diags.AddError("Failed to "+operation+" editor interface", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
+
+		return diags
 	}
 
-	if resp.Diagnostics.HasError() {
-		return
+	data, responseDiags, consistencyDiags, identityConfirmed := ReconcileEditorInterfaceMutationResponse(ctx, result.Response, plan)
+	diags.Append(responseDiags...)
+
+	if diags.HasError() {
+		return diags
 	}
 
 	data.Timeouts = plan.Timeouts
+	diags.Append(setResourceIdentityStateAndMutationVersion(ctx, identity, state, private, editorInterfaceIdentityAttributeNames(), &data, result.Response.Sys.Version, identityConfirmed)...)
 
-	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, editorInterfaceIdentityAttributeNames(), &data, version, identityConfirmed)...)
-
-	if resp.Diagnostics.HasError() {
-		return
+	if diags.HasError() {
+		return diags
 	}
 
 	r.providerData.editorInterfaceVersionOffset.Reset(data.SpaceID.ValueString(), data.EnvironmentID.ValueString(), data.ContentTypeID.ValueString())
-	resp.Diagnostics.Append(consistencyDiags...)
-}
+	diags.Append(consistencyDiags...)
 
-func (r *editorInterfaceResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
-	// Cannot delete editor interfaces
+	return diags
 }
