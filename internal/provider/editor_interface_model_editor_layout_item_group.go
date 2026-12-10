@@ -14,12 +14,7 @@ func NewEditorInterfaceEditorLayoutItemGroupValueFromResponse(ctx context.Contex
 
 	switch item.Type {
 	case cm.EditorInterfaceEditorLayoutGroupItemEditorInterfaceEditorLayoutItem:
-		groupItem, groupItemOk := item.GetEditorInterfaceEditorLayoutGroupItem()
-		if !groupItemOk {
-			diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned a group layout item without its group payload. Terraform state retains a known null value; a later request conversion will reject it until configured.")
-
-			return NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupValue](), diags
-		}
+		groupItem := item.EditorInterfaceEditorLayoutGroupItem
 
 		groupItemItems, groupItemItemsDiags := NewEditorInterfaceEditorLayoutItemGroupItemValueListFromResponse(ctx, path.AtName("items"), groupItem.Items)
 		diags.Append(groupItemItemsDiags...)

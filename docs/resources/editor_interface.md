@@ -175,7 +175,7 @@ Required:
 
 Required:
 
-- `field_id` (String) ID of the field to include in this nested group item.
+- `field_id` (String) ID of the field to include in this group item.
 
 
 

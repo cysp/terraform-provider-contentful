@@ -32,15 +32,7 @@ func NewEditorInterfaceEditorLayoutItemValueFromResponse(ctx context.Context, pa
 
 	switch item.Type {
 	case cm.EditorInterfaceEditorLayoutGroupItemEditorInterfaceEditorLayoutItem:
-		itemGroupItem, itemGroupItemOk := item.GetEditorInterfaceEditorLayoutGroupItem()
-		if !itemGroupItemOk {
-			diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned a group layout item without its group payload. Terraform state retains a known empty union; a later request conversion will reject it until configured.")
-
-			return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
-				Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
-			}), diags
-		}
+		itemGroupItem := item.EditorInterfaceEditorLayoutGroupItem
 
 		groupValue, groupValueDiags := NewEditorInterfaceEditorLayoutItemGroupItemGroupValueFromResponse(ctx, path, itemGroupItem)
 		diags.Append(groupValueDiags...)
@@ -50,38 +42,23 @@ func NewEditorInterfaceEditorLayoutItemValueFromResponse(ctx context.Context, pa
 		}
 
 		return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-			Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+			Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 			Group: groupValue,
 		}), diags
 
 	case cm.EditorInterfaceEditorLayoutFieldItemEditorInterfaceEditorLayoutItem:
-		itemFieldItem, itemFieldItemOk := item.GetEditorInterfaceEditorLayoutFieldItem()
-		if !itemFieldItemOk {
-			diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned a field layout item without its field payload. Terraform state retains a known empty union; a later request conversion will reject it until configured.")
-
-			return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
-				Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
-			}), diags
-		}
-
-		fieldValue, fieldValueDiags := NewEditorInterfaceEditorLayoutItemGroupItemFieldValueFromResponse(ctx, path, itemFieldItem)
-		diags.Append(fieldValueDiags...)
-
-		if diags.HasError() {
-			return NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemValue](), diags
-		}
+		itemFieldItem := item.EditorInterfaceEditorLayoutFieldItem
 
 		return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
 			Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
-			Field: fieldValue,
+			Field: editorInterfaceLayoutFieldFromResponse(itemFieldItem),
 		}), diags
 
 	default:
 		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned an unknown editor layout item type. Terraform state retains a known empty union; a later request conversion will reject it until configured.")
 
 		return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-			Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+			Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 			Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 		}), diags
 	}
@@ -99,13 +76,8 @@ func (v EditorInterfaceEditorLayoutItemGroupItemValue) ToEditorInterfaceEditorLa
 			Value: v.Field,
 			Convert: func() (cm.EditorInterfaceEditorLayoutItem, diag.Diagnostics) {
 				field, _ := v.Field.GetValue()
-				fieldItem, diags := field.ToEditorInterfaceEditorLayoutFieldItem(fieldPath)
 
-				if diags.HasError() {
-					return cm.EditorInterfaceEditorLayoutItem{}, diags
-				}
-
-				return cm.NewEditorInterfaceEditorLayoutFieldItemEditorInterfaceEditorLayoutItem(fieldItem), diags
+				return field.ToEditorInterfaceEditorLayoutItem(fieldPath)
 			},
 		},
 		knownUnionAlternative[cm.EditorInterfaceEditorLayoutItem]{

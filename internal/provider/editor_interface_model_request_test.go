@@ -122,7 +122,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 	t.Parallel()
 
 	valuePath := path.Root("editor_layout").AtListIndex(0)
-	field := NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemFieldValue{
+	field := NewTypedObject(EditorInterfaceLayoutFieldValue{
 		FieldID: types.StringValue("field"),
 	})
 	group := NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
@@ -147,7 +147,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"group": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: group,
 			},
 			expected: cm.NewEditorInterfaceEditorLayoutGroupItemEditorInterfaceEditorLayoutItem(
@@ -160,7 +160,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"neither": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 			},
 			expectedPaths: []string{"editor_layout[0]"},
@@ -174,14 +174,14 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"unknown": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectUnknown[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectUnknown[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 			},
 			expectedPaths: []string{"editor_layout[0].field"},
 		},
 		"invalid field": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemFieldValue{
+				Field: NewTypedObject(EditorInterfaceLayoutFieldValue{
 					FieldID: types.StringUnknown(),
 				}),
 				Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
@@ -190,7 +190,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"invalid group ID": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringUnknown(),
 					Name:    types.StringValue("Group"),
@@ -201,7 +201,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"invalid group name": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringValue("group"),
 					Name:    types.StringNull(),
@@ -212,7 +212,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"unknown group items": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringValue("group"),
 					Name:    types.StringValue("Group"),
@@ -223,7 +223,7 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"null group items": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringValue("group"),
 					Name:    types.StringValue("Group"),
@@ -234,13 +234,13 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"invalid nested field": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringValue("group"),
 					Name:    types.StringValue("Group"),
 					Items: NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{
 						NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-							Field: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue{
+							Field: NewTypedObject(EditorInterfaceLayoutFieldValue{
 								FieldID: types.StringUnknown(),
 							}),
 						}),
@@ -251,13 +251,13 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 		},
 		"null nested field": {
 			value: EditorInterfaceEditorLayoutItemGroupItemValue{
-				Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+				Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 				Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 					GroupID: types.StringValue("group"),
 					Name:    types.StringValue("Group"),
 					Items: NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{
 						NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-							Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue](),
+							Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 						}),
 					}),
 				}),
@@ -756,7 +756,7 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 		"no union alternative": {
 			item: editorLayoutGroup(types.StringValue("group"), types.StringValue("name"), NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
 				NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-					Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+					Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 					Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 				}),
 			})),
@@ -765,7 +765,7 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 		"unknown union alternative": {
 			item: editorLayoutGroup(types.StringValue("group"), types.StringValue("name"), NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
 				NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
-					Field: NewTypedObjectUnknown[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+					Field: NewTypedObjectUnknown[EditorInterfaceLayoutFieldValue](),
 					Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 				}),
 			})),
@@ -781,7 +781,7 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 			item: editorLayoutGroup(types.StringValue("group"), types.StringValue("name"), NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
 				NewTypedObject(editorLayoutNestedGroupUnion(NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{
 					NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-						Field: NewTypedObjectUnknown[EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue](),
+						Field: NewTypedObjectUnknown[EditorInterfaceLayoutFieldValue](),
 					}),
 				}))),
 			})),
@@ -791,7 +791,7 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 			item: editorLayoutGroup(types.StringValue("group"), types.StringValue("name"), NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
 				NewTypedObject(editorLayoutNestedGroupUnion(NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{
 					NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-						Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue](),
+						Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 					}),
 				}))),
 			})),
@@ -801,7 +801,7 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 			item: editorLayoutGroup(types.StringValue("group"), types.StringValue("name"), NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
 				NewTypedObject(editorLayoutNestedGroupUnion(NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{
 					NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-						Field: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue{FieldID: types.StringUnknown()}),
+						Field: NewTypedObject(EditorInterfaceLayoutFieldValue{FieldID: types.StringUnknown()}),
 					}),
 				}))),
 			})),
@@ -907,7 +907,7 @@ func editorLayoutGroup(
 
 func editorLayoutFieldUnion(fieldID types.String) EditorInterfaceEditorLayoutItemGroupItemValue {
 	return EditorInterfaceEditorLayoutItemGroupItemValue{
-		Field: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemFieldValue{FieldID: fieldID}),
+		Field: NewTypedObject(EditorInterfaceLayoutFieldValue{FieldID: fieldID}),
 		Group: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemGroupValue](),
 	}
 }
@@ -916,7 +916,7 @@ func editorLayoutNestedGroupUnion(
 	items TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]],
 ) EditorInterfaceEditorLayoutItemGroupItemValue {
 	return EditorInterfaceEditorLayoutItemGroupItemValue{
-		Field: NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupItemFieldValue](),
+		Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),
 		Group: NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupValue{
 			GroupID: types.StringValue("nested-group"),
 			Name:    types.StringValue("nested name"),

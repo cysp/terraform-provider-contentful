@@ -36,7 +36,7 @@ func TestEditorLayoutNestedGroupItemFieldFromFieldItem(t *testing.T) {
 	)
 
 	assert.Empty(t, diags)
-	assert.Equal(t, NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue{
+	assert.Equal(t, NewTypedObject(EditorInterfaceLayoutFieldValue{
 		FieldID: types.StringValue("title"),
 	}), actual)
 }

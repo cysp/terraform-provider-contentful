@@ -35,11 +35,11 @@ type EditorInterfaceEditorLayoutItemGroupValue struct {
 }
 
 type EditorInterfaceEditorLayoutItemGroupItemValue struct {
-	Field TypedObject[EditorInterfaceEditorLayoutItemGroupItemFieldValue] `tfsdk:"field"`
+	Field TypedObject[EditorInterfaceLayoutFieldValue]                    `tfsdk:"field"`
 	Group TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupValue] `tfsdk:"group"`
 }
 
-type EditorInterfaceEditorLayoutItemGroupItemFieldValue struct {
+type EditorInterfaceLayoutFieldValue struct {
 	FieldID types.String `tfsdk:"field_id"`
 }
 
@@ -50,11 +50,7 @@ type EditorInterfaceEditorLayoutItemGroupItemGroupValue struct {
 }
 
 type EditorInterfaceEditorLayoutItemGroupItemGroupItemValue struct {
-	Field TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue] `tfsdk:"field"`
-}
-
-type EditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValue struct {
-	FieldID types.String `tfsdk:"field_id"`
+	Field TypedObject[EditorInterfaceLayoutFieldValue] `tfsdk:"field"`
 }
 
 type EditorInterfaceControlValue struct {
