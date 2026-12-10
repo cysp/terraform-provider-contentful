@@ -4,6 +4,7 @@ import (
 	"context"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -38,26 +39,13 @@ func ToEditorInterfaceWidget(_ context.Context, valuePath path.Path, v EditorInt
 }
 
 func NewEditorInterfaceWidgetFromResponse(path path.Path, item cm.EditorInterfaceWidget) (TypedObject[EditorInterfaceWidgetValue], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
+	settings, diags := editorInterfaceSettingsFromResponse(path.AtName("settings"), item.Settings)
 
 	value := EditorInterfaceWidgetValue{
 		WidgetNamespace: types.StringValue(item.WidgetNamespace),
 		WidgetID:        types.StringValue(item.WidgetId),
-		Disabled:        types.BoolNull(),
-		Settings:        jsontypes.NewNormalizedNull(),
-	}
-
-	if disabled, ok := item.Disabled.Get(); ok {
-		value.Disabled = types.BoolValue(disabled)
-	}
-
-	if item.Settings != nil {
-		settings, settingsErr := parseNormalizedJSONValue(item.Settings)
-		if settingsErr != nil {
-			diags.AddAttributeError(path.AtName("settings"), "Failed to read settings", settingsErr.Error())
-		}
-
-		value.Settings = settings
+		Disabled:        util.OptBoolToBoolValue(item.Disabled),
+		Settings:        settings,
 	}
 
 	return NewTypedObject(value), diags
@@ -78,4 +66,17 @@ func editorInterfaceWidgetsFromResponse(path path.Path, widgets []cm.EditorInter
 	list := NewTypedList(listElementValues)
 
 	return list, diags
+}
+
+func editorInterfaceSettingsFromResponse(valuePath path.Path, raw []byte) (jsontypes.Normalized, diag.Diagnostics) {
+	if raw == nil {
+		return jsontypes.NewNormalizedNull(), nil
+	}
+
+	settings, err := parseNormalizedJSONValue(raw)
+	if err != nil {
+		return settings, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Failed to read settings", err.Error())}
+	}
+
+	return settings, nil
 }

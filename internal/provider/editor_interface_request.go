@@ -15,7 +15,7 @@ func editorInterfaceOptionalObjectList[T any, R any](
 	valuePath path.Path,
 	value TypedList[TypedObject[T]],
 	convert knownObjectListElementConverter[T, R],
-) ([]R, bool, diag.Diagnostics) {
+) ([]R, diag.Diagnostics) {
 	if value.IsUnknown() {
 		diags := diag.Diagnostics{}
 		diags.AddAttributeError(
@@ -24,19 +24,14 @@ func editorInterfaceOptionalObjectList[T any, R any](
 			"The list value must be known before it can be sent to Contentful.",
 		)
 
-		return nil, false, diags
+		return nil, diags
 	}
 
 	if value.IsNull() {
-		return nil, false, nil
+		return nil, nil
 	}
 
-	items, diags := convertKnownObjectListElements(ctx, valuePath, value.Elements(), convert)
-	if diags.HasError() {
-		return nil, false, diags
-	}
-
-	return items, true, diags
+	return convertKnownObjectListElements(ctx, valuePath, value.Elements(), convert)
 }
 
 //nolint:ireturn // The concrete result type is supplied by each TypedObject caller.
