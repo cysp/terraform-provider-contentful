@@ -18,7 +18,7 @@ import (
 func EditorInterfaceResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Version:     1,
-		Description: "Configures a Content Type's field controls, layout, and sidebar. Import an existing modified interface before managing it. Destroying this resource removes Terraform management without deleting or resetting the remote Editor Interface.",
+		Description: "Configures a Content Type's entry editor tabs, field controls, layout, and sidebar. Import an existing modified interface before managing it. Destroying this resource removes Terraform management without deleting or resetting the remote Editor Interface.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Composite Terraform resource identifier in `space_id/environment_id/content_type_id` form.",
@@ -84,13 +84,25 @@ func EditorInterfaceResourceSchema(ctx context.Context) schema.Schema {
 					listvalidator.NoNullValues(),
 				},
 			},
+			"editors": schema.ListNestedAttribute{
+				Description: "Ordered entry editor tabs. Configure 1 to 10 tabs. Omitting this list removes any custom tab list on apply and restores Contentful's default editors.",
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: editorInterfaceEditorSchemaAttributes(),
+					CustomType: NewTypedObjectNull[EditorInterfaceWidgetValue]().CustomType(ctx),
+				},
+				CustomType: TypedList[TypedObject[EditorInterfaceWidgetValue]]{}.CustomType(ctx),
+				Optional:   true,
+				Validators: []validator.List{
+					listvalidator.NoNullValues(),
+				},
+			},
 			"sidebar": schema.ListNestedAttribute{
 				Description: "Configuration for sidebar widgets in the editor.",
 				NestedObject: schema.NestedAttributeObject{
-					Attributes: EditorInterfaceSidebarValue{}.SchemaAttributes(ctx),
-					CustomType: NewTypedObjectNull[EditorInterfaceSidebarValue]().CustomType(ctx),
+					Attributes: editorInterfaceSidebarSchemaAttributes(),
+					CustomType: NewTypedObjectNull[EditorInterfaceWidgetValue]().CustomType(ctx),
 				},
-				CustomType: TypedList[TypedObject[EditorInterfaceSidebarValue]]{}.CustomType(ctx),
+				CustomType: TypedList[TypedObject[EditorInterfaceWidgetValue]]{}.CustomType(ctx),
 				Optional:   true,
 				Validators: []validator.List{
 					listvalidator.NoNullValues(),
@@ -258,7 +270,7 @@ func (v EditorInterfaceGroupControlValue) SchemaAttributes(_ context.Context) ma
 	}
 }
 
-func (v EditorInterfaceSidebarValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
+func editorInterfaceSidebarSchemaAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"widget_namespace": schema.StringAttribute{
 			Description: "Namespace of the sidebar widget.",
@@ -279,6 +291,28 @@ func (v EditorInterfaceSidebarValue) SchemaAttributes(_ context.Context) map[str
 			Optional:    true,
 			Computed:    true,
 			Default:     booldefault.StaticBool(false),
+		},
+	}
+}
+
+func editorInterfaceEditorSchemaAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"widget_namespace": schema.StringAttribute{
+			Description: "Namespace of the editor. Use `editor-builtin` for built-in tabs, `app` for an app, or `extension` for a UI extension.",
+			Required:    true,
+		},
+		"widget_id": schema.StringAttribute{
+			Description: "Editor widget ID. Built-in IDs include `default-editor`, `reference-tree`, and `tags-editor`. For an app or extension, supply its ID. Both identifiers accept 1 to 64 ASCII letters, digits, hyphens, underscores, or periods.",
+			Required:    true,
+		},
+		"settings": schema.StringAttribute{
+			Description: "Editor settings encoded with `jsonencode(...)`. Supply an object with string, number, or boolean values.",
+			CustomType:  jsontypes.NormalizedType{},
+			Optional:    true,
+		},
+		"disabled": schema.BoolAttribute{
+			Description: "Whether this editor tab is disabled. Omit to use the editor's default enabled behavior.",
+			Optional:    true,
 		},
 	}
 }

@@ -48,7 +48,7 @@ func TestEditorInterfaceFieldsDetachControlSlices(t *testing.T) {
 	fields := cm.EditorInterfaceData{
 		Controls:      cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{{FieldId: "title"}}),
 		GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray([]cm.EditorInterfaceGroupControlsItem{{GroupId: "main"}}),
-		Sidebar:       cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{{WidgetNamespace: "builtin", WidgetId: "info-panel"}}),
+		Sidebar:       cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{{WidgetNamespace: "builtin", WidgetId: "info-panel"}}),
 	}
 	editorInterface := cmt.NewEditorInterfaceFromFields("space", "environment", "content-type", fields)
 
@@ -58,5 +58,5 @@ func TestEditorInterfaceFieldsDetachControlSlices(t *testing.T) {
 
 	assert.Equal(t, []cm.EditorInterfaceControlsItem{{FieldId: "title"}}, editorInterface.Controls.Value)
 	assert.Equal(t, []cm.EditorInterfaceGroupControlsItem{{GroupId: "main"}}, editorInterface.GroupControls.Value)
-	assert.Equal(t, []cm.EditorInterfaceSidebarItem{{WidgetNamespace: "builtin", WidgetId: "info-panel"}}, editorInterface.Sidebar.Value)
+	assert.Equal(t, []cm.EditorInterfaceWidget{{WidgetNamespace: "builtin", WidgetId: "info-panel"}}, editorInterface.Sidebar.Value)
 }

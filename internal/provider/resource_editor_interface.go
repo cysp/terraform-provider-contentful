@@ -51,6 +51,7 @@ func (r *editorInterfaceResource) ValidateConfig(ctx context.Context, req resour
 	}
 
 	resp.Diagnostics.Append(validateEditorInterfaceLayout(config)...)
+	resp.Diagnostics.Append(validateEditorInterfaceEditors(config.Editors)...)
 }
 
 func (r *editorInterfaceResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {

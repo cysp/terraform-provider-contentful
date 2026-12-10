@@ -232,8 +232,8 @@ func completeEditorInterfaceMutationPlan() EditorInterfaceModel {
 				Settings:        jsontypes.NewNormalizedValue(`{"help":"text","collapsed":false}`),
 			}),
 		}),
-		Sidebar: NewTypedList([]TypedObject[EditorInterfaceSidebarValue]{
-			NewTypedObject(EditorInterfaceSidebarValue{
+		Sidebar: NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
+			NewTypedObject(EditorInterfaceWidgetValue{
 				WidgetNamespace: types.StringValue("sidebar-builtin"),
 				WidgetID:        types.StringValue("publication-widget"),
 				Settings:        jsontypes.NewNormalizedValue(`{"help":"text","collapsed":false}`),
@@ -262,7 +262,7 @@ func completeEditorInterfaceMutationResponse() cm.EditorInterface {
 			WidgetId:        cm.NewOptString("topLevelTab"),
 			Settings:        []byte(`{"collapsed":false,"help":"text"}`),
 		}}),
-		Sidebar: cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{{
+		Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{{
 			WidgetNamespace: "sidebar-builtin",
 			WidgetId:        "publication-widget",
 			Settings:        []byte(`{"collapsed":false,"help":"text"}`),
@@ -491,14 +491,14 @@ func TestCompleteEditorInterfacePlanDistinguishesNullFromEmptyCollections(t *tes
 		},
 		"sidebar": {
 			makePlanNull: func(plan *EditorInterfaceModel) {
-				plan.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceSidebarValue]]()
+				plan.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
 			},
 			makeResponseEmpty: func(response *cm.EditorInterface) {
-				response.Sidebar = cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{})
+				response.Sidebar = cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{})
 			},
 			assertResponseState: func(t *testing.T, state EditorInterfaceModel) {
 				t.Helper()
-				assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceSidebarValue]{}), state.Sidebar)
+				assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{}), state.Sidebar)
 			},
 		},
 	}

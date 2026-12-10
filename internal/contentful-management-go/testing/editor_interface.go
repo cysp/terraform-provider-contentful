@@ -39,6 +39,8 @@ func UpdateEditorInterfaceFromFields(editorInterface *cm.EditorInterface, editor
 		editorInterface.GroupControls.Reset()
 	}
 
+	editorInterface.Editors = slices.Clone(editorInterfaceFields.Editors)
+
 	if sidebar, ok := editorInterfaceFields.Sidebar.Get(); ok {
 		editorInterface.Sidebar.SetTo(slices.Clone(sidebar))
 	} else {

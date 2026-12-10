@@ -3,6 +3,22 @@ resource "contentful_editor_interface" "author" {
   environment_id  = contentful_content_type.author.environment_id
   content_type_id = contentful_content_type.author.content_type_id
 
+  editors = [
+    {
+      widget_namespace = "editor-builtin"
+      widget_id        = "default-editor"
+    },
+    {
+      widget_namespace = "editor-builtin"
+      widget_id        = "reference-tree"
+    },
+    {
+      widget_namespace = "editor-builtin"
+      widget_id        = "tags-editor"
+      disabled         = true
+    },
+  ]
+
   controls = [
     {
       field_id         = "name",
