@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -41,19 +42,31 @@ func TestEditorLayoutNestedGroupItemFieldFromFieldItem(t *testing.T) {
 	}), actual)
 }
 
-func TestEditorLayoutNestedGroupItemFieldPreservesGroupItemAsKnownNull(t *testing.T) {
+func TestEditorLayoutResponseWarnsAtUnsupportedNestedGroup(t *testing.T) {
 	t.Parallel()
 
-	actual, diags := NewEditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValueFromResponse(
-		t.Context(),
-		path.Root("items"),
-		cm.NewEditorInterfaceEditorLayoutGroupItemEditorInterfaceEditorLayoutItem(cm.EditorInterfaceEditorLayoutGroupItem{}),
+	group := func(id string, items ...map[string]any) map[string]any {
+		return map[string]any{"groupId": id, "name": id, "items": items}
+	}
+	inner := group("inner",
+		map[string]any{"fieldId": "title"},
+		group("unsupported", map[string]any{"fieldId": "body"}),
 	)
+	sys := cm.NewEditorInterfaceSys("space", "environment", "article", "default")
+	body := testJSON(map[string]any{"sys": &sys, "editorLayout": []any{group("outer", inner)}})
 
-	assert.False(t, diags.HasError())
-	assert.Len(t, diags.Warnings(), 1)
-	assert.Equal(t, []string{"items"}, attributeWarningPaths(t, diags))
-	assert.True(t, actual.IsNull())
+	var response cm.EditorInterface
+	require.NoError(t, json.Unmarshal([]byte(body), &response))
+
+	model, diags := NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.False(t, diags.HasError())
+	assert.Equal(t, []string{"editor_layout[0].group.items[0].group.items[1]"}, attributeWarningPaths(t, diags))
+
+	outerItems := model.EditorLayout.Elements()[0].Value().Group.Value().Items
+	innerItems := outerItems.Elements()[0].Value().Group.Value().Items.Elements()
+	require.Len(t, innerItems, 2)
+	assert.Equal(t, types.StringValue("title"), innerItems[0].Value().Field.Value().FieldID)
+	assert.True(t, innerItems[1].Value().Field.IsNull())
 }
 
 func TestEditorLayoutPreservesUnknownItemTypesAndListPositions(t *testing.T) {
