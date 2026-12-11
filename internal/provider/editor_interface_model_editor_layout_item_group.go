@@ -16,7 +16,7 @@ func NewEditorInterfaceEditorLayoutItemGroupValueFromResponse(ctx context.Contex
 	case cm.EditorInterfaceEditorLayoutGroupItemEditorInterfaceEditorLayoutItem:
 		groupItem := item.EditorInterfaceEditorLayoutGroupItem
 
-		groupItemItems, groupItemItemsDiags := NewEditorInterfaceEditorLayoutItemGroupItemValueListFromResponse(ctx, path.AtName("items"), groupItem.Items)
+		groupItemItems, groupItemItemsDiags := NewEditorInterfaceEditorLayoutItemGroupItemValueListFromResponse(ctx, path.AtName("group").AtName("items"), groupItem.Items)
 		diags.Append(groupItemItemsDiags...)
 
 		if diags.HasError() {
