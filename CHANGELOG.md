@@ -5,6 +5,34 @@ Entries through 0.0.70 preserve the existing
 [GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
 dates are UTC publication dates.
 
+## [0.3.4](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.3...v0.3.4) (2026-12-11)
+
+
+### Bug fixes
+
+* **deps:** update Go and x/net for HTTP and JSON security fixes ([90075ea](https://github.com/cysp/terraform-provider-contentful/commit/90075ea636c6f507c9982fb25d4aeb0e63849782))
+
+
+### Continuous integration
+
+* **deps:** update govulncheck and support on-demand scans ([051cf56](https://github.com/cysp/terraform-provider-contentful/commit/051cf56d7d10252349412c400ae7136db2fb0c0e))
+* **pullfrog:** pin workflow actions to commit SHAs ([c11e4ed](https://github.com/cysp/terraform-provider-contentful/commit/c11e4edfdd4f05a8fe3bbd71ac687918cbf69ec1))
+
+
+### Maintenance
+
+* add Pullfrog workflow file ([ad3c73f](https://github.com/cysp/terraform-provider-contentful/commit/ad3c73f17909f11a768c9721cf339a5ebd034024))
+* **deps:** bump actions/checkout from 6.1.0 to 7.0.1 ([d667870](https://github.com/cysp/terraform-provider-contentful/commit/d667870695384a64f4df9e51f9df6009a8e3bbf9))
+* **deps:** bump crazy-max/ghaction-import-gpg from 7.0.0 to 7.1.0 ([373e211](https://github.com/cysp/terraform-provider-contentful/commit/373e211be67f82af7144d202487b55d3693e237f))
+* **deps:** bump github.com/golang-jwt/jwt/v5 from 5.3.1 to 5.4.0 ([07ce1e7](https://github.com/cysp/terraform-provider-contentful/commit/07ce1e780b0ea78f60d2b13a625c4c22b63ec952))
+* **deps:** bump github.com/ogen-go/ogen from 1.26.0 to 1.27.0 ([0b7b028](https://github.com/cysp/terraform-provider-contentful/commit/0b7b028ed103ce8d0be7f76b01e836a4d9e48e95))
+* **deps:** bump indirect dependencies ([0a786d8](https://github.com/cysp/terraform-provider-contentful/commit/0a786d8affb760f6387569df1eeb9ef2d3563702))
+* **deps:** bump indirect dependencies ([0cf4e25](https://github.com/cysp/terraform-provider-contentful/commit/0cf4e25d1a16aaeba0d8b87a9e5712fb215fbd85))
+* **deps:** bump indirect dependencies ([b06a9a9](https://github.com/cysp/terraform-provider-contentful/commit/b06a9a9008bc1b713281335828efafa0b2c472aa))
+* **deps:** bump pullfrog/pullfrog from 0.1.166 to 0.1.167 ([3facab8](https://github.com/cysp/terraform-provider-contentful/commit/3facab8b0f17131d23a3477fefc3bb7123e8e409))
+* **lint:** update golangci-lint to 2.16.0 ([614217d](https://github.com/cysp/terraform-provider-contentful/commit/614217d2767e3d85125487d941dfacfb57e77d64))
+* **release:** update GoReleaser to 2.20.6 ([cba4bac](https://github.com/cysp/terraform-provider-contentful/commit/cba4bace26e75570d92c75c2169e5647ae89bd3c))
+
 ## [0.3.3](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.2...v0.3.3) (2026-12-03)
 
 
