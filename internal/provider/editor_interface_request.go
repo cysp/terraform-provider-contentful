@@ -112,7 +112,7 @@ func toEditorInterfaceEditorLayoutGroupItem[T any](
 		diags.AddAttributeError(
 			itemsPath,
 			"Unexpected null editor layout items",
-			"Editor layout items are required.",
+			"Each layout group requires items. If ignore_changes retained a null list, remove the affected layout path from ignore_changes and configure the group's items. Use an empty list for an empty group.",
 		)
 	}
 
