@@ -24,6 +24,17 @@ func Factory(version string, options ...Option) func() provider.Provider {
 	}
 }
 
+type ContentfulProvider struct {
+	// version is set to the provider version on release, "dev" when the
+	// provider is built and run locally, and "test" when running acceptance
+	// testing.
+	version string
+
+	contentfulURLOverride string
+	httpClient            *http.Client
+	accessTokenOverride   string
+}
+
 func New(version string, options ...Option) *ContentfulProvider {
 	provider := ContentfulProvider{
 		version: version,
@@ -34,17 +45,6 @@ func New(version string, options ...Option) *ContentfulProvider {
 	}
 
 	return &provider
-}
-
-type ContentfulProvider struct {
-	// version is set to the provider version on release, "dev" when the
-	// provider is built and run locally, and "test" when running acceptance
-	// testing.
-	version string
-
-	contentfulURLOverride string
-	httpClient            *http.Client
-	accessTokenOverride   string
 }
 
 type ContentfulProviderModel struct {
