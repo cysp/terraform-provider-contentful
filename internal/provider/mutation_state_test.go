@@ -440,26 +440,84 @@ func TestEditorInterfaceMutationStateRejectsRepresentableLayoutContradiction(t *
 	assert.Empty(t, nullPlanLayoutItem.Group.Value().Items.Elements())
 }
 
-func TestEditorInterfaceMutationStateAcceptsEquivalentResponse(t *testing.T) {
+func TestEditorInterfaceMutationStateReconcilesLayoutGroupItems(t *testing.T) {
 	t.Parallel()
 
-	plannedLayout := NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemValue]{
-		editorLayoutPlanGroup("group", "Group", NewTypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]](nil)),
-	})
-	response := cm.EditorInterface{
-		Sys: cm.NewEditorInterfaceSys("space", "environment", "content_type", "default"),
-		EditorLayout: cm.NewOptNilEditorInterfaceEditorLayoutItemArray([]cm.EditorInterfaceEditorLayoutItem{
-			editorLayoutResponseGroup("group", "Group"),
-		}),
+	// A known, empty planned list may have a nil backing slice.
+	emptyItems := NewTypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]](nil)
+	nestedGroup := func(
+		items TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]],
+	) TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]] {
+		return NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{
+			NewTypedObject(editorLayoutNestedGroupUnion(items)),
+		})
 	}
+	layout := func(items TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]]) TypedList[TypedObject[EditorInterfaceEditorLayoutItemValue]] {
+		return NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemValue]{editorLayoutPlanGroup("main", "Main", items)})
+	}
+	nestedEmpty := nestedGroup(NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]{}))
 
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(
-		t.Context(), response, EditorInterfaceModel{EditorLayout: plannedLayout},
-	)
+	for _, test := range []struct {
+		name          string
+		responseGroup map[string]any
+		plannedItems  TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]]
+		wantItems     TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]]
+		wantMismatch  bool
+	}{
+		{
+			name:          "empty outer items",
+			responseGroup: map[string]any{"groupId": "main", "name": "Main", "items": []any{}},
+			plannedItems:  emptyItems,
+			wantItems:     emptyItems,
+		},
+		{
+			name:          "omitted outer items",
+			responseGroup: map[string]any{"groupId": "main", "name": "Main"},
+			plannedItems:  emptyItems,
+			wantItems:     NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]](),
+			wantMismatch:  true,
+		},
+		{
+			name: "empty nested items",
+			responseGroup: map[string]any{
+				"groupId": "main", "name": "Main",
+				"items": []map[string]any{{"groupId": "nested-group", "name": "nested name", "items": []any{}}},
+			},
+			plannedItems: nestedEmpty,
+			wantItems:    nestedEmpty,
+		},
+		{
+			name: "omitted nested items",
+			responseGroup: map[string]any{
+				"groupId": "main", "name": "Main",
+				"items": []map[string]any{{"groupId": "nested-group", "name": "nested name"}},
+			},
+			plannedItems: nestedEmpty,
+			wantItems:    nestedGroup(NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]]()),
+			wantMismatch: true,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Empty(t, responseDiags)
-	assert.Empty(t, consistencyDiags)
-	assert.True(t, mutationState.EditorLayout.Equal(plannedLayout))
+			plan := completeEditorInterfaceMutationPlan()
+			plan.EditorLayout = layout(test.plannedItems)
+			response := completeEditorInterfaceMutationResponse()
+			require.NoError(t, response.EditorLayout.UnmarshalJSON([]byte(testJSON([]map[string]any{test.responseGroup}))))
+
+			state, responseDiags, consistencyDiags, identityConfirmed := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+
+			assert.True(t, identityConfirmed)
+			assert.Empty(t, responseDiags)
+			assert.Equal(t, layout(test.wantItems), state.EditorLayout)
+
+			if test.wantMismatch {
+				assert.Equal(t, []string{"editor_layout"}, attributeDiagnosticPaths(t, consistencyDiags))
+			} else {
+				assert.Empty(t, consistencyDiags)
+			}
+		})
+	}
 }
 
 func TestEditorInterfaceMutationStateTreatsLayoutOrderAsMeaningful(t *testing.T) {

@@ -9,6 +9,10 @@ import (
 )
 
 func NewEditorInterfaceEditorLayoutItemGroupItemValueListFromResponse(ctx context.Context, path path.Path, items []cm.EditorInterfaceEditorLayoutItem) (TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]], diag.Diagnostics) {
+	if items == nil {
+		return NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]](), nil
+	}
+
 	diags := diag.Diagnostics{}
 
 	listElementValues := make([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue], len(items))
