@@ -3794,12 +3794,18 @@ func (*CreateAppAccessTokenOK) createAppAccessTokenRes() {}
 // Merged schema.
 // Ref: #/EditorInterface
 type EditorInterface struct {
+	Editor        OptEditorInterfaceWidget                    `json:"editor"`
 	Sys           EditorInterfaceSys                          `json:"sys"`
 	EditorLayout  OptNilEditorInterfaceEditorLayoutItemArray  `json:"editorLayout"`
 	Controls      OptNilEditorInterfaceControlsItemArray      `json:"controls"`
 	GroupControls OptNilEditorInterfaceGroupControlsItemArray `json:"groupControls"`
 	Sidebar       OptNilEditorInterfaceWidgetArray            `json:"sidebar"`
 	Editors       []EditorInterfaceWidget                     `json:"editors"`
+}
+
+// GetEditor returns the value of Editor.
+func (s *EditorInterface) GetEditor() OptEditorInterfaceWidget {
+	return s.Editor
 }
 
 // GetSys returns the value of Sys.
@@ -3830,6 +3836,11 @@ func (s *EditorInterface) GetSidebar() OptNilEditorInterfaceWidgetArray {
 // GetEditors returns the value of Editors.
 func (s *EditorInterface) GetEditors() []EditorInterfaceWidget {
 	return s.Editors
+}
+
+// SetEditor sets the value of Editor.
+func (s *EditorInterface) SetEditor(val OptEditorInterfaceWidget) {
+	s.Editor = val
 }
 
 // SetSys sets the value of Sys.
@@ -7512,6 +7523,52 @@ func (o OptDateTime) Get() (v time.Time, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptDateTime) Or(d time.Time) time.Time {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEditorInterfaceWidget returns new OptEditorInterfaceWidget with value set to v.
+func NewOptEditorInterfaceWidget(v EditorInterfaceWidget) OptEditorInterfaceWidget {
+	return OptEditorInterfaceWidget{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEditorInterfaceWidget is optional EditorInterfaceWidget.
+type OptEditorInterfaceWidget struct {
+	Value EditorInterfaceWidget
+	Set   bool
+}
+
+// IsSet returns true if OptEditorInterfaceWidget was set.
+func (o OptEditorInterfaceWidget) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEditorInterfaceWidget) Reset() {
+	var v EditorInterfaceWidget
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEditorInterfaceWidget) SetTo(v EditorInterfaceWidget) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEditorInterfaceWidget) Get() (v EditorInterfaceWidget, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEditorInterfaceWidget) Or(d EditorInterfaceWidget) EditorInterfaceWidget {
 	if v, ok := o.Get(); ok {
 		return v
 	}

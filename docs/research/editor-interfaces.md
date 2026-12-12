@@ -98,17 +98,39 @@ detail GET. Validation failures returned HTTP 422.
 | Extra item property | Rejected the unknown property. |
 | Legacy singular `editor` | Accepted a singular extension override alone. Rejected a PUT containing both singular and plural properties. Omitting both removed the override. |
 
-A second disposable content type exercised the provider upgrade. An import with
+A second disposable content type exercised the provider upgrade. The exact
+provider revisions and date of this second experiment were not recorded here.
+An import with
 the pre-change provider stored state without an `editors` attribute. Refresh
 with the new provider read the two remote tabs and planned an in-place reset
 when HCL omitted them. Applying a configured list stored the requested order,
 settings, and flags. Removing that configuration cleared the member. An
 independent GET confirmed each write and both refreshed plans were empty.
 
-The [migration SDK][migration-serialization] likewise emits one of the plural
-list or the legacy singular override. A Contentful web app login was required
-for this environment, so portal rendering and the portal's current selection
-of editors were not observed directly.
+The [management SDK][sdk-editor] types the singular override and the plural
+items as the same widget. The [migration SDK][migration-serialization] prefers
+a plural list and otherwise emits the singular override unchanged. The
+[custom editor guide][custom-editor] shows a disabled default tab for a
+replacement.
+
+### Legacy editor rendering
+
+On 2026-12-13 (Sydney), we reloaded the same draft entry in Safari after
+changing its Editor Interface. A CMA GET confirmed each stored representation.
+With a singular `editor`, the web app selected that editor first. The table
+compares each override with a plural `editors` list containing the same widget.
+
+| Singular override | Widget alone in the list | Widget followed by a disabled `editor-builtin/default-editor` |
+| --- | --- | --- |
+| Inline UI extension | Added a working Editor tab beside the extension. | Matched the original tabs, selection and extension content. |
+| `editor-builtin/reference-tree` or `editor-builtin/tags-editor` | Added a working Editor tab beside References or Tags. | Matched the original tabs and selection in both cases. |
+| `editor-builtin/default-editor` | Matched the original tabs, selection and entry form. | Not tested. |
+
+The web app also displayed built-in tabs absent from the stored list.
+Putting Tags first opened Tags. Putting References first and disabling Tags
+opened References and hid Tags. Omitting both properties on a subsequent
+write removed the extension tab and restored the standard entry form.
+Rendering with an installed App Framework app remains unverified.
 
 [sdk-editor]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/editor-interface.ts#L49-L108
 [sdk-parameters]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/widget-parameters.ts#L20-L21

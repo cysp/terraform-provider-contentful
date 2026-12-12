@@ -51,6 +51,28 @@ func NewEditorInterfaceWidgetFromResponse(path path.Path, item cm.EditorInterfac
 	return NewTypedObject(value), diags
 }
 
+func editorInterfaceEditorsFromResponse(response cm.EditorInterface) []cm.EditorInterfaceWidget {
+	if response.Editors != nil {
+		return response.Editors
+	}
+
+	editor, ok := response.Editor.Get()
+	if !ok {
+		return nil
+	}
+
+	// Treat a singular override as a replacement. The web app can restore
+	// the default editor when the plural list omits it.
+	disabledDefault := cm.EditorInterfaceWidget{
+		WidgetNamespace: "editor-builtin", WidgetId: "default-editor", Disabled: cm.NewOptBool(true),
+	}
+	if editor.WidgetNamespace == disabledDefault.WidgetNamespace && editor.WidgetId == disabledDefault.WidgetId {
+		return []cm.EditorInterfaceWidget{editor}
+	}
+
+	return []cm.EditorInterfaceWidget{editor, disabledDefault}
+}
+
 func editorInterfaceWidgetsFromResponse(path path.Path, widgets []cm.EditorInterfaceWidget) (TypedList[TypedObject[EditorInterfaceWidgetValue]], diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 

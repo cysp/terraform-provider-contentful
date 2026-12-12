@@ -169,3 +169,77 @@ func TestEditorInterfaceReconcilesEditorTabs(t *testing.T) {
 
 	require.Equal(t, "default-editor", requireMismatch(returnedBuiltin, returnedApp).WidgetID.ValueString())
 }
+
+func TestEditorInterfaceLegacyEditorProjection(t *testing.T) {
+	t.Parallel()
+
+	sys := cm.NewEditorInterfaceSys("space", "master", "article", "default")
+	legacy := map[string]any{
+		"widgetNamespace": "app", "widgetId": "custom", "disabled": false,
+		"settings": map[string]any{"title": "Article"},
+	}
+
+	var response cm.EditorInterface
+	require.NoError(t, response.UnmarshalJSON([]byte(testJSON(map[string]any{"sys": &sys, "editor": legacy}))))
+
+	disabledDefault := NewTypedObject(EditorInterfaceWidgetValue{
+		WidgetNamespace: types.StringValue("editor-builtin"), WidgetID: types.StringValue("default-editor"), Disabled: types.BoolValue(true),
+	})
+	tabs := NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
+		NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"),
+			Disabled: types.BoolValue(false), Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"title": "Article"})),
+		}),
+		disabledDefault,
+	})
+	model, diags := NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.Equal(t, tabs, model.Editors)
+
+	// A legacy response to an intentional reset must surface the contradiction.
+	plan := model
+	plan.Editors = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
+	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
+	require.Equal(t, tabs, state.Editors)
+
+	// Even a present empty array takes precedence over a singular override.
+	response.Editors = []cm.EditorInterfaceWidget{}
+	model, diags = NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.False(t, model.Editors.IsNull())
+	require.False(t, model.Editors.IsUnknown())
+	require.Empty(t, model.Editors.Elements())
+
+	for _, editor := range []cm.EditorInterfaceWidget{
+		{WidgetNamespace: "editor-builtin", WidgetId: "reference-tree"},
+		{WidgetNamespace: "editor-builtin", WidgetId: "tags-editor"},
+		{WidgetNamespace: "extension", WidgetId: "default-editor"},
+	} {
+		t.Run(editor.WidgetNamespace+"/"+editor.WidgetId, func(t *testing.T) {
+			t.Parallel()
+
+			override := cm.EditorInterface{Sys: sys}
+			override.Editor.SetTo(editor)
+			projected, diagnostics := NewEditorInterfaceResourceModelFromResponse(t.Context(), override)
+			require.Empty(t, diagnostics)
+			require.Equal(t, NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
+				NewTypedObject(EditorInterfaceWidgetValue{
+					WidgetNamespace: types.StringValue(editor.WidgetNamespace), WidgetID: types.StringValue(editor.WidgetId),
+				}),
+				disabledDefault,
+			}), projected.Editors)
+		})
+	}
+
+	builtin := cm.EditorInterface{Sys: sys}
+	builtin.Editor.SetTo(cm.EditorInterfaceWidget{WidgetNamespace: "editor-builtin", WidgetId: "default-editor"})
+	model, diags = NewEditorInterfaceResourceModelFromResponse(t.Context(), builtin)
+	require.Empty(t, diags)
+	require.Len(t, model.Editors.Elements(), 1)
+	tab := model.Editors.Elements()[0].Value()
+	require.Equal(t, "editor-builtin", tab.WidgetNamespace.ValueString())
+	require.Equal(t, "default-editor", tab.WidgetID.ValueString())
+	require.True(t, tab.Disabled.IsNull())
+}

@@ -2,6 +2,8 @@ EditorInterface:
   allOf:
     - type: object
       properties:
+        editor:
+          $ref: "./widget.yml#/EditorInterfaceWidget"
         sys:
           $ref: "./sys.yml#/EditorInterfaceSys"
       required:
