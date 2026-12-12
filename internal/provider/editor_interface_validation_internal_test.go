@@ -202,19 +202,19 @@ func TestEditorInterfaceEditorValidation(t *testing.T) {
 		settings            any
 		wantPath            string
 	}{
-		{"empty list", "app", "widget", 0, nil, "editors"},
-		{"eleven tabs", "app", "widget", 11, nil, "editors"},
-		{"ten identical disabled editors", "future", strings.Repeat("a", 64), 10, nil, ""},
-		{"mixed settings", "extension", "A_0.-", 1, `{"title":"","ratio":1e1000,"enabled":false}`, ""},
-		{"empty settings", "app", "widget", 1, "{}", ""},
-		{"empty id", "app", "", 1, nil, "editors[0].widget_id"},
-		{"long namespace", strings.Repeat("a", 65), "widget", 1, nil, "editors[0].widget_namespace"},
-		{"invalid character", "app", "a b", 1, nil, "editors[0].widget_id"},
-		{"null settings document", "app", "widget", 1, "null", "editors[0].settings"},
-		{"scalar settings document", "app", "widget", 1, "false", "editors[0].settings"},
-		{"array member", "app", "widget", 1, `{"a":[]}`, "editors[0].settings"},
-		{"object member", "app", "widget", 1, `{"a":{}}`, "editors[0].settings"},
-		{"null member", "app", "widget", 1, `{"a":null}`, "editors[0].settings"},
+		{name: "empty list", wantPath: "editors"},
+		{name: "eleven tabs", namespace: "app", id: "widget", count: 11, wantPath: "editors"},
+		{name: "ten identical disabled editors", namespace: "future", id: strings.Repeat("a", 64), count: 10},
+		{name: "mixed settings", namespace: "extension", id: "A_0.-", count: 1, settings: testJSON(map[string]any{"title": "", "ratio": json.Number("1e1000"), "enabled": false})},
+		{name: "empty settings", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{})},
+		{name: "empty id", namespace: "app", count: 1, wantPath: "editors[0].widget_id"},
+		{name: "long namespace", namespace: strings.Repeat("a", 65), id: "widget", count: 1, wantPath: "editors[0].widget_namespace"},
+		{name: "invalid character", namespace: "app", id: "a b", count: 1, wantPath: "editors[0].widget_id"},
+		{name: "null settings document", namespace: "app", id: "widget", count: 1, settings: testJSON(nil), wantPath: "editors[0].settings"},
+		{name: "scalar settings document", namespace: "app", id: "widget", count: 1, settings: testJSON(false), wantPath: "editors[0].settings"},
+		{name: "array member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": []any{}}), wantPath: "editors[0].settings"},
+		{name: "object member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": map[string]any{}}), wantPath: "editors[0].settings"},
+		{name: "null member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": nil}), wantPath: "editors[0].settings"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -242,7 +242,14 @@ func TestEditorInterfaceEditorValidation(t *testing.T) {
 				return
 			}
 
+			wantAttribute := tftypes.NewAttributePath().WithAttributeName("editors")
+			if field, ok := strings.CutPrefix(test.wantPath, "editors[0]."); ok {
+				wantAttribute = wantAttribute.WithElementKeyInt(0).WithAttributeName(field)
+			}
+
 			require.Len(t, result.Diagnostics, 1)
+			require.Equal(t, tfprotov6.DiagnosticSeverityError, result.Diagnostics[0].Severity)
+			require.Equal(t, wantAttribute, result.Diagnostics[0].Attribute)
 			require.Equal(t, []string{test.wantPath}, mutationDiagnosticPaths(t, diags))
 			require.Nil(t, request.Editors)
 		})
