@@ -57,6 +57,14 @@ func TestEditorInterfaceResponsePreservesListPresence(t *testing.T) {
 			},
 		},
 	}
+
+	nilBacked := tests["empty"]
+	nilBacked.editorInterface.EditorLayout = cm.NewOptNilEditorInterfaceEditorLayoutItemArray(nil)
+	nilBacked.editorInterface.Controls = cm.NewOptNilEditorInterfaceControlsItemArray(nil)
+	nilBacked.editorInterface.GroupControls = cm.NewOptNilEditorInterfaceGroupControlsItemArray(nil)
+	nilBacked.editorInterface.Sidebar = cm.NewOptNilEditorInterfaceWidgetArray(nil)
+	tests["present with nil backing slices"] = nilBacked
+
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

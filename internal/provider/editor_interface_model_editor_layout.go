@@ -8,27 +8,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
 
-func NewEditorInterfaceEditorLayoutListValueFromResponse(ctx context.Context, path path.Path, editorLayoutItems []cm.EditorInterfaceEditorLayoutItem) (TypedList[TypedObject[EditorInterfaceEditorLayoutItemValue]], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
+func NewEditorInterfaceEditorLayoutListValueFromResponse(ctx context.Context, valuePath path.Path, layout cm.OptNilEditorInterfaceEditorLayoutItemArray) (TypedList[TypedObject[EditorInterfaceEditorLayoutItemValue]], diag.Diagnostics) {
+	items, present := layout.Get()
 
-	listElementValues := make([]TypedObject[EditorInterfaceEditorLayoutItemValue], len(editorLayoutItems))
+	list, diags := editorInterfaceListFromResponse(valuePath, items, present,
+		func(itemPath path.Path, item cm.EditorInterfaceEditorLayoutItem) (TypedObject[EditorInterfaceEditorLayoutItemValue], diag.Diagnostics) {
+			group, diags := NewEditorInterfaceEditorLayoutItemGroupValueFromResponse(ctx, itemPath, item)
 
-	for index, item := range editorLayoutItems {
-		path := path.AtListIndex(index)
-
-		editorLayoutValue, editorLayoutValueDiags := NewEditorInterfaceEditorLayoutItemGroupValueFromResponse(ctx, path, item)
-		diags.Append(editorLayoutValueDiags...)
-
-		listElementValues[index] = NewTypedObject(EditorInterfaceEditorLayoutItemValue{
-			Group: editorLayoutValue,
-		})
-	}
-
+			return NewTypedObject(EditorInterfaceEditorLayoutItemValue{Group: group}), diags
+		},
+	)
 	if diags.HasError() {
 		return NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemValue]](), diags
 	}
-
-	list := NewTypedList(listElementValues)
 
 	return list, diags
 }

@@ -97,7 +97,7 @@ func TestEditorLayoutPreservesUnknownItemTypesAndListPositions(t *testing.T) {
 	assert.Equal(t, []string{itemPath.String()}, attributeWarningPaths(t, nestedFieldDiags))
 	assert.True(t, nestedField.IsNull())
 
-	layout, layoutDiags := NewEditorInterfaceEditorLayoutListValueFromResponse(t.Context(), path.Root("editor_layout"), []cm.EditorInterfaceEditorLayoutItem{item})
+	layout, layoutDiags := NewEditorInterfaceEditorLayoutListValueFromResponse(t.Context(), path.Root("editor_layout"), cm.NewOptNilEditorInterfaceEditorLayoutItemArray([]cm.EditorInterfaceEditorLayoutItem{item}))
 	assert.False(t, layoutDiags.HasError())
 	assert.Len(t, layoutDiags.Warnings(), 1)
 	assert.Equal(t, []string{itemPath.String()}, attributeWarningPaths(t, layoutDiags))

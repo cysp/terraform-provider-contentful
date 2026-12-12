@@ -2,8 +2,6 @@
 package provider
 
 import (
-	"context"
-
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -36,25 +34,6 @@ func (v EditorInterfaceControlValue) ToEditorInterfaceControlsItem(valuePath pat
 		WidgetId:        widgetID,
 		Settings:        settings,
 	}, diags
-}
-
-func NewEditorInterfaceControlListValueFromResponse(_ context.Context, path path.Path, controlsItems []cm.EditorInterfaceControlsItem) (TypedList[TypedObject[EditorInterfaceControlValue]], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
-	listElementValues := make([]TypedObject[EditorInterfaceControlValue], len(controlsItems))
-
-	for index, item := range controlsItems {
-		path := path.AtListIndex(index)
-
-		controlValue, controlValueDiags := NewEditorInterfaceControlValueFromResponse(path, item)
-		diags.Append(controlValueDiags...)
-
-		listElementValues[index] = controlValue
-	}
-
-	list := NewTypedList(listElementValues)
-
-	return list, diags
 }
 
 func NewEditorInterfaceControlValueFromResponse(path path.Path, item cm.EditorInterfaceControlsItem) (TypedObject[EditorInterfaceControlValue], diag.Diagnostics) {
