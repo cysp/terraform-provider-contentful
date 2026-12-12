@@ -8,29 +8,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
 
-func NewEditorInterfaceEditorLayoutItemGroupItemGroupItemValueListFromResponse(ctx context.Context, path path.Path, items []cm.EditorInterfaceEditorLayoutItem) (TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]], diag.Diagnostics) {
-	if items == nil {
-		return NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]](), nil
-	}
+func NewEditorInterfaceEditorLayoutItemGroupItemGroupItemValueListFromResponse(ctx context.Context, valuePath path.Path, items []cm.EditorInterfaceEditorLayoutItem) (TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue]], diag.Diagnostics) {
+	return editorInterfaceListFromResponse(valuePath, items, items != nil,
+		func(itemPath path.Path, item cm.EditorInterfaceEditorLayoutItem) (TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue], diag.Diagnostics) {
+			field, diags := NewEditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValueFromResponse(ctx, itemPath, item)
 
-	diags := diag.Diagnostics{}
-
-	listElementValues := make([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemGroupItemValue], len(items))
-
-	for index, item := range items {
-		path := path.AtListIndex(index)
-
-		editorLayoutValue, editorLayoutValueDiags := NewEditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValueFromResponse(ctx, path, item)
-		diags.Append(editorLayoutValueDiags...)
-
-		listElementValues[index] = NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{
-			Field: editorLayoutValue,
-		})
-	}
-
-	list := NewTypedList(listElementValues)
-
-	return list, diags
+			return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemGroupItemValue{Field: field}), diags
+		},
+	)
 }
 
 func NewEditorInterfaceEditorLayoutItemGroupItemGroupItemFieldValueFromResponse(_ context.Context, path path.Path, item cm.EditorInterfaceEditorLayoutItem) (TypedObject[EditorInterfaceLayoutFieldValue], diag.Diagnostics) {
