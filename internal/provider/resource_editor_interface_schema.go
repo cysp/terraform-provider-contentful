@@ -85,7 +85,7 @@ func EditorInterfaceResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"editors": schema.ListNestedAttribute{
-				Description: "Ordered entry editor tabs. Configure 1 to 10 tabs. Omitting this list removes any custom tab list on apply and restores Contentful's default editors.",
+				Description: "Ordered entry editor tabs. Configure 1 to 10 tabs. By default, omitting `editors` restores Contentful's default tabs on update. `widget_namespace` and `widget_id` each accept 1 to 64 ASCII letters, digits, hyphens, underscores or periods.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: editorInterfaceEditorSchemaAttributes(),
 					CustomType: NewTypedObjectNull[EditorInterfaceWidgetValue]().CustomType(ctx),
@@ -298,20 +298,20 @@ func editorInterfaceSidebarSchemaAttributes() map[string]schema.Attribute {
 func editorInterfaceEditorSchemaAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"widget_namespace": schema.StringAttribute{
-			Description: "Namespace of the editor. Use `editor-builtin` for built-in tabs, `app` for an app, or `extension` for a UI extension.",
+			Description: "Editor namespace. Built-in editors use `editor-builtin`. Apps and UI extensions use `app` and `extension`, respectively.",
 			Required:    true,
 		},
 		"widget_id": schema.StringAttribute{
-			Description: "Editor widget ID. Built-in IDs include `default-editor`, `reference-tree`, and `tags-editor`. For an app or extension, supply its ID. Both identifiers accept 1 to 64 ASCII letters, digits, hyphens, underscores, or periods.",
+			Description: "Editor widget ID, App Definition ID or UI Extension ID. Built-in IDs include `default-editor`, `reference-tree` and `tags-editor`.",
 			Required:    true,
 		},
 		"settings": schema.StringAttribute{
-			Description: "Editor settings encoded with `jsonencode(...)`. Supply an object with string, number, or boolean values.",
+			Description: "Editor settings encoded with `jsonencode(...)`. Supply an object with string, number or boolean values.",
 			CustomType:  jsontypes.NormalizedType{},
 			Optional:    true,
 		},
 		"disabled": schema.BoolAttribute{
-			Description: "Whether this editor tab is disabled. Omit to use the editor's default enabled behavior.",
+			Description: "Whether to disable this editor tab. An omitted value is preserved separately from explicit `false`.",
 			Optional:    true,
 		},
 	}

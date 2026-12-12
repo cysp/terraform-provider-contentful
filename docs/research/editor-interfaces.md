@@ -98,24 +98,13 @@ detail GET. Validation failures returned HTTP 422.
 | Extra item property | Rejected the unknown property. |
 | Legacy singular `editor` | Accepted a singular extension override alone. Rejected a PUT containing both singular and plural properties. Omitting both removed the override. |
 
-A second disposable content type exercised the provider upgrade. The exact
-provider revisions and date of this second experiment were not recorded here.
-An import with
-the pre-change provider stored state without an `editors` attribute. Refresh
-with the new provider read the two remote tabs and planned an in-place reset
-when HCL omitted them. Applying a configured list stored the requested order,
-settings, and flags. Removing that configuration cleared the member. An
-independent GET confirmed each write and both refreshed plans were empty.
-
 The [management SDK][sdk-editor] types the singular override and the plural
 items as the same widget. The [migration SDK][migration-serialization] prefers
 a plural list and otherwise emits the singular override unchanged. The
 [custom editor guide][custom-editor] shows a disabled default tab for a
 replacement. These sources do not establish that converting a singular
 override to this representation preserves legacy rendering or tab order.
-A Contentful web app login was required
-for this environment, so portal rendering and the portal's current selection
-of editors were not observed directly.
+Rendering in the Contentful web app remains unverified.
 
 [sdk-editor]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/editor-interface.ts#L49-L108
 [sdk-parameters]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/widget-parameters.ts#L20-L21

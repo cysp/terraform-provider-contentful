@@ -36,43 +36,46 @@ After removing Terraform management, import the existing interface to manage it
 again. Deleting its parent Content Type or environment can still delete the
 interface.
 
-Invalid editor tabs, settings, or layout values block writes, including values retained by
-`ignore_changes`. Read and import preserve representable values.
+### Entry editor tabs
 
-## Upgrading an interface with custom editor tabs
+Configure `editors` in the order in which the tabs should appear. To replace
+the default editor with a custom editor, include `editor-builtin/default-editor`
+with `disabled = true`.
 
-State from v0.3.4 and earlier does not include `editors`. After upgrading, the
-first refresh reads the existing tabs. If your configuration omits `editors`,
-Terraform plans to remove any custom list, even with unchanged configuration.
-Applying that plan restores Contentful's default tabs. The same rule applies
-after import. To keep existing tabs, choose one of the following before applying.
+For an app, use its App Definition ID. The app must be installed in the
+environment and support the `entry-editor` location. For a UI extension, use
+its extension ID. See [Contentful's custom editor guide](https://www.contentful.com/developers/docs/extensibility/app-framework/editor-interfaces/#custom-editor).
 
-- To manage them in Terraform, configure `editors` with the tabs in their current
-  order, including their settings and any explicit `disabled` values.
-- If another system manages the tabs, add `ignore_changes = [editors]` to the
-  resource's `lifecycle` block. Terraform then retains the refreshed list when
-  updating other interface settings.
+If Terraform reports missing editor identifiers when a tab is supplied by
+another resource, construct the tab in `editors` and reference its attributes
+individually.
 
-Keep refresh enabled for the plan you apply. If your workflow uses
-`-refresh=false`, review and apply a refresh-only plan with the upgraded
-provider first. Otherwise an update to another part of the interface can
-clear tabs that are missing from state, even with `ignore_changes`.
+## Upgrading from v0.3.4 or earlier
+
+**Omitting `editors` can remove existing custom tabs, even with unchanged
+configuration.** The same applies after import.
+
+To keep existing tabs, configure them in their current order with their
+settings and disabled flags, or add `ignore_changes = [editors]` to the
+resource's `lifecycle` block.
+
+Keep refresh enabled. If your workflow skips refresh, review and apply a
+refresh-only plan with the upgraded provider first. Older state does not
+contain the tabs that Terraform needs to retain.
+
+Each write sends the complete Editor Interface, including values retained by
+`ignore_changes`. Invalid retained values can prevent an update.
 
 ### Legacy editor overrides
 
-When the CMA returns only a singular `editor`, refresh and import record it
-as the first tab in `editors`, preserving its settings and any explicit
-`disabled` value. For an app or UI extension, the provider treats the override
-as a replacement and adds a second tab with `widget_namespace = "editor-builtin"`,
-`widget_id = "default-editor"` and `disabled = true`. Review this assumption
-before applying. If both properties are present, the existing `editors` list wins.
+When Contentful returns only a singular `editor`, the provider represents it as
+the first tab in `editors`. For an app or extension, it also adds a disabled
+default editor. If the custom editor is disabled, both tabs will be disabled.
+If both `editor` and `editors` are present, `editors` takes precedence.
 
-Refresh does not change Contentful. The next interface write uses the planned
-`editors` list, including when a lifecycle rule retains it. To configure an app
-tab, use namespace `app` and the App Definition ID of an installed app with the
-`entry-editor` location. For a UI extension, use namespace `extension` and the
-extension ID.
-See [Contentful's custom editor guide](https://www.contentful.com/developers/docs/extensibility/app-framework/editor-interfaces/#custom-editor).
+The next interface write sends the planned tab list. Terraform may hide these
+tabs as unchanged. Configure the desired tabs explicitly if the converted
+list is unsuitable.
 
 {{ .SchemaMarkdown | trimspace }}
 {{- if or .HasImport .HasImportIDConfig .HasImportIdentityConfig }}
