@@ -118,7 +118,7 @@ func TestAccEditorInterfaceResourceCreateConsistencyErrorRetainsStateAndRequires
 			},
 			{
 				Config:      editorInterfaceLayoutConfig("planned"),
-				ExpectError: regexp.MustCompile(`Editor Interface version mismatch`),
+				ExpectError: regexp.MustCompile(`(?s)Editor Interface version mismatch.*import\s+it\s+into\s+this\s+resource`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionReplace),
 					expectResponseStateInPlan{

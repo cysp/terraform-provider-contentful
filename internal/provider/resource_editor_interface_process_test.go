@@ -52,6 +52,7 @@ provider "contentful" {
 	output, err = runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
 	require.Error(t, err, output)
 	require.Contains(t, output, "Editor Interface version mismatch")
+	require.NotContains(t, strings.Join(strings.Fields(output), " "), "import it into this resource")
 	require.Contains(t, output, "another provider configuration")
 
 	// An explicit new apply refreshes the baseline; the failed write was not retried.
@@ -76,6 +77,7 @@ provider "contentful" {
 	output, err = runtime.run(t.Context(), "apply", "-input=false", "-no-color", "update.tfplan")
 	require.Error(t, err, output)
 	require.Contains(t, output, "Editor Interface version mismatch")
+	require.NotContains(t, strings.Join(strings.Fields(output), " "), "import it into this resource")
 	require.Equal(t, []string{
 		"PUT:1", "GET", "PUT:3", "GET", "PUT:4", "GET", "PUT:5", "GET", "PUT:6",
 	}, handler.Requests())
