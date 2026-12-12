@@ -22,14 +22,14 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 		count := rapid.IntRange(2, 5).Draw(t, "element count")
 		plannedControls := make([]TypedObject[EditorInterfaceControlValue], count)
 		plannedGroups := make([]TypedObject[EditorInterfaceGroupControlValue], count)
-		plannedSidebar := make([]TypedObject[EditorInterfaceSidebarValue], count)
+		plannedSidebar := make([]TypedObject[EditorInterfaceWidgetValue], count)
 		layout := make([]TypedObject[EditorInterfaceEditorLayoutItemValue], count)
 		returnedControls := make([]TypedObject[EditorInterfaceControlValue], count)
 		returnedGroups := make([]TypedObject[EditorInterfaceGroupControlValue], count)
-		returnedSidebar := make([]TypedObject[EditorInterfaceSidebarValue], count)
+		returnedSidebar := make([]TypedObject[EditorInterfaceWidgetValue], count)
 		controls := make([]cm.EditorInterfaceControlsItem, count)
 		groups := make([]cm.EditorInterfaceGroupControlsItem, count)
-		sidebar := make([]cm.EditorInterfaceSidebarItem, count)
+		sidebar := make([]cm.EditorInterfaceWidget, count)
 		responseLayout := make([]cm.EditorInterfaceEditorLayoutItem, count)
 
 		reversedSettings := make([]string, count)
@@ -53,7 +53,7 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			plannedGroups[index] = NewTypedObject(EditorInterfaceGroupControlValue{
 				GroupID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(plannedJSON),
 			})
-			plannedSidebar[index] = NewTypedObject(EditorInterfaceSidebarValue{
+			plannedSidebar[index] = NewTypedObject(EditorInterfaceWidgetValue{
 				WidgetNamespace: types.StringValue("sidebar-builtin"), WidgetID: types.StringValue(fieldID),
 				Settings: jsontypes.NewNormalizedValue(plannedJSON), Disabled: types.BoolValue(disabled),
 			})
@@ -65,13 +65,13 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			returnedGroups[index] = NewTypedObject(EditorInterfaceGroupControlValue{
 				GroupID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(returnedJSON),
 			})
-			returnedSidebar[index] = NewTypedObject(EditorInterfaceSidebarValue{
+			returnedSidebar[index] = NewTypedObject(EditorInterfaceWidgetValue{
 				WidgetNamespace: types.StringValue("sidebar-builtin"), WidgetID: types.StringValue(fieldID),
 				Settings: jsontypes.NewNormalizedValue(returnedJSON), Disabled: types.BoolValue(disabled),
 			})
 			controls[index] = cm.EditorInterfaceControlsItem{FieldId: fieldID, WidgetId: wireWidgetID, Settings: []byte(returnedJSON)}
 			groups[index] = cm.EditorInterfaceGroupControlsItem{GroupId: fieldID, WidgetId: wireWidgetID, Settings: []byte(returnedJSON)}
-			sidebar[index] = cm.EditorInterfaceSidebarItem{
+			sidebar[index] = cm.EditorInterfaceWidget{
 				WidgetNamespace: "sidebar-builtin", WidgetId: fieldID, Settings: []byte(returnedJSON), Disabled: cm.NewOptBool(disabled),
 			}
 			responseLayout[index] = editorLayoutResponseGroup(fieldID, fieldID)
@@ -100,7 +100,7 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 		}
 
 		if rapid.Bool().Draw(t, "response-owned sidebar") {
-			plan.Sidebar = NewTypedListUnknown[TypedObject[EditorInterfaceSidebarValue]]()
+			plan.Sidebar = NewTypedListUnknown[TypedObject[EditorInterfaceWidgetValue]]()
 			expectedEquivalent.Sidebar = NewTypedList(returnedSidebar)
 		}
 
@@ -108,7 +108,7 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			Sys:          cm.NewEditorInterfaceSys("space", "master", "article", "default"),
 			EditorLayout: cm.NewOptNilEditorInterfaceEditorLayoutItemArray(responseLayout),
 			Controls:     cm.NewOptNilEditorInterfaceControlsItemArray(controls), GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray(groups),
-			Sidebar: cm.NewOptNilEditorInterfaceSidebarItemArray(sidebar),
+			Sidebar: cm.NewOptNilEditorInterfaceWidgetArray(sidebar),
 		}
 		state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)

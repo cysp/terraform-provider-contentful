@@ -3794,11 +3794,18 @@ func (*CreateAppAccessTokenOK) createAppAccessTokenRes() {}
 // Merged schema.
 // Ref: #/EditorInterface
 type EditorInterface struct {
+	Editor        OptEditorInterfaceWidget                    `json:"editor"`
 	Sys           EditorInterfaceSys                          `json:"sys"`
 	EditorLayout  OptNilEditorInterfaceEditorLayoutItemArray  `json:"editorLayout"`
 	Controls      OptNilEditorInterfaceControlsItemArray      `json:"controls"`
 	GroupControls OptNilEditorInterfaceGroupControlsItemArray `json:"groupControls"`
-	Sidebar       OptNilEditorInterfaceSidebarItemArray       `json:"sidebar"`
+	Sidebar       OptNilEditorInterfaceWidgetArray            `json:"sidebar"`
+	Editors       []EditorInterfaceWidget                     `json:"editors"`
+}
+
+// GetEditor returns the value of Editor.
+func (s *EditorInterface) GetEditor() OptEditorInterfaceWidget {
+	return s.Editor
 }
 
 // GetSys returns the value of Sys.
@@ -3822,8 +3829,18 @@ func (s *EditorInterface) GetGroupControls() OptNilEditorInterfaceGroupControlsI
 }
 
 // GetSidebar returns the value of Sidebar.
-func (s *EditorInterface) GetSidebar() OptNilEditorInterfaceSidebarItemArray {
+func (s *EditorInterface) GetSidebar() OptNilEditorInterfaceWidgetArray {
 	return s.Sidebar
+}
+
+// GetEditors returns the value of Editors.
+func (s *EditorInterface) GetEditors() []EditorInterfaceWidget {
+	return s.Editors
+}
+
+// SetEditor sets the value of Editor.
+func (s *EditorInterface) SetEditor(val OptEditorInterfaceWidget) {
+	s.Editor = val
 }
 
 // SetSys sets the value of Sys.
@@ -3847,8 +3864,13 @@ func (s *EditorInterface) SetGroupControls(val OptNilEditorInterfaceGroupControl
 }
 
 // SetSidebar sets the value of Sidebar.
-func (s *EditorInterface) SetSidebar(val OptNilEditorInterfaceSidebarItemArray) {
+func (s *EditorInterface) SetSidebar(val OptNilEditorInterfaceWidgetArray) {
 	s.Sidebar = val
+}
+
+// SetEditors sets the value of Editors.
+func (s *EditorInterface) SetEditors(val []EditorInterfaceWidget) {
+	s.Editors = val
 }
 
 func (*EditorInterface) getEditorInterfaceRes() {}
@@ -3906,7 +3928,8 @@ type EditorInterfaceData struct {
 	EditorLayout  OptNilEditorInterfaceEditorLayoutItemArray  `json:"editorLayout"`
 	Controls      OptNilEditorInterfaceControlsItemArray      `json:"controls"`
 	GroupControls OptNilEditorInterfaceGroupControlsItemArray `json:"groupControls"`
-	Sidebar       OptNilEditorInterfaceSidebarItemArray       `json:"sidebar"`
+	Sidebar       OptNilEditorInterfaceWidgetArray            `json:"sidebar"`
+	Editors       []EditorInterfaceWidget                     `json:"editors"`
 }
 
 // GetEditorLayout returns the value of EditorLayout.
@@ -3925,8 +3948,13 @@ func (s *EditorInterfaceData) GetGroupControls() OptNilEditorInterfaceGroupContr
 }
 
 // GetSidebar returns the value of Sidebar.
-func (s *EditorInterfaceData) GetSidebar() OptNilEditorInterfaceSidebarItemArray {
+func (s *EditorInterfaceData) GetSidebar() OptNilEditorInterfaceWidgetArray {
 	return s.Sidebar
+}
+
+// GetEditors returns the value of Editors.
+func (s *EditorInterfaceData) GetEditors() []EditorInterfaceWidget {
+	return s.Editors
 }
 
 // SetEditorLayout sets the value of EditorLayout.
@@ -3945,8 +3973,13 @@ func (s *EditorInterfaceData) SetGroupControls(val OptNilEditorInterfaceGroupCon
 }
 
 // SetSidebar sets the value of Sidebar.
-func (s *EditorInterfaceData) SetSidebar(val OptNilEditorInterfaceSidebarItemArray) {
+func (s *EditorInterfaceData) SetSidebar(val OptNilEditorInterfaceWidgetArray) {
 	s.Sidebar = val
+}
+
+// SetEditors sets the value of Editors.
+func (s *EditorInterfaceData) SetEditors(val []EditorInterfaceWidget) {
+	s.Editors = val
 }
 
 // Ref: #/EditorInterfaceEditorLayoutFieldItem
@@ -4119,54 +4152,6 @@ func (s *EditorInterfaceGroupControlsItem) SetSettings(val jx.Raw) {
 	s.Settings = val
 }
 
-// Ref: #/EditorInterfaceSidebarItem
-type EditorInterfaceSidebarItem struct {
-	WidgetNamespace string  `json:"widgetNamespace"`
-	WidgetId        string  `json:"widgetId"`
-	Settings        jx.Raw  `json:"settings"`
-	Disabled        OptBool `json:"disabled"`
-}
-
-// GetWidgetNamespace returns the value of WidgetNamespace.
-func (s *EditorInterfaceSidebarItem) GetWidgetNamespace() string {
-	return s.WidgetNamespace
-}
-
-// GetWidgetId returns the value of WidgetId.
-func (s *EditorInterfaceSidebarItem) GetWidgetId() string {
-	return s.WidgetId
-}
-
-// GetSettings returns the value of Settings.
-func (s *EditorInterfaceSidebarItem) GetSettings() jx.Raw {
-	return s.Settings
-}
-
-// GetDisabled returns the value of Disabled.
-func (s *EditorInterfaceSidebarItem) GetDisabled() OptBool {
-	return s.Disabled
-}
-
-// SetWidgetNamespace sets the value of WidgetNamespace.
-func (s *EditorInterfaceSidebarItem) SetWidgetNamespace(val string) {
-	s.WidgetNamespace = val
-}
-
-// SetWidgetId sets the value of WidgetId.
-func (s *EditorInterfaceSidebarItem) SetWidgetId(val string) {
-	s.WidgetId = val
-}
-
-// SetSettings sets the value of Settings.
-func (s *EditorInterfaceSidebarItem) SetSettings(val jx.Raw) {
-	s.Settings = val
-}
-
-// SetDisabled sets the value of Disabled.
-func (s *EditorInterfaceSidebarItem) SetDisabled(val OptBool) {
-	s.Disabled = val
-}
-
 // EditorInterfaceStatusCode wraps EditorInterface with StatusCode.
 type EditorInterfaceStatusCode struct {
 	StatusCode int
@@ -4300,6 +4285,54 @@ func (s *EditorInterfaceSysType) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/EditorInterfaceWidget
+type EditorInterfaceWidget struct {
+	WidgetNamespace string  `json:"widgetNamespace"`
+	WidgetId        string  `json:"widgetId"`
+	Settings        jx.Raw  `json:"settings"`
+	Disabled        OptBool `json:"disabled"`
+}
+
+// GetWidgetNamespace returns the value of WidgetNamespace.
+func (s *EditorInterfaceWidget) GetWidgetNamespace() string {
+	return s.WidgetNamespace
+}
+
+// GetWidgetId returns the value of WidgetId.
+func (s *EditorInterfaceWidget) GetWidgetId() string {
+	return s.WidgetId
+}
+
+// GetSettings returns the value of Settings.
+func (s *EditorInterfaceWidget) GetSettings() jx.Raw {
+	return s.Settings
+}
+
+// GetDisabled returns the value of Disabled.
+func (s *EditorInterfaceWidget) GetDisabled() OptBool {
+	return s.Disabled
+}
+
+// SetWidgetNamespace sets the value of WidgetNamespace.
+func (s *EditorInterfaceWidget) SetWidgetNamespace(val string) {
+	s.WidgetNamespace = val
+}
+
+// SetWidgetId sets the value of WidgetId.
+func (s *EditorInterfaceWidget) SetWidgetId(val string) {
+	s.WidgetId = val
+}
+
+// SetSettings sets the value of Settings.
+func (s *EditorInterfaceWidget) SetSettings(val jx.Raw) {
+	s.Settings = val
+}
+
+// SetDisabled sets the value of Disabled.
+func (s *EditorInterfaceWidget) SetDisabled(val OptBool) {
+	s.Disabled = val
 }
 
 // Ref: #/Entry
@@ -7496,6 +7529,52 @@ func (o OptDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewOptEditorInterfaceWidget returns new OptEditorInterfaceWidget with value set to v.
+func NewOptEditorInterfaceWidget(v EditorInterfaceWidget) OptEditorInterfaceWidget {
+	return OptEditorInterfaceWidget{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEditorInterfaceWidget is optional EditorInterfaceWidget.
+type OptEditorInterfaceWidget struct {
+	Value EditorInterfaceWidget
+	Set   bool
+}
+
+// IsSet returns true if OptEditorInterfaceWidget was set.
+func (o OptEditorInterfaceWidget) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEditorInterfaceWidget) Reset() {
+	var v EditorInterfaceWidget
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEditorInterfaceWidget) SetTo(v EditorInterfaceWidget) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEditorInterfaceWidget) Get() (v EditorInterfaceWidget, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEditorInterfaceWidget) Or(d EditorInterfaceWidget) EditorInterfaceWidget {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptEntryFields returns new OptEntryFields with value set to v.
 func NewOptEntryFields(v EntryFields) OptEntryFields {
 	return OptEntryFields{
@@ -8136,57 +8215,57 @@ func (o OptNilEditorInterfaceGroupControlsItemArray) Or(d []EditorInterfaceGroup
 	return d
 }
 
-// NewOptNilEditorInterfaceSidebarItemArray returns new OptNilEditorInterfaceSidebarItemArray with value set to v.
-func NewOptNilEditorInterfaceSidebarItemArray(v []EditorInterfaceSidebarItem) OptNilEditorInterfaceSidebarItemArray {
-	return OptNilEditorInterfaceSidebarItemArray{
+// NewOptNilEditorInterfaceWidgetArray returns new OptNilEditorInterfaceWidgetArray with value set to v.
+func NewOptNilEditorInterfaceWidgetArray(v []EditorInterfaceWidget) OptNilEditorInterfaceWidgetArray {
+	return OptNilEditorInterfaceWidgetArray{
 		Value: v,
 		Set:   true,
 	}
 }
 
-// OptNilEditorInterfaceSidebarItemArray is optional nullable []EditorInterfaceSidebarItem.
-type OptNilEditorInterfaceSidebarItemArray struct {
-	Value []EditorInterfaceSidebarItem
+// OptNilEditorInterfaceWidgetArray is optional nullable []EditorInterfaceWidget.
+type OptNilEditorInterfaceWidgetArray struct {
+	Value []EditorInterfaceWidget
 	Set   bool
 	Null  bool
 }
 
-// IsSet returns true if OptNilEditorInterfaceSidebarItemArray was set.
-func (o OptNilEditorInterfaceSidebarItemArray) IsSet() bool { return o.Set }
+// IsSet returns true if OptNilEditorInterfaceWidgetArray was set.
+func (o OptNilEditorInterfaceWidgetArray) IsSet() bool { return o.Set }
 
 // Reset unsets value.
-func (o *OptNilEditorInterfaceSidebarItemArray) Reset() {
-	var v []EditorInterfaceSidebarItem
+func (o *OptNilEditorInterfaceWidgetArray) Reset() {
+	var v []EditorInterfaceWidget
 	o.Value = v
 	o.Set = false
 	o.Null = false
 }
 
 // SetTo sets value to v.
-func (o *OptNilEditorInterfaceSidebarItemArray) SetTo(v []EditorInterfaceSidebarItem) {
+func (o *OptNilEditorInterfaceWidgetArray) SetTo(v []EditorInterfaceWidget) {
 	o.Set = true
 	o.Null = false
 	o.Value = v
 }
 
 // IsNull returns true if value is Null.
-func (o OptNilEditorInterfaceSidebarItemArray) IsNull() bool { return o.Null }
+func (o OptNilEditorInterfaceWidgetArray) IsNull() bool { return o.Null }
 
 // SetToNull sets value to null.
-func (o *OptNilEditorInterfaceSidebarItemArray) SetToNull() {
+func (o *OptNilEditorInterfaceWidgetArray) SetToNull() {
 	o.Set = true
 	o.Null = true
-	var v []EditorInterfaceSidebarItem
+	var v []EditorInterfaceWidget
 	o.Value = v
 }
 
 // IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilEditorInterfaceSidebarItemArray) IsEmpty() bool {
+func (o OptNilEditorInterfaceWidgetArray) IsEmpty() bool {
 	return !o.Set && !o.Null
 }
 
 // Get returns value and boolean that denotes whether value was set.
-func (o OptNilEditorInterfaceSidebarItemArray) Get() (v []EditorInterfaceSidebarItem, ok bool) {
+func (o OptNilEditorInterfaceWidgetArray) Get() (v []EditorInterfaceWidget, ok bool) {
 	if o.Null {
 		return v, false
 	}
@@ -8197,7 +8276,7 @@ func (o OptNilEditorInterfaceSidebarItemArray) Get() (v []EditorInterfaceSidebar
 }
 
 // Or returns value if set, or given parameter if does not.
-func (o OptNilEditorInterfaceSidebarItemArray) Or(d []EditorInterfaceSidebarItem) []EditorInterfaceSidebarItem {
+func (o OptNilEditorInterfaceWidgetArray) Or(d []EditorInterfaceWidget) []EditorInterfaceWidget {
 	if v, ok := o.Get(); ok {
 		return v
 	}

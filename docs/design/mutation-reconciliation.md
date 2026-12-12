@@ -76,9 +76,11 @@ Content Type. Editor Interface Delete only relinquishes Terraform ownership.
 
 ## Editor Interface mutation decisions
 
-Compare `editor_layout`, `controls`, `group_controls`, and `sidebar` in order. A null list and an empty list are distinct. Match layout group IDs, names, nested group and field selections, and field IDs exactly. A top-level field layout item cannot be represented by the schema. Report a lossy projection at `editor_layout`.
+Element order matters in `editors`, `editor_layout`, `controls`, `group_controls`, and `sidebar`. A null list and an empty list are distinct. Match layout group IDs, names, nested group and field selections, and field IDs exactly. A top-level field layout item cannot be represented by the schema. Report a lossy projection at `editor_layout`.
 
-For controls and sidebar widgets, compare the identifiers and namespace exactly and compare `settings` as normalized JSON. A known `sidebar[].disabled` constrains the response, including the default `false`. Contentful has returned explicit `false` when sent and omitted the property when absent from the request. Report mismatches at the enclosing list.
+For editors, controls, and sidebar widgets, compare the identifiers and namespace exactly and compare `settings` as normalized JSON. For editors, an omitted `disabled` and an explicit `false` are distinct. A known `sidebar[].disabled` constrains the response, including the default `false`. Contentful has returned explicit `false` when sent and omitted the property when absent from the request. Report mismatches at the enclosing list.
+
+Read, import and mutation reconciliation use the same [legacy editor projection](../resources/editor_interface.md#legacy-editor-overrides). Compare the resulting list to the effective plan. Only the plural member is writable. The replacement interpretation is a provider compatibility decision, with [limited evidence about rendering](../research/editor-interfaces.md#entry-editor-tabs).
 
 ## Webhook mutation decisions
 

@@ -1,6 +1,9 @@
 package provider
 
 import (
+	"encoding/json"
+	"regexp"
+
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -91,4 +94,62 @@ func validateEditorInterfaceGroupControls(controls TypedList[TypedObject[EditorI
 	}
 
 	return diags
+}
+
+var editorIdentifier = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
+
+func validateEditorInterfaceEditors(editors TypedList[TypedObject[EditorInterfaceWidgetValue]]) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	if editors.IsUnknown() || editors.IsNull() {
+		return diags
+	}
+
+	valuePath := path.Root("editors")
+	if count := len(editors.Elements()); count < 1 || count > 10 {
+		diags.AddAttributeError(valuePath, "Invalid number of editors", "Configure 1 to 10 editor tabs, or omit editors to restore the Contentful defaults.")
+	}
+
+	for index, item := range editors.Elements() {
+		editor, ok := item.GetValue()
+		if !ok {
+			continue
+		}
+
+		itemPath := valuePath.AtListIndex(index)
+		diags.Append(validateEditorIdentifier(editor.WidgetNamespace, itemPath.AtName("widget_namespace"))...)
+		diags.Append(validateEditorIdentifier(editor.WidgetID, itemPath.AtName("widget_id"))...)
+
+		if !editor.Settings.IsNull() && !editor.Settings.IsUnknown() && !validEditorSettings(editor.Settings.ValueString()) {
+			diags.AddAttributeError(itemPath.AtName("settings"), "Invalid editor settings", "Editor settings must be a JSON object with string, number, or boolean values.")
+		}
+	}
+
+	return diags
+}
+
+func validateEditorIdentifier(value types.String, valuePath path.Path) diag.Diagnostics {
+	if value.IsNull() || value.IsUnknown() || editorIdentifier.MatchString(value.ValueString()) {
+		return nil
+	}
+
+	return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Invalid editor identifier", "Use 1 to 64 ASCII letters, digits, hyphens, underscores, or periods.")}
+}
+
+func validEditorSettings(raw string) bool {
+	var settings map[string]json.RawMessage
+
+	err := json.Unmarshal([]byte(raw), &settings)
+	if err != nil || settings == nil {
+		return false
+	}
+
+	for _, value := range settings {
+		switch value[0] {
+		case '{', '[', 'n':
+			return false
+		}
+	}
+
+	return true
 }

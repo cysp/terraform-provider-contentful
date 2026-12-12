@@ -32,7 +32,7 @@ func TestEditorInterfaceResponsePreservesListPresence(t *testing.T) {
 				EditorLayout:  NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemValue]](),
 				Controls:      NewTypedListNull[TypedObject[EditorInterfaceControlValue]](),
 				GroupControls: NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]](),
-				Sidebar:       NewTypedListNull[TypedObject[EditorInterfaceSidebarValue]](),
+				Sidebar:       NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]](),
 			},
 		},
 		"empty": {
@@ -41,7 +41,7 @@ func TestEditorInterfaceResponsePreservesListPresence(t *testing.T) {
 				EditorLayout:  cm.NewOptNilEditorInterfaceEditorLayoutItemArray([]cm.EditorInterfaceEditorLayoutItem{}),
 				Controls:      cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{}),
 				GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray([]cm.EditorInterfaceGroupControlsItem{}),
-				Sidebar:       cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{}),
+				Sidebar:       cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{}),
 			},
 			expectedModel: EditorInterfaceModel{
 				IDIdentityModel: NewIDIdentityModelFromMultipartID("space", "environment", "content_type"),
@@ -53,7 +53,7 @@ func TestEditorInterfaceResponsePreservesListPresence(t *testing.T) {
 				EditorLayout:  NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemValue]{}),
 				Controls:      NewTypedList([]TypedObject[EditorInterfaceControlValue]{}),
 				GroupControls: NewTypedList([]TypedObject[EditorInterfaceGroupControlValue]{}),
-				Sidebar:       NewTypedList([]TypedObject[EditorInterfaceSidebarValue]{}),
+				Sidebar:       NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{}),
 			},
 		},
 	}
@@ -82,7 +82,7 @@ func TestEditorInterfaceResponseProjectsWidgetValues(t *testing.T) {
 			GroupId: "details", WidgetNamespace: cm.NewOptString("builtin"), WidgetId: cm.NewOptString("fieldset"),
 			Settings: []byte(testJSON(map[string]any{"collapsed": true})),
 		}}),
-		Sidebar: cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{{
+		Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{{
 			WidgetNamespace: "app", WidgetId: "custom", Disabled: cm.NewOptBool(true),
 			Settings: []byte(testJSON(map[string]any{"label": "Details"})),
 		}}),
@@ -104,9 +104,90 @@ func TestEditorInterfaceResponseProjectsWidgetValues(t *testing.T) {
 			GroupID: types.StringValue("details"), WidgetNamespace: types.StringValue("builtin"), WidgetID: types.StringValue("fieldset"),
 			Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"collapsed": true})),
 		})}),
-		Sidebar: NewTypedList([]TypedObject[EditorInterfaceSidebarValue]{NewTypedObject(EditorInterfaceSidebarValue{
+		Sidebar: NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{NewTypedObject(EditorInterfaceWidgetValue{
 			WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"), Disabled: types.BoolValue(true),
 			Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"label": "Details"})),
 		})}),
 	}, actual)
+}
+
+func TestEditorInterfaceReconcilesEditorTabs(t *testing.T) {
+	t.Parallel()
+
+	plan := completeEditorInterfaceMutationPlan()
+	app := NewTypedObject(EditorInterfaceWidgetValue{
+		WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"),
+		Settings: jsontypes.NewNormalizedValue(`{ "z":0, "a":false }`),
+	})
+	builtin := NewTypedObject(EditorInterfaceWidgetValue{
+		WidgetNamespace: types.StringValue("editor-builtin"), WidgetID: types.StringValue("default-editor"),
+		Disabled: types.BoolValue(true),
+	})
+	plan.Editors = NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{app, builtin})
+	response := completeEditorInterfaceMutationResponse()
+	response.Editors = []cm.EditorInterfaceWidget{
+		{WidgetNamespace: "app", WidgetId: "custom", Settings: []byte(`{"a":false,"z":0}`)},
+		{WidgetNamespace: "editor-builtin", WidgetId: "default-editor", Disabled: cm.NewOptBool(true)},
+	}
+	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Empty(t, consistencyDiags)
+	require.True(t, plan.Editors.Equal(state.Editors))
+
+	// A returned false where the plan omitted disabled is an observable change.
+	response.Editors[0].Disabled = cm.NewOptBool(false)
+	state, responseDiags, consistencyDiags, _ = ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
+	require.Equal(t, types.BoolValue(false), state.Editors.Elements()[0].Value().Disabled)
+	require.Equal(t, `{"a":false,"z":0}`, state.Editors.Elements()[0].Value().Settings.ValueString())
+
+	response.Editors[0].Disabled.Reset()
+	response.Editors[0], response.Editors[1] = response.Editors[1], response.Editors[0]
+	state, responseDiags, consistencyDiags, _ = ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
+	require.Equal(t, "default-editor", state.Editors.Elements()[0].Value().WidgetID.ValueString())
+}
+
+func TestEditorInterfaceLegacyEditorProjection(t *testing.T) {
+	t.Parallel()
+
+	sys := cm.NewEditorInterfaceSys("space", "master", "article", "default")
+	legacy := map[string]any{
+		"widgetNamespace": "app", "widgetId": "custom", "disabled": false,
+		"settings": map[string]any{"title": "Article"},
+	}
+
+	var response cm.EditorInterface
+	require.NoError(t, response.UnmarshalJSON([]byte(testJSON(map[string]any{"sys": &sys, "editor": legacy}))))
+
+	tabs := NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
+		NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"),
+			Disabled: types.BoolValue(false), Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"title": "Article"})),
+		}),
+		NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("editor-builtin"), WidgetID: types.StringValue("default-editor"), Disabled: types.BoolValue(true),
+		}),
+	})
+	model, diags := NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.Equal(t, tabs, model.Editors)
+
+	// A legacy response to an intentional reset must surface the contradiction.
+	plan := model
+	plan.Editors = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
+	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
+	require.Equal(t, tabs, state.Editors)
+
+	// Even a present empty array takes precedence over a singular override.
+	response.Editors = []cm.EditorInterfaceWidget{}
+	model, diags = NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.False(t, model.Editors.IsNull())
+	require.False(t, model.Editors.IsUnknown())
+	require.Empty(t, model.Editors.Elements())
 }

@@ -8916,6 +8916,12 @@ func (s *EditorInterface) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *EditorInterface) encodeFields(e *jx.Encoder) {
 	{
+		if s.Editor.Set {
+			e.FieldStart("editor")
+			s.Editor.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("sys")
 		s.Sys.Encode(e)
 	}
@@ -8943,14 +8949,26 @@ func (s *EditorInterface) encodeFields(e *jx.Encoder) {
 			s.Sidebar.Encode(e)
 		}
 	}
+	{
+		if s.Editors != nil {
+			e.FieldStart("editors")
+			e.ArrStart()
+			for _, elem := range s.Editors {
+				elem.Encode(e)
+			}
+			e.ArrEnd()
+		}
+	}
 }
 
-var jsonFieldsNameOfEditorInterface = [5]string{
-	0: "sys",
-	1: "editorLayout",
-	2: "controls",
-	3: "groupControls",
-	4: "sidebar",
+var jsonFieldsNameOfEditorInterface = [7]string{
+	0: "editor",
+	1: "sys",
+	2: "editorLayout",
+	3: "controls",
+	4: "groupControls",
+	5: "sidebar",
+	6: "editors",
 }
 
 // Decode decodes EditorInterface from json.
@@ -8962,8 +8980,18 @@ func (s *EditorInterface) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "editor":
+			if err := func() error {
+				s.Editor.Reset()
+				if err := s.Editor.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"editor\"")
+			}
 		case "sys":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				if err := s.Sys.Decode(d); err != nil {
 					return err
@@ -9012,6 +9040,23 @@ func (s *EditorInterface) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sidebar\"")
 			}
+		case "editors":
+			if err := func() error {
+				s.Editors = make([]EditorInterfaceWidget, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem EditorInterfaceWidget
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Editors = append(s.Editors, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"editors\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -9022,7 +9067,7 @@ func (s *EditorInterface) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000001,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9249,13 +9294,24 @@ func (s *EditorInterfaceData) encodeFields(e *jx.Encoder) {
 			s.Sidebar.Encode(e)
 		}
 	}
+	{
+		if s.Editors != nil {
+			e.FieldStart("editors")
+			e.ArrStart()
+			for _, elem := range s.Editors {
+				elem.Encode(e)
+			}
+			e.ArrEnd()
+		}
+	}
 }
 
-var jsonFieldsNameOfEditorInterfaceData = [4]string{
+var jsonFieldsNameOfEditorInterfaceData = [5]string{
 	0: "editorLayout",
 	1: "controls",
 	2: "groupControls",
 	3: "sidebar",
+	4: "editors",
 }
 
 // Decode decodes EditorInterfaceData from json.
@@ -9305,6 +9361,23 @@ func (s *EditorInterfaceData) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sidebar\"")
+			}
+		case "editors":
+			if err := func() error {
+				s.Editors = make([]EditorInterfaceWidget, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem EditorInterfaceWidget
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Editors = append(s.Editors, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"editors\"")
 			}
 		default:
 			return d.Skip()
@@ -9838,154 +9911,6 @@ func (s *EditorInterfaceGroupControlsItem) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *EditorInterfaceSidebarItem) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *EditorInterfaceSidebarItem) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("widgetNamespace")
-		e.Str(s.WidgetNamespace)
-	}
-	{
-		e.FieldStart("widgetId")
-		e.Str(s.WidgetId)
-	}
-	{
-		if len(s.Settings) != 0 {
-			e.FieldStart("settings")
-			e.Raw(s.Settings)
-		}
-	}
-	{
-		if s.Disabled.Set {
-			e.FieldStart("disabled")
-			s.Disabled.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfEditorInterfaceSidebarItem = [4]string{
-	0: "widgetNamespace",
-	1: "widgetId",
-	2: "settings",
-	3: "disabled",
-}
-
-// Decode decodes EditorInterfaceSidebarItem from json.
-func (s *EditorInterfaceSidebarItem) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode EditorInterfaceSidebarItem to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "widgetNamespace":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.WidgetNamespace = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"widgetNamespace\"")
-			}
-		case "widgetId":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.WidgetId = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"widgetId\"")
-			}
-		case "settings":
-			if err := func() error {
-				v, err := d.RawAppend(nil)
-				s.Settings = jx.Raw(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"settings\"")
-			}
-		case "disabled":
-			if err := func() error {
-				s.Disabled.Reset()
-				if err := s.Disabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disabled\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode EditorInterfaceSidebarItem")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfEditorInterfaceSidebarItem) {
-					name = jsonFieldsNameOfEditorInterfaceSidebarItem[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *EditorInterfaceSidebarItem) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *EditorInterfaceSidebarItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
 func (s *EditorInterfaceSys) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -10192,6 +10117,154 @@ func (s EditorInterfaceSysType) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *EditorInterfaceSysType) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *EditorInterfaceWidget) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *EditorInterfaceWidget) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("widgetNamespace")
+		e.Str(s.WidgetNamespace)
+	}
+	{
+		e.FieldStart("widgetId")
+		e.Str(s.WidgetId)
+	}
+	{
+		if len(s.Settings) != 0 {
+			e.FieldStart("settings")
+			e.Raw(s.Settings)
+		}
+	}
+	{
+		if s.Disabled.Set {
+			e.FieldStart("disabled")
+			s.Disabled.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfEditorInterfaceWidget = [4]string{
+	0: "widgetNamespace",
+	1: "widgetId",
+	2: "settings",
+	3: "disabled",
+}
+
+// Decode decodes EditorInterfaceWidget from json.
+func (s *EditorInterfaceWidget) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode EditorInterfaceWidget to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "widgetNamespace":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.WidgetNamespace = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"widgetNamespace\"")
+			}
+		case "widgetId":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.WidgetId = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"widgetId\"")
+			}
+		case "settings":
+			if err := func() error {
+				v, err := d.RawAppend(nil)
+				s.Settings = jx.Raw(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"settings\"")
+			}
+		case "disabled":
+			if err := func() error {
+				s.Disabled.Reset()
+				if err := s.Disabled.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"disabled\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode EditorInterfaceWidget")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfEditorInterfaceWidget) {
+					name = jsonFieldsNameOfEditorInterfaceWidget[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *EditorInterfaceWidget) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *EditorInterfaceWidget) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -17006,6 +17079,46 @@ func (s *OptDateTime) UnmarshalJSON(data []byte) error {
 	return s.Decode(d, json.DecodeDateTime)
 }
 
+// Encode encodes EditorInterfaceWidget as json.
+func (o OptEditorInterfaceWidget) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes EditorInterfaceWidget from json.
+func (o *OptEditorInterfaceWidget) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptEditorInterfaceWidget to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptEditorInterfaceWidget) MarshalJSON() ([]byte, error) {
+	if !s.Set {
+		return []byte("null"), nil
+	}
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptEditorInterfaceWidget) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*s = OptEditorInterfaceWidget{}
+		return nil
+	}
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes EntryFields as json.
 func (o OptEntryFields) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -17536,8 +17649,8 @@ func (s *OptNilEditorInterfaceGroupControlsItemArray) UnmarshalJSON(data []byte)
 	return s.Decode(d)
 }
 
-// Encode encodes []EditorInterfaceSidebarItem as json.
-func (o OptNilEditorInterfaceSidebarItemArray) Encode(e *jx.Encoder) {
+// Encode encodes []EditorInterfaceWidget as json.
+func (o OptNilEditorInterfaceWidgetArray) Encode(e *jx.Encoder) {
 	if !o.Set {
 		return
 	}
@@ -17552,17 +17665,17 @@ func (o OptNilEditorInterfaceSidebarItemArray) Encode(e *jx.Encoder) {
 	e.ArrEnd()
 }
 
-// Decode decodes []EditorInterfaceSidebarItem from json.
-func (o *OptNilEditorInterfaceSidebarItemArray) Decode(d *jx.Decoder) error {
+// Decode decodes []EditorInterfaceWidget from json.
+func (o *OptNilEditorInterfaceWidgetArray) Decode(d *jx.Decoder) error {
 	if o == nil {
-		return errors.New("invalid: unable to decode OptNilEditorInterfaceSidebarItemArray to nil")
+		return errors.New("invalid: unable to decode OptNilEditorInterfaceWidgetArray to nil")
 	}
 	if d.Next() == jx.Null {
 		if err := d.Null(); err != nil {
 			return err
 		}
 
-		var v []EditorInterfaceSidebarItem
+		var v []EditorInterfaceWidget
 		o.Value = v
 		o.Set = true
 		o.Null = true
@@ -17570,9 +17683,9 @@ func (o *OptNilEditorInterfaceSidebarItemArray) Decode(d *jx.Decoder) error {
 	}
 	o.Set = true
 	o.Null = false
-	o.Value = make([]EditorInterfaceSidebarItem, 0)
+	o.Value = make([]EditorInterfaceWidget, 0)
 	if err := d.Arr(func(d *jx.Decoder) error {
-		var elem EditorInterfaceSidebarItem
+		var elem EditorInterfaceWidget
 		if err := elem.Decode(d); err != nil {
 			return err
 		}
@@ -17585,7 +17698,7 @@ func (o *OptNilEditorInterfaceSidebarItemArray) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s OptNilEditorInterfaceSidebarItemArray) MarshalJSON() ([]byte, error) {
+func (s OptNilEditorInterfaceWidgetArray) MarshalJSON() ([]byte, error) {
 	if !s.Set {
 		return []byte("null"), nil
 	}
@@ -17595,7 +17708,7 @@ func (s OptNilEditorInterfaceSidebarItemArray) MarshalJSON() ([]byte, error) {
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilEditorInterfaceSidebarItemArray) UnmarshalJSON(data []byte) error {
+func (s *OptNilEditorInterfaceWidgetArray) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

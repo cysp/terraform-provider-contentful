@@ -1,8 +1,6 @@
-# Editor Interfaces: response identity and sidebar values
+# Editor Interfaces
 
-An Editor Interface configures editing controls for a Content Type. Collection items
-and detail responses can differ in system metadata. Sidebar omission and explicit
-Boolean values also have distinct response representations.
+An Editor Interface configures the editing experience for a Content Type, including field controls, layout, sidebar widgets, and entry editor tabs.
 
 ## Scope and sources
 
@@ -10,8 +8,8 @@ The [Editor Interface CMA
 reference](https://www.contentful.com/developers/docs/references/content-management-api/editor-interface/)
 describes the environment-scoped configuration at
 `/spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface`.
-This study covers response identity and sidebar-member observations, not the complete
-Editor Interface schema, widget behavior, or layout contract.
+This study covers response identity, sidebar members, entry editor tabs, and
+selected settings and layout constraints.
 
 ## Collection and detail representations
 
@@ -72,3 +70,45 @@ missing control defaults, or the complete accepted namespace/widget vocabulary.
 The layout constraints above are published
 evidence; the response and sidebar observations elsewhere in this note did not
 probe these constraints.
+
+## Entry editor tabs
+
+The [management SDK's Editor type][sdk-editor] defines `editors` as an ordered
+array. Each item identifies a tab with `widgetNamespace` and `widgetId` and can
+include `disabled` and [settings][sdk-parameters]. The SDK's [built-in editor
+list][sdk-tabs] uses `editor-builtin` for `default-editor`, `reference-tree`,
+and `tags-editor`. The [web app guide][custom-editor] also shows custom editors
+in the `app` and `extension` namespaces. Order affects which tab is visible
+in [live preview][live-preview]. The SDK list is an example of a client
+default. A freshly activated content type in the experiment below returned
+only `controls` in addition to `sys`.
+
+The following results come from versioned CMA PUTs on a disposable, activated
+content type on 2026-12-10 (Sydney). Each successful write was followed by a
+detail GET. Validation failures returned HTTP 422.
+
+| Input | CMA result |
+| --- | --- |
+| Custom tab order, then a PUT with only `controls` | Returned the supplied order, then removed the entire `editors` member. |
+| Explicit empty list, 1, 10, or 11 items | Accepted 1 and 10. Rejected 0 and 11 with the inclusive bounds 1–10. Explicit JSON null was also rejected. |
+| Missing, empty, overlength or space-containing identity | Required both members. Reported the same syntax for each: 1–64 ASCII letters, digits, hyphens, underscores or periods. |
+| SDK built-ins, unfamiliar namespace/ID, uninstalled app ID, duplicate editor | Stored and returned each. A successful write establishes storage only. Rendering and app availability were not verified. |
+| Omitted, true, false or null `disabled` | Preserved omission and both Boolean values. Accepted a list whose only editor was disabled. Rejected null. |
+| `settings` | Accepted an empty object and string, Boolean or number values. Rejected a scalar or null root, and object, array or null property values. Accepted an empty key, a key containing a space, and an empty string value. |
+| Extra item property | Rejected the unknown property. |
+| Legacy singular `editor` | Accepted a singular extension override alone. Rejected a PUT containing both singular and plural properties. Omitting both removed the override. |
+
+The [management SDK][sdk-editor] types the singular override and the plural
+items as the same widget. The [migration SDK][migration-serialization] prefers
+a plural list and otherwise emits the singular override unchanged. The
+[custom editor guide][custom-editor] shows a disabled default tab for a
+replacement. These sources do not establish that converting a singular
+override to this representation preserves legacy rendering or tab order.
+Rendering in the Contentful web app remains unverified.
+
+[sdk-editor]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/editor-interface.ts#L49-L108
+[sdk-parameters]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/entities/widget-parameters.ts#L20-L21
+[sdk-tabs]: https://github.com/contentful/contentful-management.js/blob/1b7c252c8703c7a7249154394b70a5ed5818a88f/lib/constants/editor-interface-defaults/editors-defaults.ts#L3-L39
+[custom-editor]: https://www.contentful.com/developers/docs/extensibility/app-framework/editor-interfaces/#custom-editor
+[live-preview]: https://www.contentful.com/developers/docs/tutorials/preview/live-preview/#live-preview-and-custom-editor
+[migration-serialization]: https://github.com/contentful/contentful-migration/blob/e0f2f80a1d8b0dcc6ce0730a230a096693ddf27a/src/lib/entities/content-type.ts#L678-L687

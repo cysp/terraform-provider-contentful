@@ -2,6 +2,7 @@ package provider
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -185,6 +186,72 @@ func TestEditorInterfaceSettingsRequestRejectsMalformedJSON(t *testing.T) {
 			converted, diags := editorInterfaceOptionalSettings(jsontypes.NewNormalizedValue(raw), valuePath)
 			require.Nil(t, converted)
 			require.Equal(t, []string{"controls[0].settings"}, mutationDiagnosticPaths(t, diags))
+		})
+	}
+}
+
+func TestEditorInterfaceEditorValidation(t *testing.T) {
+	t.Parallel()
+
+	server, err := providerserver.NewProtocol6WithError(New("test"))()
+	require.NoError(t, err)
+
+	for _, test := range []struct {
+		name, namespace, id string
+		count               int
+		settings            any
+		wantPath            string
+	}{
+		{name: "empty list", wantPath: "editors"},
+		{name: "eleven tabs", namespace: "app", id: "widget", count: 11, wantPath: "editors"},
+		{name: "ten identical disabled editors", namespace: "future", id: strings.Repeat("a", 64), count: 10},
+		{name: "mixed settings", namespace: "extension", id: "A_0.-", count: 1, settings: testJSON(map[string]any{"title": "", "ratio": json.Number("1e1000"), "enabled": false})},
+		{name: "empty settings", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{})},
+		{name: "empty id", namespace: "app", count: 1, wantPath: "editors[0].widget_id"},
+		{name: "long namespace", namespace: strings.Repeat("a", 65), id: "widget", count: 1, wantPath: "editors[0].widget_namespace"},
+		{name: "invalid character", namespace: "app", id: "a b", count: 1, wantPath: "editors[0].widget_id"},
+		{name: "null settings document", namespace: "app", id: "widget", count: 1, settings: testJSON(nil), wantPath: "editors[0].settings"},
+		{name: "scalar settings document", namespace: "app", id: "widget", count: 1, settings: testJSON(false), wantPath: "editors[0].settings"},
+		{name: "array member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": []any{}}), wantPath: "editors[0].settings"},
+		{name: "object member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": map[string]any{}}), wantPath: "editors[0].settings"},
+		{name: "null member", namespace: "app", id: "widget", count: 1, settings: testJSON(map[string]any{"a": nil}), wantPath: "editors[0].settings"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			editors := make([]map[string]any, test.count)
+			for i := range editors {
+				editors[i] = map[string]any{"widget_namespace": test.namespace, "widget_id": test.id, "settings": test.settings, "disabled": true}
+			}
+
+			plan := editorInterfaceValidationPlan(t, map[string]any{"editors": editors})
+			dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
+			require.NoError(t, err)
+			result, err := server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{TypeName: "contentful_editor_interface", Config: &dynamic})
+			require.NoError(t, err)
+
+			var model EditorInterfaceModel
+			require.Empty(t, plan.Get(t.Context(), &model))
+
+			request, diags := model.ToEditorInterfaceData(t.Context())
+			if test.wantPath == "" {
+				require.Empty(t, result.Diagnostics)
+				require.Empty(t, diags)
+				require.Len(t, request.Editors, test.count)
+
+				return
+			}
+
+			wantAttribute := tftypes.NewAttributePath().WithAttributeName("editors")
+			if field, ok := strings.CutPrefix(test.wantPath, "editors[0]."); ok {
+				wantAttribute = wantAttribute.WithElementKeyInt(0).WithAttributeName(field)
+			}
+
+			require.Len(t, result.Diagnostics, 1)
+			require.Equal(t, tfprotov6.DiagnosticSeverityError, result.Diagnostics[0].Severity)
+			require.Equal(t, wantAttribute, result.Diagnostics[0].Attribute)
+			require.Equal(t, []string{test.wantPath}, mutationDiagnosticPaths(t, diags))
+			require.Nil(t, request.Editors)
 		})
 	}
 }

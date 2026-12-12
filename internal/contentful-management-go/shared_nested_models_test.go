@@ -123,7 +123,7 @@ func TestEditorInterfaceSharedControlsWireValues(t *testing.T) {
 			request: cm.EditorInterfaceData{
 				Controls:      cm.OptNilEditorInterfaceControlsItemArray{Set: true, Null: true},
 				GroupControls: cm.OptNilEditorInterfaceGroupControlsItemArray{Set: true, Null: true},
-				Sidebar:       cm.OptNilEditorInterfaceSidebarItemArray{Set: true, Null: true},
+				Sidebar:       cm.OptNilEditorInterfaceWidgetArray{Set: true, Null: true},
 			},
 			wire: map[string]any{"controls": nil, "groupControls": nil, "sidebar": nil},
 		},
@@ -131,7 +131,7 @@ func TestEditorInterfaceSharedControlsWireValues(t *testing.T) {
 			request: cm.EditorInterfaceData{
 				Controls:      cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{}),
 				GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray([]cm.EditorInterfaceGroupControlsItem{}),
-				Sidebar:       cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{}),
+				Sidebar:       cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{}),
 			},
 			wire: map[string]any{"controls": []any{}, "groupControls": []any{}, "sidebar": []any{}},
 		},
@@ -144,7 +144,7 @@ func TestEditorInterfaceSharedControlsWireValues(t *testing.T) {
 				GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray([]cm.EditorInterfaceGroupControlsItem{
 					{GroupId: "main", WidgetNamespace: cm.NewOptString("builtin"), WidgetId: cm.NewOptString("topLevelTab"), Settings: []byte(testJSON(map[string]any{}))},
 				}),
-				Sidebar: cm.NewOptNilEditorInterfaceSidebarItemArray([]cm.EditorInterfaceSidebarItem{
+				Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{
 					{WidgetNamespace: "builtin", WidgetId: "info-panel", Disabled: cm.NewOptBool(false), Settings: []byte(testJSON(map[string]any{"nested": []any{nil, "", false}}))},
 					{WidgetNamespace: "extension", WidgetId: "custom"},
 				}),

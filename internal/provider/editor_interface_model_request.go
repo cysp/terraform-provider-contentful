@@ -13,7 +13,7 @@ func (model *EditorInterfaceModel) ToEditorInterfaceData(ctx context.Context) (c
 
 	request := cm.EditorInterfaceData{}
 
-	editorLayout, editorLayoutSet, editorLayoutDiags := editorInterfaceOptionalObjectList(
+	editorLayout, editorLayoutDiags := editorInterfaceOptionalObjectList(
 		ctx,
 		path.Root("editor_layout"),
 		model.EditorLayout,
@@ -23,11 +23,11 @@ func (model *EditorInterfaceModel) ToEditorInterfaceData(ctx context.Context) (c
 	)
 	diags.Append(editorLayoutDiags...)
 
-	if editorLayoutSet {
+	if editorLayout != nil {
 		request.EditorLayout.SetTo(editorLayout)
 	}
 
-	controls, controlsSet, controlsDiags := editorInterfaceOptionalObjectList(
+	controls, controlsDiags := editorInterfaceOptionalObjectList(
 		ctx,
 		path.Root("controls"),
 		model.Controls,
@@ -37,11 +37,11 @@ func (model *EditorInterfaceModel) ToEditorInterfaceData(ctx context.Context) (c
 	)
 	diags.Append(controlsDiags...)
 
-	if controlsSet {
+	if controls != nil {
 		request.Controls.SetTo(controls)
 	}
 
-	groupControls, groupControlsSet, groupControlsDiags := editorInterfaceOptionalObjectList(
+	groupControls, groupControlsDiags := editorInterfaceOptionalObjectList(
 		ctx,
 		path.Root("group_controls"),
 		model.GroupControls,
@@ -51,21 +51,21 @@ func (model *EditorInterfaceModel) ToEditorInterfaceData(ctx context.Context) (c
 	)
 	diags.Append(groupControlsDiags...)
 
-	if groupControlsSet {
+	if groupControls != nil {
 		request.GroupControls.SetTo(groupControls)
 	}
 
-	sidebar, sidebarSet, sidebarDiags := editorInterfaceOptionalObjectList(
-		ctx,
-		path.Root("sidebar"),
-		model.Sidebar,
-		func(_ context.Context, valuePath path.Path, value EditorInterfaceSidebarValue) (cm.EditorInterfaceSidebarItem, diag.Diagnostics) {
-			return value.ToEditorInterfaceSidebarItem(valuePath)
-		},
-	)
+	editorsDiags := validateEditorInterfaceEditors(model.Editors)
+	if !editorsDiags.HasError() {
+		request.Editors, editorsDiags = editorInterfaceOptionalObjectList(ctx, path.Root("editors"), model.Editors, ToEditorInterfaceWidget)
+	}
+
+	diags.Append(editorsDiags...)
+
+	sidebar, sidebarDiags := editorInterfaceOptionalObjectList(ctx, path.Root("sidebar"), model.Sidebar, ToEditorInterfaceWidget)
 	diags.Append(sidebarDiags...)
 
-	if sidebarSet {
+	if sidebar != nil {
 		request.Sidebar.SetTo(sidebar)
 	}
 
