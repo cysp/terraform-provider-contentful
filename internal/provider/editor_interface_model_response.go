@@ -58,8 +58,8 @@ func newEditorInterfaceResourceModelFromResponse(ctx context.Context, editorInte
 		model.GroupControls = NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]]()
 	}
 
-	if editorInterface.Editors != nil {
-		editors, editorDiags := editorInterfaceWidgetsFromResponse(path.Root("editors"), editorInterface.Editors)
+	if tabs := editorInterfaceEditorsFromResponse(editorInterface); tabs != nil {
+		editors, editorDiags := editorInterfaceWidgetsFromResponse(path.Root("editors"), tabs)
 		diags.Append(editorDiags...)
 
 		model.Editors = editors

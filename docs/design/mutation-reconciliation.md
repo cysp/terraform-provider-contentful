@@ -80,6 +80,8 @@ Compare `editors`, `editor_layout`, `controls`, `group_controls`, and `sidebar` 
 
 For editors, controls, and sidebar widgets, compare the identifiers and namespace exactly and compare `settings` as normalized JSON. For editors, an omitted `disabled` and an explicit `false` are distinct. A known `sidebar[].disabled` constrains the response, including the default `false`. Contentful has returned explicit `false` when sent and omitted the property when absent from the request. Report mismatches at the enclosing list.
 
+Read, import and mutation reconciliation use the same [legacy editor projection](../resources/editor_interface.md#legacy-editor-overrides). Compare the resulting list to the effective plan. Only the plural member is writable. The replacement interpretation is a provider compatibility decision, with [limited evidence about rendering](../research/editor-interfaces.md#entry-editor-tabs).
+
 ## Webhook mutation decisions
 
 An ordinary timeout-only update preserves the observed `version`. An update that can rotate a write-only credential leaves `version` unknown, including when planning hides a previously managed input through `ignore_changes`. When apply needs no PUT, it can save timeouts or migrate credential storage even if the full webhook contains an unreadable credential.

@@ -51,6 +51,28 @@ func NewEditorInterfaceWidgetFromResponse(path path.Path, item cm.EditorInterfac
 	return NewTypedObject(value), diags
 }
 
+// Treat a legacy custom editor as a replacement. A custom tab alone would
+// leave the default editor enabled. A present plural list always wins.
+func editorInterfaceEditorsFromResponse(response cm.EditorInterface) []cm.EditorInterfaceWidget {
+	if response.Editors != nil {
+		return response.Editors
+	}
+
+	editor, ok := response.Editor.Get()
+	if !ok {
+		return nil
+	}
+
+	tabs := []cm.EditorInterfaceWidget{editor}
+	if editor.WidgetNamespace == "app" || editor.WidgetNamespace == "extension" {
+		tabs = append(tabs, cm.EditorInterfaceWidget{
+			WidgetNamespace: "editor-builtin", WidgetId: "default-editor", Disabled: cm.NewOptBool(true),
+		})
+	}
+
+	return tabs
+}
+
 func editorInterfaceWidgetsFromResponse(path path.Path, widgets []cm.EditorInterfaceWidget) (TypedList[TypedObject[EditorInterfaceWidgetValue]], diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 

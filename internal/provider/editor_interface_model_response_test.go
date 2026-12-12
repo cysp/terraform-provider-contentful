@@ -149,3 +149,45 @@ func TestEditorInterfaceReconcilesEditorTabs(t *testing.T) {
 	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
 	require.Equal(t, "default-editor", state.Editors.Elements()[0].Value().WidgetID.ValueString())
 }
+
+func TestEditorInterfaceLegacyEditorProjection(t *testing.T) {
+	t.Parallel()
+
+	sys := cm.NewEditorInterfaceSys("space", "master", "article", "default")
+	legacy := map[string]any{
+		"widgetNamespace": "app", "widgetId": "custom", "disabled": false,
+		"settings": map[string]any{"title": "Article"},
+	}
+
+	var response cm.EditorInterface
+	require.NoError(t, response.UnmarshalJSON([]byte(testJSON(map[string]any{"sys": &sys, "editor": legacy}))))
+
+	tabs := NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
+		NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("app"), WidgetID: types.StringValue("custom"),
+			Disabled: types.BoolValue(false), Settings: jsontypes.NewNormalizedValue(testJSON(map[string]any{"title": "Article"})),
+		}),
+		NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("editor-builtin"), WidgetID: types.StringValue("default-editor"), Disabled: types.BoolValue(true),
+		}),
+	})
+	model, diags := NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.Equal(t, tabs, model.Editors)
+
+	// A legacy response to an intentional reset must surface the contradiction.
+	plan := model
+	plan.Editors = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
+	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+	require.Empty(t, responseDiags)
+	require.Equal(t, []string{"editors"}, attributeDiagnosticPaths(t, consistencyDiags))
+	require.Equal(t, tabs, state.Editors)
+
+	// Even a present empty array takes precedence over a singular override.
+	response.Editors = []cm.EditorInterfaceWidget{}
+	model, diags = NewEditorInterfaceResourceModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	require.False(t, model.Editors.IsNull())
+	require.False(t, model.Editors.IsUnknown())
+	require.Empty(t, model.Editors.Elements())
+}

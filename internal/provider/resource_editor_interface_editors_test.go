@@ -17,17 +17,7 @@ import (
 func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	skipWhenNotMocked(t)
 
-	server := newTestCMAServer(t)
-	server.SetContentType("space", "master", "article", cm.ContentTypeRequestData{
-		Name: "Article", DisplayField: "title",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{ID: "title", Name: "Title", Type: "Symbol"}},
-	})
-	activated, err := server.Handler().ActivateContentType(t.Context(), cm.ActivateContentTypeParams{
-		SpaceID: "space", EnvironmentID: "master", ContentTypeID: "article", XContentfulVersion: 1,
-	})
-	require.NoError(t, err)
-	require.IsType(t, &cm.ContentTypeStatusCode{}, activated)
-
+	server := activatedArticleEditorInterface(t)
 	customized, err := server.Handler().PutEditorInterface(t.Context(), &cm.EditorInterfaceData{
 		Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{{FieldId: "title"}}),
 		Editors: []cm.EditorInterfaceWidget{
@@ -65,9 +55,11 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 
 	const omitted = prefix + "}"
 
+	const releasedVersion = "= 0.3.4"
+
 	const releasedConfig = `terraform {
 		required_providers {
-			contentful = { source = "cysp/contentful", version = "= 0.3.3" }
+			contentful = { source = "cysp/contentful", version = "` + releasedVersion + `" }
 		}
 	}
 	` + resourceConfig + "}"
@@ -83,7 +75,7 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	]`
 
 	released := map[string]resource.ExternalProvider{
-		"contentful": {Source: "registry.terraform.io/cysp/contentful", VersionConstraint: "= 0.3.3"},
+		"contentful": {Source: "registry.terraform.io/cysp/contentful", VersionConstraint: releasedVersion},
 	}
 	candidate := makeTestAccProtoV6ProviderFactories(testProviderOptionsWithHTTPServer(api)...)
 
@@ -121,6 +113,13 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	}))
 
 	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			releasedImport,
+			{ProtoV6ProviderFactories: candidate, Config: prefix + configured + "\n}"},
+		},
+	}))
+
+	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
 		ProtoV6ProviderFactories: candidate,
 		Steps: []resource.TestStep{
 			{
@@ -138,10 +137,10 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	}))
 
 	requests := recorder.matchingRequests(http.MethodPut, "/content_types/article/editor_interface")
-	require.Len(t, requests, 4)
+	require.Len(t, requests, 5)
 
 	controls := []map[string]any{{"fieldId": "title"}}
-	delegatedEditors := []map[string]any{
+	originalEditors := []map[string]any{
 		{"widgetNamespace": "editor-builtin", "widgetId": "default-editor", "disabled": true},
 		{"widgetNamespace": "app", "widgetId": "custom", "settings": map[string]any{"title": "Article"}},
 	}
@@ -154,12 +153,103 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 		version string
 		body    map[string]any
 	}{
-		{"2", map[string]any{"controls": controls, "editors": delegatedEditors, "sidebar": []any{}}},
-		{"3", map[string]any{"controls": controls, "editors": editors}},
-		{"4", map[string]any{"controls": controls, "editors": editors, "sidebar": []any{}}},
-		{"5", map[string]any{"controls": controls, "sidebar": []any{}}},
+		{"2", map[string]any{"controls": controls, "editors": originalEditors, "sidebar": []any{}}},
+		{"3", map[string]any{"controls": controls, "editors": originalEditors}},
+		{"4", map[string]any{"controls": controls, "editors": editors}},
+		{"5", map[string]any{"controls": controls, "editors": editors, "sidebar": []any{}}},
+		{"6", map[string]any{"controls": controls, "sidebar": []any{}}},
 	} {
 		require.Equal(t, expected.version, requests[index].version)
 		require.JSONEq(t, testJSON(expected.body), string(requests[index].body))
 	}
+}
+
+func activatedArticleEditorInterface(t *testing.T) *cmt.Server {
+	t.Helper()
+
+	server := newTestCMAServer(t)
+	server.SetContentType("space", "master", "article", cm.ContentTypeRequestData{
+		Name: "Article", DisplayField: "title",
+		Fields: []cm.ContentTypeRequestDataFieldsItem{{ID: "title", Name: "Title", Type: "Symbol"}},
+	})
+	activated, err := server.Handler().ActivateContentType(t.Context(), cm.ActivateContentTypeParams{
+		SpaceID: "space", EnvironmentID: "master", ContentTypeID: "article", XContentfulVersion: 1,
+	})
+	require.NoError(t, err)
+	require.IsType(t, &cm.ContentTypeStatusCode{}, activated)
+
+	return server
+}
+
+func TestAccEditorInterfaceResourceLegacyEditor(t *testing.T) {
+	t.Parallel()
+
+	server := activatedArticleEditorInterface(t)
+	adapter := &mutationJSONResponseAdapter{delegate: server}
+	recorder := &taxonomyRequestBodyRecorder{next: adapter}
+	api := httptest.NewServer(recorder)
+	t.Cleanup(api.Close)
+	runtime := newTerraformTestRuntime(t)
+	runtime.providerURL = api.URL
+
+	const config = `resource "contentful_editor_interface" "test" {
+  space_id = "space"
+  environment_id = "master"
+  content_type_id = "article"
+  controls = [{ field_id = "title" }]
+`
+
+	const (
+		delegated  = config + "  lifecycle { ignore_changes = [editors] }\n"
+		configured = config + `  editors = [
+    {widget_namespace = "extension", widget_id = "custom", settings = jsonencode({devMode = false})},
+    {widget_namespace = "editor-builtin", widget_id = "default-editor", disabled = true}
+  ]
+`
+	)
+
+	legacy := func(response map[string]any) {
+		response["editor"] = map[string]any{
+			"widgetNamespace": "extension", "widgetId": "custom", "settings": map[string]any{"devMode": false},
+		}
+	}
+
+	runtime.writeConfig(t, configured+"}")
+	adapter.mutateNext(http.MethodGet, legacy)
+
+	output, err := runtime.run(t.Context(), "import", "-input=false", "contentful_editor_interface.test", "space/master/article")
+	require.NoError(t, err, output)
+
+	// Check import before any further Read can replace the imported state.
+	output, err = runtime.run(t.Context(), "plan", "-refresh=false", "-detailed-exitcode", "-input=false")
+	require.NoError(t, err, output)
+
+	runtime.writeConfig(t, delegated+"}")
+	adapter.mutateNext(http.MethodGet, legacy)
+
+	output, err = runtime.run(t.Context(), "apply", "-refresh-only", "-auto-approve", "-input=false")
+	require.NoError(t, err, output)
+
+	const endpoint = "/content_types/article/editor_interface"
+	require.Empty(t, recorder.matchingRequests(http.MethodPut, endpoint))
+
+	runtime.writeConfig(t, delegated+"  sidebar = []\n}")
+	recorder.reset()
+
+	output, err = runtime.run(t.Context(), "apply", "-refresh=false", "-auto-approve", "-input=false")
+	require.NoError(t, err, output)
+	require.Empty(t, recorder.matchingRequests(http.MethodGet, endpoint))
+	puts := recorder.matchingRequests(http.MethodPut, endpoint)
+	require.Len(t, puts, 1)
+	require.Equal(t, "1", puts[0].version)
+	require.JSONEq(t, testJSON(map[string]any{
+		"controls": []map[string]any{{"fieldId": "title"}}, "sidebar": []any{},
+		"editors": []map[string]any{
+			{"widgetNamespace": "extension", "widgetId": "custom", "settings": map[string]any{"devMode": false}},
+			{"widgetNamespace": "editor-builtin", "widgetId": "default-editor", "disabled": true},
+		},
+	}), string(puts[0].body))
+	runtime.writeConfig(t, configured+"  sidebar = []\n}")
+	output, err = runtime.run(t.Context(), "plan", "-detailed-exitcode", "-input=false")
+	require.NoError(t, err, output)
 }
