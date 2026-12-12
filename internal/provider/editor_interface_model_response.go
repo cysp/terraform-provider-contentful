@@ -17,7 +17,8 @@ func NewEditorInterfaceResourceModelFromResponse(ctx context.Context, editorInte
 
 func newEditorInterfaceResourceModelFromResponse(ctx context.Context, editorInterface cm.EditorInterface) (EditorInterfaceModel, diag.Diagnostics, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
-	editorLayoutDiags := diag.Diagnostics{}
+
+	var editorLayoutDiags diag.Diagnostics
 
 	spaceID := editorInterface.Sys.Space.Sys.ID
 	environmentID := editorInterface.Sys.Environment.Sys.ID
@@ -30,51 +31,52 @@ func newEditorInterfaceResourceModelFromResponse(ctx context.Context, editorInte
 		ContentTypeID:   types.StringValue(contentTypeID),
 	}
 
-	if editorInterfaceEditorLayout, ok := editorInterface.EditorLayout.Get(); ok {
-		editorLayout, projectedEditorLayoutDiags := NewEditorInterfaceEditorLayoutListValueFromResponse(ctx, path.Root("editor_layout"), editorInterfaceEditorLayout)
-		diags.Append(projectedEditorLayoutDiags...)
-		editorLayoutDiags.Append(projectedEditorLayoutDiags...)
+	model.EditorLayout, editorLayoutDiags = NewEditorInterfaceEditorLayoutListValueFromResponse(ctx, path.Root("editor_layout"), editorInterface.EditorLayout)
+	diags.Append(editorLayoutDiags...)
 
-		model.EditorLayout = editorLayout
-	} else {
-		model.EditorLayout = NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemValue]]()
-	}
+	var listDiags diag.Diagnostics
 
-	if editorInterfaceControls, ok := editorInterface.Controls.Get(); ok {
-		controlsListValue, controlsListValueDiags := NewEditorInterfaceControlListValueFromResponse(ctx, path.Root("controls"), editorInterfaceControls)
-		diags.Append(controlsListValueDiags...)
+	controls, hasControls := editorInterface.Controls.Get()
+	model.Controls, listDiags = editorInterfaceListFromResponse(path.Root("controls"), controls, hasControls, NewEditorInterfaceControlValueFromResponse)
+	diags.Append(listDiags...)
 
-		model.Controls = controlsListValue
-	} else {
-		model.Controls = NewTypedListNull[TypedObject[EditorInterfaceControlValue]]()
-	}
+	groupControls, hasGroupControls := editorInterface.GroupControls.Get()
+	model.GroupControls, listDiags = editorInterfaceListFromResponse(path.Root("group_controls"), groupControls, hasGroupControls, NewEditorInterfaceGroupControlValueFromResponse)
+	diags.Append(listDiags...)
 
-	if editorInterfaceGroupControls, ok := editorInterface.GroupControls.Get(); ok {
-		groupControlsListValue, groupControlsListValueDiags := NewEditorInterfaceGroupControlListValueFromResponse(ctx, path.Root("group_controls"), editorInterfaceGroupControls)
-		diags.Append(groupControlsListValueDiags...)
+	tabs := editorInterfaceEditorsFromResponse(editorInterface)
+	model.Editors, listDiags = editorInterfaceListFromResponse(path.Root("editors"), tabs, tabs != nil, NewEditorInterfaceWidgetFromResponse)
+	diags.Append(listDiags...)
 
-		model.GroupControls = groupControlsListValue
-	} else {
-		model.GroupControls = NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]]()
-	}
-
-	if tabs := editorInterfaceEditorsFromResponse(editorInterface); tabs != nil {
-		editors, editorDiags := editorInterfaceWidgetsFromResponse(path.Root("editors"), tabs)
-		diags.Append(editorDiags...)
-
-		model.Editors = editors
-	}
-
-	if editorInterfaceSidebar, ok := editorInterface.Sidebar.Get(); ok {
-		sidebarListValue, sidebarListValueDiags := editorInterfaceWidgetsFromResponse(path.Root("sidebar"), editorInterfaceSidebar)
-		diags.Append(sidebarListValueDiags...)
-
-		model.Sidebar = sidebarListValue
-	} else {
-		model.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
-	}
+	sidebar, hasSidebar := editorInterface.Sidebar.Get()
+	model.Sidebar, listDiags = editorInterfaceListFromResponse(path.Root("sidebar"), sidebar, hasSidebar, NewEditorInterfaceWidgetFromResponse)
+	diags.Append(listDiags...)
 
 	return model, diags, editorLayoutDiags
+}
+
+// Optional CMA arrays carry presence separately from their backing slice.
+// A present nil slice is a known empty list. Raw slices use nil for absence.
+func editorInterfaceListFromResponse[Item, Value any](
+	valuePath path.Path, items []Item, present bool,
+	project func(path.Path, Item) (TypedObject[Value], diag.Diagnostics),
+) (TypedList[TypedObject[Value]], diag.Diagnostics) {
+	if !present {
+		return NewTypedListNull[TypedObject[Value]](), nil
+	}
+
+	var diags diag.Diagnostics
+
+	values := make([]TypedObject[Value], len(items))
+
+	for i, item := range items {
+		value, itemDiags := project(valuePath.AtListIndex(i), item)
+		diags.Append(itemDiags...)
+
+		values[i] = value
+	}
+
+	return NewTypedList(values), diags
 }
 
 // ReconcileEditorInterfaceMutationResponse projects the complete mutation
