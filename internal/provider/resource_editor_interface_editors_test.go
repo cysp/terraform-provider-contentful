@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -202,20 +203,24 @@ func TestAccEditorInterfaceResourceLegacyEditor(t *testing.T) {
 	const (
 		delegated  = config + "  lifecycle { ignore_changes = [editors] }\n"
 		configured = config + `  editors = [
-    {widget_namespace = "extension", widget_id = "custom", settings = jsonencode({devMode = false})},
+    {widget_namespace = "extension", widget_id = %[1]q, settings = jsonencode({devMode = false})},
     {widget_namespace = "editor-builtin", widget_id = "default-editor", disabled = true}
   ]
 `
 	)
 
-	legacy := func(response map[string]any) {
-		response["editor"] = map[string]any{
-			"widgetNamespace": "extension", "widgetId": "custom", "settings": map[string]any{"devMode": false},
-		}
+	// The mock stores the version and controls. Only the GET fixture adds
+	// the legacy response-only member.
+	nextLegacyRead := func(id string) {
+		adapter.mutateNext(http.MethodGet, func(response map[string]any) {
+			response["editor"] = map[string]any{
+				"widgetNamespace": "extension", "widgetId": id, "settings": map[string]any{"devMode": false},
+			}
+		})
 	}
 
-	runtime.writeConfig(t, configured+"}")
-	adapter.mutateNext(http.MethodGet, legacy)
+	runtime.writeConfig(t, fmt.Sprintf(configured, "custom")+"}")
+	nextLegacyRead("custom")
 
 	output, err := runtime.run(t.Context(), "import", "-input=false", "contentful_editor_interface.test", "space/master/article")
 	require.NoError(t, err, output)
@@ -224,8 +229,18 @@ func TestAccEditorInterfaceResourceLegacyEditor(t *testing.T) {
 	output, err = runtime.run(t.Context(), "plan", "-refresh=false", "-detailed-exitcode", "-input=false")
 	require.NoError(t, err, output)
 
+	// An external edit changes both the editor and the version. The next
+	// write must use both refreshed values even when apply skips refresh.
+	result, err := server.Handler().PutEditorInterface(t.Context(), &cm.EditorInterfaceData{
+		Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{{FieldId: "title"}}),
+	}, cm.PutEditorInterfaceParams{
+		SpaceID: "space", EnvironmentID: "master", ContentTypeID: "article", XContentfulVersion: 1,
+	})
+	require.NoError(t, err)
+	require.IsType(t, &cm.EditorInterfaceStatusCode{}, result)
+
 	runtime.writeConfig(t, delegated+"}")
-	adapter.mutateNext(http.MethodGet, legacy)
+	nextLegacyRead("updated")
 
 	output, err = runtime.run(t.Context(), "apply", "-refresh-only", "-auto-approve", "-input=false")
 	require.NoError(t, err, output)
@@ -241,15 +256,15 @@ func TestAccEditorInterfaceResourceLegacyEditor(t *testing.T) {
 	require.Empty(t, recorder.matchingRequests(http.MethodGet, endpoint))
 	puts := recorder.matchingRequests(http.MethodPut, endpoint)
 	require.Len(t, puts, 1)
-	require.Equal(t, "1", puts[0].version)
+	require.Equal(t, "2", puts[0].version)
 	require.JSONEq(t, testJSON(map[string]any{
 		"controls": []map[string]any{{"fieldId": "title"}}, "sidebar": []any{},
 		"editors": []map[string]any{
-			{"widgetNamespace": "extension", "widgetId": "custom", "settings": map[string]any{"devMode": false}},
+			{"widgetNamespace": "extension", "widgetId": "updated", "settings": map[string]any{"devMode": false}},
 			{"widgetNamespace": "editor-builtin", "widgetId": "default-editor", "disabled": true},
 		},
 	}), string(puts[0].body))
-	runtime.writeConfig(t, configured+"  sidebar = []\n}")
+	runtime.writeConfig(t, fmt.Sprintf(configured, "updated")+"  sidebar = []\n}")
 	output, err = runtime.run(t.Context(), "plan", "-detailed-exitcode", "-input=false")
 	require.NoError(t, err, output)
 }
