@@ -73,23 +73,6 @@ func editorInterfaceEditorsFromResponse(response cm.EditorInterface) []cm.Editor
 	return tabs
 }
 
-func editorInterfaceWidgetsFromResponse(path path.Path, widgets []cm.EditorInterfaceWidget) (TypedList[TypedObject[EditorInterfaceWidgetValue]], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
-	listElementValues := make([]TypedObject[EditorInterfaceWidgetValue], len(widgets))
-
-	for index, item := range widgets {
-		widgetValue, widgetValueDiags := NewEditorInterfaceWidgetFromResponse(path.AtListIndex(index), item)
-		diags.Append(widgetValueDiags...)
-
-		listElementValues[index] = widgetValue
-	}
-
-	list := NewTypedList(listElementValues)
-
-	return list, diags
-}
-
 func editorInterfaceSettingsFromResponse(valuePath path.Path, raw []byte) (jsontypes.Normalized, diag.Diagnostics) {
 	if raw == nil {
 		return jsontypes.NewNormalizedNull(), nil

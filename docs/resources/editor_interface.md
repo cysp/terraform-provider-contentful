@@ -114,6 +114,20 @@ If Terraform reports missing editor identifiers when a tab is supplied by
 another resource, construct the tab in `editors` and reference its attributes
 individually.
 
+### Layout groups
+
+Configure `editor_layout` and `group_controls` together. Each top-level group
+requires a matching built-in `topLevelTab` control. Nested groups cannot use
+`topLevelTab`. See [Contentful's group constraints](https://www.contentful.com/developers/docs/extensibility/app-framework/editor-interfaces/#groups-constraints).
+
+Every group requires `items`. Use `items = []` for an empty group. If Contentful
+omits `items`, refresh records `null`. Outputs and modules that read group
+items must handle `null`.
+
+A null retained by `ignore_changes` prevents updates to the interface. Remove
+the affected layout path from `ignore_changes`, configure the intended items
+and review the editor tabs before applying the repair.
+
 ## Upgrading from v0.3.4 or earlier
 
 **Omitting `editors` can remove existing custom tabs, even with unchanged
