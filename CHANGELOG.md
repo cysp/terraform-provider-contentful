@@ -1,10 +1,5 @@
 # Changelog
 
-Release Please maintains entries for releases prepared through a release PR.
-Entries through 0.0.70 preserve the existing
-[GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
-dates are UTC publication dates.
-
 ## [0.4.0](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.4...v0.4.0) (2026-12-13)
 
 
@@ -582,1274 +577,2158 @@ endpoint where appropriate.
 * **deps:** bump indirect dependencies ([affc6e7](https://github.com/cysp/terraform-provider-contentful/commit/affc6e714c745ea995f023c0bd917bb02596a999))
 * **deps:** bump indirect dependencies ([a2b8df5](https://github.com/cysp/terraform-provider-contentful/commit/a2b8df5bbf3ffef7746b692a23cccb59f59d599c))
 
-## [0.0.70](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.70) (2026-10-21)
+## [0.0.70](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.69...v0.0.70) (2026-10-21)
 
-### What's Changed
 
-* test(provider): encode Live Preview Variables response fixtures by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/772
-* test(provider): use model responses and literal App Action request expectations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/771
-* docs(agents): clarify test and documentation review criteria by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/773
-* test: encode JSON fixtures from Go objects by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/775
-* test(provider): reject ignored import assertions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/774
-* fix(provider): retry rate-limited mutations consistently by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/776
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/756
-* chore: update Go and streamline development tooling by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/781
-* chore(deps): bump goreleaser/goreleaser-action from 7.2.3 to 7.3.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/779
-* fix(deps): select indirect requirements from go.mod by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/782
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/777
-* chore(deps): bump github.com/hashicorp/terraform-json from 0.28.0 to 0.29.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/778
-* fix(provider): reconcile App Installation parameters and avoid timeout-only writes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/780
-* docs(agents): define a reusable change review process by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/783
+### Bug fixes
 
+* **deps:** propagate indirect dependency update failures ([5ce7121](https://github.com/cysp/terraform-provider-contentful/commit/5ce71219e714e58c010a03d58f91f48f22e2b0f7))
+* **deps:** select indirect requirements from go.mod ([4ced0c4](https://github.com/cysp/terraform-provider-contentful/commit/4ced0c49287524496c38a1a22222b6b9b6201502))
+* **deps:** update golang.org/x/net to v0.60.0 ([3dd4bff](https://github.com/cysp/terraform-provider-contentful/commit/3dd4bffa0ed0af6fd862843937cb9a5fec47630c))
+* **provider:** avoid App Installation writes for timeout-only changes ([a8aaa6b](https://github.com/cysp/terraform-provider-contentful/commit/a8aaa6b540347b2183a1269ae2f4bcd0573afde7))
+* **provider:** preserve App Installation parameters when Contentful redacts them ([ce3e13f](https://github.com/cysp/terraform-provider-contentful/commit/ce3e13fa3058d09b56d7eaa388bbc0becd6d2eff))
+* **provider:** retry rate-limited mutations consistently ([194297e](https://github.com/cysp/terraform-provider-contentful/commit/194297ebc273198d5e75d8c2e980e7f08f0fbce7))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.69...v0.0.70
 
-## [0.0.69](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.69) (2026-09-29)
+### Documentation
 
-### What's Changed
+* **agents:** clarify test and documentation review criteria ([5599679](https://github.com/cysp/terraform-provider-contentful/commit/55996794f67c9329ba5c6469a92086feb8769c24))
+* **agents:** define a reusable change review process ([11d33b2](https://github.com/cysp/terraform-provider-contentful/commit/11d33b202a570d7c0df0d9803c0a56e25f73229e))
+* **agents:** focus review investigation and remove duplication ([d4da19b](https://github.com/cysp/terraform-provider-contentful/commit/d4da19bce9ec3805e1931724997556b3bf3e4a52))
+* **agents:** sharpen change review decisions ([2bb5ced](https://github.com/cysp/terraform-provider-contentful/commit/2bb5cedea6dd22e764bffcea48e02e9cf4bf8a7c))
+* **agents:** simplify the review procedure ([661e51d](https://github.com/cysp/terraform-provider-contentful/commit/661e51d24326bf8bc6702d1b413670e142a0608d))
+* define JSON test fixture conventions ([0f35ae2](https://github.com/cysp/terraform-provider-contentful/commit/0f35ae2e301a262f45ece991cb27e5eab70f1c66))
+* **provider:** clarify App Installation parameter ownership ([288cea8](https://github.com/cysp/terraform-provider-contentful/commit/288cea8f8d9a05f084b7fa3f536386457a734b83))
+* **provider:** define handling of redacted App Installation parameters ([fe897de](https://github.com/cysp/terraform-provider-contentful/commit/fe897de5e37734f0478948a63e3373cad62443a0))
+* **provider:** document App Installation Secret parameter behavior ([c5206a4](https://github.com/cysp/terraform-provider-contentful/commit/c5206a47efc391e2614ae3dcf5db463d6ac56057))
 
-* chore(deps): bump codecov/codecov-action from 7.1.0 to 7.1.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/759
-* chore(release): bump GoReleaser to 2.18.2 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/762
-* fix(provider)!: expose App Definition data source items as an object by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/763
-* fix(provider): validate App Definition locations before writes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/764
-* feat(provider): allow specified App Action IDs on create by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/767
-* feat(provider): add Role discovery data sources by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/765
-* feat(provider): add Content Type discovery data sources by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/766
-* docs(provider): correct Content Type discovery guidance by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/769
 
+### Tests
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.68...v0.0.69
+* **contentful-management-go:** encode JSON fixtures from Go objects ([4901ddd](https://github.com/cysp/terraform-provider-contentful/commit/4901dddd30ca433b2c309c04346c0051d337cd4c))
+* **provider:** encode App Action response fixtures with generated models ([6f107dc](https://github.com/cysp/terraform-provider-contentful/commit/6f107dc6bb18c3cf87c730375971ab77c553f92f))
+* **provider:** encode JSON fixtures from Go objects ([5cf41b0](https://github.com/cysp/terraform-provider-contentful/commit/5cf41b0938548e023007ed0b3b40e6c9acaee734))
+* **provider:** encode Live Preview Variables response fixtures ([b98d939](https://github.com/cysp/terraform-provider-contentful/commit/b98d9398eb6ae50e52ccb0255bd58697816dd9d0))
+* **provider:** reject ignored import assertions ([ef7403f](https://github.com/cysp/terraform-provider-contentful/commit/ef7403fe9fd98bafd70e99cae085951abb5aca2e))
+* **provider:** replace App Action JSON assembly with literal requests ([7f1eb53](https://github.com/cysp/terraform-provider-contentful/commit/7f1eb53ac2f8daba234968464c266201a863781a))
+* **provider:** simplify Live Preview Variables response fixtures ([4e4e84b](https://github.com/cysp/terraform-provider-contentful/commit/4e4e84b3bd586383fee03d3d254ad095c819b84c))
 
-## [0.0.68](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.68) (2026-09-22)
 
-### What's Changed
+### Maintenance
 
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/750
-* feat(provider): manage locales and expose locale list resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/512
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/751
-* chore(deps): bump codecov/codecov-action from 7.0.0 to 7.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/752
-* test(provider): consolidate lifecycle and mutation recovery tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/757
-* feat(provider): manage App Actions and expose discovery data sources by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/755
-* test(provider): verify applied imports and Locale selection guards by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/760
-* docs(provider): correct signing secret coverage reference by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/761
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.67...v0.0.68
-
-## [0.0.67](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.67) (2026-09-14)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/748
-* feat(provider): add space webhook signing secrets by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/745
-* feat(provider): add configuration discovery data sources by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/747
-* feat(provider): add app event subscription resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/746
-* chore(lint): check gofumpt separately in CI by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/749
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.66...v0.0.67
-
-## [0.0.66](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.66) (2026-09-13)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/738
-* docs(research): add App Framework resource and API reference by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/739
-* docs(research): organize durable Contentful API references by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/740
-* docs(research): incorporate observed Contentful response contracts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/742
-* test: strengthen and standardize provider test coverage by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/744
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/741
-* docs(provider): align documentation with behavior and reader tasks by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/743
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.65...v0.0.66
-
-## [0.0.65](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.65) (2026-09-08)
-
-### What's Changed
-
-* ci(test): update Terraform minor version coverage by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/732
-* feat(live-preview-variables): manage environment variables documents by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/734
-* fix(provider): harden lifecycle updates, logging, and state upgrades by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/735
-* docs: improve provider and contributor documentation by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/736
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/733
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.64...v0.0.65
-
-## [0.0.64](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.64) (2026-09-06)
-
-### What's Changed
-
-* fix(provider): report cancelled environment readiness waits by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/712
-* docs: explain environment readiness and timeouts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/714
-* ci(generate): make generation reproducible by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/713
-* fix(personal-access-token): preserve token on timeout update by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/715
-* docs(agents): align guidance with Sol and Astra by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/716
-* refactor(contentful-management-go): remove unused nullable integer conversions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/717
-* refactor(contentful-management): collapse transport client wrappers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/719
-* refactor(provider): share provider data assignment policy by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/718
-* test(provider): cover opaque JSON normalization contracts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/720
-* fix(editor-interface): account for first activation during recovery by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/728
-* test(provider): standardise suite execution and conventions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/729
-* test(provider): verify import and lifecycle contracts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/730
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/731
-* docs: clarify provider behavior and repository workflows by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/721
-* feat(preview-environment): manage content preview platforms by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/576
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.63...v0.0.64
-
-## [0.0.63](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.63) (2026-09-04)
-
-### What's Changed
-
-* fix(provider): fail closed during configuration by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/588
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/611
-* chore(deps): bump github.com/hashicorp/terraform-plugin-log from 0.10.0 to 0.11.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/612
-* fix(app-installation): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/599
-* fix(list): reject unresolved configuration values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/617
-* fix(entry): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/614
-* fix(role): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/615
-* fix(app): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/616
-* fix(content-type): reject unresolved field request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/618
-* fix(content-type): reject unresolved request unions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/605
-* refactor(provider): share request scalar conversion by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/606
-* fix(team): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/607
-* fix(webhook): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/608
-* fix(editor-interface): reject unresolved request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/609
-* fix(webhook): reject unresolved filter values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/610
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/613
-* chore(deps): bump actions/attest-build-provenance from 4.1.1 to 4.2.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/619
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/620
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.10 to 0.0.12 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/622
-* chore(deps): bump github.com/ogen-go/ogen from 1.23.0 to 1.24.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/621
-* fix(provider): handle unknown values safely by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/579
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/626
-* chore(deps): bump github.com/stretchr/testify from 1.11.1 to 1.12.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/627
-* fix(webhook): validate filter operators during planning by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/624
-* fix(provider): preserve opaque JSON number precision by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/623
-* fix(provider): omit secret-bearing log payloads by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/495
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/630
-* docs(agents): add repository-wide coding guidance by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/629
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/632
-* chore(deps): bump github.com/stretchr/testify from 1.12.0 to 1.12.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/633
-* fix(provider): reject unresolved mutation request values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/631
-* fix(taxonomy): preserve lifecycle ownership and remote drift by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/628
-* fix(provider): harden content type activation and version locking by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/625
-* fix(contentful-management-go): make test stores zero-value safe by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/634
-* test(taxonomy): exclude rate-limited recorder attempts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/642
-* docs(provider): synchronize surface documentation by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/638
-* fix(provider/app-signing-secret): align CMA semantics by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/635
-* fix(contentful-management-go): align test server conformance by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/639
-* fix(environment-status): stop polling failed environments by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/643
-* fix(release): preserve clean artifact provenance by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/644
-* fix(provider): avoid replaying ambiguous mutations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/646
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/645
-* fix(entry): harden publication lifecycle by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/640
-* build(go): require Go 1.26.6 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/655
-* feat(cli): report provider build identity by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/662
-* docs(provider): qualify Contentful 429 retry evidence by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/657
-* docs(provider/app-signing-secret): disclose state persistence by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/658
-* fix(space-enablement): align CMA fake behavior by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/656
-* fix(entry): reject specified ID creation collisions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/659
-* fix(content-type): reject specified ID creation collisions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/663
-* docs(provider): document ambiguous generated-ID creation by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/661
-* fix(content-type): activate only provider-authored drafts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/664
-* fix(entry): publish only newly written drafts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/665
-* fix(provider): align private version handling by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/666
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/667
-* fix(entry): align destroy with CMA lifecycle by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/670
-* ci(release): cordon signing secrets by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/660
-* refactor(provider): resolve deferred cleanup findings by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/672
-* fix(release): fail closed before publication by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/671
-* fix(provider): recover exact publication versions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/673
-* ci(test): remove Contentful credentials from non-live tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/641
-* fix(role): validate "all" permission values and policy actions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/675
-* refactor(provider): use Contentful version terminology by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/676
-* refactor(provider): simplify normalized JSON naming by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/678
-* refactor(extension): name configuration directly by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/679
-* refactor(provider): align API key terminology by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/677
-* fix(webhook): report unsupported response filter properties by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/680
-* fix(provider): reconcile mutation responses with plans by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/674
-* fix(extension): migrate legacy source state by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/683
-* fix(provider): protect secret-capable values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/684
-* docs(readme): remove duplicate provider inventories by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/689
-* refactor(provider): simplify resource identity handling by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/685
-* refactor(provider): centralize resource timeout policy by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/690
-* refactor(provider): simplify CMA response classification by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/686
-* refactor(provider): remove unused scaffolding by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/687
-* fix(provider): correct typed value equality by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/688
-* docs(development): document development workflow by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/532
-* fix(provider): improve configuration diagnostics by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/534
-* fix(team): configure default description by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/552
-* test(provider): guard private version representatives by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/691
-* fix(entry): prevent updates from recreating deleted entries by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/692
-* fix(webhook): report unsupported term response properties by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/693
-* feat(provider): log CMA response retry decisions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/694
-* chore(lint): update golangci-lint by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/696
-* docs(entry): repair destroy evidence links by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/697
-* fix(webhook): preserve basic password state by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/695
-* fix(entry): reject duplicate metadata links by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/698
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/682
-* fix(webhook): require at least one topic by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/699
-* fix(provider): reconcile complete mutation responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/700
-* refactor(provider): consolidate request string policies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/702
-* refactor(provider): simplify infallible response projection by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/703
-* refactor(provider): standardize identifier plan modifiers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/704
-* refactor(provider): simplify terminal lifecycle control flow by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/705
-* fix(provider): clarify import diagnostics by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/708
-* fix(provider): correct app definition text by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/707
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/706
-* fix(provider): log delete operations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/709
-* fix(provider): log list operations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/710
-* fix(release): restore published release trigger by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/711
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.62...v0.0.63
-
-## [0.0.62](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.62) (2026-08-02)
-
-### What's Changed
-
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.9 to 0.0.10 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/583
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/584
-* chore(deps): bump actions/checkout from 7.0.0 to 7.0.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/585
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/586
-* chore(deps): bump golangci/golangci-lint-action from 9.2.1 to 9.3.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/562
-* refactor(schema): use framework state plan modifiers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/591
-* fix(schema): validate configurable collection children by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/595
-* fix(entry): handle omitted response fields safely by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/592
-* fix(provider): make multipart imports transactional by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/590
-* fix(taxonomy): stop after conversion errors by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/593
-* chore(deps): bump github.com/go-faster/errors from 0.7.1 to 0.8.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/596
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/587
-* fix(provider): reject invalid request list elements by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/597
-* refactor(webhook): consolidate response filter decoding by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/594
-* fix(environment-status): publish converted state atomically by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/589
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/598
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.61...v0.0.62
-
-## [0.0.61](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.61) (2026-07-20)
-
-### What's Changed
-
-* fix(ci): skip live acceptance without secrets by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/582
-* feat(teams): add organization teams data source by @christophersjchow in https://github.com/cysp/terraform-provider-contentful/pull/580
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/578
-
-### New Contributors
-
-* @christophersjchow made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/580
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.60...v0.0.61
-
-## [0.0.60](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.60) (2026-07-19)
-
-### What's Changed
-
-* chore(deps): bump actions/setup-go from 6.5.0 to 7.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/577
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/574
-* feat(app-key): manage caller-supplied Contentful app keys by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/565
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.59...v0.0.60
-
-## [0.0.59](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.59) (2026-07-12)
-
-### What's Changed
-
-* test(provider): improve test coverage by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/559
-* chore(deps): bump actions/attest-build-provenance from 4.1.0 to 4.1.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/560
-* chore(deps): bump goreleaser/goreleaser-action from 7.2.2 to 7.2.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/561
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.5 to 0.0.6 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/564
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.6 to 0.0.8 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/566
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/563
-* fix(contentful-management-go/testing): match content type lifecycle semantics by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/569
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.8 to 0.0.9 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/570
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/568
-* chore(deps): bump golang.org/x/sync from 0.21.0 to 0.22.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/567
-* chore(deps): bump github.com/ogen-go/ogen from 1.22.0 to 1.23.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/571
-* fix(provider): reconcile content type metadata plans by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/572
-* feat(taxonomy): manage concepts and concept schemes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/573
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.58...v0.0.59
-
-## [0.0.58](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.58) (2026-06-28)
-
-### What's Changed
-
-* chore(deps): bump github.com/ogen-go/ogen from 1.20.3 to 1.22.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/547
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.4 to 0.0.5 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/555
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/553
-* chore(deps): bump actions/setup-go from 6.4.0 to 6.5.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/554
-* refactor(contentful-management): normalize response content types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/558
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/556
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.57...v0.0.58
-
-## [0.0.57](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.57) (2026-06-20)
-
-### What's Changed
-
-* chore(deps): bump codecov/codecov-action from 6.0.1 to 7.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/546
-* chore(deps): bump golang.org/x/sync from 0.20.0 to 0.21.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/545
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/544
-* feat(contentful-management-go): accept application/json responses when getting teams by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/551
-* chore(deps): bump actions/checkout from 6.0.3 to 7.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/549
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/548
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.56...v0.0.57
-
-## [0.0.56](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.56) (2026-06-08)
-
-### What's Changed
-
-* chore(deps): bump hashicorp/setup-terraform from 4.0.0 to 4.0.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/513
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/511
-* test(provider/entry): cover localised entry fields by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/514
-* chore(deps): bump actions/create-github-app-token from 3.1.1 to 3.2.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/516
-* chore(deps): bump step-security/harden-runner from 2.19.1 to 2.19.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/519
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/518
-* chore(deps): bump codecov/codecov-action from 6.0.0 to 6.0.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/520
-* chore(.github/workflows): use cyspbot-action for dependency updates by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/524
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/521
-* chore(deps): bump github.com/go-git/go-git/v5 from 5.19.0 to 5.19.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/522
-* chore(deps): bump goreleaser/goreleaser-action from 7.2.1 to 7.2.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/523
-* chore(.github/workflows): remove step-security harden-runner by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/525
-* chore(deps): bump golangci/golangci-lint-action from 9.2.0 to 9.2.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/527
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/526
-* chore(github/workflows): update cyspbot action owner by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/530
-* chore(github/workflows): update cyspbot app token action by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/531
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/529
-* chore(deps): bump chikachow/cyspbot-app-token-action from 0.0.3 to 0.0.4 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/538
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/537
-* ci(golangci): update lint binary by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/539
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/540
-* chore(deps): bump actions/checkout from 6.0.2 to 6.0.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/543
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/541
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.55...v0.0.56
-
-## [0.0.55](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.55) (2026-05-10)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/502
-* chore(deps): bump step-security/harden-runner from 2.19.0 to 2.19.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/503
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/504
-* chore(lint): update golangci-lint by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/505
-* fix(provider): paginate list resource results by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/499
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/506
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/507
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/509
-* test(contentful-management-go/testing): use localised entry field values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/510
-* fix(provider): include null timeouts in list resources responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/508
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.54...v0.0.55
-
-## [0.0.54](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.54) (2026-05-01)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/492
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.15.0 to 1.16.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/491
-* chore(deps): bump goreleaser/goreleaser-action from 7.1.0 to 7.2.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/493
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/494
-* fix(provider/preview_api_key): report failure to retrieve preview api keys by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/496
-* chore(deps): bump pgregory.net/rapid from 1.2.0 to 1.3.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/500
-* feat(provider): apply a small minimum duration to resource timeouts read from state by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/498
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/501
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.53...v0.0.54
-
-## [0.0.53](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.53) (2026-04-24)
-
-### What's Changed
-
-* chore(deps): bump go to 1.26 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/434
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/438
-* chore(deps): bump github.com/ogen-go/ogen from 1.17.0 to 1.19.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/437
-* chore(deps): bump goreleaser/goreleaser-action from 6.4.0 to 7.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/441
-* chore(deps): bump hashicorp/setup-terraform from 3.1.2 to 4.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/442
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/440
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.29.0 to 0.30.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/444
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/445
-* chore(deps): bump github.com/ogen-go/ogen from 1.19.0 to 1.20.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/443
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/448
-* chore(deps): bump actions/attest-build-provenance from 3.2.0 to 4.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/449
-* chore(deps): bump actions/setup-go from 6.2.0 to 6.3.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/446
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.17.0 to 1.18.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/450
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/453
-* chore(deps): bump github.com/ogen-go/ogen from 1.20.0 to 1.20.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/452
-* chore(deps): bump crazy-max/ghaction-import-gpg from 6.3.0 to 7.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/451
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/454
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/455
-* chore(deps): bump golang.org/x/sync from 0.19.0 to 0.20.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/457
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.18.0 to 1.19.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/458
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/456
-* chore(deps): bump actions/create-github-app-token from 2.2.1 to 3.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/462
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/461
-* chore(deps): bump codecov/codecov-action from 5.5.2 to 5.5.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/464
-* [StepSecurity] Apply security best practices by @stepsecurity-app[bot] in https://github.com/cysp/terraform-provider-contentful/pull/468
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/465
-* chore(deps): bump codecov/codecov-action from 5.5.3 to 6.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/466
-* chore(deps): bump github.com/ogen-go/ogen from 1.20.1 to 1.20.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/467
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/469
-* chore(deps): bump actions/setup-go from 6.3.0 to 6.4.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/470
-* chore(deps): bump step-security/harden-runner from 2.16.0 to 2.16.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/472
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/473
-* chore(deps): bump github.com/ogen-go/ogen from 1.20.2 to 1.20.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/474
-* chore(deps): bump step-security/harden-runner from 2.16.1 to 2.18.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/479
-* chore(deps): bump actions/create-github-app-token from 3.0.0 to 3.1.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/476
-* chore(deps): bump peter-evans/create-pull-request from 8.1.0 to 8.1.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/477
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/478
-* chore(github/workflows): allow queuing of testacc jobs by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/484
-* chore(deps): bump step-security/harden-runner from 2.18.0 to 2.19.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/481
-* chore(deps): bump goreleaser/goreleaser-action from 7.0.0 to 7.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/483
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/480
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.24.0 to 0.25.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/482
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/485
-* feat(contentful-management-go/testing): implement rate limiting by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/486
-* feat(contentful-management-go/testing): default to a 5/s rate limit in tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/487
-* feat(provider): respect contentful rate limit headers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/488
-* feat(provider): implement timeouts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/490
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/489
-* test(provider): parallelise acceptance tests when mocked by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/439
-
-### New Contributors
-
-* @stepsecurity-app[bot] made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/468
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.52...v0.0.53
-
-## [0.0.52](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.52) (2026-02-16)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/424
-* docs: create readme by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/425
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/426
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/428
-* fix(provider/app_signing_secret): use correct log identifiers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/429
-* feat(provider/environment): expose environment status by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/431
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/433
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/435
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/436
-* feat(provider/environment): introduce a data source which can be used to wait for an environment to be ready by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/432
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.51...v0.0.52
-
-## [0.0.51](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.51) (2026-02-01)
-
-### What's Changed
-
-* test(contentful-management-go): implement access token validation, refactor integration test to use local test server by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/409
-* chore(deps): use go 1.25 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/410
-* chore(github/workflows): bump golangci-lint to v2.7.2 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/411
-* test(provider): organise entry test data by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/412
-* fix(provider/content-type): preserve null metadata annotations, test round-tripping through request by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/413
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/408
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/414
-* chore(deps): bump actions/setup-go from 6.1.0 to 6.2.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/416
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/415
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/417
-* chore(deps): bump actions/checkout from 6.0.1 to 6.0.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/419
-* chore(deps): bump peter-evans/create-pull-request from 8.0.0 to 8.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/418
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/420
-* ref(contentful-management-go): remove unused created-at and updated-at timestamp fields by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/423
-* chore(deps): bump actions/attest-build-provenance from 3.1.0 to 3.2.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/421
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.50...v0.0.51
-
-## [0.0.50](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.50) (2026-01-05)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/393
-* ref(provider): simplify identity model creation for multipart ids by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/396
-* chore(deps): bump actions/attest-build-provenance from 3.0.0 to 3.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/394
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/395
-* ref(provider): simplify multipart identity model construction by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/398
-* ref(provider/typed): allow the zero value for null and unknown lists and maps by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/400
-* fix(provider): correctly roundtrip entry model metadata by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/397
-* feat(contentful-management-go/testing): remove special-cased nonexistent identifiers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/403
-* feat(provider/tag): introduce tag resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/402
-* test(provider/entry): refactor rapid generator, model conversion by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/404
-* chore(golangci-lint): disable noglobals in test files by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/406
-* chore(github/workflows): run integration tests on latest terraform, limit acceptance tests steps on only acceptance tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/407
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/405
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.49...v0.0.50
-
-## [0.0.49](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.49) (2025-12-16)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/389
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/390
-* feat(contentful-management-go/testing): implement optimistic locking by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/391
-* fix(provider/editor_interface): maintain per-space-environment version offsets on content type changes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/392
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.48...v0.0.49
-
-## [0.0.48](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.48) (2025-12-11)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/375
-* chore(deps): bump peter-evans/create-pull-request from 7.0.9 to 7.0.11 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/379
-* fix(provider): normalise json encoded values before saving into state by @Copilot in https://github.com/cysp/terraform-provider-contentful/pull/383
-* chore(deps): bump indirect dependencies by @cyspbot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/381
-* chore(deps): bump codecov/codecov-action from 5.5.1 to 5.5.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/385
-* chore(deps): bump peter-evans/create-pull-request from 7.0.11 to 8.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/386
-
-### New Contributors
-
-* @cyspbot[bot] made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/375
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.47...v0.0.48
-
-## [0.0.47](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.47) (2025-12-07)
-
-### What's Changed
-
-* ref(provider): align naming of model variables to indicate their source by @Copilot in https://github.com/cysp/terraform-provider-contentful/pull/377
-* docs(provider): add example for entry list resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/378
-* fix(provider): ensure resource identities are updated and remove unnecessary error check by @Copilot in https://github.com/cysp/terraform-provider-contentful/pull/376
-
-### New Contributors
-
-* @Copilot made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/377
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.46...v0.0.47
-
-## [0.0.46](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.46) (2025-12-06)
-
-### What's Changed
-
-* chore(deps): bump actions/checkout from 5.0.1 to 6.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/352
-* chore(deps): bump peter-evans/create-pull-request from 7.0.8 to 7.0.9 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/354
-* chore(deps): bump golangci/golangci-lint-action from 9.0.0 to 9.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/353
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/355
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/357
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/358
-* chore(github/workflows): test against terraform 1.14 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/301
-* chore(deps): bump github.com/ogen-go/ogen from 1.16.0 to 1.17.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/356
-* chore(deps): bump actions/checkout from 6.0.0 to 6.0.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/365
-* chore(deps): bump golangci/golangci-lint-action from 9.1.0 to 9.2.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/364
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/363
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.16.1 to 1.17.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/367
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.13.3 to 1.14.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/366
-* docs(provider): update to current templates, document team and space membership resources and plannable import by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/368
-* feat(provider/content_type): implement list resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/299
-* ref(contentful-management-go): extract a named type for content type collection responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/369
-* ref(contentful-management-go): enable request options by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/370
-* chore(github/workflows): use cyspbot to update indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/371
-* ref(provider/content_type): simplify response handling and diagnostics by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/374
-* feat(provider/entry): introduce list resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/372
-* feat(provider/entry): implement taxonomy concept linking by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/373
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.45...v0.0.46
-
-## [0.0.45](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.45) (2025-11-20)
-
-### What's Changed
-
-* chore(deps): bump github.com/go-faster/jx from 1.1.0 to 1.2.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/348
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/346
-* chore(deps): bump actions/checkout from 5.0.0 to 5.0.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/347
-* chore(deps): bump actions/setup-go from 6.0.0 to 6.1.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/350
-* feat(provider/content_type): reduce diff noise of default field values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/351
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.44...v0.0.45
-
-## [0.0.44](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.44) (2025-11-17)
-
-### What's Changed
-
-* ref(provider/app_definition): rename internal resource type to remove duplication  by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/343
-* feat(provider): remove deprecated app definition resource provider and resource type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/342
-* fix(github/workflows/update-indirect-dependencies): use go version from go.mod by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/344
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/345
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.43...v0.0.44
-
-## [0.0.43](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.43) (2025-11-17)
-
-### What's Changed
-
-* ref(contentful-management-go): create constructors for link and sys structs by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/337
-* ref(contentful-management-go): update casing of api key to match golang style by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/338
-* fix(provider/content_type_counter): make concurrency safe by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/339
-* ref(provider/content_type_counter): clarify member naming by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/341
-* feat(provider): implement team management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/340
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.42...v0.0.43
-
-## [0.0.42](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.42) (2025-11-15)
-
-### What's Changed
-
-* chore(deps): bump golangci/golangci-lint-action from 8.0.0 to 9.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/326
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/325
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/327
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/328
-* chore(deps): bump github.com/hashicorp/terraform-plugin-log from 0.9.0 to 0.10.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/330
-* ref(content-management-go): improve schema consistency and simplification by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/332
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/329
-* docs(provider): add field descriptions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/334
-* chore(github/workflows): update golangci-lint to v2.6.2 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/335
-* chore(deps): bump go to v1.25.4 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/336
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.41...v0.0.42
-
-## [0.0.41](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.41) (2025-11-04)
-
-### What's Changed
-
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/319
-* ref(contentful-management-go): extract schema components into separate files by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/320
-* docs: update configuration examples by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/323
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/321
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/324
-* feat(provider): introduce environment management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/322
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.40...v0.0.41
-
-## [0.0.40](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.40) (2025-10-29)
-
-### What's Changed
-
-* chore(deps): bump github.com/ogen-go/ogen from 1.15.2 to 1.16.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/306
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/305
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework-validators from 0.18.0 to 0.19.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/308
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/307
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.23.0 to 0.24.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/309
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/310
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/312
-* feat(provider): consistently use state for unknown resource identifiers by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/313
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/314
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/315
-* feat(provider): introduce element inspection and mutation by key by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/317
-* feat(provider): introduce content entry resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/316
-* feat(provider/entry): publish entries by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/318
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.39...v0.0.40
-
-## [0.0.39](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.39) (2025-10-06)
-
-### What's Changed
-
-* chore(deps): bump codecov/codecov-action from 5.5.0 to 5.5.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/290
-* chore(deps): bump actions/setup-go from 5.5.0 to 6.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/289
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/287
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/291
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/292
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.15.1 to 1.16.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/294
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.22.0 to 0.23.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/296
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/293
-* chore(deps): bump github.com/ogen-go/ogen from 1.14.0 to 1.15.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/297
-* chore(deps): bump github.com/ogen-go/ogen from 1.15.0 to 1.15.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/298
-* chore(github/workflows): test against terraform 1.13 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/300
-* chore(deps): bump github.com/ogen-go/ogen from 1.15.1 to 1.15.2 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/304
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/303
-* feat(provider): set resource identities by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/302
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.38...v0.0.39
-
-## [0.0.38](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.38) (2025-08-30)
-
-### What's Changed
-
-* docs(resources/contentful_resource_type): correct example resource configuration by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/288
-
-
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.37...v0.0.38
+* **deps:** bump github.com/hashicorp/terraform-json ([52b694a](https://github.com/cysp/terraform-provider-contentful/commit/52b694ab565082b6316010c75b71d2b974268753))
+* **deps:** bump goreleaser/goreleaser-action from 7.2.3 to 7.3.0 ([891a866](https://github.com/cysp/terraform-provider-contentful/commit/891a86641bdd6aca9e6509c990a8ce62fe7fa23b))
+* **deps:** bump indirect dependencies ([5abba5a](https://github.com/cysp/terraform-provider-contentful/commit/5abba5aaf3a391225dac301fc6e61c757fe08bbe))
+* **deps:** bump indirect dependencies ([36bc0ce](https://github.com/cysp/terraform-provider-contentful/commit/36bc0ce6313f4db537cf891c1a1b3ca1e0819de0))
+* **deps:** pin govulncheck to v1.9.0 ([2617fc3](https://github.com/cysp/terraform-provider-contentful/commit/2617fc34ac6de20620cd82fafdaf9a0683a0b2a3))
+* **deps:** update Go to 1.27.3 and golangci-lint to 2.15.0 ([ee28d59](https://github.com/cysp/terraform-provider-contentful/commit/ee28d59433921c08ca2e4731b797ff501f4f4acc))
+* **release:** update GoReleaser to 2.18.3 ([3496926](https://github.com/cysp/terraform-provider-contentful/commit/3496926b430182ed3a05db0b720691a22c0b6643))
+* **test:** streamline CI build and test setup ([3862184](https://github.com/cysp/terraform-provider-contentful/commit/3862184e25e5f3092721a582a13a8440506485cd))
 
-## [0.0.37](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.37) (2025-08-30)
+## [0.0.69](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.68...v0.0.69) (2026-09-29)
 
-### What's Changed
 
-* ref(provider): consolidate model type testcases by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/284
-* docs(resources): add missing resource examples by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/285
-* ref(provider): rename app_definition_resource_provider and app_definition_resource_type to remove app_definition by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/286
+### ⚠ BREAKING CHANGES
 
+* **App Definition data sources** — Both `contentful_app_definition` and `contentful_marketplace_app_definition` now expose field type `items` as a nullable object. Check for `null` and replace `field.items[0].type` with `field.items.type`. The managed resource is unchanged. See the [migration guide](https://github.com/cysp/terraform-provider-contentful/blob/v0.0.69/docs/guides/app-definition-items.md).
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.36...v0.0.37
+### Features
 
-## [0.0.36](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.36) (2025-08-30)
+* **contentful-management-go:** add space roles collection GET ([a8d2f6e](https://github.com/cysp/terraform-provider-contentful/commit/a8d2f6e52515e484f45b9fb7b0618fe5e11597c9))
+* **provider:** add Content Type discovery data sources ([2b6318f](https://github.com/cysp/terraform-provider-contentful/commit/2b6318fa45eb69041eb680b7b07421ebb08883d6))
+* **provider:** add Role discovery data sources ([7f5dbc0](https://github.com/cysp/terraform-provider-contentful/commit/7f5dbc015af0407ec8f9301f8ef1c36f590a7b98))
+* **provider:** allow specified App Action IDs on create ([3e82307](https://github.com/cysp/terraform-provider-contentful/commit/3e82307b2523340bfb58c9773ce46b84252b1cfd))
 
-### What's Changed
 
-* ref(provider): dot-import provider in provider tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/283
-* ref(provider): introduce generic typed model object by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/276
-* chore(deps): bump actions/attest-build-provenance from 2.4.0 to 3.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/282
+### Bug fixes
 
+* **provider:** expose App Definition data source items as an object ([1f5b2cf](https://github.com/cysp/terraform-provider-contentful/commit/1f5b2cf3ad5a55743427fa37c7b1caae3fca6646))
+* **provider:** require one Role in discovery example ([5a2e440](https://github.com/cysp/terraform-provider-contentful/commit/5a2e440475ea462a4d50c5701b6587fd75586c59))
+* **provider:** validate App Definition locations before writes ([8db2a7b](https://github.com/cysp/terraform-provider-contentful/commit/8db2a7bc70666b6c1b1b7011c2e688373eb8ed2b))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.35...v0.0.36
 
-## [0.0.35](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.35) (2025-08-29)
+### Documentation
 
-### What's Changed
+* **provider:** correct Content Type discovery guidance ([f5bed8f](https://github.com/cysp/terraform-provider-contentful/commit/f5bed8fd5cc73b5f32bb5f4ea82db520cfb2dde1))
+* **provider:** remove stale discovery test count ([9095463](https://github.com/cysp/terraform-provider-contentful/commit/909546376041a8b35689ea04bf3081b301558af7))
+* **provider:** streamline Role discovery guidance ([6ea2634](https://github.com/cysp/terraform-provider-contentful/commit/6ea2634022fa4afb859e2b411b987e2b408a2a23))
+* **provider:** tighten Content Type discovery guidance ([6a282f6](https://github.com/cysp/terraform-provider-contentful/commit/6a282f687ac61e42eb8b8042ad5d26f0ec7d1113))
 
-* chore(deps): bump actions/checkout from 4.2.2 to 5.0.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/268
-* chore(deps): bump goreleaser/goreleaser-action from 6.3.0 to 6.4.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/269
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/267
-* chore(github/workflows): pin actions to release commits by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/270
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.13.2 to 1.13.3 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/271
-* chore(deps): bump codecov/codecov-action from 5.4.3 to 5.5.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/273
-* chore(deps): bump github.com/stretchr/testify from 1.10.0 to 1.11.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/274
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/272
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/275
-* ref(contentful-management-go): remove unnecessary special-cased nonexistent resource ids by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/280
-* ref(contentful-management-go): store app definitions in a global namespace by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/281
-* feat(provider): introduce app signing secrets by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/279
-* chore(deps): bump github.com/stretchr/testify from 1.11.0 to 1.11.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/277
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/278
 
+### Tests
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.34...v0.0.35
+* **provider:** cover irregular App Definition data source values ([a6dca20](https://github.com/cysp/terraform-provider-contentful/commit/a6dca2032aa9cb54b41238c6f49e650c7ab6e041))
 
-## [0.0.34](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.34) (2025-08-08)
 
-### What's Changed
+### Maintenance
 
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/265
-* feat(provider): introduce app definition datasource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/21
-* feat(provider): introduce marketplace app definition datasource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/266
+* **deps:** bump codecov/codecov-action from 7.1.0 to 7.1.1 ([8b25d3e](https://github.com/cysp/terraform-provider-contentful/commit/8b25d3e0e7df3050097498585c6e850ad135f68f))
+* **release:** bump GoReleaser to 2.18.2 ([65f91c9](https://github.com/cysp/terraform-provider-contentful/commit/65f91c9eed0665203bca42080f62ee03869501a9))
+* **release:** share GoReleaser version across workflows ([836e558](https://github.com/cysp/terraform-provider-contentful/commit/836e5583476c09e0554e04be8fd51da532d026f5))
 
+## [0.0.68](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.67...v0.0.68) (2026-09-22)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.33...v0.0.34
 
-## [0.0.33](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.33) (2025-08-07)
+### Features
 
-### What's Changed
+* **contentful-management-go:** add App Action management API endpoints ([660cfb1](https://github.com/cysp/terraform-provider-contentful/commit/660cfb12150a214675f2acb8a2a9d661c12c8ebb))
+* **contentful-management-go:** support locale mutations ([70ebeb2](https://github.com/cysp/terraform-provider-contentful/commit/70ebeb245c243493af7f87463c2d4604c3c4419f))
+* **provider:** add App Action resource and data sources ([61ca723](https://github.com/cysp/terraform-provider-contentful/commit/61ca723955aa7db51bb73fca0c27ba0078c16e72))
+* **provider:** manage locales and expose locale list resource ([dea50da](https://github.com/cysp/terraform-provider-contentful/commit/dea50da162c054506154ca59b5a2e6e95a3f9b4c))
 
-* chore(deps): bump github.com/hashicorp/go-retryablehttp from 0.7.7 to 0.7.8 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/255
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/256
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.21.0 to 0.22.0 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/257
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/258
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/259
-* chore(deps-dev): bump golangci-lint to v2.3.0 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/261
-* ref(contentful-management-go): simplify error response handling for both json and contentful management json content types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/262
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.15.0 to 1.15.1 by @dependabot[bot] in https://github.com/cysp/terraform-provider-contentful/pull/263
-* ref(contentful-management-go): generate server handlers for test server by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/260
-* chore(deps): bump indirect dependencies by @github-actions[bot] in https://github.com/cysp/terraform-provider-contentful/pull/264
 
+### Documentation
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.32...v0.0.33
+* **provider:** clarify locale discovery semantics ([80d6d9c](https://github.com/cysp/terraform-provider-contentful/commit/80d6d9c77b6348e1544fa91b65d1cb5d4a51d585))
+* **provider:** correct signing secret coverage reference ([5b3e2d1](https://github.com/cysp/terraform-provider-contentful/commit/5b3e2d1fe27e0c9924345a95287d01d6823bd041))
 
-## [0.0.32](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.32) (2025-06-19)
 
-### What's Changed
+### Tests
 
-* fix(provider/resource_app_definition): correct type of location field items to be a single object by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/254
+* **provider:** consolidate lifecycle and mutation recovery tests ([557f5a8](https://github.com/cysp/terraform-provider-contentful/commit/557f5a83ae732dcb888d8761014d9785c693a1d2))
+* **provider:** cover list pagination termination ([2d3dd9a](https://github.com/cysp/terraform-provider-contentful/commit/2d3dd9a649c35d9adfb8b02f96e106cae27bb01c))
+* **provider:** extract Locale and App Event Subscription fixtures ([a65bf77](https://github.com/cysp/terraform-provider-contentful/commit/a65bf77ffd33f23e952fb10ee4ed2f96c692f561))
+* **provider:** give App Event Subscription tests their own fixtures ([2e3fb9d](https://github.com/cysp/terraform-provider-contentful/commit/2e3fb9d74aa87cc72550ac6da656cce6031f6be2))
+* **provider:** preserve non-empty Locale fallback creation coverage ([36f2f96](https://github.com/cysp/terraform-provider-contentful/commit/36f2f96cb8fa1bbcd1bac9863144457256aac7b2))
+* **provider:** verify applied imports and Locale selection guards ([2d7a844](https://github.com/cysp/terraform-provider-contentful/commit/2d7a84461d1d54c43c8aa0d7cd3e0a3d788748d4))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.31...v0.0.32
+### Refactoring
 
-## [0.0.31](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.31) (2025-06-19)
+* **contentful-management-go:** clarify environment alias resolution ([164568f](https://github.com/cysp/terraform-provider-contentful/commit/164568f996e667146ca27e9a874b9f712c1d1f89))
 
-### What's Changed
 
-* fix(contentful-management-go): allow arbitrary strings for app definition locations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/253
+### Maintenance
 
+* **deps:** bump codecov/codecov-action from 7.0.0 to 7.1.0 ([35a3bac](https://github.com/cysp/terraform-provider-contentful/commit/35a3bac1fb3a496ecf36d97322fc70766938a2fd))
+* **deps:** bump indirect dependencies ([7bacad2](https://github.com/cysp/terraform-provider-contentful/commit/7bacad2ccb57183cb9cb14ee33027fc927e329d9))
+* **deps:** bump indirect dependencies ([9157b6f](https://github.com/cysp/terraform-provider-contentful/commit/9157b6fa27bc99b95ad969bc4c6dd54576beffed))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.30...v0.0.31
+## [0.0.67](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.66...v0.0.67) (2026-09-14)
 
-## [0.0.30](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.30) (2025-06-15)
 
-### What's Changed
+### Features
 
-* fix(provider/resource_extension): correct optionality of field type items by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/252
+* **contentful-management-go:** add webhook signing secret support ([1251847](https://github.com/cysp/terraform-provider-contentful/commit/1251847db4cb128b94c7660a379a92a28aeb6d81))
+* **contentful-management-go:** support configuration discovery endpoints ([4ac1e30](https://github.com/cysp/terraform-provider-contentful/commit/4ac1e3001e9cde82889700d3695df32e7845f9aa))
+* **provider:** add app event subscription resource ([d22f4b8](https://github.com/cysp/terraform-provider-contentful/commit/d22f4b89c5cb1add6e020520f046ef0654ebeed5))
+* **provider:** add configuration discovery data sources ([c67d54d](https://github.com/cysp/terraform-provider-contentful/commit/c67d54d4761072b9d5b8aa4793eb71b6a248756d))
+* **provider:** manage space webhook signing secrets ([3d555ba](https://github.com/cysp/terraform-provider-contentful/commit/3d555ba9891d41156e47fc50492dca99142a7e98))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.29...v0.0.30
+### Bug fixes
 
-## [0.0.29](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.29) (2025-06-15)
+* **provider:** avoid misleading app event validation errors ([37a8a05](https://github.com/cysp/terraform-provider-contentful/commit/37a8a050ba847edd9e6f70650c865f09145bca58))
+* **provider:** enforce no-retry policy across HTTP redirects ([a5568d1](https://github.com/cysp/terraform-provider-contentful/commit/a5568d1084cbabe6cda59a3e645f0efaaadd446a))
+* **provider:** prevent app event subscription mutation retries ([c0a26f7](https://github.com/cysp/terraform-provider-contentful/commit/c0a26f703f9fa4b2914085efe95bf36f0d852524))
 
-### What's Changed
 
-* feat(provider): implement ui extension management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/213
+### Documentation
 
+* **agents:** define commit scope conventions ([7d05f9b](https://github.com/cysp/terraform-provider-contentful/commit/7d05f9b1d0631dcebc9388659c303dce5a89117b))
+* **provider:** clarify app event subscription contracts and evidence ([15398b5](https://github.com/cysp/terraform-provider-contentful/commit/15398b5cb57007a8d238df4503dd472e9e2accb6))
+* **provider:** explain app event subscription replacement hazards ([9a445dc](https://github.com/cysp/terraform-provider-contentful/commit/9a445dc57a201c1bd5208569c6e32ff7c5923d32))
+* **provider:** simplify resource descriptions and examples ([01ebae2](https://github.com/cysp/terraform-provider-contentful/commit/01ebae224466e855996eb2a54ec6e1764ab1884a))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.28...v0.0.29
 
-## [0.0.28](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.28) (2025-06-14)
+### Tests
 
-### What's Changed
+* **provider:** cover app event validation and cancellation ([badab6d](https://github.com/cysp/terraform-provider-contentful/commit/badab6d1681fb869e61a37d66d52fd96b1cb579c))
+* **provider:** verify app event subscription recovery and replacement ([e796675](https://github.com/cysp/terraform-provider-contentful/commit/e79667561d974905fa0e2c7b6db8646d47e8dcb0))
 
-* chore(provider): extract schema definitions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/250
-* feat(provider): implement resource identity by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/251
 
+### Refactoring
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.27...v0.0.28
+* **provider:** share signing secret error redaction ([0dd5f8f](https://github.com/cysp/terraform-provider-contentful/commit/0dd5f8f2d1c949d98cfb128852773d7048bbf9cb))
+* **provider:** type collection fetch boundaries ([3babb3d](https://github.com/cysp/terraform-provider-contentful/commit/3babb3d2955abe3499974b57dbd77907eebcec30))
 
-## [0.0.27](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.27) (2025-06-14)
 
-### What's Changed
+### Maintenance
 
-* chore(deps): bump indirect dependencies by @github-actions in https://github.com/cysp/terraform-provider-contentful/pull/241
-* fix(contentful-management-testserver): preserve nil values when converting maps and slices by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/248
-* ref(provider): introduce use-state-for-unknown plan modifier that preserves known nulls by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/247
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.13.1 to 1.13.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/246
-* chore(deps): bump indirect dependencies by @github-actions in https://github.com/cysp/terraform-provider-contentful/pull/243
-* feat(provider): implement app definition management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/244
-* chore(deps): bump actions/attest-build-provenance from 2.3.0 to 2.4.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/245
+* **deps:** bump indirect dependencies ([f3dff9e](https://github.com/cysp/terraform-provider-contentful/commit/f3dff9e78e6b5e0b9ab5419040fbf8ef542f5a17))
+* **lint:** check gofumpt separately in CI ([9e209a5](https://github.com/cysp/terraform-provider-contentful/commit/9e209a59825e2cb552b7c8fc0d61dc84849ab764))
 
+## [0.0.66](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.65...v0.0.66) (2026-09-13)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.26...v0.0.27
 
-## [0.0.26](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.26) (2025-06-10)
+### Documentation
 
-### What's Changed
+* **provider:** align documentation with behavior and reader tasks ([f722dc0](https://github.com/cysp/terraform-provider-contentful/commit/f722dc0a3f09f8c6cb85ebeb9f4fc0ef3d09b639))
+* **research:** add App Framework resource and API reference ([67be561](https://github.com/cysp/terraform-provider-contentful/commit/67be5619f1ffae349f3acafdb81fb47890b11b3a))
+* **research:** incorporate observed Contentful response contracts ([6a8f4a7](https://github.com/cysp/terraform-provider-contentful/commit/6a8f4a7b84976c6abd19b948e4685305a02b77a9))
+* **research:** organize durable Contentful API references ([1488ee5](https://github.com/cysp/terraform-provider-contentful/commit/1488ee597c0db394ea2e2cd5f206dfcdef2fdafb))
 
-* chore(deps): bump indirect dependencies by @github-actions in https://github.com/cysp/terraform-provider-contentful/pull/239
-* feat(provider): extract detailed error reasons by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/113
-* fix(provider/personal_access_token): preserve existing known token values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/242
 
+### Tests
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.25...v0.0.26
+* simplify acceptance verification ([aa40d50](https://github.com/cysp/terraform-provider-contentful/commit/aa40d50fe11b552acd4b4b4f165d2bcb6c45cbb7))
+* standardize provider and API test suites ([04278c9](https://github.com/cysp/terraform-provider-contentful/commit/04278c9f6ab0975f3fa45b24ea29042e0a45aa51))
 
-## [0.0.25](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.25) (2025-06-07)
 
-### What's Changed
+### Maintenance
 
-* chore(deps): bump indirect dependencies by @github-actions in https://github.com/cysp/terraform-provider-contentful/pull/234
-* chore(provider): treat mocked acceptance tests as acceptance tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/236
-* chore(deps): bump github.com/ogen-go/ogen from 1.13.0 to 1.14.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/238
-* chore(deps): bump indirect dependencies by @github-actions in https://github.com/cysp/terraform-provider-contentful/pull/237
-* feat(contentful-management-go): allow json or management response content types for errors by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/240
+* **deps:** bump indirect dependencies ([a050afe](https://github.com/cysp/terraform-provider-contentful/commit/a050afe307cb670c055cd7629bd71f23e0ed4aa5))
+* **deps:** bump indirect dependencies ([f531e5f](https://github.com/cysp/terraform-provider-contentful/commit/f531e5f6377d90846fa2239214b52014d0e59cc9))
 
-### New Contributors
+## [0.0.65](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.64...v0.0.65) (2026-09-08)
 
-* @github-actions made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/234
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.24...v0.0.25
+### Features
 
-## [0.0.24](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.24) (2025-06-01)
+* **live-preview-variables:** add CMA document operations and mock ([1637e46](https://github.com/cysp/terraform-provider-contentful/commit/1637e4666616c66a0ab84ca52d07802d98e5ee91))
+* **live-preview-variables:** manage variables documents with Terraform ([9169900](https://github.com/cysp/terraform-provider-contentful/commit/91699006ff946f2df3a2fc4beae3f5d2c74bdea3))
 
-### What's Changed
 
-* chore(deps): bump actions/setup-go from 5.4.0 to 5.5.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/219
-* ref: simplify 2xx response decoding by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/218
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework-validators from 0.17.0 to 0.18.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/220
-* chore(deps): bump codecov/codecov-action from 5.4.2 to 5.4.3 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/221
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.26.0 to 0.27.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/224
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.14.1 to 1.15.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/222
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.12.0 to 1.13.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/223
-* chore(deps): bump github.com/ogen-go/ogen from 1.12.0 to 1.13.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/225
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.27.0 to 0.28.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/229
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.13.0 to 1.13.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/228
-* ref(provider): recreate entire resource models on each refresh by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/230
-* feat(provider/content_type): model content type metadata by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/227
-* chore(github/workflows): introduce scheduled action to update indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/232
-* chore(github/workflows/update-indirect-dependencies): ignore errors when updating modules by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/235
-* feat(provider): extract detailed validation failure error messages by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/233
+### Bug fixes
 
+* **app-signing-secret:** preserve secrets on timeout-only updates ([ebd952f](https://github.com/cysp/terraform-provider-contentful/commit/ebd952fa904b5e7434cf25546204d514717a51cd))
+* **entry:** omit content from lifecycle logs ([795ae80](https://github.com/cysp/terraform-provider-contentful/commit/795ae80a36d6a8cdbe698c130e61105bdac92570))
+* **extension:** freeze version-zero state decoding ([30ddfbd](https://github.com/cysp/terraform-provider-contentful/commit/30ddfbd35631cdf891ae25600a4ce2286ed449dd))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.23...v0.0.24
 
-## [0.0.23](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.23) (2025-05-08)
+### Documentation
 
-### What's Changed
+* clarify documentation authoring and release workflows ([3f2d716](https://github.com/cysp/terraform-provider-contentful/commit/3f2d716f8c7fb61497af6b3b6ae22c57224c6a9c))
+* **live-preview-variables:** explain ownership and recovery ([fd5d3d6](https://github.com/cysp/terraform-provider-contentful/commit/fd5d3d656016f5cd55de4c039e08c1679e7d4723))
+* organize design contracts and endpoint evidence ([c105893](https://github.com/cysp/terraform-provider-contentful/commit/c10589336088b17af838184fcd734d0f09351406))
+* **provider:** improve setup and workflow guides ([1c6dd32](https://github.com/cysp/terraform-provider-contentful/commit/1c6dd3228f9191a4a3c28a405230aafafadb28ef))
+* **provider:** lead timeout guidance with configuration ([fb0e665](https://github.com/cysp/terraform-provider-contentful/commit/fb0e66599bd4a147f8f5350dc42a9cddaf72a825))
+* **resource:** clarify contracts and reference examples ([63ed6c9](https://github.com/cysp/terraform-provider-contentful/commit/63ed6c98b9bbfc27b94569f0dd30be4c02319cda))
+* **resource:** put configuration before recovery details ([383e2b6](https://github.com/cysp/terraform-provider-contentful/commit/383e2b618083df40f067c0a46669cadcab04dc0b))
 
-* chore(deps): bump golangci/golangci-lint-action from 7.0.0 to 8.0.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/216
-* feat(provider): manage app resource provider definitions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/217
-* chore(deps): bump actions/attest-build-provenance from 2.2.3 to 2.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/212
 
+### Continuous integration
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.22...v0.0.23
+* **test:** update Terraform minor version coverage ([962e9a6](https://github.com/cysp/terraform-provider-contentful/commit/962e9a699e0186504c43888bb1a34bf0423fcdc1))
 
-## [0.0.22](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.22) (2025-05-06)
 
-### What's Changed
+### Tests
 
-* chore(github/workflows/golangci): bump golangci-lint to v2.1.5 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/211
-* feat(provider/content_type): support cross-space and external resource link fields by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/215
+* **provider:** avoid incidental rate limiting in lifecycle fixtures ([ee125ce](https://github.com/cysp/terraform-provider-contentful/commit/ee125ce4f1a6f75b351d4e35829fd070ff956a8c))
+* **resource:** verify remote destroy and retention contracts ([a39c317](https://github.com/cysp/terraform-provider-contentful/commit/a39c31758a65631f5a73732f7d314907b6745070))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.21...v0.0.22
+### Refactoring
 
-## [0.0.21](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.21) (2025-04-29)
+* **provider:** colocate response equivalence with resource models ([25db69d](https://github.com/cysp/terraform-provider-contentful/commit/25db69d07a06a7c651e3dc4e5c6ae87d46092a78))
+* **taxonomy:** separate concept and scheme mutations ([1924aa2](https://github.com/cysp/terraform-provider-contentful/commit/1924aa2eee61b9fa1bc0aa000f1dabb44cbfbdce))
 
-### What's Changed
 
-* chore(deps): bump crazy-max/ghaction-import-gpg from 6.2.0 to 6.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/197
-* chore(deps): bump goreleaser/goreleaser-action from 6.2.1 to 6.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/196
-* chore(deps): bump codecov/codecov-action from 5.4.0 to 5.4.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/200
-* chore(deps): bump golang.org/x/net from 0.37.0 to 0.38.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/201
-* ref(provider): replace basetypes with types equivalents by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/202
-* feat(provider): implement generic typed list value type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/199
-* chore(deps): bump github.com/ogen-go/ogen from 1.10.1 to 1.12.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/204
-* feat(provider): implement generic typed map value type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/205
-* fix(provider/typedlist): correctly handle conversion of null and unknown list values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/207
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/208
-* test(provider): test to-object-value, value-from-object roundtrips by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/209
-* feat(provider/editor_interface): model editor layout structure by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/198
-* chore(github/workflows/test): test with terraform 1.11 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/210
+### Maintenance
 
+* **deps:** bump indirect dependencies ([14d3115](https://github.com/cysp/terraform-provider-contentful/commit/14d3115a3752911958454bf419a14a79147d7d70))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.20...v0.0.21
+## [0.0.64](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.63...v0.0.64) (2026-09-06)
 
-## [0.0.20](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.20) (2025-03-28)
 
-### What's Changed
+### Features
 
-* chore(deps): bump golangci/golangci-lint-action from 6.5.1 to 6.5.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/190
-* chore(deps): bump actions/setup-go from 5.3.0 to 5.4.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/191
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.11.0 to 1.12.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/192
-* chore(deps): bump golangci/golangci-lint-action from 6.5.2 to 7.0.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/193
-* Support space enablements by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/195
+* **preview-environment:** manage content preview platforms ([f6d34e5](https://github.com/cysp/terraform-provider-contentful/commit/f6d34e503df3815995a4f6fe83f1fb02dc4d7d34))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.19...v0.0.20
+### Bug fixes
 
-## [0.0.19](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.19) (2025-03-17)
+* **contentful-management:** remove editor interface on deactivation ([a5436b2](https://github.com/cysp/terraform-provider-contentful/commit/a5436b217e9edefe195a263d3fff7598c9867e63))
+* **editor-interface:** account for first activation during recovery ([ba93674](https://github.com/cysp/terraform-provider-contentful/commit/ba936748d22b5f3faf40c9dd471c20d08c957cff))
+* **personal-access-token:** preserve token on timeout update ([9cd793e](https://github.com/cysp/terraform-provider-contentful/commit/9cd793edd5fdf9455f73b8792317595c2d29953a))
+* **provider:** report cancelled environment readiness waits ([9e8a183](https://github.com/cysp/terraform-provider-contentful/commit/9e8a1835a5856d9fbed795f03cbb16a4226513bc))
 
-### What's Changed
 
-* chore(deps): bump github.com/ogen-go/ogen from 1.10.0 to 1.10.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/174
-* chore(deps): bump go to 1.24.1 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/175
-* chore(deps): bump golangci/golangci-lint-action from 6.5.0 to 6.5.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/176
-* ref(provider): derive object attr types from schema attributes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/177
-* chore(provider/content_type): remove unused to-object-value-must function by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/179
-* ref(provider/content_type_field_items): derive object attr types from schema attributes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/180
-* ref(provider): introduce separate terraform-plugin-framework-reflection package by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/178
-* fix(provider): implement string function for all value types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/181
-* feat(terraform-plugin-framework-reflection): make unexpected value state errors non-fatal by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/182
-* doc(webhook): provide example resource configuration by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/183
-* test(terraform-plugin-framework-reflection): assert behaviour given invalid value type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/184
-* chore(provider): remove unused value-type functions from type implementations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/185
-* feat(provider): remove hand-rolled panicking must functions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/187
-* feat(provider/webhook): respect identifiers in responses and synthesise a standard resource id attribute by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/188
+### Documentation
 
+* **agents:** focus guidance on provider development ([f40f2c2](https://github.com/cysp/terraform-provider-contentful/commit/f40f2c29a3f623163b79f8deed4fe8f0cc1cd805))
+* document repository workflows and documentation ownership ([a42d8e6](https://github.com/cysp/terraform-provider-contentful/commit/a42d8e6db3b059991927bd4224f1fc0295f1bab7))
+* **list:** explain Contentful discovery and import ([d7fff02](https://github.com/cysp/terraform-provider-contentful/commit/d7fff024ad20ba6b29d289dc268cce7ca0fca325))
+* **provider:** clarify configuration and authentication ([b30499b](https://github.com/cysp/terraform-provider-contentful/commit/b30499b7780c69b5379bbffb60c50f6fb056d891))
+* **provider:** correct stale research guidance ([6d9af79](https://github.com/cysp/terraform-provider-contentful/commit/6d9af79557539ae1b03eaafd891a9e7a61fb37fd))
+* **provider:** explain environment readiness timeouts ([b5fd0bf](https://github.com/cysp/terraform-provider-contentful/commit/b5fd0bfb2003085a26958ac6ca3cf836464c287d))
+* **resource:** clarify Entry and Content Type lifecycle ([ee66d1a](https://github.com/cysp/terraform-provider-contentful/commit/ee66d1a79c98378b3ec665885cd5220417af419e))
+* **resource:** clarify identifiers and configuration examples ([bd61c03](https://github.com/cysp/terraform-provider-contentful/commit/bd61c03d6c063626535e538fcc54ea6f6ebcc2bb))
+* **secrets:** clarify credentials and Webhook behavior ([a993843](https://github.com/cysp/terraform-provider-contentful/commit/a99384372b82cfb73f70bdbcf468b29e62368358))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.18...v0.0.19
 
-## [0.0.18](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.18) (2025-03-11)
+### Continuous integration
 
-### What's Changed
+* **generate:** make generation reproducible ([9bf5bf2](https://github.com/cysp/terraform-provider-contentful/commit/9bf5bf22b0b3a9277d415040363088343d7b050f))
 
-* chore(deps): bump golangci/golangci-lint-action from 6.3.0 to 6.3.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/130
-* chore(deps): bump goreleaser/goreleaser-action from 6.1.0 to 6.2.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/131
-* chore(deps): bump golangci/golangci-lint-action from 6.3.2 to 6.3.3 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/133
-* chore(deps): bump go to 1.24 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/132
-* chore(github/workflows): test against terraform 1.10 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/134
-* chore(deps): bump golangci/golangci-lint-action from 6.3.3 to 6.4.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/135
-* chore(codecov): update comment style by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/137
-* ref(provider): reorganise provider instantiation to allow injection of http client by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/136
-* ref(provider): shorten contentful-management-go's import alias to cm by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/139
-* chore(deps): bump golangci/golangci-lint-action from 6.4.1 to 6.5.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/140
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.13.0 to 1.14.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/142
-* chore(codecov): include terraform codegenerated code by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/143
-* ref(provider/webhook): use hand-rolled header type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/141
-* ref(provider/webhook): use hand-rolled transformation type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/145
-* ref(provider/webhook): use hand-rolled resource model by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/146
-* ref(provider/webhook): reorganise by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/147
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.14.0 to 1.14.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/144
-* ref(provider): extract test input files by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/128
-* chore(deps): bump codecov/codecov-action from 5.3.1 to 5.4.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/149
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.20.1 to 0.21.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/150
-* ref(contentful-management-go): simplify request payload types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/151
-* feat(contentful-management-go): decode space, environment, resource links by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/152
-* ref(contentful-management-go): simplify base-sys-with-space-environment by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/153
-* feat(provider): introduce mockability of resource tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/154
-* test(provider/role): implement mocked role resource test by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/155
-* ref(provider/role): use hand-rolled resource model by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/156
-* ref(provider/app_installation): use hand-rolled model type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/157
-* ref(provider/personal_access_token): use hand-rolled model type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/159
-* ref(provider/delivery_api_key): use hand-rolled model type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/158
-* ref(provider/preview_api_key): use hand-rolled model type by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/160
-* ref(provider/content_type): use hand-rolled model types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/161
-* feat(provider/content_type): respect identifiers in responses and synthesise a standard resource id attribute by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/163
-* ref(provider): use reflection to construct model values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/162
-* test(provider/delivery_api_key): clean up after introduction of synthesised id attribute by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/166
-* feat(provider/role_model): respect identifiers in responses and synthesise a standard resource id attribute by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/165
-* ref(provider/editor_interface): use hand-rolled model types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/164
-* feat(provider): use hand-rolled provider model type, remove tfplugingen by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/168
-* chore(goreleaser): update configuration for archives.formats by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/167
-* ref(provider): colocate model and schema definitions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/169
-* ref(provider): derive terraform attribute types from object attribute types by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/170
-* chore(github/workflows/golangci): report all issues, address them by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/171
-* chore(github/workflows/golangci): bump golangci-lint to v1.64.6 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/172
-* chore(workflows/release): attest built artifacts by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/116
-* chore(contentful-management-testserver): remove unused error response code, test user handler by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/173
 
+### Tests
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.17...v0.0.18
+* **editor-interface:** cover first activation and deactivation lifecycles ([45dd876](https://github.com/cysp/terraform-provider-contentful/commit/45dd876fc7a7610e424dd6dc7f4722facd8a2d55))
+* **personal-access-token:** reproduce timeout update failure ([ee3b1c6](https://github.com/cysp/terraform-provider-contentful/commit/ee3b1c64d4427d194e1cecca6698ba499a08a053))
+* **preview-environment:** use external test package ([9ab34b7](https://github.com/cysp/terraform-provider-contentful/commit/9ab34b7ea3d914e2ab05ebf23e862e9c2c6f05b6))
+* **preview-environment:** wait for deletion visibility ([fc23c5e](https://github.com/cysp/terraform-provider-contentful/commit/fc23c5e455322cbaba0d67f2d29e3af831e689d4))
+* **provider:** align suite names and fixture conventions ([553fc97](https://github.com/cysp/terraform-provider-contentful/commit/553fc973a9643ff0264e0bfafd20eebb1205e6f5))
+* **provider:** assert lifecycle values and versioned requests ([448449f](https://github.com/cysp/terraform-provider-contentful/commit/448449f64a963d1c40519dfda48ef124ff5d7e26))
+* **provider:** consistently gate Terraform execution with TF_ACC ([b0cc29b](https://github.com/cysp/terraform-provider-contentful/commit/b0cc29be0aa35dc03025819d0f35a482960b478f))
+* **provider:** cover opaque JSON normalization contracts ([5143095](https://github.com/cysp/terraform-provider-contentful/commit/5143095e05dbbc9d36f27687abe6f774a5cd8f86))
+* **provider:** require setup success and complete handler cleanup ([6dd7204](https://github.com/cysp/terraform-provider-contentful/commit/6dd7204a35df3dfcfb4660a228f80e16c0d03786))
+* **provider:** share configurations for scalar lifecycle changes ([65c0144](https://github.com/cysp/terraform-provider-contentful/commit/65c014494cfed0850a78b92747d7ed8b780aff58))
+* **provider:** verify imported state and secret preservation ([df52ac0](https://github.com/cysp/terraform-provider-contentful/commit/df52ac016e2ff212679b706f355f86616e004dce))
 
-## [0.0.17](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.17) (2025-02-09)
 
-### What's Changed
+### Refactoring
 
-* Remove deprecated golangci linters, use jsoneq assertions where sensible by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/115
-* chore(github/workflows): setup terraform before generating code by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/118
-* chore(deps): bump golangci/golangci-lint-action from 6.1.1 to 6.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/117
-* chore(deps): bump codecov/codecov-action from 5.1.2 to 5.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/121
-* chore(deps): bump actions/setup-go from 5.2.0 to 5.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/119
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.25.0 to 0.26.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/120
-* chore(deps): bump codecov/codecov-action from 5.2.0 to 5.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/122
-* chore(deps): bump codecov/codecov-action from 5.3.0 to 5.3.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/123
-* chore(deps): bump github.com/ogen-go/ogen from 1.8.1 to 1.9.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/124
-* chore(deps): bump golangci/golangci-lint-action from 6.2.0 to 6.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/125
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/126
-* chore(deps): bump github.com/ogen-go/ogen from 1.9.0 to 1.10.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/127
-* feat: introduce webhook management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/114
+* **contentful-management-go:** remove unused nullable integer conversions ([a3f4605](https://github.com/cysp/terraform-provider-contentful/commit/a3f4605fe73f50a57fc7898e8a4a71dfd9881c6a))
+* **contentful-management:** collapse transport client wrappers ([2d11dbe](https://github.com/cysp/terraform-provider-contentful/commit/2d11dbeb9123049e54e0f89a3009b33405d1534f))
+* **editor-interface:** simplify conflict checks and guidance ([53f89d7](https://github.com/cysp/terraform-provider-contentful/commit/53f89d7dbc2327592827f53cf57d7587069baf07))
+* **preview-environment:** follow shared API and model conventions ([3f1f084](https://github.com/cysp/terraform-provider-contentful/commit/3f1f084626f4ace1477e94c8fbf633ddfce2153c))
+* **provider:** share provider data assignment policy ([29a101d](https://github.com/cysp/terraform-provider-contentful/commit/29a101d19ab565998285a0497d0f7fb280e27459))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.16...v0.0.17
+### Maintenance
 
-## [0.0.16](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.16) (2024-12-21)
+* **deps:** bump indirect dependencies ([e6890a1](https://github.com/cysp/terraform-provider-contentful/commit/e6890a138d87a107badce439b37f263633afd50e))
 
-### What's Changed
+## [0.0.63](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.62...v0.0.63) (2026-09-04)
 
-* test(provider/preview_api_key): test reading a nonexistent api key by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/90
-* chore(deps): bump codecov/codecov-action from 4.6.0 to 5.0.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/92
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.10.0 to 1.11.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/94
-* chore(deps): bump codecov/codecov-action from 5.0.2 to 5.0.7 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/95
-* chore(deps): bump github.com/stretchr/testify from 1.9.0 to 1.10.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/96
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.20.0 to 0.20.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/97
-* chore(deps): bump actions/setup-go from 5.1.0 to 5.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/102
-* chore(deps): bump codecov/codecov-action from 5.0.7 to 5.1.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/101
-* chore(deps): bump golang.org/x/crypto from 0.29.0 to 0.31.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/103
-* chore(deps): bump github.com/ogen-go/ogen from 1.6.0 to 1.8.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/100
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/104
-* chore(deps): bump codecov/codecov-action from 5.1.1 to 5.1.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/107
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/106
-* ref(contentful-management-go): hoist parameter declarations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/105
-* chore(codecov): configure components by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/16
-* feat(provider/content_type): introduce default argument values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/109
-* feat(provider/editor_interface): reduce computed arguments by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/110
-* Implement editor interface layouts and groups by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/37
-* feat(provider/delivery_api_key): preserve state values for stable attributes by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/111
+**Entries and Content Types** — The provider now publishes or activates only the draft it wrote. After an interrupted apply, check Contentful and review a refreshed plan. If creation succeeded but Terraform has no state for the object, import it before retrying.
 
+**JSON numbers** — Refresh now preserves large integers in JSON. Check any values written by v0.0.48 through v0.0.62 against the original data. Refresh cannot recover precision already lost in Contentful.
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.15...v0.0.16
 
-## [0.0.15](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.15) (2024-11-10)
+### Features
 
-### What's Changed
+* **cli:** report provider build identity ([4bf8d83](https://github.com/cysp/terraform-provider-contentful/commit/4bf8d83be53b3a229f080dbb041b5010f60bc27d))
+* **provider:** log CMA response retry decisions ([bcaff3b](https://github.com/cysp/terraform-provider-contentful/commit/bcaff3bc11369b6f62547306b61886e36e0e95b0))
 
-* chore(deps): bump github.com/ogen-go/ogen from 1.5.0 to 1.6.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/82
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.12.0 to 1.13.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/83
-* test(provider/environment_links): cover with unit tests by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/84
-* chore(deps): bump github.com/hashicorp/terraform-plugin-docs from 0.19.4 to 0.20.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/86
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/87
-* chore(deps): bump goreleaser/goreleaser-action from 6.0.0 to 6.1.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/88
-* feat: make opaque json fragment fields more opaque by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/89
-* Implement role resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/85
 
+### Bug fixes
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.14...v0.0.15
+* **app-definition:** reject empty source URLs ([03a4453](https://github.com/cysp/terraform-provider-contentful/commit/03a4453939e1f08a9b472053dbe0610b4de017d7))
+* **app-installation:** reject unresolved request values ([7eada08](https://github.com/cysp/terraform-provider-contentful/commit/7eada085e44947a110a5d91aea3594c2917a4a2f))
+* **app:** reject unresolved request values ([78f12c3](https://github.com/cysp/terraform-provider-contentful/commit/78f12c3e0960d550eb5a95cb60d1264558e21502))
+* **content-type:** activate only provider-authored drafts ([89da6a2](https://github.com/cysp/terraform-provider-contentful/commit/89da6a29c9aae6df4d92b294b4a32d89f2f1f6d4))
+* **content-type:** harden activation lifecycle ([d24b350](https://github.com/cysp/terraform-provider-contentful/commit/d24b3508d4e0e69ea6f66085ac67205fbc7b3e8d))
+* **content-type:** recover pending activation ([09cb434](https://github.com/cysp/terraform-provider-contentful/commit/09cb434f014bf907e4e5a36c2da907ac8fa8e76e))
+* **content-type:** reject specified ID creation collisions ([38de0c8](https://github.com/cysp/terraform-provider-contentful/commit/38de0c8e9d8bde26b6156980a28787b7ff15514f))
+* **content-type:** reject unresolved field request values ([a066d80](https://github.com/cysp/terraform-provider-contentful/commit/a066d8002417779eb765999f4f02264d4941187e))
+* **content-type:** reject unresolved request unions ([870bbea](https://github.com/cysp/terraform-provider-contentful/commit/870bbeae8e2399eeaa23f70e56fac0f406e75611))
+* **content-type:** separate lifecycle update paths ([727491c](https://github.com/cysp/terraform-provider-contentful/commit/727491c4e9f6998d223fe299462d99f7a1340712))
+* **contentful-management-go:** align test server conformance ([8790199](https://github.com/cysp/terraform-provider-contentful/commit/8790199a4eb6101a69db02f93ebcb2444ce11934))
+* **contentful-management-go:** make test stores zero-value safe ([d524a09](https://github.com/cysp/terraform-provider-contentful/commit/d524a0926296719258fa4d5afcbbbbc4f1030e2e))
+* **contentful-management-go:** model observed taxonomy lifecycle behavior ([9148436](https://github.com/cysp/terraform-provider-contentful/commit/9148436b010a2bec130275965cdb1ae3e1923ceb))
+* **contentful-management-go:** refine conformance boundaries ([1db9823](https://github.com/cysp/terraform-provider-contentful/commit/1db982334eb509630ac847ae2bf6ea6a27266244))
+* **contentful-management:** omit signing-secret audit metadata ([832f74f](https://github.com/cysp/terraform-provider-contentful/commit/832f74fa14a43f00180b307394a05e0c721724c6))
+* **contentful-management:** tolerate redaction format changes ([f66f55a](https://github.com/cysp/terraform-provider-contentful/commit/f66f55aeef67186059e0e1243acc4eda2fd1a40a))
+* **editor-interface:** reject unresolved request values ([c4d7902](https://github.com/cysp/terraform-provider-contentful/commit/c4d79020aac13bbcfc99e49cbddfb626028310ed))
+* **editor-interface:** require import after modification ([fcdeffb](https://github.com/cysp/terraform-provider-contentful/commit/fcdeffb33fc9d1dd1b7352dbfc52d3e5aef59280))
+* **entry:** align destroy with CMA lifecycle ([c9dc69a](https://github.com/cysp/terraform-provider-contentful/commit/c9dc69a89ee961c15bdcd50b59e80b9f88ce0477))
+* **entry:** harden publication lifecycle ([f2987ad](https://github.com/cysp/terraform-provider-contentful/commit/f2987addab82c5c6991a757a3289c4df00f30490))
+* **entry:** omit content type from updates ([c50c591](https://github.com/cysp/terraform-provider-contentful/commit/c50c591065a15acf3e2df663e5e7e83da818a042))
+* **entry:** publish only newly written drafts ([4dcc69f](https://github.com/cysp/terraform-provider-contentful/commit/4dcc69f7d88aa3f13efd8fccbfd266482f219a35))
+* **entry:** reject duplicate metadata links ([9f41bb3](https://github.com/cysp/terraform-provider-contentful/commit/9f41bb3cebe5e7b0a512e9a444171e3f0defa9c9))
+* **entry:** reject specified ID creation collisions ([d3bcca1](https://github.com/cysp/terraform-provider-contentful/commit/d3bcca117d9d889b27517123133208c35a3a7726))
+* **entry:** reject unresolved request values ([2f21fb7](https://github.com/cysp/terraform-provider-contentful/commit/2f21fb7532d7168d10de8c4fd6349bfc3a6c5f8f))
+* **environment-status:** stop polling failed environments ([eac1044](https://github.com/cysp/terraform-provider-contentful/commit/eac1044c25bd58643022e30916a413847c59ef04))
+* **extension:** avoid duplicate source diagnostics ([f7471b0](https://github.com/cysp/terraform-provider-contentful/commit/f7471b008ec3cb7517b870488c21768487f9b455))
+* **extension:** migrate legacy source state ([b33bdde](https://github.com/cysp/terraform-provider-contentful/commit/b33bdde1c86f8d40f78cae9033207fd4eabfd377))
+* **extension:** preserve response-owned sources ([6168273](https://github.com/cysp/terraform-provider-contentful/commit/61682735acd48f698802f822dae0f4e23a841d32))
+* **list:** reject unresolved configuration values ([edecedf](https://github.com/cysp/terraform-provider-contentful/commit/edecedfbe35a264d1547e12efeea590654c29ddc))
+* **provider/app-signing-secret:** align CMA semantics ([3853a4b](https://github.com/cysp/terraform-provider-contentful/commit/3853a4b9a61d2c79e5c9dea9914caa04ab1fd6a2))
+* **provider:** align private version handling ([9e53ac9](https://github.com/cysp/terraform-provider-contentful/commit/9e53ac9da2833960214ac2420ba1665acedbfc22))
+* **provider:** avoid replaying ambiguous mutations ([7278b84](https://github.com/cysp/terraform-provider-contentful/commit/7278b84d06e150f3e3ab339b56ed66487d0a4b43))
+* **provider:** clarify import diagnostics ([f5e0285](https://github.com/cysp/terraform-provider-contentful/commit/f5e0285810f971601c996bc02d60595621acfba1))
+* **provider:** correct app definition text ([c6b6d62](https://github.com/cysp/terraform-provider-contentful/commit/c6b6d6299a4404d25eaf83b7d7244b4d99f7598a))
+* **provider:** correct typed value equality ([3e41b1d](https://github.com/cysp/terraform-provider-contentful/commit/3e41b1ddc0a5cc346ebfd81707e8ab2da30fdb2f))
+* **provider:** enforce strict request value conversion ([abe590c](https://github.com/cysp/terraform-provider-contentful/commit/abe590c33da81136de792541f60721ab7eee94c0))
+* **provider:** fail closed during configuration ([cc5eb20](https://github.com/cysp/terraform-provider-contentful/commit/cc5eb205b71c30a394992af93bcb9aa1906a8dd7))
+* **provider:** improve configuration diagnostics ([8039f49](https://github.com/cysp/terraform-provider-contentful/commit/8039f496c59b8c7760c8718d4c5fd8e7095dd2b9))
+* **provider:** log delete operations ([19e76aa](https://github.com/cysp/terraform-provider-contentful/commit/19e76aae1af42945df3ef96daa355afde6bb0246))
+* **provider:** log list operations ([d9777f7](https://github.com/cysp/terraform-provider-contentful/commit/d9777f77c04f9a1ae4c649138e787a2de6150f69))
+* **provider:** omit secret-bearing log payloads ([4a7098d](https://github.com/cysp/terraform-provider-contentful/commit/4a7098dcaf138d928474fa7b2be1ea33d49d8d94))
+* **provider:** preserve opaque JSON number precision ([e7c947b](https://github.com/cysp/terraform-provider-contentful/commit/e7c947b0546eafaac7957f8f4522d2e234a582d7))
+* **provider:** project response values leniently ([310f978](https://github.com/cysp/terraform-provider-contentful/commit/310f9781b81e4a856d5c2df06afad696790cae69))
+* **provider:** protect secret-capable values ([af126b9](https://github.com/cysp/terraform-provider-contentful/commit/af126b97aa7ef9b8d35e3b17ac32820ca14d30e4))
+* **provider:** reconcile complete mutation responses ([78e9781](https://github.com/cysp/terraform-provider-contentful/commit/78e97811595d589b8fcf07c9383592e84f6bf5e5))
+* **provider:** reconcile mutation responses with plans ([d8d7747](https://github.com/cysp/terraform-provider-contentful/commit/d8d7747c62ef863de5594f11efa607d2200e2aa9))
+* **provider:** recover exact publication versions ([15b8d69](https://github.com/cysp/terraform-provider-contentful/commit/15b8d695b8264571065f465011a0f400c4669320))
+* **provider:** reject invalid opaque JSON boundaries ([1143463](https://github.com/cysp/terraform-provider-contentful/commit/1143463c3f56046be93deff94617298c2485269b))
+* **provider:** reject unresolved mutation request values ([f251fb1](https://github.com/cysp/terraform-provider-contentful/commit/f251fb1a951696d02dbddfe2b87cb4d8d3939235))
+* **provider:** reject unresolved webhook request values ([4f3b00f](https://github.com/cysp/terraform-provider-contentful/commit/4f3b00fca2ed38b3020903a7168d7040e6bdf443))
+* **provider:** stage managed resource results ([b6b4a6b](https://github.com/cysp/terraform-provider-contentful/commit/b6b4a6b45f6a23d60619ae52cba4a459960da8bd))
+* **release:** fail closed before publication ([65d01c2](https://github.com/cysp/terraform-provider-contentful/commit/65d01c25b7afcabb166f73d71100ccfa99aa4048))
+* **release:** preserve clean artifact provenance ([8a4b81a](https://github.com/cysp/terraform-provider-contentful/commit/8a4b81a9d00249a187f91a9d0946cc1b677a2a13))
+* **release:** restore published release trigger ([88961af](https://github.com/cysp/terraform-provider-contentful/commit/88961af8affe03785b5b4c92d665adea663b29cb))
+* **role:** reject unresolved request values ([f518998](https://github.com/cysp/terraform-provider-contentful/commit/f518998afdd66f00275f15d975b31ee211b9a8ad))
+* **role:** validate "all" permission values and policy actions ([5f59980](https://github.com/cysp/terraform-provider-contentful/commit/5f59980a107195120a85868f5be4059ee8ac2356))
+* **space-enablement:** align example and CMA fake ([7cbe94c](https://github.com/cysp/terraform-provider-contentful/commit/7cbe94c0c16309b740a50ba94a785341074d9b6a))
+* **space-enablement:** preserve independent ownership ([18bc518](https://github.com/cysp/terraform-provider-contentful/commit/18bc51828712d16d95303cc3126d96ddbb6021e9))
+* **space-enablement:** validate coupled enablements ([720d489](https://github.com/cysp/terraform-provider-contentful/commit/720d489ec98030b85d9485ce706c62a4966fc65f))
+* **taxonomy:** enforce optimistic version locking ([6dc69ec](https://github.com/cysp/terraform-provider-contentful/commit/6dc69ecaa34c73533d448db0b9977e4f61c8cbd6))
+* **taxonomy:** preserve explicit empty localized maps ([7218745](https://github.com/cysp/terraform-provider-contentful/commit/7218745a7680fccdd319735a6f2d9bc04e950929))
+* **taxonomy:** project collections by lifecycle ownership ([8ca0b59](https://github.com/cysp/terraform-provider-contentful/commit/8ca0b59cf5c12d03134d98630975354b99ba987b))
+* **taxonomy:** validate response identity across lifecycles ([97dbeaa](https://github.com/cysp/terraform-provider-contentful/commit/97dbeaaac219f52090ad3ea8332f918b2acca9ed))
+* **team:** configure default description ([30fad53](https://github.com/cysp/terraform-provider-contentful/commit/30fad536d2544be2a7f2736cb0c7ed373a9feca0))
+* **team:** reject unresolved request values ([cfc14a0](https://github.com/cysp/terraform-provider-contentful/commit/cfc14a0b2e344854c738f12f39d36b664a1d2260))
+* **teams:** align collection pagination contract ([3836668](https://github.com/cysp/terraform-provider-contentful/commit/383666882e5eb20daeef6a9ba62fc33e4a97b23e))
+* **webhook:** preserve basic password state ([fa63252](https://github.com/cysp/terraform-provider-contentful/commit/fa6325208687085767b6ea37861a22dc5298c39a))
+* **webhook:** preserve imported secret headers on update ([7400fc5](https://github.com/cysp/terraform-provider-contentful/commit/7400fc58a8438ea9fcb9fdcf7cd6f9e8fb771703))
+* **webhook:** reject unresolved filter values ([d11c6d4](https://github.com/cysp/terraform-provider-contentful/commit/d11c6d4a4ab5201b7fb72c293ac080242f79348d))
+* **webhook:** report unsupported response filter properties ([5a07e14](https://github.com/cysp/terraform-provider-contentful/commit/5a07e143f26c644892d2de3985825f2a660ba368))
+* **webhook:** report unsupported term properties ([d709123](https://github.com/cysp/terraform-provider-contentful/commit/d7091238590307c7a6b656c6eb7c3ce4c0da54a6))
+* **webhook:** require at least one topic ([7c06d15](https://github.com/cysp/terraform-provider-contentful/commit/7c06d15f2267bcad76f0dc385e8eaac7e086933a))
+* **webhook:** validate filter operators ([030e4fc](https://github.com/cysp/terraform-provider-contentful/commit/030e4fc39ccd2a670bdb3f9e2f6f49e6aead000c))
 
-## [0.0.14](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.14) (2024-10-31)
 
-### What's Changed
+### Documentation
 
-* chore(deps): bump crazy-max/ghaction-import-gpg from 6.1.0 to 6.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/76
-* feat(provider): add missing resource deletion request logging by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/78
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.24.0 to 0.25.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/79
-* fix(provider/delivery_api_key_resource): mark preview_api_key_id as read-only by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/80
+* **agents:** add repository-wide coding guidance ([347b118](https://github.com/cysp/terraform-provider-contentful/commit/347b1187a2194122b3073710f2fb7dd59e9f5c6a))
+* **agents:** generalize simplicity guidance ([a57d130](https://github.com/cysp/terraform-provider-contentful/commit/a57d13063f51b4f783e7da31ed7f35f7027d4ef0))
+* **agents:** preserve current audit guidance ([34a90b7](https://github.com/cysp/terraform-provider-contentful/commit/34a90b738f7dc4519118521f688f70b944a7cb70))
+* **agents:** sharpen repository guidance ([ec026ba](https://github.com/cysp/terraform-provider-contentful/commit/ec026bae72f9218861e7d20821eed6c0b180ad54))
+* **development:** document development workflow ([e3ac74a](https://github.com/cysp/terraform-provider-contentful/commit/e3ac74a56c759d16488f8959473e53054b6fa5e5))
+* **entry:** align publication research with implementation ([9bd3e54](https://github.com/cysp/terraform-provider-contentful/commit/9bd3e54aad25b31afd67bc36f7f442db67d81c04))
+* **entry:** repair destroy evidence links ([4109eb7](https://github.com/cysp/terraform-provider-contentful/commit/4109eb7ff7e15f0795117c89e0c97a613e44a3fc))
+* **entry:** separate PUT evidence from policy ([67ded6d](https://github.com/cysp/terraform-provider-contentful/commit/67ded6df5b50299d29307ac0b0d9892be2c61aa7))
+* **provider/app-signing-secret:** disclose state persistence ([fc23fd8](https://github.com/cysp/terraform-provider-contentful/commit/fc23fd8a54195f9c915a99cccd9204e318fb3bde))
+* **provider/app-signing-secret:** focus lifecycle contract ([b5a0f05](https://github.com/cysp/terraform-provider-contentful/commit/b5a0f055af8c8b96bf69e17f0572c00869b9ec08))
+* **provider:** document ambiguous generated-ID creation ([b368a63](https://github.com/cysp/terraform-provider-contentful/commit/b368a63ee38aab84dffa97cf554518b7f81bd741))
+* **provider:** mark omitted sensitive log fields ([c2dbc9f](https://github.com/cysp/terraform-provider-contentful/commit/c2dbc9f94f7b6ed6f77f317a8d4b9f4220a75319))
+* **provider:** qualify Contentful 429 retry evidence ([097018f](https://github.com/cysp/terraform-provider-contentful/commit/097018fcb87db12c1e90424be757d19b902b374d))
+* **provider:** record mutation value evidence ([ad22479](https://github.com/cysp/terraform-provider-contentful/commit/ad22479a71f0f9956e8157a0c81b92826f465676))
+* **provider:** record Terraform value semantics ([6b0e50a](https://github.com/cysp/terraform-provider-contentful/commit/6b0e50a89c54ab2ac1d0e796d96395fe8e1adbe5))
+* **provider:** simplify 429 evidence boundary ([267d4de](https://github.com/cysp/terraform-provider-contentful/commit/267d4de578326182a14225e671faef23b59b1c80))
+* **provider:** synchronize surface documentation ([7b351f4](https://github.com/cysp/terraform-provider-contentful/commit/7b351f4d87b00300e14727c6e65833711510e186))
+* **readme:** remove duplicate provider inventories ([6551470](https://github.com/cysp/terraform-provider-contentful/commit/65514704777058bf349b3f9189a18e729c83a73d))
+* **space-enablement:** restore general guidance ([b66c1a6](https://github.com/cysp/terraform-provider-contentful/commit/b66c1a6187e71122a00cdd17008caa08072187be))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.13...v0.0.14
+### Build
 
-## [0.0.13](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.13) (2024-10-26)
+* **go:** require Go 1.26.6 ([8a13c40](https://github.com/cysp/terraform-provider-contentful/commit/8a13c4084040c7507709c68ccbd68d33b8b616fd))
+* **go:** simplify govulncheck workflow ([9fe8e87](https://github.com/cysp/terraform-provider-contentful/commit/9fe8e87be3f35d3148e9852debb6e0af136ecf86))
 
-### What's Changed
 
-* docs(resources/personal_access_token): add example resource definition and import by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/75
+### Continuous integration
 
+* **release:** cordon signing secrets ([85d252d](https://github.com/cysp/terraform-provider-contentful/commit/85d252d529b5fb632635854e2fbf063c3ecd19f5))
+* **test:** remove Contentful credentials from non-live tests ([621280a](https://github.com/cysp/terraform-provider-contentful/commit/621280a458760723ddb544d314a5d7f30198e08a))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.12...v0.0.13
 
-## [0.0.12](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.12) (2024-10-26)
+### Tests
 
-### What's Changed
+* **contentful-management-go:** strengthen conformance oracles ([689b5bc](https://github.com/cysp/terraform-provider-contentful/commit/689b5bcadd96c67a159ddd545e36621ddb7438c8))
+* **entry:** model update header boundary ([008cc9c](https://github.com/cysp/terraform-provider-contentful/commit/008cc9c136a8a9c791a4c43942150cc25cc17d29))
+* **provider:** align API key fixture paths ([81ce8ed](https://github.com/cysp/terraform-provider-contentful/commit/81ce8ed7cf3685a2676707c1e2d8186f6e953422))
+* **provider:** close mutation reconciliation coverage gaps ([f39df49](https://github.com/cysp/terraform-provider-contentful/commit/f39df493f3940e90b7d5d39e7623fa3fb7dac787))
+* **provider:** close semantic coverage gaps ([66cc26b](https://github.com/cysp/terraform-provider-contentful/commit/66cc26b44d18bb75d4d135751dda049fb7abe8d8))
+* **provider:** guard private version representatives ([a69a3d8](https://github.com/cysp/terraform-provider-contentful/commit/a69a3d89a02af72fc4f1369835abdb6293c530d6))
+* **provider:** remove source-inspection logging test ([a6fab04](https://github.com/cysp/terraform-provider-contentful/commit/a6fab042b5308f0d5e15a7b52709e529d8b84e70))
+* **provider:** strengthen mutation reconciliation coverage ([67f0f12](https://github.com/cysp/terraform-provider-contentful/commit/67f0f120ae412da897602dfe62ed849c5987df29))
+* **provider:** verify entry list request conformance ([bb8a9ab](https://github.com/cysp/terraform-provider-contentful/commit/bb8a9abd4c5647a6c9eb5e4300ab853e7ea84b76))
+* **space-enablement:** focus conformance coverage ([b17033d](https://github.com/cysp/terraform-provider-contentful/commit/b17033d54945c89f2f6ed7cefad19468869ccfc5))
+* **taxonomy:** exclude rate-limited recorder attempts ([d2b304b](https://github.com/cysp/terraform-provider-contentful/commit/d2b304b1181d56779728b0b95a481cb83ada407a))
+* **webhook:** cover mutation response contradictions ([f7743d0](https://github.com/cysp/terraform-provider-contentful/commit/f7743d0979b16366a8c6e4c1313703b2ada63212))
 
-* chore(deps): bump actions/checkout from 4.2.1 to 4.2.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/70
-* chore(deps): bump github.com/ogen-go/ogen from 1.4.1 to 1.5.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/69
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/71
-* chore(deps): bump actions/setup-go from 5.0.2 to 5.1.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/72
-* ref: name delivery api key operation ids more semantically by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/73
-* feat(provider): implement personal access token management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/74
 
+### Refactoring
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.11...v0.0.12
+* **entry:** use Contentful version terminology ([0062b1b](https://github.com/cysp/terraform-provider-contentful/commit/0062b1b4bae856b174458f6e0704fd9bcf6f0e6e))
+* **extension:** name configuration directly ([a6f6410](https://github.com/cysp/terraform-provider-contentful/commit/a6f6410b7aa87b664453c2b4c5e0bdb807df1363))
+* **list:** stage list resource results ([c1b7788](https://github.com/cysp/terraform-provider-contentful/commit/c1b7788d4be8ba907e1f9fbc35d0ad9c1071c3dd))
+* **provider:** align API key terminology ([5f5eb92](https://github.com/cysp/terraform-provider-contentful/commit/5f5eb92a6deda6c1d8009f78bf60cf1f982d36b1))
+* **provider:** centralize known value conversion ([253d178](https://github.com/cysp/terraform-provider-contentful/commit/253d1788998ecee321f768e1d2d1cae86399fdc0))
+* **provider:** centralize resource timeout policy ([8599bab](https://github.com/cysp/terraform-provider-contentful/commit/8599babc0e86667c06cd81bd56bd5fd860a53632))
+* **provider:** clarify post-mutation state construction ([beb0619](https://github.com/cysp/terraform-provider-contentful/commit/beb0619a70f7d1a37b1f2a958af5ef6a580ccc5d))
+* **provider:** consolidate request string policies ([c5d4cb4](https://github.com/cysp/terraform-provider-contentful/commit/c5d4cb40992ab8108a82fb25d6bae3678b791333))
+* **provider:** consolidate required string conversion ([0202416](https://github.com/cysp/terraform-provider-contentful/commit/02024164124911bd188af2fd1e76332242abe23f))
+* **provider:** polish mutation safety checks ([89b02d2](https://github.com/cysp/terraform-provider-contentful/commit/89b02d25820a7e3a3dac846b7ee20812f9e53140))
+* **provider:** remove unused scaffolding ([ac091f0](https://github.com/cysp/terraform-provider-contentful/commit/ac091f0da18d8abe8925804a2536e471d428bfa2))
+* **provider:** share request scalar conversion ([eed1d80](https://github.com/cysp/terraform-provider-contentful/commit/eed1d80fed2c44145e6eac975b305d07973361a1))
+* **provider:** simplify CMA response classification ([4b2715d](https://github.com/cysp/terraform-provider-contentful/commit/4b2715d910b41812c732a9405ecd4e5dcb3c6b4d))
+* **provider:** simplify infallible response projection ([67e2d53](https://github.com/cysp/terraform-provider-contentful/commit/67e2d53225ce87ca3d808a83b30eca69be9609ac))
+* **provider:** simplify mutation response reconciliation ([43267db](https://github.com/cysp/terraform-provider-contentful/commit/43267db1914794ef384eedc703659af00d71b102))
+* **provider:** simplify normalized JSON naming ([d8b9901](https://github.com/cysp/terraform-provider-contentful/commit/d8b9901e1e83b9f23883d6bd59b232c701737b4b))
+* **provider:** simplify resource identity handling ([219a28f](https://github.com/cysp/terraform-provider-contentful/commit/219a28f57f9f22e5bed9c252cf7095ae0295b731))
+* **provider:** simplify terminal lifecycle control flow ([b4cbd0a](https://github.com/cysp/terraform-provider-contentful/commit/b4cbd0a7550c3bbc6825e1bcc733ab76ba336c1d))
+* **provider:** standardize identifier plan modifiers ([c56ff22](https://github.com/cysp/terraform-provider-contentful/commit/c56ff22167fc71313d8e33da655d0dd33ec332be))
+* **provider:** use Contentful version terminology ([343c001](https://github.com/cysp/terraform-provider-contentful/commit/343c001059407d23d0cc3bc05789d4b2a9de9b96))
+* **release:** separate goreleaser validation ([fb12223](https://github.com/cysp/terraform-provider-contentful/commit/fb12223affd939fb2426e1b457244c82b500843a))
+* **space-enablement:** simplify conformance coverage ([7efcf31](https://github.com/cysp/terraform-provider-contentful/commit/7efcf3135151f43be7731d3fb0cca885581fcc11))
+* **taxonomy:** isolate HTTP test fixtures ([3cdadc1](https://github.com/cysp/terraform-provider-contentful/commit/3cdadc15c4adf8b78c9cd951f40755ec1a6b830a))
+* **taxonomy:** remove shallow create request accessors ([775be96](https://github.com/cysp/terraform-provider-contentful/commit/775be96aa63f07a2020d49dc82fd1534b37415ea))
 
-## [0.0.11](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.11) (2024-10-14)
 
-### What's Changed
+### Maintenance
 
-* docs(provider): document provider and entities by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/68
+* **deps:** bump actions/attest-build-provenance from 4.1.1 to 4.2.2 ([21b9048](https://github.com/cysp/terraform-provider-contentful/commit/21b90485b3ee0d5e0be3b5a8886ad81a59727bdc))
+* **deps:** bump chikachow/cyspbot-app-token-action ([08854d6](https://github.com/cysp/terraform-provider-contentful/commit/08854d62c9014a5cfd877224053c7c751bbc2048))
+* **deps:** bump github.com/hashicorp/terraform-plugin-log ([25ada82](https://github.com/cysp/terraform-provider-contentful/commit/25ada8256e792424201b9bbd3b265bf359612b20))
+* **deps:** bump github.com/ogen-go/ogen from 1.23.0 to 1.24.0 ([9afb604](https://github.com/cysp/terraform-provider-contentful/commit/9afb604bdd8a194723faafb7b2323877f489640a))
+* **deps:** bump github.com/stretchr/testify from 1.11.1 to 1.12.0 ([ef24946](https://github.com/cysp/terraform-provider-contentful/commit/ef24946eab98b4760e5d7da71b72a9b7bf52448e))
+* **deps:** bump github.com/stretchr/testify from 1.12.0 to 1.12.1 ([3d3a6a8](https://github.com/cysp/terraform-provider-contentful/commit/3d3a6a89238d89e5589a5bc3f9a0a5a5f4768b70))
+* **deps:** bump indirect dependencies ([dba90fc](https://github.com/cysp/terraform-provider-contentful/commit/dba90fccede5788dc763c28f826b5b9b9fd85c11))
+* **deps:** bump indirect dependencies ([2deb85c](https://github.com/cysp/terraform-provider-contentful/commit/2deb85c96cef962b4c0a9eea92a50b169ad631eb))
+* **deps:** bump indirect dependencies ([bdabe32](https://github.com/cysp/terraform-provider-contentful/commit/bdabe321f87775bc300358d969f40ab65d003a50))
+* **deps:** bump indirect dependencies ([44997bf](https://github.com/cysp/terraform-provider-contentful/commit/44997bf775350299be4e90b33fc05183db5149ca))
+* **deps:** bump indirect dependencies ([5e24f16](https://github.com/cysp/terraform-provider-contentful/commit/5e24f16f7927d946e9ecd2d411d770b83457e44b))
+* **deps:** bump indirect dependencies ([1d724ec](https://github.com/cysp/terraform-provider-contentful/commit/1d724ec26c396b7b36a8c54cc1589f7f51edc5dc))
+* **deps:** bump indirect dependencies ([03639ce](https://github.com/cysp/terraform-provider-contentful/commit/03639ceae9b74288169193f9ef3da199089d3449))
+* **deps:** bump indirect dependencies ([8ad6c18](https://github.com/cysp/terraform-provider-contentful/commit/8ad6c18d20bc616e4b1985961e16fbe46de431fd))
+* **deps:** bump indirect dependencies ([125fff6](https://github.com/cysp/terraform-provider-contentful/commit/125fff686aa04595c4871b0875da0c1a6aa3d6d9))
+* **deps:** bump indirect dependencies ([f9eb4e2](https://github.com/cysp/terraform-provider-contentful/commit/f9eb4e2316f47d455183926fe7c904c0fc1e1a4b))
+* **lint:** update golangci-lint ([f2be0d0](https://github.com/cysp/terraform-provider-contentful/commit/f2be0d09bce10094d4d35784199ba4c57385b490))
 
+## [0.0.62](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.61...v0.0.62) (2026-08-02)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.10...v0.0.11
 
-## [0.0.10](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.10) (2024-10-12)
+### Bug fixes
 
-### What's Changed
+* **delivery-api-key:** round-trip environment absence ([054f031](https://github.com/cysp/terraform-provider-contentful/commit/054f031ee1694c5bd516a67d8db567b44fd618ec))
+* **entry:** handle omitted response fields safely ([5a7ed4c](https://github.com/cysp/terraform-provider-contentful/commit/5a7ed4c99f7a72ba5b439d630fa348cfae1344e6))
+* **environment-status:** publish converted state atomically ([b48a4fa](https://github.com/cysp/terraform-provider-contentful/commit/b48a4fa86e3c5c5b45957c387fd3dd001f7413fb))
+* **provider:** make multipart imports transactional ([3684592](https://github.com/cysp/terraform-provider-contentful/commit/3684592d50c79c3910cf61dcc8a2e1900228b1e2))
+* **provider:** reject invalid request list elements ([bbaedec](https://github.com/cysp/terraform-provider-contentful/commit/bbaedec882aea4bd678bc27163184b00a129d380))
+* **schema:** validate configurable collection children ([7017cb8](https://github.com/cysp/terraform-provider-contentful/commit/7017cb89fbec979ab3b277492fd69a8705fa6547))
+* **taxonomy:** stop after conversion errors ([c05bb54](https://github.com/cysp/terraform-provider-contentful/commit/c05bb5455938f8df10c21d681b72cf7b5804b28c))
 
-* chore(codecov): configure coverage thresholds by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/64
-* chore(deps): bump golangci/golangci-lint-action from 6.1.0 to 6.1.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/66
-* chore(deps): bump codecov/codecov-action from 4.5.0 to 4.6.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/65
-* chore(deps): bump actions/checkout from 4.2.0 to 4.2.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/67
-* feat(provider): introduce api key management by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/42
 
+### Refactoring
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.9...v0.0.10
+* **schema:** use framework state plan modifiers ([900aab1](https://github.com/cysp/terraform-provider-contentful/commit/900aab1d2b2654c96903043395b0b0b36bb7731d))
+* **webhook:** consolidate response filter decoding ([b8db2b2](https://github.com/cysp/terraform-provider-contentful/commit/b8db2b27646800b763462223f0c1b0907f259e64))
 
-## [0.0.9](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.9) (2024-09-29)
 
-### What's Changed
+### Maintenance
 
-* chore(deps): bump github.com/ogen-go/ogen from 1.2.2 to 1.3.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/49
-* chore(deps): bump hashicorp/setup-terraform from 3.1.1 to 3.1.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/50
-* chore(deps): bump github.com/ogen-go/ogen from 1.3.0 to 1.4.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/53
-* chore(deps): bump golangci to 1.61.0 by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/55
-* chore(deps): bump go to 1.23.1, bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/54
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework-jsontypes from 0.1.0 to 0.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/52
-* chore(deps): bump github.com/hashicorp/terraform-plugin-go from 0.23.0 to 0.24.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/56
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.11.0 to 1.12.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/57
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/58
-* chore(deps): bump actions/checkout from 4.1.7 to 4.2.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/63
-* chore(deps): bump github.com/hashicorp/terraform-plugin-codegen-framework from 0.4.0 to 0.4.1 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/61
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/59
-* Support installation of Contentful Marketplace Apps by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/62
+* **deps:** bump actions/checkout from 7.0.0 to 7.0.1 ([759c6e6](https://github.com/cysp/terraform-provider-contentful/commit/759c6e6a4eae1fefd9c607b06c375f91de536773))
+* **deps:** bump chikachow/cyspbot-app-token-action ([52a524f](https://github.com/cysp/terraform-provider-contentful/commit/52a524f0bf4e916915952f19aecdd62a6f8a09a7))
+* **deps:** bump github.com/go-faster/errors from 0.7.1 to 0.8.0 ([18a4e09](https://github.com/cysp/terraform-provider-contentful/commit/18a4e099717e4c0f49bd8b16382b2ed0730a0984))
+* **deps:** bump golangci/golangci-lint-action from 9.2.1 to 9.3.0 ([fcc593f](https://github.com/cysp/terraform-provider-contentful/commit/fcc593f9f014272939676380a7e0eeb6474ce458))
+* **deps:** bump indirect dependencies ([6888cf4](https://github.com/cysp/terraform-provider-contentful/commit/6888cf406c64de71d685cf562b3a4e35b84c0824))
+* **deps:** bump indirect dependencies ([ed3e852](https://github.com/cysp/terraform-provider-contentful/commit/ed3e85288a2d6d1e9a36d82474256385ccf350f2))
+* **deps:** bump indirect dependencies ([b67a0f2](https://github.com/cysp/terraform-provider-contentful/commit/b67a0f2a7864277be9c19f11424fcddcd91a437a))
+* **deps:** bump indirect dependencies ([23b43c1](https://github.com/cysp/terraform-provider-contentful/commit/23b43c1799d109979a3d59e4d5f48c5f83489613))
 
+## [0.0.61](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.60...v0.0.61) (2026-07-20)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.8...v0.0.9
 
-## [0.0.8](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.8) (2024-08-12)
+### Features
 
-### What's Changed
+* **contentful-management-go:** list organization teams ([aa4dd7e](https://github.com/cysp/terraform-provider-contentful/commit/aa4dd7e3697b139f24dbc64f2c5f8600ea6d82ce))
+* **provider:** add organization teams data source ([74fbc40](https://github.com/cysp/terraform-provider-contentful/commit/74fbc40d5cb6f1fd4eedbf92f8a4b9db902d6843))
 
-* chore(deps): bump transitive dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/41
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.9.0 to 1.10.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/43
-* fix(provider/content_type): check for errors creating request body by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/45
-* fix(provider/app_installation): use correct resource name in logs by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/46
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.10.0 to 1.11.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/40
-* ref(provider): reorganise generated code into provider package by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/47
-* feat(provider): mark provider access token as a sensitive value by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/48
 
+### Bug fixes
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.7...v0.0.8
+* **ci:** skip live acceptance without secrets ([f7029a9](https://github.com/cysp/terraform-provider-contentful/commit/f7029a93454aa8784295ed47bf21e5bff4746c07))
 
-## [0.0.7](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.7) (2024-08-07)
 
-### What's Changed
+### Maintenance
 
-* ref(contentful-management-go): reorganise util code by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/36
-* ref(provider): consistently return diags from response decoding functions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/35
-* feat(contentful-management-go): allow content type descriptions to be nullable in responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/38
-* feat(contentful-management-go): allow content type display fields to be nullable in responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/39
+* **deps:** bump indirect dependencies ([e0c40dc](https://github.com/cysp/terraform-provider-contentful/commit/e0c40dc961ffa0ad29a6352b2abe54caa100a081))
 
+## [0.0.60](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.59...v0.0.60) (2026-07-19)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.6...v0.0.7
 
-## [0.0.6](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.6) (2024-07-31)
+### Features
 
-### What's Changed
+* **app-key:** manage caller-supplied public keys ([3e94362](https://github.com/cysp/terraform-provider-contentful/commit/3e94362eec483395ff1f0e71bbf8deb28d94d9b3))
+* **contentful-management-go:** add app key API ([578e195](https://github.com/cysp/terraform-provider-contentful/commit/578e195b2b13481637a4b28f481ea0dbffefcf54))
 
-* feat(provider): keep track of content-type update counts, use them as offsets to editor-interface versions by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/34
 
+### Bug fixes
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.5...v0.0.6
+* **app-key:** align encoding and deletion verification ([75e837d](https://github.com/cysp/terraform-provider-contentful/commit/75e837da6114b0a90bee586801d1d98230d59bdd))
 
-## [0.0.5](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.5) (2024-07-31)
 
-### What's Changed
+### Refactoring
 
-* ref(provider): standardise model conversion implementations by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/27
-* feat(provider): use retryablehttp client by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/28
-* chore(deps): bump golangci/golangci-lint-action from 6.0.1 to 6.1.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/31
-* feat(provider): introduce content type resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/20
-* ref(provider/editor_interface_resource): combine request error handling codepaths by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/30
-* ref(provider/app_installation_resource): combine request error handling codepaths by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/29
-* feat(contentful-management-go): decode arbitrary error details by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/32
-* feat(provider/util/jx): escape string values by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/33
-* ref(provider/util): support storing any json marshallable value in provider private data by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/11
+* **app-key:** address final review findings ([1d83e55](https://github.com/cysp/terraform-provider-contentful/commit/1d83e555b64c993301645de227641e1795275613))
+* **contentful-management-go:** remove generated app keys ([e27a6bd](https://github.com/cysp/terraform-provider-contentful/commit/e27a6bdd68c8f88ddf340f8abc67215cd3275b5c))
+* **contentful-management-go:** simplify app key mock ([c42c465](https://github.com/cysp/terraform-provider-contentful/commit/c42c4650ec99a7073f80c7ba57d8d15f5c092255))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.4...v0.0.5
+### Maintenance
 
-## [0.0.4](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.4) (2024-07-23)
+* **deps:** bump actions/setup-go from 6.5.0 to 7.0.0 ([0a72a13](https://github.com/cysp/terraform-provider-contentful/commit/0a72a13ccd69909461ce70eb012c11a23a141c02))
+* **deps:** bump indirect dependencies ([78d278e](https://github.com/cysp/terraform-provider-contentful/commit/78d278e5c993dbd777db36345a84fe47df0ddbba))
 
-### What's Changed
+## [0.0.59](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.58...v0.0.59) (2026-07-12)
 
-* feat(contentful-management-go): make error message optional by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/22
-* feat(provider): introduce diagnostic logging of requests and responses by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/23
-* feat(contentful-management-go): mark editor interface controls and sidebar nullable, remove defaults by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/24
-* ref(contentful-management-go): tidy base sys hierarchy by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/25
-* chore(deps): bump indirect dependencies by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/26
 
+### Features
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.3...v0.0.4
+* **contentful-management-go:** add taxonomy entity management ([7853f5c](https://github.com/cysp/terraform-provider-contentful/commit/7853f5c96fb340485c90ad2ebceff8f1196a153e))
+* **provider:** add taxonomy entity resources ([9db0fa6](https://github.com/cysp/terraform-provider-contentful/commit/9db0fa65d3ab9370ebbba9e2e8a650d6fef7c75f))
 
-## [0.0.3](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.3) (2024-07-16)
 
-### What's Changed
+### Bug fixes
 
-* chore(codecov): ignore all generate files by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/17
-* test(provider/app_installation_model): test body creation with invalid parameters by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/15
-* test(provider/app_installation_resource): test importing nonexistent app installation by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/14
-* chore(codecov): ignore main.go by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/18
-* chore(provider/app_installation_resource): delete commented-out test assertion by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/19
-* feat(provider): introduce editor_interface resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/7
+* **contentful-management-go/testing:** match content type metadata semantics ([98a2d08](https://github.com/cysp/terraform-provider-contentful/commit/98a2d0839731fe8668f29ff9d8769217090cced3))
+* **contentful-management-go/testing:** match content type publication lifecycle ([6c6f67c](https://github.com/cysp/terraform-provider-contentful/commit/6c6f67c0f430a820a3601b2429a3e7050a31df6d))
+* **contentful-management-go/testing:** match editor interface lifecycle ([f8413a0](https://github.com/cysp/terraform-provider-contentful/commit/f8413a051d2bdf8b7f61ab59f5264c90501f4427))
+* **contentful-management-go/testing:** validate content type pagination ([32251f7](https://github.com/cysp/terraform-provider-contentful/commit/32251f71c8f0b21c4ad215d6151d6d8475602599))
+* **provider:** preserve configured taxonomy label maps ([5b42168](https://github.com/cysp/terraform-provider-contentful/commit/5b42168850356ed97c82aa3ae9f57c360e164460))
+* **provider:** reconcile content type metadata plans ([01baaa3](https://github.com/cysp/terraform-provider-contentful/commit/01baaa393e18c487703d043b5c48e16715d755c6))
 
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.2...v0.0.3
+### Tests
 
-## [0.0.2](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.2) (2024-07-12)
+* **provider:** cover content type metadata serialization ([95fb394](https://github.com/cysp/terraform-provider-contentful/commit/95fb394ca84d6b87d5b6e7dfd9e68fc9b0912619))
+* **provider:** deduplicate metadata removal fixture ([187ed88](https://github.com/cysp/terraform-provider-contentful/commit/187ed88f072b13cc6ae4927d173a07d7fde4c77f))
+* **provider:** improve test coverage ([ae9fd0e](https://github.com/cysp/terraform-provider-contentful/commit/ae9fd0ee614b7fe1cdaa317f0864b3062ce41407))
+* **provider:** verify metadata plan reconciliation ([7faa4fd](https://github.com/cysp/terraform-provider-contentful/commit/7faa4fddf5921073ec6c391cf301bb4100b3b776))
+* **taxonomy:** exercise lifecycle and failure semantics ([eada47e](https://github.com/cysp/terraform-provider-contentful/commit/eada47e3b1d3ca3a50474e4c8be30d1bcb3552a5))
 
-### What's Changed
 
-* chore(deps): bump github.com/hashicorp/terraform-plugin-framework from 1.9.0 to 1.10.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/9
-* chore(deps): bump github.com/hashicorp/terraform-plugin-testing from 1.8.0 to 1.9.0 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/10
-* feat(provider/util): introduce utility for storing integers in private resource data by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/8
-* chore(deps): bump actions/setup-go from 5.0.1 to 5.0.2 by @dependabot in https://github.com/cysp/terraform-provider-contentful/pull/12
-* fix(provider/app_installation): implement stable encoding of parameters object by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/13
+### Maintenance
 
-### New Contributors
+* **deps:** bump actions/attest-build-provenance from 4.1.0 to 4.1.1 ([ecfe748](https://github.com/cysp/terraform-provider-contentful/commit/ecfe7480e210b1a85250022e5dda252cd38c0168))
+* **deps:** bump chikachow/cyspbot-app-token-action from 0.0.5 to 0.0.6 ([e538d50](https://github.com/cysp/terraform-provider-contentful/commit/e538d50cb84c13cb94758d9fa404000b9a501b27))
+* **deps:** bump chikachow/cyspbot-app-token-action from 0.0.6 to 0.0.8 ([34f53e6](https://github.com/cysp/terraform-provider-contentful/commit/34f53e66215a12f35d1d392a8afb51b1bfea3060))
+* **deps:** bump chikachow/cyspbot-app-token-action from 0.0.8 to 0.0.9 ([1d5960b](https://github.com/cysp/terraform-provider-contentful/commit/1d5960b8e6290e376ff3e855025411cd2fa0e99e))
+* **deps:** bump github.com/ogen-go/ogen from 1.22.0 to 1.23.0 ([221e9ea](https://github.com/cysp/terraform-provider-contentful/commit/221e9ea33756961f9fe41dee90654f498a266906))
+* **deps:** bump goreleaser/goreleaser-action from 7.2.2 to 7.2.3 ([6f01b10](https://github.com/cysp/terraform-provider-contentful/commit/6f01b1029294aaec0d85e22ae1b6ccc11dc23fde))
+* **deps:** bump indirect dependencies ([f9a5ce4](https://github.com/cysp/terraform-provider-contentful/commit/f9a5ce4461a5a61e0f097ae1ada15be9347540d9))
+* **deps:** bump indirect dependencies ([c560590](https://github.com/cysp/terraform-provider-contentful/commit/c56059003aebf0ac16104900e98c5531cf56b6b7))
 
-* @dependabot made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/9
+## [0.0.58](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.57...v0.0.58) (2026-06-28)
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/compare/v0.0.1...v0.0.2
 
-## [0.0.1](https://github.com/cysp/terraform-provider-contentful/releases/tag/v0.0.1) (2024-07-06)
+### Refactoring
 
-### What's Changed
+* **contentful-management:** normalize response content types ([6399537](https://github.com/cysp/terraform-provider-contentful/commit/6399537f0283b1689d66c2e4578800cf9ffeb591))
 
-* feat: introduce contentful provider by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/1
-* chore(test): collect coverage from all packages by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/4
-* feat(contentful-management-go): introduce client for contentful management api by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/3
-* feat(provider): introduce app_installation resource by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/5
-* chore(github/workflows): configure release workflow by @cysp in https://github.com/cysp/terraform-provider-contentful/pull/6
 
-### New Contributors
+### Maintenance
 
-* @cysp made their first contribution in https://github.com/cysp/terraform-provider-contentful/pull/1
+* **deps:** bump actions/setup-go from 6.4.0 to 6.5.0 ([60848ad](https://github.com/cysp/terraform-provider-contentful/commit/60848ad2bca555e69656d95420ded254a821f012))
+* **deps:** bump chikachow/cyspbot-app-token-action from 0.0.4 to 0.0.5 ([3bb0034](https://github.com/cysp/terraform-provider-contentful/commit/3bb00349c50320b69c6c12f3d3979e79bfc1c55a))
+* **deps:** bump github.com/ogen-go/ogen from 1.20.3 to 1.22.0 ([cf5e7ea](https://github.com/cysp/terraform-provider-contentful/commit/cf5e7ea6b1aaa589c0c77767b8de420f8071c2eb))
+* **deps:** bump indirect dependencies ([c355982](https://github.com/cysp/terraform-provider-contentful/commit/c35598266ff1d8c459c6290b53cb5e1ea5482f3c))
+* **deps:** bump indirect dependencies ([7991cf6](https://github.com/cysp/terraform-provider-contentful/commit/7991cf63c369ff1f73788081a295f4c535105c27))
 
-**Full Changelog**: https://github.com/cysp/terraform-provider-contentful/commits/v0.0.1
+## [0.0.57](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.56...v0.0.57) (2026-06-20)
+
+
+### Features
+
+* **contentful-management-go:** support application/json team responses ([ef1ff96](https://github.com/cysp/terraform-provider-contentful/commit/ef1ff96198126b0a813f1548bdae1608ff6c5bee))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 6.0.3 to 7.0.0 ([2e79773](https://github.com/cysp/terraform-provider-contentful/commit/2e79773b672b802398404a0adc2308e34f8eadc6))
+* **deps:** bump codecov/codecov-action from 6.0.1 to 7.0.0 ([0615c9a](https://github.com/cysp/terraform-provider-contentful/commit/0615c9a6a4b5e7ca39010e2b58d6676238e5da86))
+* **deps:** bump golang.org/x/sync from 0.20.0 to 0.21.0 ([64eab3a](https://github.com/cysp/terraform-provider-contentful/commit/64eab3ab376706a9f2b89ad312fddadbcbe39d55))
+* **deps:** bump indirect dependencies ([1adad29](https://github.com/cysp/terraform-provider-contentful/commit/1adad293414ecfcdb9b22d17b8b15f72e6222861))
+* **deps:** bump indirect dependencies ([00eaf56](https://github.com/cysp/terraform-provider-contentful/commit/00eaf5635ec272a379105c83b36a74a437775f82))
+
+## [0.0.56](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.55...v0.0.56) (2026-06-08)
+
+
+### Continuous integration
+
+* **golangci:** update lint binary ([25b333b](https://github.com/cysp/terraform-provider-contentful/commit/25b333b9e35c80316027b525a48ea48e8b81525b))
+
+
+### Tests
+
+* **provider/entry:** cover localised entry fields ([fa7824b](https://github.com/cysp/terraform-provider-contentful/commit/fa7824b4fd70b58e974d70aa4e9d915d3a4412cb))
+
+
+### Maintenance
+
+* **.github/workflows:** remove step-security harden-runner ([5ad6b92](https://github.com/cysp/terraform-provider-contentful/commit/5ad6b92445e77a91c0ff6503b3cd920ac05c4fe2))
+* **.github/workflows:** use cyspbot-action for dependency updates ([432f369](https://github.com/cysp/terraform-provider-contentful/commit/432f369d5db5f5cf897abcfb8beb927e233c2a6e))
+* **deps:** bump actions/checkout from 6.0.2 to 6.0.3 ([b07bfcd](https://github.com/cysp/terraform-provider-contentful/commit/b07bfcd5109d9c76a5a333d380d7ec71d980a237))
+* **deps:** bump actions/create-github-app-token from 3.1.1 to 3.2.0 ([bf4d352](https://github.com/cysp/terraform-provider-contentful/commit/bf4d352830a51e861ca2c7855dfdf2fc10f12c9f))
+* **deps:** bump chikachow/cyspbot-app-token-action from 0.0.3 to 0.0.4 ([ce45b12](https://github.com/cysp/terraform-provider-contentful/commit/ce45b12b8a8916a5f5ed526b67fed638f9c91920))
+* **deps:** bump codecov/codecov-action from 6.0.0 to 6.0.1 ([7cbada9](https://github.com/cysp/terraform-provider-contentful/commit/7cbada9814f14172a08319b86202fbea66e566a8))
+* **deps:** bump golangci/golangci-lint-action from 9.2.0 to 9.2.1 ([941f600](https://github.com/cysp/terraform-provider-contentful/commit/941f600db0e95bbd2eec960e0ce6c38a210db452))
+* **deps:** bump goreleaser/goreleaser-action from 7.2.1 to 7.2.2 ([f543103](https://github.com/cysp/terraform-provider-contentful/commit/f543103a165eede1a64d40bf8f4eff81239da7da))
+* **deps:** bump hashicorp/setup-terraform from 4.0.0 to 4.0.1 ([aa18ea0](https://github.com/cysp/terraform-provider-contentful/commit/aa18ea0b867d57a83e4617ec49cf738ff5c64c53))
+* **deps:** bump indirect dependencies ([0e3c81f](https://github.com/cysp/terraform-provider-contentful/commit/0e3c81fa812da28b0a4578e66e7f941ef8c5d353))
+* **deps:** bump indirect dependencies ([088f50f](https://github.com/cysp/terraform-provider-contentful/commit/088f50fd81cf8a93cd83e528d5a38d99c24716a8))
+* **deps:** bump indirect dependencies ([774c273](https://github.com/cysp/terraform-provider-contentful/commit/774c27322b048c1fbbf27cfbf9e657f9fefd2421))
+* **deps:** bump indirect dependencies ([e33756b](https://github.com/cysp/terraform-provider-contentful/commit/e33756b5ddfb99aff6f917b935ea1295cfd7717f))
+* **deps:** bump indirect dependencies ([5d5fd99](https://github.com/cysp/terraform-provider-contentful/commit/5d5fd99e0cf696ba64bafb5bde31c46218640dd1))
+* **deps:** bump indirect dependencies ([ac780aa](https://github.com/cysp/terraform-provider-contentful/commit/ac780aa63df69232ab19208957afa145939fc729))
+* **deps:** bump indirect dependencies ([b09fb31](https://github.com/cysp/terraform-provider-contentful/commit/b09fb312b159428c4cfd441b4611b1d4bb5908ff))
+* **deps:** bump indirect dependencies ([612a159](https://github.com/cysp/terraform-provider-contentful/commit/612a159efac5172c0f99ffc48794718931fa119c))
+* **deps:** bump step-security/harden-runner from 2.19.1 to 2.19.3 ([b924d69](https://github.com/cysp/terraform-provider-contentful/commit/b924d69eeca46b3cf72c129e964a63e5daf21038))
+* **github/workflows:** update cyspbot action owner ([8ee88d0](https://github.com/cysp/terraform-provider-contentful/commit/8ee88d05ac4bfa39a2f3b0206206e8c5acd094d9))
+* **github/workflows:** update cyspbot app token action ([6ee0b33](https://github.com/cysp/terraform-provider-contentful/commit/6ee0b3366658c212a19c9d23b93da5cc6db839d9))
+
+## [0.0.55](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.54...v0.0.55) (2026-05-10)
+
+
+### Bug fixes
+
+* **provider:** include null timeouts in list resources responses ([de327e9](https://github.com/cysp/terraform-provider-contentful/commit/de327e9151a312d647038d78cae260afddaafce4))
+* **provider:** paginate list resource results ([e963702](https://github.com/cysp/terraform-provider-contentful/commit/e963702a235fde89ed4b0ea8f396499f0463cd1b))
+
+
+### Tests
+
+* **contentful-management-go/testing:** use localised entry field values ([55a6519](https://github.com/cysp/terraform-provider-contentful/commit/55a651963f58713bcee36b116cfadcb3c7c1aa7b))
+* **provider:** cover query configuration generation ([67b9f1a](https://github.com/cysp/terraform-provider-contentful/commit/67b9f1ab3053662c2868f5a22fdb4c033298b6d0))
+
+
+### Refactoring
+
+* **provider:** extract a common implementation of list resource collection pagination ([ed706cb](https://github.com/cysp/terraform-provider-contentful/commit/ed706cb9de07690b1ebec0856b25b1d6588b4db7))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([5c4d153](https://github.com/cysp/terraform-provider-contentful/commit/5c4d153c29f6a4b4a9f7ace3af7160bd36f6e35e))
+* **deps:** bump indirect dependencies ([2c4e2b4](https://github.com/cysp/terraform-provider-contentful/commit/2c4e2b452703df81e360f00a6de4f92bf4a4b6c8))
+* **deps:** bump indirect dependencies ([8ac0b93](https://github.com/cysp/terraform-provider-contentful/commit/8ac0b9320362ecdd9ff1acaf8edf64e68f138f6d))
+* **deps:** bump indirect dependencies ([7aa5982](https://github.com/cysp/terraform-provider-contentful/commit/7aa598246b4f3f1d9690e0f617a6669c1a83f81d))
+* **deps:** bump indirect dependencies ([1a4a43d](https://github.com/cysp/terraform-provider-contentful/commit/1a4a43da646e51a766b2e143515091b3f44c9151))
+* **deps:** bump step-security/harden-runner from 2.19.0 to 2.19.1 ([17ff463](https://github.com/cysp/terraform-provider-contentful/commit/17ff4636cf510820549449d8540383a360ef8fff))
+* **lint:** update golangci-lint ([cfee927](https://github.com/cysp/terraform-provider-contentful/commit/cfee927d771e901ae6b09ce1379cdad67916d8e2))
+
+## [0.0.54](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.53...v0.0.54) (2026-05-01)
+
+
+### Features
+
+* **provider:** apply a small minimum duration to resource timeouts read from state ([91543a3](https://github.com/cysp/terraform-provider-contentful/commit/91543a32a674c4bf33ca386a8a3a02e3dabada91))
+
+
+### Bug fixes
+
+* **provider/preview_api_key:** report failure to retrieve preview api keys ([d0fde8c](https://github.com/cysp/terraform-provider-contentful/commit/d0fde8cc29bd5b4e4e78fa6dc380bda3a53924a8))
+
+
+### Maintenance
+
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([6a7e4ae](https://github.com/cysp/terraform-provider-contentful/commit/6a7e4ae17a9b3c8343ccd717c07fce935f541974))
+* **deps:** bump goreleaser/goreleaser-action from 7.1.0 to 7.2.1 ([968a0ba](https://github.com/cysp/terraform-provider-contentful/commit/968a0bad81d5beac231d68758b3461af2b6bc26d))
+* **deps:** bump indirect dependencies ([6766022](https://github.com/cysp/terraform-provider-contentful/commit/6766022a555f898b809dbcebfb0a9eb9727b0998))
+* **deps:** bump indirect dependencies ([cedb225](https://github.com/cysp/terraform-provider-contentful/commit/cedb225bf913dfe38b0ad54a658e96dc0613068b))
+* **deps:** bump indirect dependencies ([eb41bbe](https://github.com/cysp/terraform-provider-contentful/commit/eb41bbee6559a990305090ee8cc6911702af4ad7))
+* **deps:** bump pgregory.net/rapid from 1.2.0 to 1.3.0 ([c4b3990](https://github.com/cysp/terraform-provider-contentful/commit/c4b3990c535410ff106d38955ded42a4868c1ce4))
+
+## [0.0.53](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.52...v0.0.53) (2026-04-24)
+
+
+### Features
+
+* **contentful-management-go/testing:** default to a 5/s rate limit in tests ([7b5c6d5](https://github.com/cysp/terraform-provider-contentful/commit/7b5c6d53ab45f4582071295e9cc04a9ce381ca16))
+* **contentful-management-go/testing:** implement rate limiting ([b5a6c79](https://github.com/cysp/terraform-provider-contentful/commit/b5a6c797cad6aa63ce4eed86e400840122463f30))
+* **provider/app_definition:** implement timeouts ([93ec84a](https://github.com/cysp/terraform-provider-contentful/commit/93ec84aad8e2d1633aa27322f7f3cdb639291bfe))
+* **provider/app_installation:** implement timeouts ([52a9d98](https://github.com/cysp/terraform-provider-contentful/commit/52a9d986fb7ab6f5ca1fb7f8f5d3d82a5bb0c13d))
+* **provider/app_signing_secret:** implement timeouts ([e75ab02](https://github.com/cysp/terraform-provider-contentful/commit/e75ab02b0760d98e880674d45f5bdb349384005d))
+* **provider/content_type:** implement timeouts ([0a73ba3](https://github.com/cysp/terraform-provider-contentful/commit/0a73ba3697a30c283d61e8c022d33964d6770995))
+* **provider/delivery_api_key:** implement timeouts ([e21806f](https://github.com/cysp/terraform-provider-contentful/commit/e21806f20eb9d20707011eeb08aad966cc81ee79))
+* **provider/editor_interface:** implement timeouts ([a97351b](https://github.com/cysp/terraform-provider-contentful/commit/a97351bc97c8750d3505d2ac33f01aea0203be7a))
+* **provider/entry:** implement timeouts ([95709b6](https://github.com/cysp/terraform-provider-contentful/commit/95709b6f24f17194de83c3958afbb8e025c588b7))
+* **provider/environment_alias:** implement timeouts ([b4cf570](https://github.com/cysp/terraform-provider-contentful/commit/b4cf57031033da6bd7705dd2540d83580c53d6e4))
+* **provider/environment_status_ready:** implement timeouts ([3c10931](https://github.com/cysp/terraform-provider-contentful/commit/3c10931a0a2dda7fe6eaeb6f8a2b1e3bf1add9d4))
+* **provider/environment:** implement timeouts ([36358a3](https://github.com/cysp/terraform-provider-contentful/commit/36358a357b8790df921d0ee68f66156f613a2b74))
+* **provider/extension:** implement timeouts ([dc43678](https://github.com/cysp/terraform-provider-contentful/commit/dc436784774de3af91504cfe6ba5b08deeeb3cdb))
+* **provider/personal_access_token:** implement timeouts ([c1c9f84](https://github.com/cysp/terraform-provider-contentful/commit/c1c9f849f74caa4cd6bb65259d4022703c44283b))
+* **provider/preview_api_key:** implement timeouts ([48e3e5e](https://github.com/cysp/terraform-provider-contentful/commit/48e3e5e05dac60c1210a8d156e3d97e3529e2589))
+* **provider/resource_provider:** implement timeouts ([2a941d2](https://github.com/cysp/terraform-provider-contentful/commit/2a941d295d8cbb9526d378d3ba4a3bb6e82bee31))
+* **provider/resource_type:** implement timeouts ([8e2d302](https://github.com/cysp/terraform-provider-contentful/commit/8e2d3027b23aa16be27d02464fac0ab79f1a9dd9))
+* **provider/role:** implement timeouts ([5fc86e7](https://github.com/cysp/terraform-provider-contentful/commit/5fc86e7816c6baa1652814148ea6d33125892aeb))
+* **provider/space_enablements:** implement timeouts ([0c288de](https://github.com/cysp/terraform-provider-contentful/commit/0c288ded4835cfe03d2fa500d21afecd8a1fc28a))
+* **provider/tag:** implement timeouts ([bf514fb](https://github.com/cysp/terraform-provider-contentful/commit/bf514fb62fc057e26190fad4425c9a35c865a162))
+* **provider/team_space_membership:** implement timeouts ([6d2c74f](https://github.com/cysp/terraform-provider-contentful/commit/6d2c74ff2cc40f099c0543aac90b0a49f354ed29))
+* **provider/team:** implement timeouts ([59ffc00](https://github.com/cysp/terraform-provider-contentful/commit/59ffc00d6c2dccf66ab6162360e03f83a82a5eb9))
+* **provider/webhook:** implement timeouts ([887a90a](https://github.com/cysp/terraform-provider-contentful/commit/887a90a9e4cbe4520bf796f7ff62ffa84966edfc))
+* **provider:** respect contentful rate limit headers ([b287a17](https://github.com/cysp/terraform-provider-contentful/commit/b287a175b24c2a35a34a14c6f1830396bc625601))
+
+
+### Tests
+
+* **provider:** parallelise acceptance tests when mocked ([0e53fee](https://github.com/cysp/terraform-provider-contentful/commit/0e53feeb7ef3e593914cb4f1d82caa80d4f23e9f))
+
+
+### Refactoring
+
+* **contentful-management-go:** loosen resource-link modelling to not require discrimination ([3ad3574](https://github.com/cysp/terraform-provider-contentful/commit/3ad3574df9f8116941b0674cd0d81c601530ac85))
+* modernise for go 1.26 ([47edccf](https://github.com/cysp/terraform-provider-contentful/commit/47edccf43c0f17dce9f5cd1fd6756b8fac6e22a3))
+* **provider:** add timeouts framework ([8369fe7](https://github.com/cysp/terraform-provider-contentful/commit/8369fe7074f4335c5635632540357962807230f9))
+* **provider:** allow infinite retries, rely on resource timeouts ([07fba1f](https://github.com/cysp/terraform-provider-contentful/commit/07fba1fd5b8e65815af02a53285903f4aff2cbd4))
+
+
+### Maintenance
+
+* apply security best practices ([98c0f01](https://github.com/cysp/terraform-provider-contentful/commit/98c0f01f0d03378e5ba416e46ab6663f18455835))
+* **deps:** bump actions/attest-build-provenance from 3.2.0 to 4.1.0 ([c97978f](https://github.com/cysp/terraform-provider-contentful/commit/c97978ffea856b9f6f74e5f1e0f4c32131123f6f))
+* **deps:** bump actions/create-github-app-token from 2.2.1 to 3.0.0 ([c4f1f1d](https://github.com/cysp/terraform-provider-contentful/commit/c4f1f1d09c5872d718fa512b17f6762ee597cf02))
+* **deps:** bump actions/create-github-app-token from 3.0.0 to 3.1.1 ([b51e194](https://github.com/cysp/terraform-provider-contentful/commit/b51e194177c53eb488e7862c6aee1e0b1efc5d47))
+* **deps:** bump actions/setup-go from 6.2.0 to 6.3.0 ([8d8892b](https://github.com/cysp/terraform-provider-contentful/commit/8d8892b9b3de5899ed39e5d5bddad7c3a0c9254c))
+* **deps:** bump actions/setup-go from 6.3.0 to 6.4.0 ([9296882](https://github.com/cysp/terraform-provider-contentful/commit/929688250642cb36c49045bcffd4f4f79c4d6e71))
+* **deps:** bump codecov/codecov-action from 5.5.2 to 5.5.3 ([5771568](https://github.com/cysp/terraform-provider-contentful/commit/5771568b14728637bf8ba4c62bfd4a4ae53c443f))
+* **deps:** bump codecov/codecov-action from 5.5.3 to 6.0.0 ([86a3989](https://github.com/cysp/terraform-provider-contentful/commit/86a3989595d9e259d0a0d463bcffdb409ea89a68))
+* **deps:** bump crazy-max/ghaction-import-gpg from 6.3.0 to 7.0.0 ([9eda47f](https://github.com/cysp/terraform-provider-contentful/commit/9eda47ffa7466dccb1083c18b0c8e03342a89b27))
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([aa8d75d](https://github.com/cysp/terraform-provider-contentful/commit/aa8d75d112680054273f8dc7bc3e77b479abc900))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([334b677](https://github.com/cysp/terraform-provider-contentful/commit/334b677b7857c7a15c4be8a74c646007ec5f2db1))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([3d62481](https://github.com/cysp/terraform-provider-contentful/commit/3d62481cc84d20c3115a3320f42ef0d07b8a1560))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([2a6d2a5](https://github.com/cysp/terraform-provider-contentful/commit/2a6d2a59a7f1f5f20c2d66856bd043867f24e4d6))
+* **deps:** bump github.com/ogen-go/ogen from 1.17.0 to 1.19.0 ([dd7b6eb](https://github.com/cysp/terraform-provider-contentful/commit/dd7b6ebc816cb858bad3443c911911e70213a8c2))
+* **deps:** bump github.com/ogen-go/ogen from 1.19.0 to 1.20.0 ([4341848](https://github.com/cysp/terraform-provider-contentful/commit/434184857e7d91a2176bfaaddc31dba7d0f9ed3e))
+* **deps:** bump github.com/ogen-go/ogen from 1.20.0 to 1.20.1 ([2897c00](https://github.com/cysp/terraform-provider-contentful/commit/2897c00b79a3a05cc9cf71c5ffbf222431be8186))
+* **deps:** bump github.com/ogen-go/ogen from 1.20.1 to 1.20.2 ([18c1c03](https://github.com/cysp/terraform-provider-contentful/commit/18c1c03b3159beed32536a8c6eecef7e97627e4b))
+* **deps:** bump github.com/ogen-go/ogen from 1.20.2 to 1.20.3 ([8dc34a4](https://github.com/cysp/terraform-provider-contentful/commit/8dc34a4d39431e60a669a27a4b56178daac3b617))
+* **deps:** bump go to 1.26 ([d340b65](https://github.com/cysp/terraform-provider-contentful/commit/d340b65a335d6c8a13a955445ef82b2fa79c1cba))
+* **deps:** bump golang.org/x/sync from 0.19.0 to 0.20.0 ([ffd9baf](https://github.com/cysp/terraform-provider-contentful/commit/ffd9baf834216561bba1152ea96859f150b18478))
+* **deps:** bump goreleaser/goreleaser-action from 6.4.0 to 7.0.0 ([1c203bb](https://github.com/cysp/terraform-provider-contentful/commit/1c203bbb1c6720a1859eb5138828a487b23fa3c5))
+* **deps:** bump goreleaser/goreleaser-action from 7.0.0 to 7.1.0 ([1939c35](https://github.com/cysp/terraform-provider-contentful/commit/1939c3528ea4231c801a94e4639f05f70b34cbfe))
+* **deps:** bump hashicorp/setup-terraform from 3.1.2 to 4.0.0 ([73be8ce](https://github.com/cysp/terraform-provider-contentful/commit/73be8ceabb1e09eb7594f6d38f369f43b7ef739b))
+* **deps:** bump indirect dependencies ([5af8488](https://github.com/cysp/terraform-provider-contentful/commit/5af8488338ceb911544df9888ac1ee38a796a10f))
+* **deps:** bump indirect dependencies ([72f1edb](https://github.com/cysp/terraform-provider-contentful/commit/72f1edb293175ba79be1dcba848f4d6eb6874023))
+* **deps:** bump indirect dependencies ([9dd7b6f](https://github.com/cysp/terraform-provider-contentful/commit/9dd7b6f5b4d5e0b2f4c960510e354783384de3e1))
+* **deps:** bump indirect dependencies ([3ea28c4](https://github.com/cysp/terraform-provider-contentful/commit/3ea28c47eba28cfe2bfa631cbf85f838da2cd898))
+* **deps:** bump indirect dependencies ([ba9f8f8](https://github.com/cysp/terraform-provider-contentful/commit/ba9f8f871285ff841cecb8c840eb5a9593da1980))
+* **deps:** bump indirect dependencies ([d25572a](https://github.com/cysp/terraform-provider-contentful/commit/d25572a79486d05bd9f183a04abd017f541fd16e))
+* **deps:** bump indirect dependencies ([1f066ca](https://github.com/cysp/terraform-provider-contentful/commit/1f066ca2b1f0c112ebc8767f68387a580567ebc6))
+* **deps:** bump indirect dependencies ([9726565](https://github.com/cysp/terraform-provider-contentful/commit/972656543ffe7f52b0a6add7d164dacaed5d87f5))
+* **deps:** bump indirect dependencies ([762d666](https://github.com/cysp/terraform-provider-contentful/commit/762d666cbd5d48bb99c04abbd97fc59f7c5a1e22))
+* **deps:** bump indirect dependencies ([d2281f2](https://github.com/cysp/terraform-provider-contentful/commit/d2281f27fa67761f50e1d44f5ad63434bb0038a1))
+* **deps:** bump indirect dependencies ([addf921](https://github.com/cysp/terraform-provider-contentful/commit/addf921604565127a059a9b533b4444e75283a41))
+* **deps:** bump indirect dependencies ([56bf2ed](https://github.com/cysp/terraform-provider-contentful/commit/56bf2ed810d61a1420b675ed2aaf6291183a64a1))
+* **deps:** bump indirect dependencies ([7cfcb04](https://github.com/cysp/terraform-provider-contentful/commit/7cfcb04069239db64ed355aaa09179d9e7a94c77))
+* **deps:** bump indirect dependencies ([0318a71](https://github.com/cysp/terraform-provider-contentful/commit/0318a71f920ec16a14793106aee777572685ba0f))
+* **deps:** bump indirect dependencies ([898cd0c](https://github.com/cysp/terraform-provider-contentful/commit/898cd0c02ac23f238900b7c2fcd06ede054bd28d))
+* **deps:** bump indirect dependencies ([511d304](https://github.com/cysp/terraform-provider-contentful/commit/511d30451eaec124adcfa71e11cedf134f87db32))
+* **deps:** bump peter-evans/create-pull-request from 8.1.0 to 8.1.1 ([c2ccab2](https://github.com/cysp/terraform-provider-contentful/commit/c2ccab27a7a071ad32e1ae711b1467f949e817c7))
+* **deps:** bump step-security/harden-runner from 2.16.0 to 2.16.1 ([8807d28](https://github.com/cysp/terraform-provider-contentful/commit/8807d28dd9ee90f49397fa53daa6f1e83bf3ad8e))
+* **deps:** bump step-security/harden-runner from 2.16.1 to 2.18.0 ([57e0265](https://github.com/cysp/terraform-provider-contentful/commit/57e02654433764bcd9b244aaf5c2db93bb53f4d0))
+* **deps:** bump step-security/harden-runner from 2.18.0 to 2.19.0 ([8176d57](https://github.com/cysp/terraform-provider-contentful/commit/8176d57f286d1133859978175a90ec17d38da304))
+* **github/workflows:** allow queuing of testacc jobs ([0eee50f](https://github.com/cysp/terraform-provider-contentful/commit/0eee50f31e0bdb9cf60279244dbab7145da16554))
+* **github/workflows:** bump golangci-lint to v2.9.0 ([55135e7](https://github.com/cysp/terraform-provider-contentful/commit/55135e70ce20342f38fc34c7c836c4c5d5d33d56))
+
+## [0.0.52](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.51...v0.0.52) (2026-02-16)
+
+
+### Features
+
+* **provider/environment:** expose environment status ([60a33e6](https://github.com/cysp/terraform-provider-contentful/commit/60a33e6134acc8307e21ca87535057d4c4c88a66))
+* **provider/environment:** introduce a data source which can be used to wait for an environment to be ready ([476dd3c](https://github.com/cysp/terraform-provider-contentful/commit/476dd3c45d6efbfb98e79c3335de8d56ce74e05a))
+
+
+### Bug fixes
+
+* **provider/app_signing_secret:** use correct log identifiers ([b510d4b](https://github.com/cysp/terraform-provider-contentful/commit/b510d4b5954eab155a3927f34aa24f0dfe581c06))
+
+
+### Documentation
+
+* create readme ([a3e183f](https://github.com/cysp/terraform-provider-contentful/commit/a3e183fcd590aeb69dc4d4aab49f5343557df4d8))
+* update overview description ([2e55d30](https://github.com/cysp/terraform-provider-contentful/commit/2e55d30bbe464fdd082fab691d9b4e2f31d2c90a))
+
+
+### Refactoring
+
+* **contentful-management-go:** require environment statuses ([418051a](https://github.com/cysp/terraform-provider-contentful/commit/418051a9a4f14c0c51167f8ee2cab93032f4bec0))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([b400cae](https://github.com/cysp/terraform-provider-contentful/commit/b400caeffdddca91413cfdc7db15fd8803854a13))
+* **deps:** bump indirect dependencies ([9a89b08](https://github.com/cysp/terraform-provider-contentful/commit/9a89b087fcec4f6d0ed74948e049213fb73d05ea))
+* **deps:** bump indirect dependencies ([ef9a0ee](https://github.com/cysp/terraform-provider-contentful/commit/ef9a0ee02d614bf0ae8ab4b94fbb450fcbbffd3c))
+* **deps:** bump indirect dependencies ([61c2d90](https://github.com/cysp/terraform-provider-contentful/commit/61c2d90733155df8741d48ffb5ac0ef53ebfeaa3))
+* **deps:** bump indirect dependencies ([4f24b9b](https://github.com/cysp/terraform-provider-contentful/commit/4f24b9b41062b67b6b093297833ef8e56f31819a))
+* **deps:** bump indirect dependencies ([3e74fbc](https://github.com/cysp/terraform-provider-contentful/commit/3e74fbcbcbfb30c6ec28e41aa3da053099e8ff39))
+
+## [0.0.51](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.50...v0.0.51) (2026-02-01)
+
+
+### Bug fixes
+
+* **provider/content-type:** preserve null metadata annotations ([a90a9d2](https://github.com/cysp/terraform-provider-contentful/commit/a90a9d207dfaeda57b13bcd2da9e156656ae5590))
+
+
+### Tests
+
+* **contentful-management-go:** refactor integration test to use local test server ([5774d25](https://github.com/cysp/terraform-provider-contentful/commit/5774d25acba150fdbfd3459f3af402090ae2acec))
+* **provider/content-type:** test round-tripping content-type model ([e5138fb](https://github.com/cysp/terraform-provider-contentful/commit/e5138fb556771ced277b92cda9829605814b42b4))
+* **provider:** extract useful test data generators ([ba8be4b](https://github.com/cysp/terraform-provider-contentful/commit/ba8be4bf449c71d3941d9f86026c27289fa94cec))
+* **provider:** organise entry test data ([ec4fad6](https://github.com/cysp/terraform-provider-contentful/commit/ec4fad6b991bc61fffcab51e722cf1e2b6bac73a))
+
+
+### Refactoring
+
+* **contentful-management-go:** remove unused created-at and updated-at timestamp fields ([4036ad5](https://github.com/cysp/terraform-provider-contentful/commit/4036ad597c6ab6f1ac7fdaae24905887f18c0512))
+* **provider:** prioritise injected configuration ([ef0b83f](https://github.com/cysp/terraform-provider-contentful/commit/ef0b83f4aae30bc84785a15c258ffb0bea7881af))
+
+
+### Maintenance
+
+* **deps:** bump actions/attest-build-provenance from 3.1.0 to 3.2.0 ([413d59f](https://github.com/cysp/terraform-provider-contentful/commit/413d59fb245450c96034865b2df482a4ba19af02))
+* **deps:** bump actions/checkout from 6.0.1 to 6.0.2 ([b1e3e92](https://github.com/cysp/terraform-provider-contentful/commit/b1e3e9243cf4303184444ae1999e55e98c1cd1cc))
+* **deps:** bump actions/setup-go from 6.1.0 to 6.2.0 ([7165c02](https://github.com/cysp/terraform-provider-contentful/commit/7165c025cc2e9ab68f08e161d95c76212332c435))
+* **deps:** bump indirect dependencies ([a0a1d16](https://github.com/cysp/terraform-provider-contentful/commit/a0a1d16163d00b527e553a6516daf760d508aa4d))
+* **deps:** bump indirect dependencies ([f5aa296](https://github.com/cysp/terraform-provider-contentful/commit/f5aa296c575d692da2bdedb9bc4b0ffd9f02b33d))
+* **deps:** bump indirect dependencies ([a97a436](https://github.com/cysp/terraform-provider-contentful/commit/a97a4364ed578c1b429d0b62dfe3e56b44a2fed1))
+* **deps:** bump indirect dependencies ([8f9adfe](https://github.com/cysp/terraform-provider-contentful/commit/8f9adfe3cc52e8036a460efe8808c93addeeeb88))
+* **deps:** bump indirect dependencies ([647eb47](https://github.com/cysp/terraform-provider-contentful/commit/647eb4786ffbd943ef410175173aa3a5774514ed))
+* **deps:** bump peter-evans/create-pull-request from 8.0.0 to 8.1.0 ([20ab164](https://github.com/cysp/terraform-provider-contentful/commit/20ab1644aab860e0836b2241a5dcc3a99e374778))
+* **deps:** use go 1.25 ([9cbf246](https://github.com/cysp/terraform-provider-contentful/commit/9cbf246555453f1d641f87990d5e782669e9971d))
+* **github/workflows:** bump golangci-lint to v2.7.2 ([dd07140](https://github.com/cysp/terraform-provider-contentful/commit/dd07140b2827f87faa11d9953d5f6c77b180499a))
+
+## [0.0.50](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.49...v0.0.50) (2026-01-05)
+
+
+### Features
+
+* **contentful-management-go/testing:** remove special-cased nonexistent identifiers ([7731ce0](https://github.com/cysp/terraform-provider-contentful/commit/7731ce0d94e1396ad93fb4ae6d232d85055de98d))
+* **contentful-management-go:** implement tag management ([a1349cf](https://github.com/cysp/terraform-provider-contentful/commit/a1349cf4cb27a64867f51c52bf38092ec8eed623))
+* **provider/tag:** introduce tag resource ([0c6d10f](https://github.com/cysp/terraform-provider-contentful/commit/0c6d10fdac548c37a2f95aae308b47af5d16b1ef))
+
+
+### Bug fixes
+
+* **provider/entry:** correctly roundtrip entry metadata ([b5885f2](https://github.com/cysp/terraform-provider-contentful/commit/b5885f2b372b967a003e677d5134ecd7384b5f4f))
+
+
+### Tests
+
+* **provider/entry:** refactor model conversion to use existing utility ([091b990](https://github.com/cysp/terraform-provider-contentful/commit/091b990fb5c260c01ccdae223271b2b04c6a9039))
+* **provider/entry:** refactor rapid generator ([566bbb1](https://github.com/cysp/terraform-provider-contentful/commit/566bbb14c1d9a3701b8d811a91f5aa23a85472fc))
+
+
+### Refactoring
+
+* **provider/entry:** introduce constructor for entry identity models ([dbb5beb](https://github.com/cysp/terraform-provider-contentful/commit/dbb5bebfb8b86dfbf51d61196084e785f863d236))
+* **provider/typed:** allow the zero value for null and unknown lists and maps ([1c613f7](https://github.com/cysp/terraform-provider-contentful/commit/1c613f7e4638cf611d607bfe18836e32d93345ca))
+* **provider:** simplify identity model creation for multipart ids ([2ec9a43](https://github.com/cysp/terraform-provider-contentful/commit/2ec9a431a9b44cdffd870cbe85fa87444adba7de))
+* **provider:** simplify multipart identity model construction ([eed5c9b](https://github.com/cysp/terraform-provider-contentful/commit/eed5c9bb09960a68918acc2269d04a50c564fc9d))
+
+
+### Maintenance
+
+* **deps:** bump actions/attest-build-provenance from 3.0.0 to 3.1.0 ([fe01f0f](https://github.com/cysp/terraform-provider-contentful/commit/fe01f0f242f0e88397064e58a6e464bb823b7f6c))
+* **deps:** bump indirect dependencies ([5bc0177](https://github.com/cysp/terraform-provider-contentful/commit/5bc0177edc8700e71858333066e492d7cf326c81))
+* **deps:** bump indirect dependencies ([6b64497](https://github.com/cysp/terraform-provider-contentful/commit/6b6449764de37ec0cfde8008057fa5a6800ed7ef))
+* **deps:** bump indirect dependencies ([3002c8d](https://github.com/cysp/terraform-provider-contentful/commit/3002c8d8ed42575efc956beff16acf1f582e1f09))
+* **github/workflows:** limit acceptance test steps to only run acceptance tests ([eb9c012](https://github.com/cysp/terraform-provider-contentful/commit/eb9c012fa2766e4cf0cb9cdbd453eb638a5086ca))
+* **github/workflows:** run integration tests using only the latest terraform version ([877fd0f](https://github.com/cysp/terraform-provider-contentful/commit/877fd0ffcbd3d161707489a3b7b696e3192aaf7b))
+* **golangci-lint:** disable noglobals in test files ([67efd0b](https://github.com/cysp/terraform-provider-contentful/commit/67efd0bb0b2599798cdbc24db5a51c5ebf8b3629))
+
+## [0.0.49](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.48...v0.0.49) (2025-12-16)
+
+
+### Features
+
+* **contentful-management-go/testing:** implement optimistic locking ([9104e9f](https://github.com/cysp/terraform-provider-contentful/commit/9104e9fee3a1d7e01d059c487359a933efbb2be8))
+
+
+### Bug fixes
+
+* **provider/editor_interface:** maintain per-space-environment version offsets on content type changes ([89f950f](https://github.com/cysp/terraform-provider-contentful/commit/89f950f0824642e2dbb78f7d1cf69e46aa7d7c95))
+
+
+### Tests
+
+* **provider/editor_interface:** test content type resource interaction ([5055193](https://github.com/cysp/terraform-provider-contentful/commit/50551931a4e96e46d008559cadce6d3d1b3a91cd))
+
+
+### Refactoring
+
+* **contentful-management-go:** move resource map types from testing to cmgo ([69b225c](https://github.com/cysp/terraform-provider-contentful/commit/69b225c01bd1232c80d1b07ad30ce98112200763))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([b1f56f4](https://github.com/cysp/terraform-provider-contentful/commit/b1f56f425bd905c524f00ac2c6b10c8a864e4c2b))
+* **deps:** bump indirect dependencies ([8a9a44c](https://github.com/cysp/terraform-provider-contentful/commit/8a9a44cf480db3a0125bf5ff179ef33e35f68abb))
+
+## [0.0.48](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.47...v0.0.48) (2025-12-11)
+
+**JSON in state** — Normalization can change the text of JSON strings and round large integers. Check outputs that compare encoded text. If exact numbers matter, use v0.0.63 or later and refresh before writing.
+
+
+### Bug fixes
+
+* **provider:** normalise json encoded values before saving into state ([a25a2b1](https://github.com/cysp/terraform-provider-contentful/commit/a25a2b1f6136e0df1d927d56d5e0530b08260b50))
+
+
+### Maintenance
+
+* **deps:** bump codecov/codecov-action from 5.5.1 to 5.5.2 ([89349a6](https://github.com/cysp/terraform-provider-contentful/commit/89349a64af7d017f579e48ebc3a3575846d61c9b))
+* **deps:** bump indirect dependencies ([acd60e7](https://github.com/cysp/terraform-provider-contentful/commit/acd60e7337f3c10607b5a7d392f234c92db30a72))
+* **deps:** bump indirect dependencies ([df53e11](https://github.com/cysp/terraform-provider-contentful/commit/df53e11c11f648fefe844377a39ba3eb905c1a37))
+* **deps:** bump peter-evans/create-pull-request from 7.0.11 to 8.0.0 ([a644754](https://github.com/cysp/terraform-provider-contentful/commit/a64475473ce14128d003872c112ff9127524285f))
+* **deps:** bump peter-evans/create-pull-request from 7.0.9 to 7.0.11 ([4013f64](https://github.com/cysp/terraform-provider-contentful/commit/4013f64bcb1b454ab0ed9791c81918f4b024af6b))
+
+## [0.0.47](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.46...v0.0.47) (2025-12-07)
+
+
+### Bug fixes
+
+* **provider/resource_provider:** ensure identity is updated after resource update ([d821166](https://github.com/cysp/terraform-provider-contentful/commit/d82116633b3d8b15a29691fc03a540f2e23f1ce8))
+* **provider/resource_type:** ensure identity is updated after resource update ([30c58a9](https://github.com/cysp/terraform-provider-contentful/commit/30c58a99b5498723bae42461fa05a41c196e6d85))
+
+
+### Documentation
+
+* **provider:** add example for entry list resource ([5870f2f](https://github.com/cysp/terraform-provider-contentful/commit/5870f2ff392413c4a3d3904513627e565d70ac3e))
+
+
+### Refactoring
+
+* **provider/role:** remove unnecessary error check ([0401be4](https://github.com/cysp/terraform-provider-contentful/commit/0401be414fc8c4ba4fef75ba0b1862882d19da24))
+* **provider:** align naming of model variables to indicate their source ([58f81a2](https://github.com/cysp/terraform-provider-contentful/commit/58f81a2107623737dc930f6fb2be925cca10b005))
+
+
+### Maintenance
+
+* gitignore build product ([8787d73](https://github.com/cysp/terraform-provider-contentful/commit/8787d73aef5723cd46ccf22a44c7e67ae59c5c56))
+
+## [0.0.46](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.45...v0.0.46) (2025-12-06)
+
+
+### Features
+
+* **contentful-management-go:** enable request options ([c48d24d](https://github.com/cysp/terraform-provider-contentful/commit/c48d24d4fea4dbdc8e5eacb6195b55c651766338))
+* **provider/content_type:** implement list resource ([33d3343](https://github.com/cysp/terraform-provider-contentful/commit/33d3343f8d1545829b451449ddd08386d51e1bf4))
+* **provider/entry:** implement taxonomy concept linking ([4ceb33b](https://github.com/cysp/terraform-provider-contentful/commit/4ceb33bb2cdf5dcf2dd793311b4388f70158a5e3))
+* **provider/entry:** introduce list resource ([75a1b8a](https://github.com/cysp/terraform-provider-contentful/commit/75a1b8a73930e60a6c557b0505edd26638d58c97))
+
+
+### Documentation
+
+* **provider:** consistently use variables in examples ([0f5fbcc](https://github.com/cysp/terraform-provider-contentful/commit/0f5fbcce368ee0f01db147662bfa75a61a072030))
+* **provider:** document team and team space membership resources ([ba4b449](https://github.com/cysp/terraform-provider-contentful/commit/ba4b449ffebc5082c6949645a4b9eb9c9242b08d))
+* **provider:** include plannable resource import examples ([b7e653f](https://github.com/cysp/terraform-provider-contentful/commit/b7e653fce9d7d5142e872e235786878a58d3057a))
+* **provider:** update to current templates ([980fed5](https://github.com/cysp/terraform-provider-contentful/commit/980fed51cbf230c5e9388cc09f222f7e6bda1c5d))
+
+
+### Refactoring
+
+* **contentful-management-go:** extract a named type for content type collection responses ([48ad164](https://github.com/cysp/terraform-provider-contentful/commit/48ad164311b711b61b4b49ce88648e00e7eddb7d))
+* **contentful-management-go:** organise openapi route definitions ([5c4b70c](https://github.com/cysp/terraform-provider-contentful/commit/5c4b70ca2e6f745d1747e2d313f046636bf9a91a))
+* **provider/content_type:** rename list resource implementation ([ee1e515](https://github.com/cysp/terraform-provider-contentful/commit/ee1e515be4f4b6fe6a0f0d04a031a938beba9463))
+* **provider/content_type:** simplify response handling and diagnostics ([ae81f62](https://github.com/cysp/terraform-provider-contentful/commit/ae81f62c20eef4bc7c529472e9b3ea86125353d1))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 5.0.1 to 6.0.0 ([4c381bb](https://github.com/cysp/terraform-provider-contentful/commit/4c381bb2fd34b9d42702c8a5875a4701fcfa5b47))
+* **deps:** bump actions/checkout from 6.0.0 to 6.0.1 ([21374e7](https://github.com/cysp/terraform-provider-contentful/commit/21374e7acbc1d105b4be1c121cfc88a46dcea8b4))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([0707c16](https://github.com/cysp/terraform-provider-contentful/commit/0707c16ba292ff7d5c80ba0da3ea13d4014e5934))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([ab00a78](https://github.com/cysp/terraform-provider-contentful/commit/ab00a784b197cbac2636061ff781490b36dd9373))
+* **deps:** bump github.com/ogen-go/ogen from 1.16.0 to 1.17.0 ([f1d2cec](https://github.com/cysp/terraform-provider-contentful/commit/f1d2cec91350c700db4de68e9ca3fc1cb5f691fb))
+* **deps:** bump golangci/golangci-lint-action from 9.0.0 to 9.1.0 ([ae36b9c](https://github.com/cysp/terraform-provider-contentful/commit/ae36b9c6e6c89011d00c03b733f9e693ed4cba28))
+* **deps:** bump golangci/golangci-lint-action from 9.1.0 to 9.2.0 ([2c34073](https://github.com/cysp/terraform-provider-contentful/commit/2c34073576fe0371579055b1131b166815721eaa))
+* **deps:** bump indirect dependencies ([d9b2dd7](https://github.com/cysp/terraform-provider-contentful/commit/d9b2dd7222c207eda0ddd784232900c1115c7ec0))
+* **deps:** bump indirect dependencies ([5bb5679](https://github.com/cysp/terraform-provider-contentful/commit/5bb5679b15706773a209cd54ea4a9235aded04aa))
+* **deps:** bump indirect dependencies ([a4eeaff](https://github.com/cysp/terraform-provider-contentful/commit/a4eeaff817757a8b8d287d3774c485cac9fd1298))
+* **deps:** bump indirect dependencies ([e104728](https://github.com/cysp/terraform-provider-contentful/commit/e104728f69710fa508890b751972734c792a7ef0))
+* **deps:** bump peter-evans/create-pull-request from 7.0.8 to 7.0.9 ([2f38697](https://github.com/cysp/terraform-provider-contentful/commit/2f38697bf4b51fa6fe4aa05be22f339e8b4bf253))
+* **github/workflows:** test against terraform 1.14 ([899670a](https://github.com/cysp/terraform-provider-contentful/commit/899670a613cc2527bdcfa6d6fa0a152077c44115))
+* **github/workflows:** use cyspbot to update indirect dependencies ([636b022](https://github.com/cysp/terraform-provider-contentful/commit/636b0226893971d79dbeedee8daf9bf6973f3940))
+
+## [0.0.45](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.44...v0.0.45) (2025-11-20)
+
+**Content Type fields** — Omitting `default_value` can now plan to remove an existing default. Configure the value you want to keep.
+
+
+### Features
+
+* **provider/content_type:** reduce diff noise of default field values ([57a624e](https://github.com/cysp/terraform-provider-contentful/commit/57a624e55b97a967ee630f50aea5ee6af74ca533))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 5.0.0 to 5.0.1 ([8eeefc8](https://github.com/cysp/terraform-provider-contentful/commit/8eeefc84fc3280faf55e778a664b84984e4d3f87))
+* **deps:** bump actions/setup-go from 6.0.0 to 6.1.0 ([db7ed84](https://github.com/cysp/terraform-provider-contentful/commit/db7ed84a06f0e747173778a229173f95c936f767))
+* **deps:** bump github.com/go-faster/jx from 1.1.0 to 1.2.0 ([8ea62ba](https://github.com/cysp/terraform-provider-contentful/commit/8ea62ba19df153781e96738d8b5bbba15f2d5335))
+* **deps:** bump indirect dependencies ([3997b93](https://github.com/cysp/terraform-provider-contentful/commit/3997b935545021047c62d275062a7df20f72f887))
+
+## [0.0.44](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.43...v0.0.44) (2025-11-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Resource Providers and Resource Types** — The provider removes `contentful_app_definition_resource_provider` and `contentful_app_definition_resource_type`, including support for moving their state. If either remains in state, use v0.0.43 to complete the migration described under v0.0.37 before upgrading.
+
+### Features
+
+* **provider:** remove deprecated app definition resource provider and resource type ([b72c8c0](https://github.com/cysp/terraform-provider-contentful/commit/b72c8c05accfe0cf4493206376c73d43aa632782))
+
+
+### Bug fixes
+
+* **github/workflows/update-indirect-dependencies:** use go version from go.mod ([ee0696c](https://github.com/cysp/terraform-provider-contentful/commit/ee0696c27988d4cf9480c8a69ae4953b32b1a706))
+
+
+### Refactoring
+
+* **provider/app_definition:** rename internal resource type to remove duplication ([d6f0958](https://github.com/cysp/terraform-provider-contentful/commit/d6f095896e58615faa99c4c3d0bf6ee804beaf16))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([08dc898](https://github.com/cysp/terraform-provider-contentful/commit/08dc898212e793c9e56413241714c88ec5394c9a))
+
+## [0.0.43](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.42...v0.0.43) (2025-11-17)
+
+
+### Features
+
+* **contentful-management-go:** implement team management ([95a411b](https://github.com/cysp/terraform-provider-contentful/commit/95a411bf69739f8dbafd26b399b1b359a09dc849))
+* **contentful-management-go:** implement team space membership management ([f18552c](https://github.com/cysp/terraform-provider-contentful/commit/f18552c387bef3efa32f7113eb9a746e1308e777))
+* **provider:** introduce team resource ([b2106fb](https://github.com/cysp/terraform-provider-contentful/commit/b2106fb167e38618c02da180545b6927b29196cb))
+* **provider:** introduce team space membership resource ([b8280a5](https://github.com/cysp/terraform-provider-contentful/commit/b8280a5222f505130190664bdc77a1b43173ca42))
+
+
+### Bug fixes
+
+* **provider/content_type_counter:** make concurrency safe ([78f9b15](https://github.com/cysp/terraform-provider-contentful/commit/78f9b15585aadf9bdc3b243d9fc635bd86f8b2cc))
+
+
+### Tests
+
+* **provider:** use mocked server for marketplace app definition test ([6cc10ba](https://github.com/cysp/terraform-provider-contentful/commit/6cc10baea08e7ae7977c848400bc4604b2c4931f))
+
+
+### Refactoring
+
+* **contentful-management-go:** create constructors for link and sys structs ([30d1b3d](https://github.com/cysp/terraform-provider-contentful/commit/30d1b3de911d0e9f70e22eb225bf6c7c1266c131))
+* **contentful-management-go:** update casing of api key to match golang style ([aaea660](https://github.com/cysp/terraform-provider-contentful/commit/aaea6609482d93a48a3c5de45dededec5961a129))
+* **provider/content_type_counter:** clarify member naming ([1df84db](https://github.com/cysp/terraform-provider-contentful/commit/1df84db47cb184f307b3e40efff8648a6123aaf3))
+
+## [0.0.42](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.41...v0.0.42) (2025-11-15)
+
+
+### Bug fixes
+
+* address golangci-lint findings ([9e9d726](https://github.com/cysp/terraform-provider-contentful/commit/9e9d726c479dc9a3c46ce030939cd73ce7e5a76b))
+
+
+### Documentation
+
+* **provider:** add field descriptions ([cb418c6](https://github.com/cysp/terraform-provider-contentful/commit/cb418c69a5579b50271973ea1476eb50b4cc3d00))
+
+
+### Refactoring
+
+* **content-management-go:** improve schema consistency and simplification ([3d49239](https://github.com/cysp/terraform-provider-contentful/commit/3d49239aa1ea13116130b8f96ed3abdf0d0c70b8))
+
+
+### Maintenance
+
+* **deps:** bump github.com/hashicorp/terraform-plugin-log ([fe66759](https://github.com/cysp/terraform-provider-contentful/commit/fe6675913b7b132a8c819bbae12315f9de46af61))
+* **deps:** bump go to v1.25.4 ([f5aa410](https://github.com/cysp/terraform-provider-contentful/commit/f5aa410bd60e093f974dfaf8c6c292d633c872b3))
+* **deps:** bump golangci/golangci-lint-action from 8.0.0 to 9.0.0 ([1c8d109](https://github.com/cysp/terraform-provider-contentful/commit/1c8d109e03ba16d357dac0a726533435982764ee))
+* **deps:** bump indirect dependencies ([bb1b73a](https://github.com/cysp/terraform-provider-contentful/commit/bb1b73a7260fcdf1b9f4c6a3238b5cffb79438b6))
+* **deps:** bump indirect dependencies ([b98d385](https://github.com/cysp/terraform-provider-contentful/commit/b98d385bd27a76639141f8df9bd932819b4bed95))
+* **deps:** bump indirect dependencies ([75be864](https://github.com/cysp/terraform-provider-contentful/commit/75be864bb6161193fb0ee58789f1abf85af68256))
+* **deps:** bump indirect dependencies ([e2c624d](https://github.com/cysp/terraform-provider-contentful/commit/e2c624d5fdc88cdab852fc9570a67d4fa79b0d11))
+* **github/workflows:** update golangci-lint to v2.6.2 ([fa0f759](https://github.com/cysp/terraform-provider-contentful/commit/fa0f7598fa23dcb04b03a8befcfe9c0baf4d991c))
+
+## [0.0.41](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.40...v0.0.41) (2025-11-04)
+
+
+### Features
+
+* **contentful-management-go:** support environment and environment alias management ([72f87fd](https://github.com/cysp/terraform-provider-contentful/commit/72f87fdb54c075d39bbfaebf079473e5634742d1))
+* **provider:** introduce environment alias resource ([a29f31b](https://github.com/cysp/terraform-provider-contentful/commit/a29f31ba1ab1ce5bf1f8662edbf1b7b3e74bfe3e))
+* **provider:** introduce environment resource ([10b897f](https://github.com/cysp/terraform-provider-contentful/commit/10b897f23cbd8a30468dd3bb96a4ee4c7063a2e6))
+
+
+### Documentation
+
+* update configuration examples ([fab5651](https://github.com/cysp/terraform-provider-contentful/commit/fab56515f74d81fa12a64b5cd43599482d2323cf))
+
+
+### Refactoring
+
+* **contentful-management-go:** alphabetise paths in openapi definition ([01ab939](https://github.com/cysp/terraform-provider-contentful/commit/01ab9391ade18bb90319664305dfbc95014313a9))
+* **contentful-management-go:** decompose composite sys schemas ([a2d4a5a](https://github.com/cysp/terraform-provider-contentful/commit/a2d4a5af3291275fd82fce0054b1aa3735f9b3cd))
+* **contentful-management-go:** directly reference extracted schema components ([f3bd169](https://github.com/cysp/terraform-provider-contentful/commit/f3bd1694580af7095edac1d186603d2fbdc816bd))
+* **contentful-management-go:** extract api-key schema fragments ([403defc](https://github.com/cysp/terraform-provider-contentful/commit/403defcd1a4aa709c774e3fb96bc3e9895e7849b))
+* **contentful-management-go:** extract app-definition schema fragments ([1ff25b4](https://github.com/cysp/terraform-provider-contentful/commit/1ff25b496f0eb46de4872afc2655905461110d55))
+* **contentful-management-go:** extract app-installation schema fragments ([1e7c1eb](https://github.com/cysp/terraform-provider-contentful/commit/1e7c1eb3e24280b99d23cfe88e7ac009df856c69))
+* **contentful-management-go:** extract app-signing-secret schema fragments ([77f457a](https://github.com/cysp/terraform-provider-contentful/commit/77f457a2118a8e487df7944670719414e1e127ff))
+* **contentful-management-go:** extract content-type schema fragments ([bec317d](https://github.com/cysp/terraform-provider-contentful/commit/bec317d23a04a86b7f893089bff6ca46c0d03600))
+* **contentful-management-go:** extract editor-interface schema fragments ([3e20998](https://github.com/cysp/terraform-provider-contentful/commit/3e20998a71ee3c735ea6a9f34f4aa37bdf908c8c))
+* **contentful-management-go:** extract entry schema fragments ([b54d119](https://github.com/cysp/terraform-provider-contentful/commit/b54d119cae976dad99f8c026597cff9acf16d68b))
+* **contentful-management-go:** extract error schema fragments ([169f263](https://github.com/cysp/terraform-provider-contentful/commit/169f263b02ede2704ead61d615250937edfb36f0))
+* **contentful-management-go:** extract extension schema fragments ([282820c](https://github.com/cysp/terraform-provider-contentful/commit/282820cba9dc25c41a77a6a2a55170a49dcb85a8))
+* **contentful-management-go:** extract link schema components into separate files ([65eb687](https://github.com/cysp/terraform-provider-contentful/commit/65eb6874d6b26cba4a8459c456095df583963ed7))
+* **contentful-management-go:** extract personal-access-token schema fragments", ([c962f52](https://github.com/cysp/terraform-provider-contentful/commit/c962f526ec2f7f782c5bcb8524dca36f0484ac03))
+* **contentful-management-go:** extract preview-api-key schema fragments ([38a860b](https://github.com/cysp/terraform-provider-contentful/commit/38a860b03899dae926733f0b59726a90ae98303d))
+* **contentful-management-go:** extract resource-provider schema fragments ([12bdddc](https://github.com/cysp/terraform-provider-contentful/commit/12bdddcaae168b954bfc5e115cb747eb8809ce54))
+* **contentful-management-go:** extract resource-type schema fragments ([d51d00d](https://github.com/cysp/terraform-provider-contentful/commit/d51d00d97c2bd02329c26bd49483ce2cd16b122a))
+* **contentful-management-go:** extract role schema fragments ([53ed59f](https://github.com/cysp/terraform-provider-contentful/commit/53ed59f39c6938d1872ea57255fef4fac868d721))
+* **contentful-management-go:** extract space-enablement schema fragments ([18396cb](https://github.com/cysp/terraform-provider-contentful/commit/18396cbda0e98d2d3c0059c1fc7595e10b52b7d2))
+* **contentful-management-go:** extract user schema fragments ([0891bd5](https://github.com/cysp/terraform-provider-contentful/commit/0891bd5b29ccfbfa7eee2815053928981ec6f6bb))
+* **contentful-management-go:** extract webhook-definition schema fragments ([822dbeb](https://github.com/cysp/terraform-provider-contentful/commit/822dbeb263eede5bb1617f71c85afd071685090f))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([7bca3ba](https://github.com/cysp/terraform-provider-contentful/commit/7bca3baea6c27cd75bafa4691f258bceb5ccfc47))
+* **deps:** bump indirect dependencies ([3744f3e](https://github.com/cysp/terraform-provider-contentful/commit/3744f3e712f1a1f0026f504a48587187d2d70183))
+* **deps:** bump indirect dependencies ([200ac6b](https://github.com/cysp/terraform-provider-contentful/commit/200ac6b4cd872ccd3dd297838ebc8497956761f5))
+
+## [0.0.40](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.39...v0.0.40) (2025-10-29)
+
+
+### Features
+
+* **contentful-management-go:** implement content entry management ([8969012](https://github.com/cysp/terraform-provider-contentful/commit/89690124289dfe4834de874db8287869f2beb19e))
+* **contentful-management-go:** implement content entry publishing ([2a4e899](https://github.com/cysp/terraform-provider-contentful/commit/2a4e899c8ba02dbb536b43531b0d027da5689b1c))
+* **provider/entry:** publish entries ([7f07042](https://github.com/cysp/terraform-provider-contentful/commit/7f070425f15efca73b3586f629b107f22b2215d2))
+* **provider/role:** replace roles if their space id is changed ([3888945](https://github.com/cysp/terraform-provider-contentful/commit/3888945b8fe05688f8abc498e7e17fa4ef4869eb))
+* **provider/space_enablements:** replace space enablements if their space id is changed ([3c414b7](https://github.com/cysp/terraform-provider-contentful/commit/3c414b768fd14b05daf8d7b111df3236cbe4b5d7))
+* **provider:** consistently use state for unknown resource identifiers ([d971372](https://github.com/cysp/terraform-provider-contentful/commit/d971372f727aec4c270af5a4e42bba0417092e7b))
+* **provider:** introduce content entry resource ([d47bac5](https://github.com/cysp/terraform-provider-contentful/commit/d47bac54d3d88af924331c7223b14c460f8c5fef))
+* **provider:** introduce typedmap element inspection and mutation by key ([71f65d9](https://github.com/cysp/terraform-provider-contentful/commit/71f65d9139d57f178c71bcf89eec7edb437e57d2))
+
+
+### Maintenance
+
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([e32637e](https://github.com/cysp/terraform-provider-contentful/commit/e32637e21bfc11b7dfaca7b50fddc081d1bd0ee1))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework-validators ([f721460](https://github.com/cysp/terraform-provider-contentful/commit/f721460a64b134ede5424f4e7462243594a94bd5))
+* **deps:** bump github.com/ogen-go/ogen from 1.15.2 to 1.16.0 ([00ed7ff](https://github.com/cysp/terraform-provider-contentful/commit/00ed7ffc68eccb7338adbaeae78575641fd5bfd3))
+* **deps:** bump indirect dependencies ([83a4bba](https://github.com/cysp/terraform-provider-contentful/commit/83a4bba957621a3044360d83103544fd5e2f3581))
+* **deps:** bump indirect dependencies ([b373ef8](https://github.com/cysp/terraform-provider-contentful/commit/b373ef88b6ab4bcb5cfba83d8cdc679dd2fee309))
+* **deps:** bump indirect dependencies ([68bbaca](https://github.com/cysp/terraform-provider-contentful/commit/68bbaca6132562cc8bbb01a08c09c9abddeb6ca3))
+* **deps:** bump indirect dependencies ([5fba35d](https://github.com/cysp/terraform-provider-contentful/commit/5fba35de6b61c7adb87d33f1772eeb457ec959c9))
+* **deps:** bump indirect dependencies ([033a748](https://github.com/cysp/terraform-provider-contentful/commit/033a748e0ad8a851ea514afd179743377c791b22))
+* **deps:** bump indirect dependencies ([bd13756](https://github.com/cysp/terraform-provider-contentful/commit/bd1375641053c6c90dedf28f7eed112cf8081985))
+* **github/workflows:** use custom github token for indirect dependency updates ([1a1cacb](https://github.com/cysp/terraform-provider-contentful/commit/1a1cacb20cc2f58b2c7e90dabaab6e640be33711))
+
+## [0.0.39](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.38...v0.0.39) (2025-10-06)
+
+
+### Features
+
+* **provider:** introduce function for copying matching attributes between object types ([cb7c934](https://github.com/cysp/terraform-provider-contentful/commit/cb7c9344ae816b1296c71e6174d1f6999e3438e8))
+* **provider:** populate resource identity during import ([795dce1](https://github.com/cysp/terraform-provider-contentful/commit/795dce113e733ac28c88616ee24de8589d4d6530))
+* **provider:** set resource identities ([1efb5b1](https://github.com/cysp/terraform-provider-contentful/commit/1efb5b1d4b9bafc1f9a2428d4c7ae1db6366fa7e))
+* **terraform-plugin-framework-reflection:** support fields in embedded structs ([638c69d](https://github.com/cysp/terraform-provider-contentful/commit/638c69d486a1950408bac4a9362f3d8a99f491e7))
+
+
+### Refactoring
+
+* **contentful-management-go:** change error facade from one-of to any-of ([ff96988](https://github.com/cysp/terraform-provider-contentful/commit/ff9698803c7d205528a9cf2b525d53d6bd743f67))
+* **provider:** extract a general id identity model ([f5879e1](https://github.com/cysp/terraform-provider-contentful/commit/f5879e1927ce64c780265702a1f91123d44395b4))
+
+
+### Maintenance
+
+* **deps:** bump actions/setup-go from 5.5.0 to 6.0.0 ([1d9371b](https://github.com/cysp/terraform-provider-contentful/commit/1d9371b03f0a22bb91375753480b56c3f555f1bf))
+* **deps:** bump codecov/codecov-action from 5.5.0 to 5.5.1 ([4a5a78c](https://github.com/cysp/terraform-provider-contentful/commit/4a5a78c5bf498594985d0988add69ec092c631a9))
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([520e60c](https://github.com/cysp/terraform-provider-contentful/commit/520e60cd95ee53ac5ef15626a36266e2d66c26a4))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([5af0afb](https://github.com/cysp/terraform-provider-contentful/commit/5af0afb370b0dc2b1de82e054bd48995333d611d))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([60a8c66](https://github.com/cysp/terraform-provider-contentful/commit/60a8c66ad2a2238cb7c0afc555c6976d71e5a24d))
+* **deps:** bump github.com/ogen-go/ogen from 1.14.0 to 1.15.0 ([11b5026](https://github.com/cysp/terraform-provider-contentful/commit/11b502615983dcde5361d02045cb4c714501edc2))
+* **deps:** bump github.com/ogen-go/ogen from 1.15.0 to 1.15.1 ([0536702](https://github.com/cysp/terraform-provider-contentful/commit/0536702fa1a59c4117db2c3f158d394298104d4a))
+* **deps:** bump github.com/ogen-go/ogen from 1.15.1 to 1.15.2 ([46c7988](https://github.com/cysp/terraform-provider-contentful/commit/46c7988cf1e5e3ba28181b2489f0ce14d0b9f233))
+* **deps:** bump indirect dependencies ([d1b076b](https://github.com/cysp/terraform-provider-contentful/commit/d1b076b8b80f1b22b976892105170fcb8910ae5d))
+* **deps:** bump indirect dependencies ([5614f4f](https://github.com/cysp/terraform-provider-contentful/commit/5614f4fce3bbbde92da8c27cc4eb31945c997ccf))
+* **deps:** bump indirect dependencies ([327ee59](https://github.com/cysp/terraform-provider-contentful/commit/327ee59d5ebb95321c524a204049b6f3a397a70c))
+* **deps:** bump indirect dependencies ([0713460](https://github.com/cysp/terraform-provider-contentful/commit/07134605bed6f6860d4625f3096c3e6c04213f24))
+* **deps:** bump indirect dependencies ([66474bd](https://github.com/cysp/terraform-provider-contentful/commit/66474bd6a38eb3661b18752e8db02453438624b7))
+* **github/workflows:** test against terraform 1.13 ([ca03256](https://github.com/cysp/terraform-provider-contentful/commit/ca03256e5eca5ca5ce8bf108eb651991aafbcc8a))
+
+## [0.0.38](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.37...v0.0.38) (2025-08-30)
+
+
+### Documentation
+
+* **resources/contentful_resource_type:** correct example resource configuration ([edbfd10](https://github.com/cysp/terraform-provider-contentful/commit/edbfd10415357dd313098b0f0ec8e5ef88b8a80e))
+
+## [0.0.37](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.36...v0.0.37) (2025-08-30)
+
+**Resource Providers and Resource Types** — Move `contentful_app_definition_resource_provider` to `contentful_resource_provider` and `contentful_app_definition_resource_type` to `contentful_resource_type`. For Resource Types, keep `resource_type_id` and remove the `resource_provider_id` argument.
+
+Use `moved` blocks for the [Resource Provider](https://github.com/cysp/terraform-provider-contentful/blob/v0.0.37/internal/provider/testdata/TestAccResourceProviderResourceMovedFromAppDefinitionResourceProvider/2/main.tf) and [Resource Type](https://github.com/cysp/terraform-provider-contentful/blob/v0.0.37/internal/provider/testdata/TestAccResourceTypeResourceMovedFromAppDefinitionResourceType/2/main.tf). Review the plan for replacements and apply the moves before upgrading to v0.0.44.
+
+
+### Features
+
+* **provider/resource_resource_type:** remove unnecessary resource_provider_id argument ([a02e218](https://github.com/cysp/terraform-provider-contentful/commit/a02e218d800a525c90d2a5a7093eb166f6c1821b))
+
+
+### Documentation
+
+* **resources:** add missing resource examples ([0c3abdc](https://github.com/cysp/terraform-provider-contentful/commit/0c3abdc8fba039bad039c60b9920ee884c39143a))
+
+
+### Refactoring
+
+* **provider/resource_resource_provider:** rename from app_definition_resource_provider ([0af1e36](https://github.com/cysp/terraform-provider-contentful/commit/0af1e3670e03ac9e1e8f54c97926602b92883654))
+* **provider/resource_resource_type:** rename from app_definition_resource_type ([b03876f](https://github.com/cysp/terraform-provider-contentful/commit/b03876f5998e59908c4428d8427ab5bb59dc79da))
+* **provider:** consolidate model type testcases ([397b52d](https://github.com/cysp/terraform-provider-contentful/commit/397b52d661b33b137b9de9c84cfb426e37298893))
+
+## [0.0.36](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.35...v0.0.36) (2025-08-30)
+
+
+### Features
+
+* **provider:** introduce generic typed model object ([282cd3b](https://github.com/cysp/terraform-provider-contentful/commit/282cd3b3fd6c65376276701220c89a9747d2e742))
+* **terraform-plugin-framework-reflection:** detect excess attributes when setting attribute values ([12685df](https://github.com/cysp/terraform-provider-contentful/commit/12685df53e57a732c0a4b724b612accd6dd0f765))
+
+
+### Refactoring
+
+* **provider/content_type_metadata:** use generic typed model object ([f998ef7](https://github.com/cysp/terraform-provider-contentful/commit/f998ef72f3faad8cb34e045433bd62f5f177b6d1))
+* **provider/content_type:** use generic typed model object ([4d6b77a](https://github.com/cysp/terraform-provider-contentful/commit/4d6b77a2068b82f67a53b83a3130efe8d69932f0))
+* **provider/editor_interface:** use generic typed model object ([63253e1](https://github.com/cysp/terraform-provider-contentful/commit/63253e10f0f8b5037b7539220aae0a4ea96807ba))
+* **provider/role:** use generic typed model object ([768a028](https://github.com/cysp/terraform-provider-contentful/commit/768a028dd579cbd5b33e84b12d096666aa8d799f))
+* **provider/webhook:** use generic typed model object ([7c3f646](https://github.com/cysp/terraform-provider-contentful/commit/7c3f6469f7f85a5a8b48618fce93d32baeb05270))
+* **provider:** dot-import provider in provider tests ([13025cd](https://github.com/cysp/terraform-provider-contentful/commit/13025cd59ebc2ec2a64bb882d61e08ef0c6da82b))
+* **provider:** remove unnecessary context and diags from typed list constructors ([bb9fb99](https://github.com/cysp/terraform-provider-contentful/commit/bb9fb99198f40b57e16c1a25c2ad1e5ac780cde5))
+* **provider:** remove unnecessary context and diags from typed map constructors ([fb432c7](https://github.com/cysp/terraform-provider-contentful/commit/fb432c7952a79bb74d7102af3ed617f72693724a))
+
+
+### Maintenance
+
+* **deps:** bump actions/attest-build-provenance from 2.4.0 to 3.0.0 ([ec777b2](https://github.com/cysp/terraform-provider-contentful/commit/ec777b27a7eb961de577fb6c8c9b6e41ae75d56d))
+* remove now-dead code ([7bb0d9c](https://github.com/cysp/terraform-provider-contentful/commit/7bb0d9c0a474fb9645883cbe7dbb89ff5cd5b9e0))
+
+## [0.0.35](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.34...v0.0.35) (2025-08-29)
+
+
+### Features
+
+* **provider:** introduce app signing secret resource ([79e9f6f](https://github.com/cysp/terraform-provider-contentful/commit/79e9f6f72c64f8e3e12291f8e9208fd2c1bc034e))
+
+
+### Refactoring
+
+* **contentful-management-go:** remove unnecessary special-cased nonexistent resource ids ([b40f210](https://github.com/cysp/terraform-provider-contentful/commit/b40f210fa41b44169ac1f4ef94da629967751e24))
+* **contentful-management-go:** restore special-cased nonexistent resource ids ([90e64e1](https://github.com/cysp/terraform-provider-contentful/commit/90e64e1e6b1ffa82034bbbf99e3703071cc84a5f))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 4.2.2 to 5.0.0 ([229cf89](https://github.com/cysp/terraform-provider-contentful/commit/229cf897908cb98d5f312476bb5b998a600b8d80))
+* **deps:** bump codecov/codecov-action from 5.4.3 to 5.5.0 ([5affba4](https://github.com/cysp/terraform-provider-contentful/commit/5affba4e5ac054ed682f91da7e513a71a3eddf60))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([8e477ca](https://github.com/cysp/terraform-provider-contentful/commit/8e477ca7d41f694429ed797d048a26bf869ff1a2))
+* **deps:** bump github.com/stretchr/testify from 1.10.0 to 1.11.0 ([b154b74](https://github.com/cysp/terraform-provider-contentful/commit/b154b7427e7c6dde9f401d8f5867b80582cda62d))
+* **deps:** bump github.com/stretchr/testify from 1.11.0 to 1.11.1 ([d5600f2](https://github.com/cysp/terraform-provider-contentful/commit/d5600f264cb96b2a8f4b009e9c3fe76ee4fa1d98))
+* **deps:** bump goreleaser/goreleaser-action from 6.3.0 to 6.4.0 ([1fe5a88](https://github.com/cysp/terraform-provider-contentful/commit/1fe5a88f28c74986df849275a84581d7e20403a2))
+* **deps:** bump indirect dependencies ([18057f5](https://github.com/cysp/terraform-provider-contentful/commit/18057f59c4e0f2c456afbf4b4b98c0e774767e18))
+* **deps:** bump indirect dependencies ([847973c](https://github.com/cysp/terraform-provider-contentful/commit/847973ca3805849b11a2f4caaf453ff9b8d2c92d))
+* **deps:** bump indirect dependencies ([ed8578c](https://github.com/cysp/terraform-provider-contentful/commit/ed8578ca2824263cb3ba2c966407bbebeb8cebb6))
+* **deps:** bump indirect dependencies ([f6117b9](https://github.com/cysp/terraform-provider-contentful/commit/f6117b9e87dee50e788ec63ac4215e0c85e05be3))
+* **github/workflows:** pin actions to release commits ([da826b0](https://github.com/cysp/terraform-provider-contentful/commit/da826b02838a71d8b3115927e28dd91de0c69c8d))
+
+## [0.0.34](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.33...v0.0.34) (2025-08-08)
+
+
+### Features
+
+* **provider:** introduce app definition datasource ([471cca2](https://github.com/cysp/terraform-provider-contentful/commit/471cca278933a5a095bf53abe4c278045706145f))
+* **provider:** introduce marketplace app definition datasource ([f4d8c4d](https://github.com/cysp/terraform-provider-contentful/commit/f4d8c4d50ea1ae9b46d8c45df9c343220e2a9d34))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([b75a941](https://github.com/cysp/terraform-provider-contentful/commit/b75a941f70db3fa41df9a46de77e80160f836f7b))
+
+## [0.0.33](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.32...v0.0.33) (2025-08-07)
+
+
+### Refactoring
+
+* **contentful-management-go:** generate server handlers for test server ([7532e37](https://github.com/cysp/terraform-provider-contentful/commit/7532e37dfe94a8691dc63c63fcc24d412601434a))
+* **contentful-management-go:** simplify error response handling for both json and contentful management json content types ([de80af0](https://github.com/cysp/terraform-provider-contentful/commit/de80af0e59d98641b72c1d14863a4b5433f2f9a3))
+* **contentful-management-go:** update package name to contentfulmanagement ([f6ed19b](https://github.com/cysp/terraform-provider-contentful/commit/f6ed19bebf9b3b6fa501d1c96827cd9395a10c34))
+
+
+### Maintenance
+
+* **deps-dev:** bump golangci-lint to v2.3.0 ([5e5a0c4](https://github.com/cysp/terraform-provider-contentful/commit/5e5a0c4cf27dc133137db82fb7ab14b52c0a3bd3))
+* **deps:** bump github.com/hashicorp/go-retryablehttp ([3176b11](https://github.com/cysp/terraform-provider-contentful/commit/3176b11541d8c640f759eb99ef09f8f644cb072d))
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([ae5731c](https://github.com/cysp/terraform-provider-contentful/commit/ae5731cc1122c4c433942000c403288a8f43cdcc))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([7fdf462](https://github.com/cysp/terraform-provider-contentful/commit/7fdf462c25f8aa06060d07ffd86e0bb5f191520e))
+* **deps:** bump indirect dependencies ([d9bcd59](https://github.com/cysp/terraform-provider-contentful/commit/d9bcd598eac07fe4fd2c9618ca883a125e5425da))
+* **deps:** bump indirect dependencies ([bf90e9e](https://github.com/cysp/terraform-provider-contentful/commit/bf90e9ee8c3bbeb331ed38799103fbdc6e78097c))
+* **deps:** bump indirect dependencies ([59647b2](https://github.com/cysp/terraform-provider-contentful/commit/59647b2bf188b52b4fba95905357cf8ade18c956))
+* **deps:** bump indirect dependencies ([d9a42a9](https://github.com/cysp/terraform-provider-contentful/commit/d9a42a91a1419c9037230b1b6a3ef60fac32a2ab))
+* **github/workflows:** introduce go dependency submission ([e40a632](https://github.com/cysp/terraform-provider-contentful/commit/e40a632d0a382788c7cfc15b472bb3fa8b9ba07b))
+
+## [0.0.32](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.31...v0.0.32) (2025-06-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **App Definitions** — Each location field type in `contentful_app_definition` now takes a single `items` object. Replace a one-element list with its object and remove list indexing from references to `items`.
+
+### Bug fixes
+
+* **provider/resource_app_definition:** correct type of location field items to be a single object ([1ae7c4a](https://github.com/cysp/terraform-provider-contentful/commit/1ae7c4a21f825e824b35916007f8d3d2c8564b4b))
+
+## [0.0.31](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.30...v0.0.31) (2025-06-19)
+
+
+### Bug fixes
+
+* **contentful-management-go:** allow arbitrary strings for app definition locations ([9ef30f3](https://github.com/cysp/terraform-provider-contentful/commit/9ef30f363252ec801a89f5035954be4befa4c150))
+
+## [0.0.30](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.29...v0.0.30) (2025-06-15)
+
+
+### Bug fixes
+
+* **provider/resource_extension:** correct optionality of field type items ([240aa8e](https://github.com/cysp/terraform-provider-contentful/commit/240aa8e6b7de1961fff2b7081b510db5f2265f78))
+
+## [0.0.29](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.28...v0.0.29) (2025-06-15)
+
+
+### Features
+
+* **contentful-management-go:** support ui extension management ([f2d1ad6](https://github.com/cysp/terraform-provider-contentful/commit/f2d1ad6dc72aab526fc53c282977175191a72011))
+* **contentful-management-testserver:** support ui extensions ([20ddcff](https://github.com/cysp/terraform-provider-contentful/commit/20ddcffc0e372c58438951d38490dc09f21f2b75))
+* **provider:** implement ui extension management ([f59f35b](https://github.com/cysp/terraform-provider-contentful/commit/f59f35b5e218e1f75c690466f336a46d4fbb078e))
+
+## [0.0.28](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.27...v0.0.28) (2025-06-14)
+
+
+### Features
+
+* **provider:** implement resource identity ([58c48e1](https://github.com/cysp/terraform-provider-contentful/commit/58c48e15ca817091ba0070fb0904cd6cdd68b22c))
+
+
+### Maintenance
+
+* **github/workflows:** test with terraform 1.12 ([2d0eb9c](https://github.com/cysp/terraform-provider-contentful/commit/2d0eb9c23c7ad9ed72c231b8ce9038203aec0889))
+* **provider:** correct filename of resource type schema ([4517638](https://github.com/cysp/terraform-provider-contentful/commit/4517638a75b4b2c7ef91faae11fe2063b60966fe))
+* **provider:** extract schema definitions ([d714587](https://github.com/cysp/terraform-provider-contentful/commit/d7145874662a18ddec3b30bb98dc600a051080e1))
+* **provider:** namespace data source and resource types ([db070c4](https://github.com/cysp/terraform-provider-contentful/commit/db070c425e907b817edd1d7487e087f5f0e99a93))
+* **provider:** rename model types to be agnostic to terraform concepts ([6d89a47](https://github.com/cysp/terraform-provider-contentful/commit/6d89a47e7e6a6ca832ec07a024d1c97a94b79cb7))
+
+## [0.0.27](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.26...v0.0.27) (2025-06-14)
+
+
+### Features
+
+* **contentful-management-go:** support app definitions ([1c1db4e](https://github.com/cysp/terraform-provider-contentful/commit/1c1db4effc03923f3080d51086b87a52bdcd9441))
+* **provider:** implement app definition management ([14aa799](https://github.com/cysp/terraform-provider-contentful/commit/14aa7993c3c56279cb8407a6e92620bca2769dc5))
+
+
+### Bug fixes
+
+* **contentful-management-testserver:** preserve nil values when converting maps and slices ([3765e29](https://github.com/cysp/terraform-provider-contentful/commit/3765e299a5076460048129fed782e2869c2f898e))
+
+
+### Refactoring
+
+* **provider:** introduce use-state-for-unknown plan modifier that preserves known nulls ([39aac3d](https://github.com/cysp/terraform-provider-contentful/commit/39aac3d3ec107fee428cd2503d3fede9d179f17f))
+
+
+### Maintenance
+
+* **deps:** bump actions/attest-build-provenance from 2.3.0 to 2.4.0 ([b6a57bf](https://github.com/cysp/terraform-provider-contentful/commit/b6a57bf98a61627f85f285bfec363d5536deb87a))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([bd7e667](https://github.com/cysp/terraform-provider-contentful/commit/bd7e667d46f2b3bf59df893fe81a39216148abce))
+* **deps:** bump indirect dependencies ([ca7e2bf](https://github.com/cysp/terraform-provider-contentful/commit/ca7e2bfad83616ea69f328662e0cecd5df30477e))
+* **deps:** bump indirect dependencies ([cb8ffe2](https://github.com/cysp/terraform-provider-contentful/commit/cb8ffe2fb1472d4cf7eee2c74eac0f94db67059e))
+
+## [0.0.26](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.25...v0.0.26) (2025-06-10)
+
+
+### Features
+
+* **provider:** extract detailed error reasons ([734b66c](https://github.com/cysp/terraform-provider-contentful/commit/734b66c97b9b29e5a794e075107c007475808a9b))
+
+
+### Bug fixes
+
+* **provider/personal_access_token:** preserve existing known token values ([6828d73](https://github.com/cysp/terraform-provider-contentful/commit/6828d73eb147e6e9e0464e5526f82cf73d40314d))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([41a05de](https://github.com/cysp/terraform-provider-contentful/commit/41a05def9abd27f90ef9d6c42179b10c50f8b68d))
+
+## [0.0.25](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.24...v0.0.25) (2025-06-07)
+
+
+### Features
+
+* **contentful-management-go:** allow json or management response content types for error responses ([a4ccbac](https://github.com/cysp/terraform-provider-contentful/commit/a4ccbac03b8cb1279602bee9e3462cd024bc9fcf))
+* **provider:** extract error messages from contentful management error responses ([48b23e4](https://github.com/cysp/terraform-provider-contentful/commit/48b23e4d9b9a71cd2fd4a288d92a5241b141d6fc))
+
+
+### Maintenance
+
+* **deps:** bump github.com/ogen-go/ogen from 1.13.0 to 1.14.0 ([7bbe5e8](https://github.com/cysp/terraform-provider-contentful/commit/7bbe5e86ac6b51c29a15786c6873186ecfab5e0d))
+* **deps:** bump indirect dependencies ([2ecdfec](https://github.com/cysp/terraform-provider-contentful/commit/2ecdfecaf26f946bdd8695ca84c32fb28792cbb7))
+* **deps:** bump indirect dependencies ([a511bc6](https://github.com/cysp/terraform-provider-contentful/commit/a511bc6cf2ac02b93a8a383cca8f9c260d9e23b7))
+* **provider:** treat mocked acceptance tests as acceptance tests ([1e42765](https://github.com/cysp/terraform-provider-contentful/commit/1e42765b26f0867f1337c3eb0ed98a3c1214746f))
+
+## [0.0.24](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.23...v0.0.24) (2025-06-01)
+
+
+### Features
+
+* **contentful-management-go:** implement content type metadata ([7bd2fe0](https://github.com/cysp/terraform-provider-contentful/commit/7bd2fe01d9cdf48a61daf2f43f66fd0e2a737d55))
+* **provider/content_type:** model content type metadata ([0e55aa2](https://github.com/cysp/terraform-provider-contentful/commit/0e55aa25aad24fb9758e2bdbe0d6904534b23818))
+* **provider:** extract detailed validation failure error messages ([2628518](https://github.com/cysp/terraform-provider-contentful/commit/26285184ef0ba8d3ed6521e4a30b045670ced3ff))
+
+
+### Refactoring
+
+* **contentful-management-go:** use shared parameter definitions ([183bb2b](https://github.com/cysp/terraform-provider-contentful/commit/183bb2b2c0c441c1576eba5217e23438a6c9358c))
+* **provider/app_definition_resource_provider:** recreate entire model on each refresh ([96efc7e](https://github.com/cysp/terraform-provider-contentful/commit/96efc7ea2988549f25beeedfa283bf6350924936))
+* **provider/app_definition_resource_type:** recreate entire model on each refresh ([3e84466](https://github.com/cysp/terraform-provider-contentful/commit/3e8446638e349d6517a5424244866c49a0d48ca6))
+* **provider/app_installation:** recreate entire model on each refresh ([b51424f](https://github.com/cysp/terraform-provider-contentful/commit/b51424f53b20075499534e7b5674049fd7e8498f))
+* **provider/content_type:** recreate entire model on each refresh ([a8b2e43](https://github.com/cysp/terraform-provider-contentful/commit/a8b2e43fa05c0a2e08d337260ced1e4e8bf67a82))
+* **provider/delivery_api_key:** recreate entire model on each refresh ([177fcd4](https://github.com/cysp/terraform-provider-contentful/commit/177fcd430e14e6212db9f9922539aba6942edb54))
+* **provider/editor_interface:** recreate entire model on each refresh ([8a5cc4c](https://github.com/cysp/terraform-provider-contentful/commit/8a5cc4ca82aed1ddb2421922645e5369297000a6))
+* **provider/personal_access_token:** recreate entire model on each refresh ([868cc79](https://github.com/cysp/terraform-provider-contentful/commit/868cc790ff357c4b3a31cfcf4db754ab685be77e))
+* **provider/preview_api_key:** recreate entire model on each refresh ([0ee46be](https://github.com/cysp/terraform-provider-contentful/commit/0ee46be7a712da4954c59bcbd6108c6b450682eb))
+* **provider/role:** recreate entire model on each refresh ([20d52a9](https://github.com/cysp/terraform-provider-contentful/commit/20d52a9a71acf2673ab6e68d513462dbe5bbf4cf))
+* **provider/space_enablements:** recreate entire model on each refresh ([79fe91c](https://github.com/cysp/terraform-provider-contentful/commit/79fe91c8ae14d36f62ac6d2e0a8c6cb4a59892ee))
+* **provider/webhook:** recreate entire model on each refresh ([7e376fc](https://github.com/cysp/terraform-provider-contentful/commit/7e376fcf82096ec578d4cfe8aa196169ed48d3d1))
+* simplify 2xx response decoding ([63a5831](https://github.com/cysp/terraform-provider-contentful/commit/63a5831eaf998e6b1b3c49390a18747cff98b313))
+
+
+### Maintenance
+
+* **deps:** bump actions/setup-go from 5.4.0 to 5.5.0 ([a575305](https://github.com/cysp/terraform-provider-contentful/commit/a575305ce5108d07a97f6101d365343b52239baf))
+* **deps:** bump codecov/codecov-action from 5.4.2 to 5.4.3 ([0cc0b32](https://github.com/cysp/terraform-provider-contentful/commit/0cc0b32b9e3d2d4e127e87d8b9de7bf7b097f857))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([ceb2a4b](https://github.com/cysp/terraform-provider-contentful/commit/ceb2a4b1b5525e428164d314c0915083c4a38bd7))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework-validators ([9392d1f](https://github.com/cysp/terraform-provider-contentful/commit/9392d1fbb2f1206fbab930b7221993d4b398c1de))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([25258b6](https://github.com/cysp/terraform-provider-contentful/commit/25258b6c48ad8bf72848d3c529c18d319a25bca2))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([d668f85](https://github.com/cysp/terraform-provider-contentful/commit/d668f853210f4c9564a3228b3bd80312e29904b4))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([de2d597](https://github.com/cysp/terraform-provider-contentful/commit/de2d597601375ffdd7042bb268a5b423b9397d25))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([1f64750](https://github.com/cysp/terraform-provider-contentful/commit/1f647502d7b74b528b7f565098a8428514956a53))
+* **deps:** bump github.com/ogen-go/ogen from 1.12.0 to 1.13.0 ([95878bc](https://github.com/cysp/terraform-provider-contentful/commit/95878bc67e2cf236199cbf34d0b7d172cfb6e3f6))
+* **github/workflows/golangci:** skip cache ([706288b](https://github.com/cysp/terraform-provider-contentful/commit/706288b4bcac05e383c5946c75659cec7aa73466))
+* **github/workflows/update-indirect-dependencies:** ignore errors when updating modules ([a011f6f](https://github.com/cysp/terraform-provider-contentful/commit/a011f6f9d53197ac1d6fe96c76de81a03e848f31))
+* **github/workflows:** introduce scheduled action to update indirect dependencies ([b32bb50](https://github.com/cysp/terraform-provider-contentful/commit/b32bb504f7868924594be777632569b4732f9bbb))
+
+## [0.0.23](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.22...v0.0.23) (2025-05-08)
+
+
+### Features
+
+* **provider:** manage app resource provider definitions ([c4b6171](https://github.com/cysp/terraform-provider-contentful/commit/c4b6171f52bd7b2855ed020a2cd369ea177fd94e))
+* **provider:** manage app resource type definitions ([2ddd20f](https://github.com/cysp/terraform-provider-contentful/commit/2ddd20fc48509c9e1be3281f1f3e9daa8843ef8b))
+
+
+### Maintenance
+
+* **deps:** bump actions/attest-build-provenance from 2.2.3 to 2.3.0 ([05f5647](https://github.com/cysp/terraform-provider-contentful/commit/05f56478e738dd59faf721855a3f34ac727477f7))
+* **deps:** bump golangci/golangci-lint-action from 7.0.0 to 8.0.0 ([d1fb4c9](https://github.com/cysp/terraform-provider-contentful/commit/d1fb4c9e71d9fde457ac7af74722171663a76488))
+
+## [0.0.22](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.21...v0.0.22) (2025-05-06)
+
+
+### Features
+
+* **contentful-management-go:** support allowed_resources on content type fields ([5f9f215](https://github.com/cysp/terraform-provider-contentful/commit/5f9f215ff61a77843987701482f524291a8a63b0))
+* **provider/content_type:** support cross-space and external resource links ([dbf1361](https://github.com/cysp/terraform-provider-contentful/commit/dbf13610db184de1bb36178a76eea1d6cca1698e))
+
+
+### Style
+
+* **provider/content_type_counter:** reorder unexported function after exported functions ([c940d8b](https://github.com/cysp/terraform-provider-contentful/commit/c940d8bb95b2a7ce05114f2acf98ced48651b9c6))
+
+
+### Maintenance
+
+* **github/workflows/golangci:** bump golangci-lint to v2.1.5 ([2b27356](https://github.com/cysp/terraform-provider-contentful/commit/2b27356a5bb5d0468f9885c2a363c7daabd1faab))
+* **github/workflows/golangci:** enable golangci-lint-action cache ([32e70e6](https://github.com/cysp/terraform-provider-contentful/commit/32e70e6ded99009310509146fea59d382aface97))
+
+## [0.0.21](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.20...v0.0.21) (2025-04-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Editor Interfaces** — `contentful_editor_interface` now uses structured objects for [editor layouts](https://github.com/cysp/terraform-provider-contentful/blob/v0.0.21/docs/resources/editor_interface.md). Wrap each top-level group in `group` and supply its `items` list. Replace JSON-encoded items with `field` or `group` objects. For example, change `jsonencode({ fieldId = "title" })` to `{ field = { field_id = "title" } }`. Use `group_id` for nested group IDs.
+
+  Terraform cannot upgrade earlier Editor Interface state automatically, even when `editor_layout` is omitted. Back up state and record each interface’s IDs. After updating the configuration, remove each old binding with `terraform state rm` and reimport the existing interface with `terraform import` using `space_id/environment_id/content_type_id`. Review a refreshed plan before applying.
+
+### Features
+
+* **provider/content_type:** use typed list values ([82f76df](https://github.com/cysp/terraform-provider-contentful/commit/82f76df8fb3f29b5095611ca89aad10fc0633977))
+* **provider/editor_interface:** model editor layout structure ([6b039a6](https://github.com/cysp/terraform-provider-contentful/commit/6b039a6932b6d4be145b722406587bd7198309c0))
+* **provider/editor_interface:** use typed list values ([e58663d](https://github.com/cysp/terraform-provider-contentful/commit/e58663d00fe16d3e7f996b9ce35aacf2d76e7f36))
+* **provider/personal_access_token:** use typed list value for scopes ([eded25c](https://github.com/cysp/terraform-provider-contentful/commit/eded25cdf8695b3917d61951f4e3e4259cf2ac49))
+* **provider/role:** use typed list values ([5377090](https://github.com/cysp/terraform-provider-contentful/commit/53770907efedd46885e9db44814be55f0d25ec9a))
+* **provider/role:** use typed map values ([ed1689c](https://github.com/cysp/terraform-provider-contentful/commit/ed1689cf2ee5682a43b0158a4368470a65494671))
+* **provider/webhook:** use typed list values ([f46313d](https://github.com/cysp/terraform-provider-contentful/commit/f46313df0032f29f21528a1b3ef6380937e864e7))
+* **provider/webhook:** use typed map values ([01a9a3e](https://github.com/cysp/terraform-provider-contentful/commit/01a9a3e81cbf83f08806d2076e79063b9a7a0458))
+* **provider:** implement generic typed list value type ([fd5144d](https://github.com/cysp/terraform-provider-contentful/commit/fd5144d24202d43ed9a55b410cbd5b7ba1897273))
+* **provider:** implement generic typed map value type ([ec96a53](https://github.com/cysp/terraform-provider-contentful/commit/ec96a53c60e8efdfb460d42a140018ae966d7f0a))
+* **provider:** use typed list values for api key environment lists ([9139576](https://github.com/cysp/terraform-provider-contentful/commit/913957624a14251ac8dc0dd5f712b9a568aafe8d))
+
+
+### Bug fixes
+
+* **provider/typedlist:** correctly handle conversion of null and unknown list values ([c367d60](https://github.com/cysp/terraform-provider-contentful/commit/c367d601ea7253061d8788726408deb1ed0921a9))
+
+
+### Tests
+
+* **provider:** test to-object-value, value-from-object roundtrips ([bb3dd2d](https://github.com/cysp/terraform-provider-contentful/commit/bb3dd2d9177e3c29e91827dde4bb444bedee85f7))
+
+
+### Refactoring
+
+* **provider:** replace basetypes with types equivalents ([ba9d447](https://github.com/cysp/terraform-provider-contentful/commit/ba9d447d8cf12da4912d83700c4e20af153e5a96))
+
+
+### Maintenance
+
+* **deps:** bump codecov/codecov-action from 5.4.0 to 5.4.2 ([57cc758](https://github.com/cysp/terraform-provider-contentful/commit/57cc75820f2b6ac1bdc92808569412e20fee37bb))
+* **deps:** bump crazy-max/ghaction-import-gpg from 6.2.0 to 6.3.0 ([8f035c4](https://github.com/cysp/terraform-provider-contentful/commit/8f035c4bf6c013ea0e153467bfa3f221f2926f33))
+* **deps:** bump github.com/ogen-go/ogen from 1.10.1 to 1.12.0 ([75b0df5](https://github.com/cysp/terraform-provider-contentful/commit/75b0df519c66043d6c3220000295b96f7343bc7d))
+* **deps:** bump golang.org/x/net from 0.37.0 to 0.38.0 ([70d8f96](https://github.com/cysp/terraform-provider-contentful/commit/70d8f96543cf421c06646b410516ae9117bd4483))
+* **deps:** bump goreleaser/goreleaser-action from 6.2.1 to 6.3.0 ([82696af](https://github.com/cysp/terraform-provider-contentful/commit/82696af551a7e35182775217c1d5d264623c6a3e))
+* **deps:** bump indirect dependencies ([92062bb](https://github.com/cysp/terraform-provider-contentful/commit/92062bbc1c8e4c98b96605dd1ed3c9f8623f0ecb))
+* **github/workflows/test:** test with terraform 1.11 ([cb7980a](https://github.com/cysp/terraform-provider-contentful/commit/cb7980a1c3bb98fcd7d90ca9058ad67f43ff0bd4))
+
+## [0.0.20](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.19...v0.0.20) (2025-03-28)
+
+
+### Features
+
+* **contentful-management-go:** support space enablements ([5905e13](https://github.com/cysp/terraform-provider-contentful/commit/5905e132349def19bb95769dbca775c6bcaa4b35))
+* **provider:** implement management of space enablements ([554ece4](https://github.com/cysp/terraform-provider-contentful/commit/554ece4bd3b679fab99b0c86c9d0735b9a4bd175))
+
+
+### Style
+
+* format yaml files ([39d9c79](https://github.com/cysp/terraform-provider-contentful/commit/39d9c79e0dbc061c87df39ff3b230fdfd6638e71))
+
+
+### Maintenance
+
+* **deps:** bump actions/setup-go from 5.3.0 to 5.4.0 ([657a3fc](https://github.com/cysp/terraform-provider-contentful/commit/657a3fcc446b19769fd01431ab098e5966abeb62))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([4e4bf69](https://github.com/cysp/terraform-provider-contentful/commit/4e4bf695bebeb5295446ea962c329904518323f9))
+* **deps:** bump golangci/golangci-lint-action from 6.5.1 to 6.5.2 ([4f6e9e6](https://github.com/cysp/terraform-provider-contentful/commit/4f6e9e625e92ba0a17f2b7bffbe2c4f8028ca464))
+* **deps:** bump golangci/golangci-lint-action from 6.5.2 to 7.0.0 ([7eba0b3](https://github.com/cysp/terraform-provider-contentful/commit/7eba0b30a98bf0057598fbc3bd81116478d91dda))
+
+## [0.0.19](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.18...v0.0.19) (2025-03-17)
+
+
+### Features
+
+* **provider/webhook:** respect identifiers in responses and synthesise a standard resource id attribute ([9856716](https://github.com/cysp/terraform-provider-contentful/commit/985671627ca12a3d965a96f4dfc2045338b1968e))
+* **provider:** remove hand-rolled panicking must functions ([90a25cd](https://github.com/cysp/terraform-provider-contentful/commit/90a25cd5e98f5c714600c43d5b02ad8e86b8df0c))
+* **terraform-plugin-framework-reflection:** return error on unexpected value state ([4d1fd58](https://github.com/cysp/terraform-provider-contentful/commit/4d1fd5836980974b14a60ad48f57e48bf325062f))
+
+
+### Bug fixes
+
+* **provider/content_type:** use correct custom type for field items ([1db609d](https://github.com/cysp/terraform-provider-contentful/commit/1db609db85a7ee313deb4d011ba12882b3de5d82))
+* **provider/webhook:** use correct custom value types ([e7a152d](https://github.com/cysp/terraform-provider-contentful/commit/e7a152d32d32732e5a956a43fa21f829b860ba97))
+* **provider:** implement string function for all value types ([d5a5af4](https://github.com/cysp/terraform-provider-contentful/commit/d5a5af4e7b018ee225094ac81987ba2ff775c308))
+
+
+### Documentation
+
+* **webhook:** provide example resource configuration ([ad8b2a6](https://github.com/cysp/terraform-provider-contentful/commit/ad8b2a68b210af324115d1921b28aeaa70c5958e))
+
+
+### Tests
+
+* **terraform-plugin-framework-reflection:** assert behaviour given invalid value type ([3ba7acb](https://github.com/cysp/terraform-provider-contentful/commit/3ba7acb3bdbd307256590209d34224178e4747d2))
+
+
+### Refactoring
+
+* **provider/content_type_field_items:** derive object attr types from schema attributes ([c5d606e](https://github.com/cysp/terraform-provider-contentful/commit/c5d606eee755826769da74bd29dd80e2c00d2e29))
+* **provider:** derive object attr types from schema attributes ([3bd5e76](https://github.com/cysp/terraform-provider-contentful/commit/3bd5e76a27dcc2038a433d37902f647fabd12f26))
+* **provider:** extract values-equal function ([81909cb](https://github.com/cysp/terraform-provider-contentful/commit/81909cbac416405966bbf28e32267dbb6883c33c))
+* **provider:** move set-attributes-in-value to separate package ([19c799e](https://github.com/cysp/terraform-provider-contentful/commit/19c799e52ad7d436862adc7b98f2f5907268d8f3))
+* **provider:** move value-attributes-equal to separate package ([16a10ac](https://github.com/cysp/terraform-provider-contentful/commit/16a10acb3011d77e237347173d7bb34e4cb97328))
+* **provider:** move value-to-object-value to separate package ([fcf8885](https://github.com/cysp/terraform-provider-contentful/commit/fcf88851fa4430b53c984b316bd8e628ab1768de))
+* **provider:** move value-to-terraform-value to separate package ([7d5ffe2](https://github.com/cysp/terraform-provider-contentful/commit/7d5ffe26a7a3a5de627a8d6071d0b8510848344f))
+
+
+### Style
+
+* **provider:** condense custom value type implementations ([88d297e](https://github.com/cysp/terraform-provider-contentful/commit/88d297e23b4d0177bc55d6293aedb6f1cff0f9f0))
+
+
+### Maintenance
+
+* **deps:** bump github.com/ogen-go/ogen from 1.10.0 to 1.10.1 ([7fa2529](https://github.com/cysp/terraform-provider-contentful/commit/7fa2529053861f458fd3d37142afab37ed8bb0a2))
+* **deps:** bump go to 1.24.1 ([3613cd4](https://github.com/cysp/terraform-provider-contentful/commit/3613cd42e8214b8854a8d669bf5b039ed5886d5c))
+* **deps:** bump golangci/golangci-lint-action from 6.5.0 to 6.5.1 ([d00d76b](https://github.com/cysp/terraform-provider-contentful/commit/d00d76b190d357f5618ec3d59dab624d32e42dc6))
+* **deps:** bump indirect dependencies ([8320ab6](https://github.com/cysp/terraform-provider-contentful/commit/8320ab6fe2350fa4aabc31fac2200d5886427eb8))
+* **provider/content_type:** remove unused to-object-value-must function ([48dc921](https://github.com/cysp/terraform-provider-contentful/commit/48dc921fdceb0fd80ee0b47a9214f412da1d7a2d))
+* **provider:** remove unused value-type functions from type implementations ([9e8be94](https://github.com/cysp/terraform-provider-contentful/commit/9e8be94e272e7a82ab67eaa860863a1a005f2f02))
+
+## [0.0.18](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.17...v0.0.18) (2025-03-11)
+
+
+### Features
+
+* **contentful-management-go:** handle app definition links in app installation resource responses ([e869dda](https://github.com/cysp/terraform-provider-contentful/commit/e869dda039d62f9a0b47f7aa80df9b34fa7f1ce1))
+* **contentful-management-go:** handle content type links in editor interface resource responses ([9c654cf](https://github.com/cysp/terraform-provider-contentful/commit/9c654cf6c1502f27e13aaae2c849249fcd70d511))
+* **contentful-management-go:** handle space and environment identifiers in resource responses ([703bc2e](https://github.com/cysp/terraform-provider-contentful/commit/703bc2ec7605acc1e1b8c4ee3442612874c74f6d))
+* **contentful-management-go:** implement a test server ([94cc35f](https://github.com/cysp/terraform-provider-contentful/commit/94cc35f48b17b1432aa812e67f18c04d11ba047d))
+* **contentful-management-testserver:** test user handler ([9b7178a](https://github.com/cysp/terraform-provider-contentful/commit/9b7178a8d0242fe3270b91e6f30faa826e1f5b93))
+* **provider/app_installation:** respect identifiers in responses ([67b8c38](https://github.com/cysp/terraform-provider-contentful/commit/67b8c38752aba120f76b8f04b039bd553ad43391))
+* **provider/app_installation:** synthesise a standard resource id attribute ([c90459b](https://github.com/cysp/terraform-provider-contentful/commit/c90459becc93db625910d56ea8d1cb62ddbcf11b))
+* **provider/content_type:** respect identifiers in responses and synthesise a standard resource id attribute ([c60d419](https://github.com/cysp/terraform-provider-contentful/commit/c60d41949c04c0fb219fe3490da53e44819bb5bd))
+* **provider/delivery_api_key:** respect identifiers in responses ([f3601f1](https://github.com/cysp/terraform-provider-contentful/commit/f3601f1fac5a9e346bd5eb9d2ec5c1000e3408fb))
+* **provider/delivery_api_key:** synthesise a standard resource id attribute ([2986e35](https://github.com/cysp/terraform-provider-contentful/commit/2986e3502b2c6ac4c7df6527ec1d33840534457b))
+* **provider/editor_interface:** respect identifiers in responses and synthesise a standard resource id attribute ([f67c061](https://github.com/cysp/terraform-provider-contentful/commit/f67c061bf372b6ca3b02e344379b59560de1bbc4))
+* **provider/preview_api_key:** respect identifiers in responses ([b45b594](https://github.com/cysp/terraform-provider-contentful/commit/b45b594106ab413b3ab78dadafdce052acfefaa8))
+* **provider/role_model:** respect identifiers in responses and synthesise a standard resource id attribute ([8315c32](https://github.com/cysp/terraform-provider-contentful/commit/8315c327dcba157937920f9b44f3f53ebb815bd4))
+* **provider:** accept server url and access token as provider options ([a6c0cc3](https://github.com/cysp/terraform-provider-contentful/commit/a6c0cc310d7abc89775a46b701c8eee653a967a0))
+* **provider:** allow injection of http client ([3a04efd](https://github.com/cysp/terraform-provider-contentful/commit/3a04efdd72d587f9e321e1361724340f3dd16ba2))
+* **provider:** introduce mockability of resource tests ([5fbc1d2](https://github.com/cysp/terraform-provider-contentful/commit/5fbc1d2cb0075765f73fcc073655aa533126c533))
+* **provider:** use hand-rolled provider model type, remove tfplugingen ([6b22d65](https://github.com/cysp/terraform-provider-contentful/commit/6b22d65e0817f7fa621ad4d178dd190bcf3b7951))
+
+
+### Bug fixes
+
+* **contentful-management-go:** correct nullability of content_type.description ([8ac03a7](https://github.com/cysp/terraform-provider-contentful/commit/8ac03a788c78f4f876608ff5f7041ee900cbb32b))
+
+
+### Tests
+
+* **provider/app_installation:** simplify test module variables ([9e79b40](https://github.com/cysp/terraform-provider-contentful/commit/9e79b408f6144e10b276d9eac8584fc166faff85))
+* **provider/attr_values:** correctly implement invalid attr type ([2237e0c](https://github.com/cysp/terraform-provider-contentful/commit/2237e0ccd0c551e3983401bcb7afc0e7f4bc1652))
+* **provider/delivery_api_key:** clean up after introduction of synthesised id attribute ([79b83c1](https://github.com/cysp/terraform-provider-contentful/commit/79b83c17c5f1956fb57d0860c10bf1d5063b8377))
+* **provider/role:** implement mocked role resource test ([4f68a37](https://github.com/cysp/terraform-provider-contentful/commit/4f68a378bfdb1382271a2ba6727c3f58fb2f7fb5))
+* **provider/role:** test deleting a deleted resource ([2869e35](https://github.com/cysp/terraform-provider-contentful/commit/2869e35ab4ef3d2da2495d19a7a5ec0bcf932d35))
+* **provider:** consolidate model type equals tests ([56e36d4](https://github.com/cysp/terraform-provider-contentful/commit/56e36d43005526ad0a3fe1b736c1884e44dbda47))
+* **provider:** consolidate model value from terraform value tests ([28a96c3](https://github.com/cysp/terraform-provider-contentful/commit/28a96c3ed359a37ed8dfddf44bb1cb5d94ae67a7))
+* **provider:** implement mocked resource tests ([062287f](https://github.com/cysp/terraform-provider-contentful/commit/062287fdd19f0d638159598b1648a555967da3c4))
+
+
+### Refactoring
+
+* **contentful-management-go:** simplify base-sys-with-space-environment ([f434b2a](https://github.com/cysp/terraform-provider-contentful/commit/f434b2a246fd66705fcc2bf9d1da466968442134))
+* **contentful-management-go:** simplify request payload types ([48afda0](https://github.com/cysp/terraform-provider-contentful/commit/48afda023bc72618472a080b53cda1a0caec809d))
+* **provider/app_installation_resource:** extract test input files ([8695324](https://github.com/cysp/terraform-provider-contentful/commit/8695324dfe289778b718d903ac188ae14bf04b77))
+* **provider/app_installation:** use hand-rolled model type ([001ed88](https://github.com/cysp/terraform-provider-contentful/commit/001ed885640801d0382b130c7fd0e892ebf2afbe))
+* **provider/content_type_resource:** extract test input files ([2e06f30](https://github.com/cysp/terraform-provider-contentful/commit/2e06f30da8957c365e5d9a2a7a4a8147421110c2))
+* **provider/content_type:** use hand-rolled model types ([d35e5a4](https://github.com/cysp/terraform-provider-contentful/commit/d35e5a497f1af016408699a689ec3d7d0080365e))
+* **provider/delivery_api_key_resource:** extract test input files ([0465532](https://github.com/cysp/terraform-provider-contentful/commit/04655320a400df1b45b626427abbbdd7e14bd524))
+* **provider/delivery_api_key:** use hand-rolled model type ([0c392f9](https://github.com/cysp/terraform-provider-contentful/commit/0c392f9a32a9efa12c5efb9172f62a0d3f76ae8c))
+* **provider/editor_interface_resource:** extract test input files ([0c4f241](https://github.com/cysp/terraform-provider-contentful/commit/0c4f241e3bd18c46239c95f282e2752a8babec79))
+* **provider/editor_interface:** use hand-rolled model types ([44e852d](https://github.com/cysp/terraform-provider-contentful/commit/44e852d8227d8b86833d6d03a26f5a0db346cca2))
+* **provider/personal_access_token_resource:** extract test input files ([41d55a9](https://github.com/cysp/terraform-provider-contentful/commit/41d55a9da864220b1aadc640e60a28b6e25d924e))
+* **provider/personal_access_token:** use hand-rolled model type ([8e32a21](https://github.com/cysp/terraform-provider-contentful/commit/8e32a21a1286d08af8d061ec44fabae948dda7a2))
+* **provider/preview_api_key_data_source:** extract test input files ([c18af74](https://github.com/cysp/terraform-provider-contentful/commit/c18af74e612a9df4666c9b5f07bc5ecdf6b3212e))
+* **provider/preview_api_key:** use hand-rolled model type ([ae2ede1](https://github.com/cysp/terraform-provider-contentful/commit/ae2ede1eaa82776e2c0399200f303ff56e88e110))
+* **provider/role_resource:** extract test input files ([02c68e3](https://github.com/cysp/terraform-provider-contentful/commit/02c68e332b8021c4f0a69e2739e5110570165dcb))
+* **provider/role:** use hand-rolled resource model ([55f6f88](https://github.com/cysp/terraform-provider-contentful/commit/55f6f88f2f779a027a9766544923597c066ce33a))
+* **provider/webhook_resource:** extract test input files ([f0ac95c](https://github.com/cysp/terraform-provider-contentful/commit/f0ac95c58ad155174dcbe53b3d0d04d7f0b955a2))
+* **provider/webhook:** reorganise ([709e561](https://github.com/cysp/terraform-provider-contentful/commit/709e5619851f1d74403d80780b96327133dfd81f))
+* **provider/webhook:** use hand-rolled header type ([6a9d27c](https://github.com/cysp/terraform-provider-contentful/commit/6a9d27cf2f606b53077e1e9bb33c642ef3d895b4))
+* **provider/webhook:** use hand-rolled resource model ([7de437d](https://github.com/cysp/terraform-provider-contentful/commit/7de437dc689f076970005c89c7b447c7e3daa3ed))
+* **provider/webhook:** use hand-rolled transformation type ([55b0236](https://github.com/cysp/terraform-provider-contentful/commit/55b0236ca582eb6f0bd4373841012ba3ccdc9420))
+* **provider:** colocate model and schema definitions ([eb13d11](https://github.com/cysp/terraform-provider-contentful/commit/eb13d113ee571791140ae64a332e14d7f7d81bac))
+* **provider:** derive terraform attribute types from object attribute types ([a3b2e6f](https://github.com/cysp/terraform-provider-contentful/commit/a3b2e6f63ab2b6e41b30266e286a6acbd3894636))
+* **provider:** increase allowed cyclomatic complexity to 20 ([13e6b8f](https://github.com/cysp/terraform-provider-contentful/commit/13e6b8fe4a8c9429e3fead96d0946af6bff5c947))
+* **provider:** reorganise provider instantiation ([988a274](https://github.com/cysp/terraform-provider-contentful/commit/988a274259cd562c2ad4e0c5204199f14045a523))
+* **provider:** shorten contentful-management-go's import alias to cm ([e9facce](https://github.com/cysp/terraform-provider-contentful/commit/e9facced3b8b0b0394687519e93f6ecf5dae9716))
+* **provider:** use reflection to compare model values ([22f32d2](https://github.com/cysp/terraform-provider-contentful/commit/22f32d28443f9d68f32f3640b969012ff6f02c28))
+* **provider:** use reflection to construct model values ([97581b1](https://github.com/cysp/terraform-provider-contentful/commit/97581b1c14db1ea4969e8d328d76b4a87c9bcb4d))
+* **provider:** use reflection to construct object values ([a76b794](https://github.com/cysp/terraform-provider-contentful/commit/a76b794dd6dedb36106e517fcb800e74662b5996))
+* **provider:** use reflection to construct terraform values ([f33ccdb](https://github.com/cysp/terraform-provider-contentful/commit/f33ccdba71251af10bc867df1e926eda52cd85c2))
+
+
+### Style
+
+* **provider/app_installation:** align variable naming with fields type ([80d3e65](https://github.com/cysp/terraform-provider-contentful/commit/80d3e65bab024b1dbfc4b134bc859e84369403be))
+
+
+### Maintenance
+
+* **codecov:** align component and project coverage targets ([d5023b4](https://github.com/cysp/terraform-provider-contentful/commit/d5023b4f9d2cad61fe079508a46de939113f887b))
+* **codecov:** include terraform codegenerated code ([b5b84ff](https://github.com/cysp/terraform-provider-contentful/commit/b5b84ffebdb0773c91600aa28b8c8f2266a4cd8d))
+* **codecov:** update comment style ([6955e44](https://github.com/cysp/terraform-provider-contentful/commit/6955e44b996d31e2c3c0235b33797676727050d3))
+* **contentful-management-testserver:** remove unused error response code ([538098b](https://github.com/cysp/terraform-provider-contentful/commit/538098b333acb988422f56f3dcbef9fa66ca01e5))
+* **deps:** bump codecov/codecov-action from 5.3.1 to 5.4.0 ([2edd021](https://github.com/cysp/terraform-provider-contentful/commit/2edd021e4f399f0aee9ac67d56919eb2e0326266))
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([6199006](https://github.com/cysp/terraform-provider-contentful/commit/61990066493d2fb2564c49290159418999f72a6d))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([ac1b564](https://github.com/cysp/terraform-provider-contentful/commit/ac1b564823160e1b6c5ce73e6ee3159bd46eb066))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([7b45e67](https://github.com/cysp/terraform-provider-contentful/commit/7b45e675bbba6ebb18a3c8f48035b47786431b14))
+* **deps:** bump go to 1.24 ([37826e8](https://github.com/cysp/terraform-provider-contentful/commit/37826e8bf50362f69532268347ff993d6302f148))
+* **deps:** bump golangci/golangci-lint-action from 6.3.0 to 6.3.2 ([da3e2f9](https://github.com/cysp/terraform-provider-contentful/commit/da3e2f99f606a17d73a6bd8f059b9eab2f84f9e3))
+* **deps:** bump golangci/golangci-lint-action from 6.3.2 to 6.3.3 ([b23f46b](https://github.com/cysp/terraform-provider-contentful/commit/b23f46b2334dfa5b68edb5910eeb521fa5cc3eff))
+* **deps:** bump golangci/golangci-lint-action from 6.3.3 to 6.4.1 ([a8b3ec6](https://github.com/cysp/terraform-provider-contentful/commit/a8b3ec6a216b1e5d184273beef7041d3780e4bce))
+* **deps:** bump golangci/golangci-lint-action from 6.4.1 to 6.5.0 ([1642941](https://github.com/cysp/terraform-provider-contentful/commit/164294162b5ee250717c69d13f22b82427cb4da6))
+* **deps:** bump goreleaser/goreleaser-action from 6.1.0 to 6.2.1 ([8317b62](https://github.com/cysp/terraform-provider-contentful/commit/8317b62b2398723de9d715f11f139ee6b0996aee))
+* **deps:** bump indirect dependencies ([29e5653](https://github.com/cysp/terraform-provider-contentful/commit/29e56539cf8357a28c795c9a3978be3b8456034c))
+* **github/workflows/golangci:** bump golangci-lint to v1.64.6 ([e801f68](https://github.com/cysp/terraform-provider-contentful/commit/e801f6836d890eb9cf28514cf542ca6527f20102))
+* **github/workflows/golangci:** report all issues ([5c64ded](https://github.com/cysp/terraform-provider-contentful/commit/5c64ded3534e3d625216ebc3e022a3e79a4a71d2))
+* **github/workflows/golangci:** skip cache ([b89ea7c](https://github.com/cysp/terraform-provider-contentful/commit/b89ea7c6ff2acf05ee8dd5acf2f967a92c837723))
+* **github/workflows:** bump golangci-lint to 1.64.4 ([55c0639](https://github.com/cysp/terraform-provider-contentful/commit/55c0639b5ae504194073b5e803fa4745845c50af))
+* **github/workflows:** run mocked resource tests ([cc5c505](https://github.com/cysp/terraform-provider-contentful/commit/cc5c5051d15b5c1ae7ad839a8de41a031191e4f9))
+* **github/workflows:** test against terraform 1.10 ([b006ff7](https://github.com/cysp/terraform-provider-contentful/commit/b006ff7cf97db5b6aa3ae3a302e4653af3cbf24b))
+* **golangci:** update configuration ([0e4e447](https://github.com/cysp/terraform-provider-contentful/commit/0e4e4470511573edfa5426427c98c3d362e7c56c))
+* **goreleaser:** update configuration for archives.formats ([d1f787d](https://github.com/cysp/terraform-provider-contentful/commit/d1f787df089232bb216b1258534457e5cd9d0749))
+* **provider/webhook_resource_test:** update test webhook id ([5e96251](https://github.com/cysp/terraform-provider-contentful/commit/5e962517eae0cae54dd7a4e71b213c1cbfeba7e3))
+* **provider:** ignore duplication amongst type definitions ([efcb2f2](https://github.com/cysp/terraform-provider-contentful/commit/efcb2f2d9a1002b50742e7bb841c917c5de08af2))
+* **workflows/release:** attest built artifacts ([5a133fd](https://github.com/cysp/terraform-provider-contentful/commit/5a133fd232f4a0bd5ebed1e6e3c0bffaf5f44e89))
+
+## [0.0.17](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.16...v0.0.17) (2025-02-09)
+
+
+### Features
+
+* introduce webhook resource ([c4f28b9](https://github.com/cysp/terraform-provider-contentful/commit/c4f28b94b43611b2777da25a1d49e913b82d2293))
+
+
+### Tests
+
+* **provider:** use jsoneq assertions where sensible ([55b84e7](https://github.com/cysp/terraform-provider-contentful/commit/55b84e7c23ecf777da0e0c8610edf39b457e3fd2))
+
+
+### Maintenance
+
+* **deps:** bump actions/setup-go from 5.2.0 to 5.3.0 ([93e8da5](https://github.com/cysp/terraform-provider-contentful/commit/93e8da5d4610c9eb79bfcd2d861a8b7f195305e5))
+* **deps:** bump codecov/codecov-action from 5.1.2 to 5.2.0 ([c28d28f](https://github.com/cysp/terraform-provider-contentful/commit/c28d28f7daa95253b6a109aa9611188d4306f45d))
+* **deps:** bump codecov/codecov-action from 5.2.0 to 5.3.0 ([4714a74](https://github.com/cysp/terraform-provider-contentful/commit/4714a74faccaf58936d9a43dcbe696c7cf56a7fe))
+* **deps:** bump codecov/codecov-action from 5.3.0 to 5.3.1 ([d939bd2](https://github.com/cysp/terraform-provider-contentful/commit/d939bd2e01f75661b487fdc85fc589c15f20a9f1))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([2b1e481](https://github.com/cysp/terraform-provider-contentful/commit/2b1e4811eafb04e797dad4b40a8c44b2a28d15a5))
+* **deps:** bump github.com/ogen-go/ogen from 1.8.1 to 1.9.0 ([bf9be09](https://github.com/cysp/terraform-provider-contentful/commit/bf9be097a963b880205643316b316c31161e9d13))
+* **deps:** bump github.com/ogen-go/ogen from 1.9.0 to 1.10.0 ([2dad9a9](https://github.com/cysp/terraform-provider-contentful/commit/2dad9a922bc2b1cc90030881e7f4f973407f8a0b))
+* **deps:** bump golangci/golangci-lint-action from 6.1.1 to 6.2.0 ([5c5970b](https://github.com/cysp/terraform-provider-contentful/commit/5c5970b557bea044f3661a689ec5246ef1cf1dcb))
+* **deps:** bump golangci/golangci-lint-action from 6.2.0 to 6.3.0 ([bab738b](https://github.com/cysp/terraform-provider-contentful/commit/bab738b3e0864787489eaac43c814593b1e62907))
+* **deps:** bump indirect dependencies ([0210528](https://github.com/cysp/terraform-provider-contentful/commit/0210528d7f2301fb96248ec82f6728d6b6c98022))
+* **deps:** bump indirect dependencies ([e54d573](https://github.com/cysp/terraform-provider-contentful/commit/e54d573251b412d49f4ae9ecd6709c239c2964ab))
+* **deps:** bump indirect dependencies ([9f0ea0c](https://github.com/cysp/terraform-provider-contentful/commit/9f0ea0c9fe52f1fe6db9b8155d74df83523b91b6))
+* **github/workflows:** setup terraform before generating code ([e52476e](https://github.com/cysp/terraform-provider-contentful/commit/e52476e500894533fbe0a40a315210128b09be75))
+* **golangci:** remove deprecated linters ([593879f](https://github.com/cysp/terraform-provider-contentful/commit/593879f3b2de635ffdccf4fe4fc80cbcacaa5cf8))
+
+## [0.0.16](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.15...v0.0.16) (2024-12-21)
+
+**Editor Interfaces** — Omitting `controls`, `sidebar` or their widget settings can now plan to remove existing values. Configure the values you want to keep before applying.
+
+
+### Features
+
+* **provider/content_type:** introduce default argument values ([a5859c8](https://github.com/cysp/terraform-provider-contentful/commit/a5859c8b3dab5e2b9b8a59b4161dd82a89c7c397))
+* **provider/delivery_api_key:** preserve state value for access token ([c03388e](https://github.com/cysp/terraform-provider-contentful/commit/c03388ea5dd5e2ad07eca6bacec78609b3d0ed4a))
+* **provider/delivery_api_key:** preserve state value for environments ([0f1674b](https://github.com/cysp/terraform-provider-contentful/commit/0f1674b5d7d4da543a82fc19b8dde402491d4a1f))
+* **provider/delivery_api_key:** preserve state value for preview api key id ([64ce828](https://github.com/cysp/terraform-provider-contentful/commit/64ce82895fabc7e1db2f8b287df5cac26eeeff5a))
+* **provider/editor_interface:** implement editor layouts and groups ([6b614ee](https://github.com/cysp/terraform-provider-contentful/commit/6b614eed8ebb5cf89531404b3c1c53877a75c45c))
+* **provider/editor_interface:** reduce computed arguments ([a3107dc](https://github.com/cysp/terraform-provider-contentful/commit/a3107dcdc01cbb0bacceb5f000aeecaae6c9dc4a))
+
+
+### Tests
+
+* **provider/preview_api_key:** test reading a nonexistent api key ([fe79b46](https://github.com/cysp/terraform-provider-contentful/commit/fe79b46a4327324950d497ef39fb48fe586f265c))
+
+
+### Refactoring
+
+* **contentful-management-go:** hoist parameter declarations ([85d39ae](https://github.com/cysp/terraform-provider-contentful/commit/85d39aedd2b38b7586b4443952d582275ed876d2))
+
+
+### Maintenance
+
+* **codecov:** configure components ([7aa0c48](https://github.com/cysp/terraform-provider-contentful/commit/7aa0c48875c878df8faa7e755a2a46fd011d26cc))
+* **deps:** bump actions/setup-go from 5.1.0 to 5.2.0 ([172ccd1](https://github.com/cysp/terraform-provider-contentful/commit/172ccd1a5c01801a0520ec3d1d3fb441e17aefa4))
+* **deps:** bump codecov/codecov-action from 4.6.0 to 5.0.2 ([0bb0753](https://github.com/cysp/terraform-provider-contentful/commit/0bb0753775c36e002b3850188487f13e11e5c2ff))
+* **deps:** bump codecov/codecov-action from 5.0.2 to 5.0.7 ([a5f45f0](https://github.com/cysp/terraform-provider-contentful/commit/a5f45f0f671f4513f1afcb7762c041c80f61b633))
+* **deps:** bump codecov/codecov-action from 5.0.7 to 5.1.1 ([6337ee4](https://github.com/cysp/terraform-provider-contentful/commit/6337ee4e1b2febe1b686c6dc445aa3c36603a7eb))
+* **deps:** bump codecov/codecov-action from 5.1.1 to 5.1.2 ([5335181](https://github.com/cysp/terraform-provider-contentful/commit/5335181ac27acc3e4b752bbef3658cf4f631afaa))
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([8c6d6b6](https://github.com/cysp/terraform-provider-contentful/commit/8c6d6b6e3775b30e93ccb7cd8df54fed97a00540))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([0b38497](https://github.com/cysp/terraform-provider-contentful/commit/0b38497c1dd3c77b9a4eaf910076d81350a022c6))
+* **deps:** bump github.com/ogen-go/ogen from 1.6.0 to 1.8.1 ([a18069f](https://github.com/cysp/terraform-provider-contentful/commit/a18069f60f6f720edb7d943d21139cc8a76fe57e))
+* **deps:** bump github.com/stretchr/testify from 1.9.0 to 1.10.0 ([92bbaa9](https://github.com/cysp/terraform-provider-contentful/commit/92bbaa973f332276b3b1b77f4713392577241607))
+* **deps:** bump golang.org/x/crypto from 0.29.0 to 0.31.0 ([dd25c05](https://github.com/cysp/terraform-provider-contentful/commit/dd25c0596cc44015ad767dbb2e715949f0bffc5a))
+* **deps:** bump indirect dependencies ([4944b6d](https://github.com/cysp/terraform-provider-contentful/commit/4944b6d96601256d42ab9bbcccf340a3bbff152f))
+* **deps:** bump indirect dependencies ([a50f794](https://github.com/cysp/terraform-provider-contentful/commit/a50f79460d6338b193ce62dab9820e30f7d69569))
+* **deps:** bump indirect dependencies ([c852118](https://github.com/cysp/terraform-provider-contentful/commit/c852118547753517b62f57b548dddf1c9dc17809))
+
+## [0.0.15](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.14...v0.0.15) (2024-11-10)
+
+
+### Features
+
+* **contentful-management-go:** implement role management ([013c01d](https://github.com/cysp/terraform-provider-contentful/commit/013c01df160ab884db97162d2f24ce48d7b640c6))
+* make opaque json fragment fields more opaque ([b1b89a3](https://github.com/cysp/terraform-provider-contentful/commit/b1b89a30bf3c6ee831719bac8084c26536ad1778))
+* **provider:** implement role management ([8910673](https://github.com/cysp/terraform-provider-contentful/commit/8910673c417845d6f3ef1c3af90653b4fb6db298))
+
+
+### Tests
+
+* **contentful-management-go:** increase coverage of optnilstring utility ([68d22ca](https://github.com/cysp/terraform-provider-contentful/commit/68d22caca1c75747d32d987ed9969e9da56ac782))
+* **provider/environment_links:** improve coverage ([62052a9](https://github.com/cysp/terraform-provider-contentful/commit/62052a92487a0baba31cbbd80a516b4f80afd8c2))
+
+
+### Maintenance
+
+* **deps:** bump github.com/hashicorp/terraform-plugin-docs ([1da397a](https://github.com/cysp/terraform-provider-contentful/commit/1da397a1e718dac152e79578516a1792aab2dcfc))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([1525443](https://github.com/cysp/terraform-provider-contentful/commit/152544358b666934e69135d29be7bd454bc6ebef))
+* **deps:** bump github.com/ogen-go/ogen from 1.5.0 to 1.6.0 ([38cb19b](https://github.com/cysp/terraform-provider-contentful/commit/38cb19b8358c3e41725b9a97f79ce5b9e73ddb1e))
+* **deps:** bump goreleaser/goreleaser-action from 6.0.0 to 6.1.0 ([c30ceba](https://github.com/cysp/terraform-provider-contentful/commit/c30ceba42a50d2f898eb72ee6589a577df945e09))
+* **deps:** bump indirect dependencies ([bd71211](https://github.com/cysp/terraform-provider-contentful/commit/bd71211af5544e5a65f41e6845094d84d98116cb))
+
+## [0.0.14](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.13...v0.0.14) (2024-10-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Delivery API keys** — `preview_api_key_id` is now read-only. Remove it from `contentful_delivery_api_key` arguments and reference the value returned by Contentful.
+
+### Features
+
+* **provider:** add missing resource deletion request logging ([4dc5c9c](https://github.com/cysp/terraform-provider-contentful/commit/4dc5c9c4a53790ae0e668d7c0f19e32566e3026e))
+
+
+### Bug fixes
+
+* **provider/delivery_api_key_resource:** mark preview_api_key_id as read-only ([6ee746f](https://github.com/cysp/terraform-provider-contentful/commit/6ee746f615e5dd9e84c0002794ea6b951d18cff1))
+
+
+### Maintenance
+
+* **deps:** bump crazy-max/ghaction-import-gpg from 6.1.0 to 6.2.0 ([4a72bf6](https://github.com/cysp/terraform-provider-contentful/commit/4a72bf62968aaf37cee2ee7c62bdf6160e0b778e))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([0a0543e](https://github.com/cysp/terraform-provider-contentful/commit/0a0543e2a387abd315339b247dcebd8b07b20446))
+
+## [0.0.13](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.12...v0.0.13) (2024-10-26)
+
+
+### Documentation
+
+* **resources/personal_access_token:** add example resource definition and import ([8de4226](https://github.com/cysp/terraform-provider-contentful/commit/8de4226ad91588179633a2f513a31dacacdda952))
+
+## [0.0.12](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.11...v0.0.12) (2024-10-26)
+
+
+### Features
+
+* **contentful-management-go:** support personal access tokens ([4aae71f](https://github.com/cysp/terraform-provider-contentful/commit/4aae71fea56bf301e2ccdc1f6f4d783315b3c92c))
+* **provider:** implement personal access token management ([e073256](https://github.com/cysp/terraform-provider-contentful/commit/e073256163423d94413882fc3f5c8c49819a9b4d))
+
+
+### Refactoring
+
+* name delivery api key operation ids more semantically ([f1445db](https://github.com/cysp/terraform-provider-contentful/commit/f1445db9884ef2554f624df86c40e5dac6a6f8ba))
+
+
+### Style
+
+* **specification:** reorder for renamed delivery api key resource ([5fe8340](https://github.com/cysp/terraform-provider-contentful/commit/5fe83406563001e9485fb74e447c0759e2834b42))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 4.2.1 to 4.2.2 ([a51b923](https://github.com/cysp/terraform-provider-contentful/commit/a51b9237b35f3eef284a4784cb56b19141f5b4ca))
+* **deps:** bump actions/setup-go from 5.0.2 to 5.1.0 ([c82dd26](https://github.com/cysp/terraform-provider-contentful/commit/c82dd265771855b94769cf621daa3b0a81e5ec15))
+* **deps:** bump github.com/ogen-go/ogen from 1.4.1 to 1.5.0 ([12eae34](https://github.com/cysp/terraform-provider-contentful/commit/12eae34d9349b435c3aef60a33aef44ffa503787))
+* **deps:** bump indirect dependencies ([e058fd7](https://github.com/cysp/terraform-provider-contentful/commit/e058fd7a10958f50e995e43432230ea735800783))
+
+## [0.0.11](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.10...v0.0.11) (2024-10-14)
+
+
+### Documentation
+
+* **provider:** document provider and entities ([28fe0cb](https://github.com/cysp/terraform-provider-contentful/commit/28fe0cbaeb51eb70c723be332c65e1623b8f1746))
+
+## [0.0.10](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.9...v0.0.10) (2024-10-12)
+
+
+### Features
+
+* **contentful-management-go:** support api key management ([6f531f7](https://github.com/cysp/terraform-provider-contentful/commit/6f531f71851706ded7dcdb3c702cb66eda96740c))
+* **provider:** introduce api key management ([c56f794](https://github.com/cysp/terraform-provider-contentful/commit/c56f7949372d3eacdea0bc780120d8001d5dfea2))
+
+
+### Tests
+
+* **provider:** test importing a non-existent delivery api key ([c06ef1c](https://github.com/cysp/terraform-provider-contentful/commit/c06ef1c59ff6e0279d692924e7cfe1bc2c19a608))
+
+
+### Maintenance
+
+* **codecov:** configure coverage thresholds ([7674a53](https://github.com/cysp/terraform-provider-contentful/commit/7674a5322e9919ffb749d261cf9cda45fa02cb15))
+* **deps:** bump actions/checkout from 4.2.0 to 4.2.1 ([4f27017](https://github.com/cysp/terraform-provider-contentful/commit/4f27017cf793368c9994c23245ef36ad40ca0937))
+* **deps:** bump codecov/codecov-action from 4.5.0 to 4.6.0 ([8a4bba2](https://github.com/cysp/terraform-provider-contentful/commit/8a4bba2916b509eac19670ecc840e39eef48f40e))
+* **deps:** bump golangci/golangci-lint-action from 6.1.0 to 6.1.1 ([52e4441](https://github.com/cysp/terraform-provider-contentful/commit/52e444132796351ca87fb6a86c53377294a9180c))
+
+## [0.0.9](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.8...v0.0.9) (2024-09-29)
+
+
+### Features
+
+* **provider/app_installation:** allow acceptance of marketplace app terms and conditions ([2a3d956](https://github.com/cysp/terraform-provider-contentful/commit/2a3d956e693ef5f815242599b78b63aa3ea72704))
+
+
+### Maintenance
+
+* **deps:** bump actions/checkout from 4.1.7 to 4.2.0 ([8e8e164](https://github.com/cysp/terraform-provider-contentful/commit/8e8e16446971e7cd859c8e6ccf41979b97fea876))
+* **deps:** bump github.com/hashicorp/terraform-plugin-codegen-framework ([9238b3c](https://github.com/cysp/terraform-provider-contentful/commit/9238b3c88f58a463af50c3624643989b5f30b7f2))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([41bfd30](https://github.com/cysp/terraform-provider-contentful/commit/41bfd30a6f4e7dafac529f3de425e43f9b33f7d8))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework-jsontypes ([9b29d25](https://github.com/cysp/terraform-provider-contentful/commit/9b29d25294cc8c33345120085981b49bf67beb2f))
+* **deps:** bump github.com/hashicorp/terraform-plugin-go ([0a90166](https://github.com/cysp/terraform-provider-contentful/commit/0a901662d75a949f04dc267c3f49ed1e6dcda591))
+* **deps:** bump github.com/ogen-go/ogen from 1.2.2 to 1.3.0 ([89be916](https://github.com/cysp/terraform-provider-contentful/commit/89be916d494735ed94da52d2ed827541bcfe031c))
+* **deps:** bump github.com/ogen-go/ogen from 1.3.0 to 1.4.1 ([9f55363](https://github.com/cysp/terraform-provider-contentful/commit/9f5536308cef5042b3c3137d58f859a220f343e8))
+* **deps:** bump go to 1.23.1 ([4ddf59b](https://github.com/cysp/terraform-provider-contentful/commit/4ddf59b210c0329b6e428b833d90af67e512baf3))
+* **deps:** bump golangci to 1.61.0 ([f1ff632](https://github.com/cysp/terraform-provider-contentful/commit/f1ff63200a6737a0574afa26b5bf580467befd06))
+* **deps:** bump hashicorp/setup-terraform from 3.1.1 to 3.1.2 ([1ef45d1](https://github.com/cysp/terraform-provider-contentful/commit/1ef45d14f32bd3aa9c02fedb51a1dfd55c807f7e))
+* **deps:** bump indirect dependencies ([0c979eb](https://github.com/cysp/terraform-provider-contentful/commit/0c979eb0343aadf1ff54dcd4cbee3fdab135c09e))
+* **deps:** bump indirect dependencies ([9a122e7](https://github.com/cysp/terraform-provider-contentful/commit/9a122e7f3231b4f1d8fc3e9626cbce425c70e75b))
+* **deps:** bump indirect dependencies ([315336d](https://github.com/cysp/terraform-provider-contentful/commit/315336d3f3746793e8c75b795cdabbad1d10d296))
+
+## [0.0.8](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.7...v0.0.8) (2024-08-12)
+
+
+### Features
+
+* **provider:** mark provider access token as a sensitive value ([a2ea215](https://github.com/cysp/terraform-provider-contentful/commit/a2ea21533ed5beef87368ac37eb2f979eda1ec39))
+
+
+### Bug fixes
+
+* **provider/app_installation:** use correct resource name in logs ([ac3be2f](https://github.com/cysp/terraform-provider-contentful/commit/ac3be2f0329a26832f54ca24fcd1de370950e984))
+* **provider/content_type:** check for errors creating request body ([db7627f](https://github.com/cysp/terraform-provider-contentful/commit/db7627f6ec354a6a09561f48709418d708b811cf))
+* **provider/editor_interface:** check for errors creating request body ([eea912c](https://github.com/cysp/terraform-provider-contentful/commit/eea912cde3b78c9f60a90f8fe405356d59dc5671))
+
+
+### Refactoring
+
+* **provider:** move importstate utility to provider package ([4bd650e](https://github.com/cysp/terraform-provider-contentful/commit/4bd650ebd6a6a897642cda9f0432d783449a7757))
+* **provider:** reorganise generated code into provider package ([100ff48](https://github.com/cysp/terraform-provider-contentful/commit/100ff48dde7471ab45e57257d5dce53bee67bc2a))
+* **provider:** reorganise private provider data utility into provider package ([c81bda5](https://github.com/cysp/terraform-provider-contentful/commit/c81bda5fcdca67a0961a77d612e4f20345bdb795))
+* **provider:** reorganise provider implementation ([fda5bf5](https://github.com/cysp/terraform-provider-contentful/commit/fda5bf5d9e68d6dfae41421e1a1d73aa9111553a))
+* **provider:** reorganise provider data utility into provider package ([db90fec](https://github.com/cysp/terraform-provider-contentful/commit/db90fec6784ab54ae5a43ca02c092eb0bca2b8d2))
+
+
+### Maintenance
+
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([202d063](https://github.com/cysp/terraform-provider-contentful/commit/202d06304745d103eafef2c70053efaf359a9938))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([ff1d98d](https://github.com/cysp/terraform-provider-contentful/commit/ff1d98deff931e3cf8621f6d6c5fa3f7741bd9c7))
+* **deps:** bump transitive dependencies ([0104782](https://github.com/cysp/terraform-provider-contentful/commit/0104782dead407f6722db9db3eff6caa3956d97e))
+
+## [0.0.7](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.6...v0.0.7) (2024-08-07)
+
+
+### Features
+
+* **contentful-management-go:** allow content type descriptions to be nullable in responses ([6046f5f](https://github.com/cysp/terraform-provider-contentful/commit/6046f5f3ebdeb2a0f5cf42937d9950a2fd45e3b6))
+* **contentful-management-go:** allow content type display fields to be nullable in responses ([4da240f](https://github.com/cysp/terraform-provider-contentful/commit/4da240fcf47fdbea2815e0186db8d65512931ac4))
+
+
+### Refactoring
+
+* **contentful-management-go:** reorganise util code ([f56321e](https://github.com/cysp/terraform-provider-contentful/commit/f56321e3cfb8dc5f74fdbcec437f20db9b9e177c))
+* **provider:** consistently return diags from response decoding functions ([fbeacac](https://github.com/cysp/terraform-provider-contentful/commit/fbeacacea672228c9c77bb4f3eb4cc8bb032f29d))
+
+## [0.0.6](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.5...v0.0.6) (2024-07-31)
+
+
+### Features
+
+* **provider:** keep track of content-type update counts, use them as offsets to editor-interface versions ([c6ca8f7](https://github.com/cysp/terraform-provider-contentful/commit/c6ca8f73cf9063e42cb86467f419944d49492033))
+
+## [0.0.5](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.4...v0.0.5) (2024-07-31)
+
+
+### Features
+
+* **contentful-management-go:** decode arbitrary error details ([cbb2af1](https://github.com/cysp/terraform-provider-contentful/commit/cbb2af121f49589f66cecbf34e335610698ad657))
+* **contentful-management-go:** introduce content type management endpoints ([d8bd8bf](https://github.com/cysp/terraform-provider-contentful/commit/d8bd8bf41a9c4f598f2f6f0d56e0b216e6b08113))
+* **provider/util/jx:** escape string values ([54d12dd](https://github.com/cysp/terraform-provider-contentful/commit/54d12dd653bc0594899248523139e55af2a0afbe))
+* **provider:** introduce content type resource ([28638c8](https://github.com/cysp/terraform-provider-contentful/commit/28638c860873afdd396c8e18a2e8c481040dc114))
+* **provider:** use retryablehttp client ([3bfe79c](https://github.com/cysp/terraform-provider-contentful/commit/3bfe79c562e9c084a239f3ff6b17eee522d40363))
+
+
+### Refactoring
+
+* **contentful-management-go:** inject user agent by wrapping http client ([5d8eeb5](https://github.com/cysp/terraform-provider-contentful/commit/5d8eeb5cad36c440036185be29cf6557f9bc7232))
+* **provider/app_installation_resource:** combine request error handling codepaths ([7a6c991](https://github.com/cysp/terraform-provider-contentful/commit/7a6c99139fbf3f86f0bb4c15d916f6d7dd88e8ae))
+* **provider/content_type_resource:** combine request error handling codepaths ([e05e820](https://github.com/cysp/terraform-provider-contentful/commit/e05e8202655d146a35f44661232c4a516a4ac0cb))
+* **provider/editor_interface_resource:** combine request error handling codepaths ([46f16ad](https://github.com/cysp/terraform-provider-contentful/commit/46f16ad1bbbc028b8500ba613065054bcec46830))
+* **provider/util:** support storing any json marshallable value in provider private data ([53f3ad1](https://github.com/cysp/terraform-provider-contentful/commit/53f3ad17c775259efba3a94cf8195ecf299f06b6))
+* **provider:** standardise model conversion implementations ([30a11ca](https://github.com/cysp/terraform-provider-contentful/commit/30a11ca47445a46e4cc9a62ff592b0647a59ed0d))
+
+
+### Maintenance
+
+* **deps:** bump golangci/golangci-lint-action from 6.0.1 to 6.1.0 ([e50a6d5](https://github.com/cysp/terraform-provider-contentful/commit/e50a6d51136e75165d0e0d586c81f3020a7b4714))
+* **golangci:** bump to 1.59.1 ([5044486](https://github.com/cysp/terraform-provider-contentful/commit/50444868fd4cd479aef708950ff6948508876f64))
+
+## [0.0.4](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.3...v0.0.4) (2024-07-23)
+
+
+### Features
+
+* **contentful-management-go:** make error message optional ([dbe8f5a](https://github.com/cysp/terraform-provider-contentful/commit/dbe8f5a23aac108a8c289e886b3549ad30f96de9))
+* **contentful-management-go:** mark editor interface controls and sidebar nullable ([4ce5092](https://github.com/cysp/terraform-provider-contentful/commit/4ce509291955f0e2955174c5313e91c53b3b6c60))
+* **provider/resource_editor_interface:** remove empty default controls and sidebar ([a039757](https://github.com/cysp/terraform-provider-contentful/commit/a039757c4a630e78c4203fd71cd9fe3c9f13d00d))
+* **provider:** introduce diagnostic logging of requests and responses ([7670b61](https://github.com/cysp/terraform-provider-contentful/commit/7670b61184332506094a707ee843a312da8f743e))
+
+
+### Bug fixes
+
+* **provider/resource_editor_interface:** remove empty default control and sidebar item settings ([4150449](https://github.com/cysp/terraform-provider-contentful/commit/41504496ac3fcfbc3bb821918aecda2a6e4c0d25))
+
+
+### Tests
+
+* **provider/util/contentful_management:** use more realistic error detail test input ([17a97eb](https://github.com/cysp/terraform-provider-contentful/commit/17a97eba05ffb5c4b30606d6ff63d6a6aa66e943))
+
+
+### Refactoring
+
+* **contentful-management-go:** tidy base sys hierarchy ([e3236ae](https://github.com/cysp/terraform-provider-contentful/commit/e3236aec396ba2215800a60a43987b30fc1a8dae))
+* **provider:** consistently use error detail utility ([3b681fc](https://github.com/cysp/terraform-provider-contentful/commit/3b681fc05b6a727e39a55f97eb75be0efb6e04a3))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([203ad3a](https://github.com/cysp/terraform-provider-contentful/commit/203ad3ab16718f69904dc2ed4f61d0a89c8d85e0))
+* **deps:** churn ([d9c82aa](https://github.com/cysp/terraform-provider-contentful/commit/d9c82aa643d89c2f77da4a0111d7baf5b3175e94))
+
+## [0.0.3](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.2...v0.0.3) (2024-07-16)
+
+
+### Features
+
+* **provider:** introduce editor_interface resource ([04ef8ef](https://github.com/cysp/terraform-provider-contentful/commit/04ef8efff65fafa2c90a5d420726dedf37fa634b))
+
+
+### Tests
+
+* **provider/app_installation_model:** test body creation with invalid parameters ([373436d](https://github.com/cysp/terraform-provider-contentful/commit/373436d66bd2be9a0eb2411016a8043ccf4a22ee))
+* **provider/app_installation_resource:** test importing nonexistent app installation ([1fc9431](https://github.com/cysp/terraform-provider-contentful/commit/1fc943142f926ab4ed2e1ee8138d4adf6cd6944c))
+
+
+### Maintenance
+
+* **codecov:** ignore all generated files ([4df8cb1](https://github.com/cysp/terraform-provider-contentful/commit/4df8cb1aab89bc380fb84afb700c7078574eb738))
+* **codecov:** ignore main.go ([58b02b7](https://github.com/cysp/terraform-provider-contentful/commit/58b02b70c1de57e870127066c531183640c43fe4))
+* **provider/app_installation_resource:** delete commented-out test assertion ([14cb98d](https://github.com/cysp/terraform-provider-contentful/commit/14cb98da19ae06a53ef777d2b9f9d83d84338a4c))
+
+## [0.0.2](https://github.com/cysp/terraform-provider-contentful/compare/v0.0.1...v0.0.2) (2024-07-12)
+
+
+### Features
+
+* **provider/util:** introduce utility for storing integers in private resource data ([1bc7a7a](https://github.com/cysp/terraform-provider-contentful/commit/1bc7a7a092a12cf81a8e40d1d448931d7ddca51e))
+
+
+### Bug fixes
+
+* **provider/app_installation:** implement stable encoding of parameters object ([a3e8c17](https://github.com/cysp/terraform-provider-contentful/commit/a3e8c17924eeb816ed07e82ec7db3161b0b7d91f))
+
+
+### Maintenance
+
+* **deps:** bump actions/setup-go from 5.0.1 to 5.0.2 ([e206535](https://github.com/cysp/terraform-provider-contentful/commit/e206535baf2fa282a0bb01cfb90eae40f941ad98))
+* **deps:** bump github.com/hashicorp/terraform-plugin-framework ([3bb86fe](https://github.com/cysp/terraform-provider-contentful/commit/3bb86fefc882f6df54804b1c410c557d59a657a7))
+* **deps:** bump github.com/hashicorp/terraform-plugin-testing ([b9de3c3](https://github.com/cysp/terraform-provider-contentful/commit/b9de3c30bf6e17e528c20c48919fa7abadcc064d))
+
+## 0.0.1 (2024-07-06)
+
+
+### Features
+
+* **contentful-management-go:** introduce client for contentful management api ([7ca41df](https://github.com/cysp/terraform-provider-contentful/commit/7ca41dffaaa7afdd002b50cae4d77390758c60ed))
+* introduce contentful provider ([0b9cf45](https://github.com/cysp/terraform-provider-contentful/commit/0b9cf45570d6a3ac1c1cfc4982d6d56251c36665))
+* **provider/util:** introduce utility for extracting an error detail message from an api response ([efd9722](https://github.com/cysp/terraform-provider-contentful/commit/efd9722ea51cb5aabacd102cd46d66c9ac0b5522))
+* **provider:** configure contentful management client as provider data ([075b531](https://github.com/cysp/terraform-provider-contentful/commit/075b5313b92536258ce6c6862e9ad12ec341f7ce))
+* **provider:** introduce app_installation resource ([dedc899](https://github.com/cysp/terraform-provider-contentful/commit/dedc899291f418e565856a55769b266643a30281))
+
+
+### Maintenance
+
+* create repository ([25aebf7](https://github.com/cysp/terraform-provider-contentful/commit/25aebf7a56e8c5f4ef27aefab2bdf800879731b4))
+* **deps:** bump indirect dependencies ([da393d0](https://github.com/cysp/terraform-provider-contentful/commit/da393d041a914c0d8cb4e969b61d2c9f6c173c19))
+* **github/workflows:** configure release workflow ([921b71b](https://github.com/cysp/terraform-provider-contentful/commit/921b71b84fd6113dde3a259b8401dba3c1eff547))
+* go mod init ([e173199](https://github.com/cysp/terraform-provider-contentful/commit/e173199a139bf35190f4fdc467a26d63a277346d))
+* license under mpl 2.0 ([cd4db04](https://github.com/cysp/terraform-provider-contentful/commit/cd4db0472c7406f9381f1344c48a5b6165d17c84))
+* **test:** collect coverage from all packages ([f882d35](https://github.com/cysp/terraform-provider-contentful/commit/f882d35076afa82dc837d576d930ad144d946183))
