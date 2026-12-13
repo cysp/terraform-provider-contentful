@@ -30,6 +30,8 @@ Frame each consequential question around the resource, attribute, dependency, or
 
 Trace migration claims from the candidate’s practitioner documentation to the implementation, upgrade tests, and fixtures. Identify which released provider created the test state, the transition exercised, and what the recorded run demonstrates. If the tested baseline differs from the release users would upgrade from, inspect intervening changes and verify gaps that could alter the decision. Include import, ignored changes, externally managed values, replacement, interrupted writes, feature-specific Terraform requirements, or downgrade where they affect the answer. For credential changes check rotation, retention, and exposure in plans, resource attributes, provider-private state, and diagnostics. Use redacted evidence.
 
+When reviewing [release notes](../../../docs/releasing.md#writing-release-notes), ask whether a practitioner unfamiliar with the implementation can tell what changed, why it affects them and what to do. Does each entry convey the full scope of the change, or does a particular investigation, regression or test case dominate the explanation?
+
 ## Report the decision or prepare a prompt
 
 **Review handoff.** When preparing a prompt or delegating the assessment, use the [review prompt guidance](../../../docs/reviewing.md#preparing-a-review-prompt). Include the preceding published version, the candidate, the next release action, and any interaction across merged PRs that could affect it. Ask the reviewer to refresh the refs and publication status before recommending that action. If the maintainer requests a separate thread, use the finished prompt there when the agent supports it.
