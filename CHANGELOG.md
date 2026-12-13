@@ -5,6 +5,61 @@ Entries through 0.0.70 preserve the existing
 [GitHub release notes](https://github.com/cysp/terraform-provider-contentful/releases);
 dates are UTC publication dates.
 
+## [0.4.0](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.4...v0.4.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **provider:** Refresh can expose null group items to consumers that previously received an empty list.
+* **provider:** State from v0.3.4 and earlier lacks editors. Refresh before applying. To retain custom tabs or a legacy editor override, configure editors or use ignore_changes = [editors] to keep the refreshed list. Otherwise omission resets the tabs. The provider converts a legacy override on read and sends the planned plural list on the next interface write. After downgrading to v0.3.4, writing any part of the interface can remove custom tabs.
+* **provider:** JSON strings read from Contentful can contain escapes that preserve spellings lost in v0.3.4 state. Refresh before relying on retained values. If subsequent plans skip refresh, review and apply a refresh-only plan first. Check configured values and downstream outputs. Pass the JSON string unchanged where spelling matters. Terraform's jsondecode can fail on a single non-NFC key or recompose text, and copying rendered jsonencode expressions can collapse distinct keys.
+
+### Features
+
+* **provider:** manage entry editor tabs in contentful_editor_interface ([b15f485](https://github.com/cysp/terraform-provider-contentful/commit/b15f4850fda064d962c6dcb940d3a41cfad291a5))
+* **provider:** read legacy Editor Interface overrides as editor tabs ([7202b80](https://github.com/cysp/terraform-provider-contentful/commit/7202b802e85febfc9f683347a2acfed450e9abee))
+
+
+### Bug fixes
+
+* **provider:** explain when Entry and Content Type draft recovery stops ([fe1ad36](https://github.com/cysp/terraform-provider-contentful/commit/fe1ad3689ba0e523c6ca7e4d1b5778a7171d2230))
+* **provider:** locate nested Editor Interface layout warnings ([03ade2d](https://github.com/cysp/terraform-provider-contentful/commit/03ade2d109c8d884379068e4b5b6f8c3d686e58a))
+* **provider:** preserve distinct Unicode keys and text in JSON strings ([d8e6686](https://github.com/cysp/terraform-provider-contentful/commit/d8e6686578a89409f520f1c615ea033b8f80ab94))
+* **provider:** preserve omitted Editor Interface layout group items ([54e1e04](https://github.com/cysp/terraform-provider-contentful/commit/54e1e04acb43eeff653a02d43f8ce027946d602a))
+
+
+### Documentation
+
+* **agents:** focus provider documentation on practitioner decisions ([8752b93](https://github.com/cysp/terraform-provider-contentful/commit/8752b93140380a2e418a9dbdcb382c28fc650330))
+* **agents:** prefer Terraform refresh and review related writes across upgrades ([fb77575](https://github.com/cysp/terraform-provider-contentful/commit/fb7757559d09e7e8ef5cbc1d1dfe720f35ac0b64))
+* **provider:** clarify alias requirements and App Event Function links ([56dc4a8](https://github.com/cysp/terraform-provider-contentful/commit/56dc4a89e5e527b9fb2d3b674dce77b928217116))
+* **provider:** clarify Editor Interface tab configuration and upgrades ([0b02543](https://github.com/cysp/terraform-provider-contentful/commit/0b02543549b5d6c933e3dda6dc6bcaa64bd8217e))
+* **provider:** distinguish ignored changes from credential retention ([df4b2d7](https://github.com/cysp/terraform-provider-contentful/commit/df4b2d7fd573eda7442fc4a9682fa97c41385f9a))
+* **provider:** explain Editor Interface layout upgrades ([7e426fe](https://github.com/cysp/terraform-provider-contentful/commit/7e426fee4666a79cfb2c4d32928ac59645104707))
+
+
+### Tests
+
+* **provider:** check editor tab validation severity and attribute paths ([722cdea](https://github.com/cysp/terraform-provider-contentful/commit/722cdeaabd49dcbf247c699c9eb4f4703d03b548))
+* **provider:** distinguish Editor Interface create and update conflict guidance ([4353a34](https://github.com/cysp/terraform-provider-contentful/commit/4353a34baa625136484497fc17098ad8a5d7cf68))
+* **provider:** verify Editor Interface layout repairs retain tabs with ignore_changes ([2f16297](https://github.com/cysp/terraform-provider-contentful/commit/2f16297c6fa37fdfa2399b9baf732b0a658e6230))
+* **provider:** verify Editor Interface refresh replaces imported legacy tabs ([d1725dd](https://github.com/cysp/terraform-provider-contentful/commit/d1725dda11568eaa5c67722071f91e19457b8a56))
+
+
+### Refactoring
+
+* **provider:** distinguish configured collections from planned values ([4e63856](https://github.com/cysp/terraform-provider-contentful/commit/4e638561c3548bd4a9666a9f78a2b15f6cdf247e))
+* **provider:** share Editor Interface response list projection ([e0e5662](https://github.com/cysp/terraform-provider-contentful/commit/e0e5662bd1c089efea9da7eb6f84f26a26fec539))
+* **provider:** share Editor Interface settings and list conversion ([e530eb3](https://github.com/cysp/terraform-provider-contentful/commit/e530eb3adaa714113be4cfd48f55607554d0ec25))
+* **provider:** share the field model across editor layout depths ([4d6233e](https://github.com/cysp/terraform-provider-contentful/commit/4d6233e3648fa660ebf6ea897ce3511403c3eaf9))
+* **provider:** share the versioned editor interface write ([fad2db6](https://github.com/cysp/terraform-provider-contentful/commit/fad2db6313bfb904dfca98b94733b747150d86c6))
+
+
+### Maintenance
+
+* **deps:** bump indirect dependencies ([177c28c](https://github.com/cysp/terraform-provider-contentful/commit/177c28c068e50362b7913a884a1a3b3cf9a4ea92))
+* **deps:** bump pullfrog/pullfrog from 0.1.167 to 0.1.171 ([9b54a0b](https://github.com/cysp/terraform-provider-contentful/commit/9b54a0b8581b77e286af0b82823f6f058253e8ab))
+
 ## [0.3.4](https://github.com/cysp/terraform-provider-contentful/compare/v0.3.3...v0.3.4) (2026-12-11)
 
 
