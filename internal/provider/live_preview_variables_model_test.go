@@ -41,7 +41,7 @@ func TestLivePreviewVariablesValidationAndRequest(t *testing.T) {
 			"empty":     map[string]any{},
 		}))},
 		"empty object": {value: jsontypes.NewNormalizedValue(testJSON(map[string]any{}))},
-		"unrestricted names and locale validation delegated": {value: jsontypes.NewNormalizedValue(testJSON(map[string]any{
+		"accepts unrestricted names without checking locale availability": {value: jsontypes.NewNormalizedValue(testJSON(map[string]any{
 			"":            "",
 			"a.b[c]/d":    "",
 			"café":        "",

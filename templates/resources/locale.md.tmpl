@@ -25,7 +25,9 @@ When publishing all locales together, a fallback does not satisfy required-field
 
 ## Manage existing and default locales
 
-Import an existing locale by its system ID. Creating a locale with the same code cannot adopt it. Find the ID with the [Locale data sources](../guides/existing-configuration), or generate import configuration with the [Locale list resource](../list-resources/locale). Check the fallback and flags before applying. Omitting the fallback clears it, and omitted flags take their resource defaults. If creation fails, check Contentful for an unrecorded locale before retrying.
+Import an existing locale by its system ID. Creating a locale with the same code cannot adopt it. Find the ID with the [Locale data sources](../guides/existing-configuration), or generate import configuration with the [Locale list resource](../list-resources/locale). If creation fails, check Contentful for an unrecorded locale before retrying.
+
+Check the plan after import. By default, omitting `fallback_code` clears the fallback and omitted flags take their resource defaults. An update sends any values retained by `ignore_changes`.
 
 Changing a locale code preserves its system ID, translations, and default status. To swap two codes, use an unused intermediate code if Contentful permits the change. Each rename takes effect separately.
 

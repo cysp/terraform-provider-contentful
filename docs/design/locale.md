@@ -8,10 +8,10 @@ and observations belong in [Locale research](../research/locales.md).
 ## Mutation state and version
 
 Create and Update send the effective Plan, including defaults and values retained
-by `ignore_changes`. Omitting `fallback_code` sends an explicit null to clear the
-fallback. Contentful validates codes, fallback graphs, default restrictions, and
-allowances; the provider does not prefetch dependencies or coordinate separate
-resources.
+by `ignore_changes`. When `fallback_code` is null in the Plan, the request sends an
+explicit null to clear the fallback. Contentful validates codes, fallback graphs,
+default restrictions, and allowances. The provider does not prefetch dependencies
+or coordinate separate resources.
 
 Mutation reconciliation retains the addressed identity and returned configuration
 before reporting Plan contradictions. A confirmed endpoint's version is retained

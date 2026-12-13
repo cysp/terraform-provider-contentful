@@ -56,7 +56,7 @@ func AppActionResourceSchema(ctx context.Context) schema.Schema {
 				Validators:  []validator.String{stringvalidator.OneOf("endpoint", "function-invocation")},
 			},
 			"description": schema.StringAttribute{
-				Description: "Description of the App Action. Omission removes an existing description on update.",
+				Description: "Description of the App Action. An update removes the description if its planned value is null.",
 				Optional:    true,
 			},
 			"url": schema.StringAttribute{
@@ -75,13 +75,13 @@ func AppActionResourceSchema(ctx context.Context) schema.Schema {
 				Validators:  []validator.String{appActionJSONValidator{array: true}},
 			},
 			"parameters_schema": schema.StringAttribute{
-				Description: "Input JSON Schema (draft 4) object encoded with `jsonencode(...)`. Omission removes the schema on update.",
+				Description: "Input JSON Schema (draft 4) object encoded with `jsonencode(...)`. An update removes the schema if its planned value is null.",
 				Optional:    true,
 				CustomType:  jsontypes.NormalizedType{},
 				Validators:  []validator.String{appActionJSONValidator{}},
 			},
 			"result_schema": schema.StringAttribute{
-				Description: "JSON Schema (draft 4) object for successful action results, encoded with `jsonencode(...)`. Omission removes the schema on update.",
+				Description: "JSON Schema (draft 4) object for successful action results, encoded with `jsonencode(...)`. An update removes the schema if its planned value is null.",
 				Optional:    true,
 				CustomType:  jsontypes.NormalizedType{},
 				Validators:  []validator.String{appActionJSONValidator{}},

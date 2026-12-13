@@ -51,7 +51,7 @@ func LocaleResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"fallback_code": schema.StringAttribute{
-				Description: "Code of an existing locale to use when translated content is missing. Fallback chains cannot contain cycles. Omission sends null to clear the fallback; an empty string is sent unchanged for Contentful to validate.",
+				Description: "Code of an existing locale to use when translated content is missing. Fallback chains cannot contain cycles. A null value in the plan clears the fallback. The provider sends an empty string unchanged for Contentful to validate.",
 				Optional:    true,
 			},
 			"content_delivery_api": schema.BoolAttribute{
