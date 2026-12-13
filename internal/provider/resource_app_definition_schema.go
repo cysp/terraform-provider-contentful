@@ -99,7 +99,7 @@ func AppDefinitionResourceSchema(ctx context.Context) schema.Schema {
 							},
 						},
 						"navigation_item": schema.SingleNestedAttribute{
-							Description: "Navigation item for `page` locations; omit for other locations. Omission removes existing navigation configuration.",
+							Description: "Navigation item for `page` locations. Omit for other locations. An update removes the navigation item if its planned value is null.",
 							Attributes: map[string]schema.Attribute{
 								"name": schema.StringAttribute{
 									Description: "Nonempty display name for the navigation item.",

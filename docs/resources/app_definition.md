@@ -114,7 +114,7 @@ Required:
 Optional:
 
 - `field_types` (Attributes List) Field types the app can edit at `entry-field` locations. At least one is required; omit for other locations. (see [below for nested schema](#nestedatt--locations--field_types))
-- `navigation_item` (Attributes) Navigation item for `page` locations; omit for other locations. Omission removes existing navigation configuration. (see [below for nested schema](#nestedatt--locations--navigation_item))
+- `navigation_item` (Attributes) Navigation item for `page` locations. Omit for other locations. An update removes the navigation item if its planned value is null. (see [below for nested schema](#nestedatt--locations--navigation_item))
 
 <a id="nestedatt--locations--field_types"></a>
 ### Nested Schema for `locations.field_types`

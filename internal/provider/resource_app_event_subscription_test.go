@@ -3,6 +3,7 @@ package provider_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -268,6 +269,37 @@ func TestAccAppEventSubscriptionResourceLifecycle(t *testing.T) {
 	status, ok := result.(cm.StatusCodeResponse)
 	require.True(t, ok)
 	assert.Equal(t, 404, status.GetStatusCode())
+}
+
+func TestAccAppEventSubscriptionResourceIgnoreChanges(t *testing.T) {
+	t.Parallel()
+
+	server := newTestCMAServer(t)
+	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "App"})
+	recorder := &taxonomyRequestBodyRecorder{next: server}
+
+	const subscription = `resource "contentful_app_event_subscription" "test" {
+  organization_id   = "organization"
+  app_definition_id = "app"
+  topics            = [%[1]q]
+  target_url        = "https://example.invalid/events"
+  %[2]s
+}`
+
+	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
+		{Config: fmt.Sprintf(subscription, "Entry.publish", `filter_function_id = "filter"`)},
+		{Config: fmt.Sprintf(subscription, "Asset.publish", `lifecycle { ignore_changes = [filter_function_id] }`)},
+	}})
+
+	puts := recorder.matchingRequests(http.MethodPut, appEventResourcePath)
+	require.Len(t, puts, 2)
+	assert.JSONEq(t, testJSON(map[string]any{
+		"topics":    []string{"Asset.publish"},
+		"targetUrl": "https://example.invalid/events",
+		"functions": map[string]any{
+			"filter": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Function", "id": "filter"}},
+		},
+	}), string(puts[1].body))
 }
 
 func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {

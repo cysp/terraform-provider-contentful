@@ -48,17 +48,17 @@ func AppEventSubscriptionResourceSchema(ctx context.Context) schema.Schema {
 				Validators:  []validator.String{appEventSubscriptionTargetValidator{}},
 			},
 			"filter_function_id": schema.StringAttribute{
-				Description: "ID of an `appevent.filter` Function that decides whether an event proceeds. Omission excludes this role from the subscription request.",
+				Description: "ID of an `appevent.filter` Function that decides whether an event proceeds. The provider omits the filter Function link when this ID is null in the plan.",
 				Optional:    true,
 				Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"transformation_function_id": schema.StringAttribute{
-				Description: "ID of an `appevent.transformation` Function that modifies the request before signing. Omission excludes this role from the subscription request.",
+				Description: "ID of an `appevent.transformation` Function that modifies the request before signing. The provider omits the transformation Function link when this ID is null in the plan.",
 				Optional:    true,
 				Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"handler_function_id": schema.StringAttribute{
-				Description: "ID of an `appevent.handler` Function used as the event destination instead of `target_url`. Omission excludes this role from the subscription request.",
+				Description: "ID of an `appevent.handler` Function used as the event destination instead of `target_url`. The provider omits the handler Function link when this ID is null in the plan.",
 				Optional:    true,
 				Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 			},

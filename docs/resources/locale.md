@@ -30,7 +30,9 @@ When publishing all locales together, a fallback does not satisfy required-field
 
 ## Manage existing and default locales
 
-Import an existing locale by its system ID. Creating a locale with the same code cannot adopt it. Find the ID with the [Locale data sources](../guides/existing-configuration), or generate import configuration with the [Locale list resource](../list-resources/locale). Check the fallback and flags before applying. Omitting the fallback clears it, and omitted flags take their resource defaults. If creation fails, check Contentful for an unrecorded locale before retrying.
+Import an existing locale by its system ID. Creating a locale with the same code cannot adopt it. Find the ID with the [Locale data sources](../guides/existing-configuration), or generate import configuration with the [Locale list resource](../list-resources/locale). If creation fails, check Contentful for an unrecorded locale before retrying.
+
+Check the plan after import. By default, omitting `fallback_code` clears the fallback and omitted flags take their resource defaults. An update sends any values retained by `ignore_changes`.
 
 Changing a locale code preserves its system ID, translations, and default status. To swap two codes, use an unused intermediate code if Contentful permits the change. Each rename takes effect separately.
 
@@ -70,7 +72,7 @@ Deletion permanently removes translations and can remove Entry locale publicatio
 
 - `content_delivery_api` (Boolean) Whether localized content is included in Content Delivery API and Content Preview API responses. Defaults to true. Clear dependent fallbacks before disabling delivery.
 - `content_management_api` (Boolean) Whether localized content is available through the Content Management API and for editing in the web app. Disabling it hides localized Entry and Asset fields from management reads and rejects writes containing that code; the Locale entity remains discoverable. Defaults to true.
-- `fallback_code` (String) Code of an existing locale to use when translated content is missing. Fallback chains cannot contain cycles. Omission sends null to clear the fallback; an empty string is sent unchanged for Contentful to validate.
+- `fallback_code` (String) Code of an existing locale to use when translated content is missing. Fallback chains cannot contain cycles. A null value in the plan clears the fallback. The provider sends an empty string unchanged for Contentful to validate.
 - `optional` (Boolean) Whether required localized fields may be empty for this locale when publishing all locales together. This does not relax required fields in the default locale. Defaults to false.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
