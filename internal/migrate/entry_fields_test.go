@@ -177,8 +177,10 @@ func TestRunMigratesMixedOldAndNewLiteralFields(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(`
 resource "contentful_entry" "example" {
   fields = {
+    omitted = null
     title = jsonencode({
       "en-AU" = "Title"
+      "fr-FR" = null
     })
     slug = {
       "en-AU" = jsonencode("title")
@@ -197,9 +199,32 @@ resource "contentful_entry" "example" {
 
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
+	assert.Contains(t, string(got), "omitted = null")
+	assert.Contains(t, string(got), `"fr-FR" = jsonencode(null)`)
 	assert.Contains(t, string(got), `"en-AU" = jsonencode("Title")`)
 	assert.Contains(t, string(got), `"en-AU" = jsonencode("title")`)
 	assert.NotContains(t, string(got), `title = jsonencode({`)
+}
+
+func TestRunSkipsWholeFieldJSONNull(t *testing.T) {
+	t.Parallel()
+
+	const original = `resource "contentful_entry" "example" {
+  fields = { title = jsonencode({ en = "Title" }), description = jsonencode(null) }
+}
+`
+
+	path := filepath.Join(t.TempDir(), "entry.tf")
+	require.NoError(t, os.WriteFile(path, []byte(original), 0o600))
+	report, err := migrate.Run(t.Context(), migrate.Options{Paths: []string{path}, Write: true})
+	require.NoError(t, err)
+	require.Empty(t, report.Changes)
+	require.Len(t, report.Skips, 1)
+	assert.Contains(t, report.Skips[0].Reason, "fields.description")
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, original, string(got))
 }
 
 func TestRunPreservesSourceOutsideEncodingCalls(t *testing.T) {

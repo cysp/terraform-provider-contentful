@@ -147,13 +147,15 @@ func terraformFiles(paths []string) ([]string, error) {
 			continue
 		}
 
-		err = filepath.WalkDir(path, func(path string, entry fs.DirEntry, err error) error {
+		// Resolve the supplied directory as the root, including when it is a
+		// symlink. Do not descend into directory symlinks found during the walk.
+		err = fs.WalkDir(os.DirFS(path), ".", func(name string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 
 			if entry.IsDir() {
-				switch entry.Name() {
+				switch filepath.Base(filepath.Join(path, name)) {
 				case ".git", ".terraform":
 					return filepath.SkipDir
 				}
@@ -161,8 +163,8 @@ func terraformFiles(paths []string) ([]string, error) {
 				return nil
 			}
 
-			if strings.HasSuffix(path, ".tf") {
-				files = append(files, path)
+			if strings.HasSuffix(name, ".tf") {
+				files = append(files, filepath.Join(path, name))
 			}
 
 			return nil

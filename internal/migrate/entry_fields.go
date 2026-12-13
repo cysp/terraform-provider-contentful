@@ -124,6 +124,12 @@ func entryFieldEdits(src []byte, fields hcl.Expression, heredocEnds map[int]stri
 			continue
 		}
 
+		// A Terraform-null field is omitted in both schemas. A whole-field
+		// jsonencode(null) is different and still needs manual review.
+		if literal, ok := value.(*hclsyntax.LiteralValueExpr); ok && literal.Val.IsNull() {
+			continue
+		}
+
 		call, ok := value.(*hclsyntax.FunctionCallExpr)
 		if !ok || call.Name != "jsonencode" || call.ExpandFinal || len(call.Args) != 1 {
 			return nil, fmt.Sprintf("fields.%s is not a direct jsonencode({...}) expression", name)

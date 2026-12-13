@@ -40,6 +40,21 @@ func TestMigrationCommandWrites(t *testing.T) {
 		assertFileContents(t, last, "resource {")
 	})
 
+	t.Run("explicit directory symlink", func(t *testing.T) {
+		t.Parallel()
+
+		dir := t.TempDir()
+		target := filepath.Join(dir, "entry.tf")
+		require.NoError(t, os.WriteFile(target, []byte(literal), 0o600))
+		link := filepath.Join(t.TempDir(), "module")
+		require.NoError(t, os.Symlink(dir, link))
+
+		stdout, stderr := runMigration(t, binary, 2, "-check", link)
+		assert.Contains(t, stdout, "contentful_entry.example")
+		assert.Empty(t, stderr)
+		assertFileContents(t, target, literal)
+	})
+
 	t.Run("symbolic link and repeated inputs", func(t *testing.T) {
 		t.Parallel()
 
