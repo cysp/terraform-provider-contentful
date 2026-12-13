@@ -42,7 +42,7 @@ resource "contentful_webhook_signing_secret" "this" {
 
 Changing from `value` to `value_wo` with exactly the same secret removes the
 complete value from new state without rotating the secret. Saved migration plans and earlier state snapshots can still
-contain the ordinary value. See [migrating signing-secret values](../guides/secrets-and-state#migrating-signing-secret-values)
+contain the previous secret stored in `value`. See [migrating signing-secret values](../guides/secrets-and-state#migrating-signing-secret-values)
 and [planning rotations](../guides/secrets-and-state#planning-and-rotating-write-only-signing-secrets).
 
 Use cryptographically generated secrets and protect Terraform state and backups.
@@ -62,7 +62,7 @@ See [secret protection](../guides/secrets-and-state#write-only-signing-secrets) 
 
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `value` (String, Sensitive) Symmetric key shared between Contentful and webhook receivers in the space. Must be exactly 64 characters matching `^[0-9a-zA-Z+/=_-]+$`. Exactly one of `value` and `value_wo` is required. Stored in Terraform state. Refresh cannot detect external rotation. Import leaves `value` null; applying the configured value can rotate the secret. Timeout-only updates preserve the secret and stored value. See [importing signing secrets](../guides/secrets-and-state#importing-signing-secrets).
-- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only signing secret, with the same format as `value`. Configure exactly one of `value` and `value_wo`. Requires Terraform 1.11.1 or later and accepts ephemeral values. Terraform omits the write-only input from planned and applied state. A saved migration plan includes prior state and can contain an earlier ordinary `value`. Every update compares the supplied value, including timeout-only updates; a different value can rotate the secret even with `ignore_changes = [value_wo]`. See [write-only signing secrets](../guides/secrets-and-state#write-only-signing-secrets) for rotation and saved-plan behavior.
+- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only signing secret, with the same format as `value`. Configure exactly one of `value` and `value_wo`. Requires Terraform 1.11.1 or later and accepts ephemeral values. Terraform omits the write-only input from planned and applied state. A saved migration plan includes prior state and can contain the previous secret stored in `value`. Every update compares the supplied value, including timeout-only updates; a different value can rotate the secret even with `ignore_changes = [value_wo]`. See [write-only signing secrets](../guides/secrets-and-state#write-only-signing-secrets) for rotation and saved-plan behavior.
 
 ### Read-Only
 

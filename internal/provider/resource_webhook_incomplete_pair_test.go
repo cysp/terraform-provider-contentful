@@ -58,7 +58,7 @@ lifecycle { ignore_changes = [http_basic_username] }`),
 					}},
 				},
 				{
-					Config:   webhookBasicAuthConfig("Delegated rename", `"user"`, "null", dependency) + prerequisite,
+					Config:   webhookBasicAuthConfig("Rename without password", `"user"`, "null", dependency) + prerequisite,
 					PlanOnly: true, ExpectNonEmptyPlan: true,
 					PreConfig: func() { warned.Store(false) },
 				},
@@ -67,7 +67,7 @@ lifecycle { ignore_changes = [http_basic_username] }`),
 resource "terraform_data" "pending" { input = "resolved-at-apply" }
 `,
 					PlanOnly: true, ExpectNonEmptyPlan: true,
-					PreConfig: func() { require.False(t, warned.Load(), "delegation is valid") },
+					PreConfig: func() { require.False(t, warned.Load(), "an unchanged username needs no password") },
 				},
 			})
 			require.False(t, warned.Load(), "an unresolved counterpart can still form a valid pair")
@@ -88,7 +88,7 @@ func TestAccWebhookResourceImportedUsernameExceedsLimitAfterNormalization(t *tes
  replace_triggered_by = [terraform_data.trigger]
 }`
 
-	delegated := webhookBasicAuthConfig("Imported", `"new-user"`, "null", lifecycle) + webhookTriggerBefore
+	ignoreUsernameChanges := webhookBasicAuthConfig("Imported", `"new-user"`, "null", lifecycle) + webhookTriggerBefore
 	rotation := webhookBasicAuthConfig("Imported", `"new-user"`, "null", lifecycle+`
  http_basic_password_wo = "rotated"
  depends_on = [terraform_data.prerequisite]
@@ -97,8 +97,8 @@ func TestAccWebhookResourceImportedUsernameExceedsLimitAfterNormalization(t *tes
 
 	var warned atomic.Bool
 	testWebhookPlanWarning(t, adapter, "Basic username too long for an in-place webhook update", &warned, []resource.TestStep{
-		importExistingBasicWebhook(delegated),
-		{Config: delegated},
+		importExistingBasicWebhook(ignoreUsernameChanges),
+		{Config: ignoreUsernameChanges},
 		{Config: rotation + webhookTriggerBefore, PlanOnly: true, ExpectNonEmptyPlan: true, PreConfig: func() { require.False(t, warned.Load()) }},
 		{Config: rotation + webhookTriggerBefore, ExpectError: regexp.MustCompile("(?s)Error running apply:.*Webhook Basic credential too long"), PreConfig: func() { require.True(t, warned.Load()) }},
 		{Config: rotation + webhookTriggerAfter, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{

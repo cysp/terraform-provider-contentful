@@ -86,16 +86,16 @@ import {
 	}})
 }
 
-func TestAccWebhookResourceGuardsDelegatedHeaderAfterRecreation(t *testing.T) {
+func TestAccWebhookResourceGuardsOmittedHeaderValueAfterRecreation(t *testing.T) {
 	t.Parallel()
-	fixture := newWebhookDelegationFixture(t)
+	fixture := newWebhookCredentialResponseFixture(t)
 
 	var observations webhookProtocolObservations
 
 	const key = "X-Review"
 
 	initial := webhookHeadersConfig("Original", `headers = { X-Review = { secret = true, value = "prior" } }`)
-	delegated := webhookHeadersConfig("Renamed", `headers = { X-Review = { secret = true } }`)
+	withoutHeaderValue := webhookHeadersConfig("Renamed", `headers = { X-Review = { secret = true } }`)
 	replacement := cm.WebhookDefinitionData{Name: "Replacement", URL: "https://example.com/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true), Headers: cm.WebhookDefinitionRequestHeaders{{Key: key, Value: cm.NewOptNilString("public-on-replacement")}}}
 
 	var webhookID string
@@ -109,7 +109,7 @@ func TestAccWebhookResourceGuardsDelegatedHeaderAfterRecreation(t *testing.T) {
 
 	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{
 		{Config: initial},
-		{Config: delegated, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{afterPlan(func() {
+		{Config: withoutHeaderValue, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{afterPlan(func() {
 			webhookID = observations.lastApply().model(t).WebhookID.ValueString()
 			removed, err := fixture.server.Handler().DeleteWebhookDefinition(t.Context(), cm.DeleteWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: webhookID})
 			require.NoError(t, err)
@@ -128,7 +128,7 @@ func TestAccWebhookResourceGuardsDelegatedHeaderAfterRecreation(t *testing.T) {
 			require.Equal(t, "0", writes[1].version)
 			require.Equal(t, []any{map[string]any{"key": key, "secret": true}}, testJSONObject(writes[1].body)["headers"])
 		}, ExpectError: regexp.MustCompile("Unexpected webhook secret header in response")},
-		{Config: delegated, PreConfig: func() {
+		{Config: withoutHeaderValue, PreConfig: func() {
 			replacement.Name = "Renamed"
 			replacement.Headers = nil
 

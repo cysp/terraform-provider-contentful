@@ -127,7 +127,7 @@ func TestAccWebhookResourceBasicPasswordLifecycle(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{Steps: steps})
 }
 
-func TestAccWebhookResourceBasicPasswordDelegationAfterImport(t *testing.T) {
+func TestAccWebhookResourcePreservesImportedBasicPassword(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)
@@ -353,7 +353,7 @@ func importExistingBasicWebhook(config string) resource.TestStep {
 	return resource.TestStep{Config: config, ResourceName: webhookBasicAddress, ImportState: true, ImportStateId: "space/existing", ImportStatePersist: true}
 }
 
-func TestAccWebhookResourceDelegateLongImportedUsername(t *testing.T) {
+func TestAccWebhookResourceOmitsBasicFieldsForLongImportedUsername(t *testing.T) {
 	t.Parallel()
 	server, recorder, adapter := newWebhookBasicTestServer(t)
 	username := strings.Repeat("u", 51)
@@ -375,7 +375,7 @@ func TestAccWebhookResourceDelegateLongImportedUsername(t *testing.T) {
 	require.NotContains(t, body, "httpBasicPassword")
 }
 
-func TestAccWebhookResourceDelegateImportedUnicodeUsername(t *testing.T) {
+func TestAccWebhookResourcePreservesImportedUnicodeUsername(t *testing.T) {
 	t.Parallel()
 	server, recorder, adapter := newWebhookBasicTestServer(t)
 
@@ -392,15 +392,15 @@ func TestAccWebhookResourceDelegateImportedUnicodeUsername(t *testing.T) {
 	config := func(name, extra string) string {
 		return webhookBasicAuthConfig(name, "null", "null", "lifecycle { ignore_changes = [http_basic_username] }\n"+extra)
 	}
-	delegated := config("Renamed", "")
+	withoutPassword := config("Renamed", "")
 	rotate := config("Renamed", `http_basic_password_wo = "first-value"`)
 	returnDecomposed := func() {
 		adapter.mutateNext(http.MethodPut, func(doc map[string]any) { doc["httpBasicUsername"] = decomposed })
 	}
 	observations := &webhookProtocolObservations{}
 	testObservedWebhookResource(t, adapter, observations, []resource.TestStep{
-		importExistingBasicWebhook(delegated),
-		{Config: delegated, PostApplyFunc: func() {
+		importExistingBasicWebhook(withoutPassword),
+		{Config: withoutPassword, PostApplyFunc: func() {
 			puts := recorder.matchingRequests(http.MethodPut, path)
 			require.Len(t, puts, 1)
 			require.Equal(t, "0", puts[0].version)
@@ -412,7 +412,7 @@ func TestAccWebhookResourceDelegateImportedUnicodeUsername(t *testing.T) {
 			require.True(t, exists)
 			require.Equal(t, decomposed, stored.HttpBasicUsername.Or(""))
 		}},
-		// Delegation preserves the raw spelling, but a password write must acknowledge the submitted bytes.
+		// Omitting both Basic fields preserves the raw spelling, but a password write must acknowledge the submitted bytes.
 		{Config: rotate, PreConfig: returnDecomposed, ExpectError: regexp.MustCompile("(?s)Error running apply:.*Contentful returned a different webhook Basic username")},
 		{Config: rotate, PreConfig: func() {
 			puts := recorder.matchingRequests(http.MethodPut, path)
@@ -427,7 +427,7 @@ func TestAccWebhookResourceDelegateImportedUnicodeUsername(t *testing.T) {
 		}, PostApplyFunc: func() {
 			require.NotNil(t, observations.lastApply().verifiers(t).Basic)
 		}},
-		{Config: config("Delegated", ""), PreConfig: returnDecomposed, PostApplyFunc: func() {
+		{Config: config("Without password", ""), PreConfig: returnDecomposed, PostApplyFunc: func() {
 			require.Nil(t, observations.lastApply().verifiers(t).Basic)
 		}},
 	})

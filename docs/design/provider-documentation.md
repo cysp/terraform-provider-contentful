@@ -12,6 +12,8 @@ Explain upgrade risks where existing users will encounter them. Keep the resourc
 
 Lead with the Contentful object and its scope. Explain choices with different remote effects, especially omission versus clearing, replacement of existing objects, publication, and what import can recover. Put the consequence beside the example or attribute that triggers it. Link to HashiCorp for standard Terraform mechanics when readers need that background. Use the Contentful system ID or composite import ID by name where readers could confuse them.
 
+Describe `ignore_changes` in terms of update planning. Explain separately which values the provider sends or omits and which values Contentful retains or supplies when that distinction affects the remote result.
+
 Keep generated schema help useful in an editor. Describe units, defaults, and consequential constraints there. Let the generated headings communicate type and configurability. Link to a guide for shared procedures such as credential rotation or recovery after an uncertain write.
 
 ## Make examples usable

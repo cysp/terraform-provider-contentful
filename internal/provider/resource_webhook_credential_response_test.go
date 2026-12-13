@@ -18,7 +18,7 @@ import (
 
 type webhookPlanCheck func(*tfjson.Plan)
 
-func newWebhookDelegationFixture(t *testing.T) *webhookSecretRecoveryFixture {
+func newWebhookCredentialResponseFixture(t *testing.T) *webhookSecretRecoveryFixture {
 	t.Helper()
 
 	server := newTestCMAServer(t)
@@ -29,7 +29,7 @@ func newWebhookDelegationFixture(t *testing.T) *webhookSecretRecoveryFixture {
 
 func TestAccWebhookResourceUnconfirmedWriteOnlyPassword(t *testing.T) {
 	t.Parallel()
-	fixture := newWebhookDelegationFixture(t)
+	fixture := newWebhookCredentialResponseFixture(t)
 
 	var (
 		observed webhookProtocolObservations
@@ -58,7 +58,7 @@ func TestAccWebhookResourceUnconfirmedWriteOnlyPassword(t *testing.T) {
 	})
 }
 
-func TestAccWebhookResourceDelegatedPasswordAfterDeletion(t *testing.T) {
+func TestAccWebhookResourceOmittedPasswordAfterDeletion(t *testing.T) {
 	t.Parallel()
 	fixture := newSeededWebhookFixture(t)
 
@@ -98,13 +98,13 @@ func TestAccWebhookResourceDelegatedPasswordAfterDeletion(t *testing.T) {
 	testObservedWebhookResource(t, fixture, &observed, []resource.TestStep{importedWebhookRecoveryStep(t, fixture), update, cleanup})
 }
 
-func TestAccWebhookResourceDelegatedOrdinaryPasswordEcho(t *testing.T) {
+func TestAccWebhookResourceRejectsEchoOfOmittedPassword(t *testing.T) {
 	t.Parallel()
-	fixture := newWebhookDelegationFixture(t)
+	fixture := newWebhookCredentialResponseFixture(t)
 
 	var observed webhookProtocolObservations
 
-	delegated := webhookBasicAuthConfig("Renamed", `"user"`, "null", "")
+	withoutValue := webhookBasicAuthConfig("Renamed", `"user"`, "null", "")
 	testObservedWebhookResource(t, fixture, &observed, []resource.TestStep{
 		{Config: webhookBasicAuthConfig("Original", `"user"`, `"initial-value"`, "")},
 		{RefreshState: true, PreConfig: func() {
@@ -119,10 +119,10 @@ func TestAccWebhookResourceDelegatedOrdinaryPasswordEcho(t *testing.T) {
 
 			return nil
 		}},
-		{Config: delegated, PreConfig: func() {
+		{Config: withoutValue, PreConfig: func() {
 			webhookReplyFields(fixture, http.MethodPut, func(doc map[string]any) { doc["httpBasicPassword"] = webhookRotatedPassword })
 		}, ExpectError: regexp.MustCompile("Unexpected webhook Basic password in response")},
-		{Config: delegated, PreConfig: func() {
+		{Config: withoutValue, PreConfig: func() {
 			reply := observed.lastApply()
 			require.True(t, reply.model(t).HTTPBasicPassword.IsNull())
 			require.Empty(t, reply.verifiers(t))
@@ -136,7 +136,7 @@ func TestAccWebhookResourceDelegatedOrdinaryPasswordEcho(t *testing.T) {
 	})
 }
 
-func TestAccWebhookResourceDelegatedNullPasswordResponse(t *testing.T) {
+func TestAccWebhookResourceNullResponseForOmittedPassword(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -148,7 +148,7 @@ func TestAccWebhookResourceDelegatedNullPasswordResponse(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			fixture := newWebhookDelegationFixture(t)
+			fixture := newWebhookCredentialResponseFixture(t)
 
 			var (
 				observed webhookProtocolObservations
@@ -193,7 +193,7 @@ func (check webhookPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPl
 	check(req.Plan)
 }
 
-func TestAccWebhookResourceDelegatedOrdinaryHeaderEcho(t *testing.T) {
+func TestAccWebhookResourceRejectsEchoOfOmittedHeaderValue(t *testing.T) {
 	t.Parallel()
 
 	for _, ignored := range []bool{false, true} {
@@ -204,7 +204,7 @@ func TestAccWebhookResourceDelegatedOrdinaryHeaderEcho(t *testing.T) {
 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			fixture := newWebhookDelegationFixture(t)
+			fixture := newWebhookCredentialResponseFixture(t)
 
 			var observed webhookProtocolObservations
 
@@ -218,10 +218,10 @@ func TestAccWebhookResourceDelegatedOrdinaryHeaderEcho(t *testing.T) {
  lifecycle { ignore_changes = [headers["X-Managed"]] }`
 			}
 
-			delegated := webhookHeadersConfig("Renamed", headers)
+			withoutValue := webhookHeadersConfig("Renamed", headers)
 			testObservedWebhookResource(t, fixture, &observed, []resource.TestStep{
 				{Config: original},
-				{Config: delegated, PreConfig: func() {
+				{Config: withoutValue, PreConfig: func() {
 					webhookReplyFields(fixture, http.MethodPut, func(doc map[string]any) {
 						headers, ok := doc["headers"].([]any)
 						require.True(t, ok)
@@ -229,7 +229,7 @@ func TestAccWebhookResourceDelegatedOrdinaryHeaderEcho(t *testing.T) {
 						headers[0] = map[string]any{"key": "X-Managed", "secret": false, "value": webhookRotatedHeader}
 					})
 				}, ExpectError: regexp.MustCompile("Unexpected webhook secret header in response")},
-				{Config: delegated, PreConfig: func() {
+				{Config: withoutValue, PreConfig: func() {
 					writes := fixture.mutations()
 					require.Len(t, writes, 2)
 					require.Equal(t, "0", writes[1].version)
