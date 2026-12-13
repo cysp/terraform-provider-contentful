@@ -23,10 +23,10 @@ func TestAccAppDefinitionResourceSourceUpgrade(t *testing.T) {
 	skipWhenNotMocked(t)
 
 	const (
-		address  = "contentful_app_definition.test"
-		url      = "https://example.invalid/app"
-		location = `[{ location = "app-config" }]`
-		delegate = `lifecycle { ignore_changes = [src] }`
+		address          = "contentful_app_definition.test"
+		url              = "https://example.invalid/app"
+		location         = `[{ location = "app-config" }]`
+		ignoreSrcChanges = `lifecycle { ignore_changes = [src] }`
 	)
 
 	server := newTestCMAServer(t)
@@ -104,7 +104,7 @@ resource "contentful_app_definition" "test" {
 				update, plancheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.Null()),
 			}},
 		},
-		{ProtoV6ProviderFactories: candidate, Config: config("App", location, delegate), PlanOnly: true},
+		{ProtoV6ProviderFactories: candidate, Config: config("App", location, ignoreSrcChanges), PlanOnly: true},
 		{
 			ProtoV6ProviderFactories: candidate, PlanOnly: true, ExpectNonEmptyPlan: true,
 			Config: `resource "contentful_app_definition" "test" {
@@ -119,7 +119,7 @@ resource "contentful_app_definition" "test" {
 			}},
 		},
 		{
-			ProtoV6ProviderFactories: candidate, Config: config("Renamed", location, delegate),
+			ProtoV6ProviderFactories: candidate, Config: config("Renamed", location, ignoreSrcChanges),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{update}},
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.StringExact(url)),

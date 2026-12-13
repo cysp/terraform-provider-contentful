@@ -26,7 +26,7 @@ description: |-
 
 CLI import reads the Webhook into state. An import-block apply can update it immediately. Review the planned receiver URL, topics, filters, transformation and headers before applying. Active defaults to true. Set `active = false` to keep an imported Webhook inactive. Omitting the header map can clear existing headers. [Keeping imported headers](../guides/secrets-and-state#secret-custom-headers)
 
-When applying an import block for a webhook with Basic authentication, keep the existing username in the effective plan and leave both password arguments null to preserve its password. If the username and both passwords are null in the plan, the same apply clears authentication. [Managing imported credentials](../guides/secrets-and-state#basic-authentication)
+To preserve Basic authentication when applying an import block, leave `http_basic_password_wo` unset and check that the plan keeps the current username with `http_basic_password` null. With no write-only password, a plan that sets both the username and password to null clears authentication on the same apply. [Managing imported credentials](../guides/secrets-and-state#basic-authentication)
 {{- end }}
 {{- if .HasImportIdentityConfig }}
 

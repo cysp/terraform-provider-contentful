@@ -28,13 +28,12 @@ func (config *WebhookModel) writeOnlyHeaderValues() map[string]types.String {
 	return values
 }
 
-// Config supplies write-only inputs. All ordinary values, including header
-// membership, must use the effective Plan in Create and Update.
+// Validate write-only inputs from Config against planned credentials and header keys.
 func validateWebhookWriteOnly(plan, config WebhookModel) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if knownWebhookPassword(config.HTTPBasicPasswordWO) && knownWebhookPassword(plan.HTTPBasicPassword) {
-		diags.AddAttributeError(path.Root(webhookPasswordWO), "Conflicting webhook Basic passwords", "Configure either http_basic_password or http_basic_password_wo. Remove an ignore_changes rule that retains the ordinary password before migrating.")
+		diags.AddAttributeError(path.Root(webhookPasswordWO), "Conflicting webhook Basic passwords", "Configure either http_basic_password or http_basic_password_wo. Remove an ignore_changes rule that retains http_basic_password before migrating.")
 	}
 
 	if plan.Headers.IsUnknown() || config.Headers.IsUnknown() {
@@ -62,7 +61,7 @@ func validateWebhookWriteOnly(plan, config WebhookModel) diag.Diagnostics {
 			}
 
 			if !value.Value.IsNull() && !value.Value.IsUnknown() {
-				diags.AddAttributeError(credentialPath.attributePath, "Conflicting webhook header values", "Configure either an ordinary value or a write-only value for each header. Remove an ignore_changes rule that retains the ordinary value before migrating.")
+				diags.AddAttributeError(credentialPath.attributePath, "Conflicting webhook header values", "Configure either value or value_wo for each header. Before migrating, remove any ignore_changes rule that retains value.")
 			}
 
 			for other := range plan.Headers.Elements() {
@@ -121,7 +120,7 @@ func validateWebhookBasicPairValues(username, password types.String, passwordPat
 	case requirePair && username.IsNull() && !password.IsNull():
 		diags.AddAttributeError(path.Root("http_basic_username"), "Missing webhook Basic username", "A password requires a username in the effective plan.")
 	case username.IsNull() || password.IsNull():
-		// Request conversion distinguishes delegation from a changed username.
+		// Request conversion checks whether the username is unchanged before omitting both Basic fields.
 	case username.ValueString() == "" && password.ValueString() != "":
 		diags.AddAttributeError(path.Root("http_basic_username"), "Incomplete webhook Basic credentials", "Supply a nonempty username with a nonempty password.")
 	case username.ValueString() != "" && password.ValueString() == "":
@@ -283,7 +282,7 @@ func validatePlannedWebhookUpdateCredentials(ctx context.Context, private Privat
 		diags.Append(lengthDiags...)
 
 		if retainedUsernameTooLong {
-			diags.AddWarning("Basic username too long for an in-place webhook update", "Terraform’s normalized username exceeds Contentful’s 50 UTF-16 code unit limit. An in-place update that sends a password will fail before writing the webhook. Other resources may change first. Supply a shorter username and its password, or delegate the existing pair. Terraform checks the configured pair separately for a replacement.")
+			diags.AddWarning("Basic username too long for an in-place webhook update", "Terraform’s normalized username exceeds Contentful’s 50 UTF-16 code unit limit. An in-place update that sends a password will fail before writing the webhook. Other resources may change first. Supply a shorter username and its password, or keep the existing username and leave both password arguments unset. Terraform checks the configured pair separately for a replacement.")
 		}
 	}
 

@@ -364,7 +364,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	mask.guardDelegatedHeaders(request.Headers)
+	mask.guardSecretHeadersWithoutValues(request.Headers)
 
 	responsePlan := plan
 
@@ -381,7 +381,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 	resp.Diagnostics.Append(setWebhookMutationState(ctx, resp.Private, priorVerifiers, change, priorCreation, resp.Identity, &resp.State, definition.Response, state, responsePlan, mask, requestModel)...)
 }
 
-// Core stores strings in NFC. A delegated PUT sent no username, so its
+// Core stores strings in NFC. When the PUT omits the username, the
 // response may use the original spelling. Verifiers still bind to that spelling.
 func expectedWebhookResponseUsername(planned types.String, sent, returned cm.OptNilString) types.String {
 	if username, ok := returned.Get(); sent.IsEmpty() && ok && norm.NFC.String(username) == planned.ValueString() {

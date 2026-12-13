@@ -181,7 +181,7 @@ to null after an external password rotation. Resending the external pair left
 version 4 unchanged. Restoring the last acknowledged write-only input produced
 an empty plan. Renaming with that input supplied advanced the version to 5,
 and resending the Terraform pair kept version 5. These controls support
-retention during delegation and a write on the later managed rename. No
+retention when the PUT omitted both Basic fields and a write on the later managed rename. No
 delivery was inspected. Both probe IDs were deleted (204) and GET confirmed
 absence (404).
 
@@ -191,13 +191,13 @@ canonically equivalent U+00E9 in state. A subsequent password-free rename
 changed the name and retained the original username spelling in CMA. With
 the username held constant, resubmitting the original password preserved
 `sys.version`; changing only its spelling from decomposed to composed advanced
-the version once. With the delegated username comparison in place, import and
-rename succeeded, GET returned the original spelling at version 1, and the
+the version once. With the provider comparing normalized usernames when a PUT omits both Basic fields,
+import and rename succeeded, GET returned the original spelling at version 1, and the
 next plan was empty. GET after deletion returned 404. No delivery was inspected.
 
 On 2026-11-27, a specified-ID PUT created an inactive Webhook with a 50-unit username ending in U+0344 after 49 ASCII digits. The NFC spelling required 51 UTF-16 units. Submitting it with a rename returned 422 `ValidationFailed`. GET retained the original spelling, name and version 0.
 
-On another inactive Webhook, Terraform 1.17.2 with the development provider at `ec14bce9` delegated a previously ordinary secret header while renaming the Webhook. The version-0 PUT omitted the value, the response and refresh retained a redacted descriptor, and the next plan was empty. After an external rotation, a version-4 PUT changed only the receiver path and omitted the header value. CMA returned version 5. Resending the external value kept version 5, and resending the prior Terraform input advanced it to 6. The version controls support retention of the external value across the path change. Neither probe inspected delivery. GET confirmed deletion of both IDs with 404.
+On another inactive Webhook, Terraform 1.17.2 with the development provider at `ec14bce9` stopped supplying a secret header’s `value` while renaming the Webhook. The version-0 PUT omitted the value, the response and refresh retained a redacted descriptor, and the next plan was empty. After an external rotation, a version-4 PUT changed only the receiver path and omitted the header value. CMA returned version 5. Resending the external value kept version 5, and resending the prior Terraform input advanced it to 6. The version controls support retention of the external value across the path change. Neither probe inspected delivery. GET confirmed deletion of both IDs with 404.
 
 ## Existing-configuration read observations
 
@@ -327,8 +327,8 @@ A second inactive Webhook exercised the development provider through Terraform
 1.17.2. Import followed by configuration of both write-only credentials produced
 a nonempty plan. Apply recorded a Basic verifier and one header verifier at
 version 1, and the next plan was empty. Migrating the same header bytes to
-ordinary storage removed only the header verifier. Migrating back produced a
-fresh header hash. Both checkpoints stayed at version 1. Delegating that header
+`value` removed only the header verifier. Migrating back produced a
+fresh header hash. Both checkpoints stayed at version 1. Omitting the header’s `value_wo`
 while changing the Webhook name retained both verifier records byte-for-byte at
 version 2. Removing both credentials removed the private key at version 3, and
 the next plan was empty. Each probe Webhook was deleted (204) and read back

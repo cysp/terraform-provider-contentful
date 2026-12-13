@@ -53,7 +53,7 @@ func WebhookResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"url": schema.StringAttribute{
-				Description: "HTTP endpoint that receives events matching the webhook topics and filters. Changing any part of the URL, including its path, sends explicitly supplied write-only header values. Omitted values for retained secret headers and delegated Basic authentication can carry over to the new receiver.",
+				Description: "HTTP endpoint that receives events matching the webhook topics and filters. Changing any part of the URL, including its path, sends explicitly supplied write-only header values. Contentful can continue sending existing Basic credentials and secret header values to the new URL even if the update omits those values.",
 				Required:    true,
 			},
 			"topics": schema.ListAttribute{
@@ -68,7 +68,7 @@ func WebhookResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"filters": WebhookFiltersSchema(ctx, true),
 			"http_basic_password": schema.StringAttribute{
-				MarkdownDescription: "HTTP Basic authentication password. Requires a username in the effective plan. Import leaves an omitted password null. See [Secrets and Terraform state](../guides/secrets-and-state#webhook-credentials-and-secret-headers) for delegation, refresh and recovery.",
+				MarkdownDescription: "HTTP Basic authentication password. Requires a username in the effective plan. Import leaves an omitted password null. See [Secrets and Terraform state](../guides/secrets-and-state#webhook-credentials-and-secret-headers) for password retention, refresh and recovery.",
 				Optional:            true,
 				Sensitive:           true,
 			},
@@ -79,7 +79,7 @@ func WebhookResourceSchema(ctx context.Context) schema.Schema {
 				WriteOnly:           true,
 			},
 			"http_basic_username": schema.StringAttribute{
-				Description: "HTTP Basic authentication username. Supply a password when setting a new username. Retain the same username with both password arguments omitted to preserve an existing password. Removing all Basic credentials from the effective plan clears authentication.",
+				Description: "HTTP Basic authentication username. Supply a password when setting a new username. With `http_basic_password_wo` unset and `http_basic_password` null in the plan, keeping the same username preserves the password. A null username in that plan clears authentication.",
 				Optional:    true,
 			},
 			"headers":        WebhookHeadersSchema(ctx),

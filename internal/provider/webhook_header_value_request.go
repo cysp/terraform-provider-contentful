@@ -42,6 +42,6 @@ func (v WebhookHeaderValue) validateValueOmission(headerPath path.Path) diag.Dia
 
 	return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(
 		headerPath.AtName("value"), "Missing webhook header value",
-		"Supply a value for this ordinary webhook header.",
+		"Set value for this non-secret webhook header.",
 	)}
 }

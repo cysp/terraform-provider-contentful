@@ -148,11 +148,11 @@ func exactlyOneWebhookFilterOperator(names ...string) []validator.Object {
 func (v WebhookHeaderValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"value": schema.StringAttribute{
-			Description: "Supply an initial value or `value_wo` for each configured header when creating or replacing a webhook. Omit both on update to retain an existing secret under its exact name. Ordinary headers require a value. Non-secret values can contain Contentful JSON-pointer templates such as `{ /payload/sys/id }`; secret headers and HTTP Basic credentials are not transformed. Contentful's secret flag does not make the Terraform value sensitive. See [Secrets and Terraform state](../guides/secrets-and-state).",
+			Description: "Supply an initial value or `value_wo` for each configured header when creating or replacing a webhook. For an existing secret header you still declare, a full update can resend a `value` retained by `ignore_changes`. To preserve the remote secret, leave `value_wo` unset and check that `value` is null in the plan. Non-secret headers require `value` and can contain Contentful JSON-pointer templates such as `{ /payload/sys/id }`; secret headers and HTTP Basic credentials are not transformed. Contentful's secret flag does not make the Terraform value sensitive. See [Secrets and Terraform state](../guides/secrets-and-state).",
 			Optional:    true,
 		},
 		"value_wo": schema.StringAttribute{
-			MarkdownDescription: "Write-only alternative to `value` for Terraform 1.11.1 or later. Set `secret = true` and supply a randomly generated secret through an ephemeral input. Omit both values to retain an existing secret header. See [Secrets and Terraform state](../guides/secrets-and-state#secret-custom-headers).",
+			MarkdownDescription: "Write-only alternative to `value` for Terraform 1.11.1 or later. Set `secret = true` and supply a randomly generated secret through an ephemeral input. Even with `ignore_changes`, a configured `value_wo` can be sent when another change triggers an update. See [Secrets and Terraform state](../guides/secrets-and-state#secret-custom-headers).",
 			Optional:            true,
 			Sensitive:           true,
 			WriteOnly:           true,

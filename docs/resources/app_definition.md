@@ -75,7 +75,7 @@ In v0.2.x, omitting `src` kept the existing URL during in-place updates. After u
 
 Before upgrading, check each App Definition with an external frontend. To keep managing its URL in Terraform, set `src` to the current URL. If another system manages the URL, add `ignore_changes = [src]` to the resource's `lifecycle` block. Configure `src` explicitly if a replacement must start with that URL.
 
-To remove the external frontend and all its locations, omit `src` and set `locations = []`. Remove `src` from `ignore_changes` if it was delegated. Review the plan for both changes before applying.
+To remove the external frontend and all its locations, omit `src` and set `locations = []`. If `ignore_changes` includes `src`, remove it from the list. Review the plan for both changes before applying.
 
 ## Updating existing definitions
 

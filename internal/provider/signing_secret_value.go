@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-const signingSecretWriteOnlyDescription = "Write-only signing secret, with the same format as `value`. Configure exactly one of `value` and `value_wo`. Requires Terraform 1.11.1 or later and accepts ephemeral values. Terraform omits the write-only input from planned and applied state. A saved migration plan includes prior state and can contain an earlier ordinary `value`. Every update compares the supplied value, including timeout-only updates; a different value can rotate the secret even with `ignore_changes = [value_wo]`."
+const signingSecretWriteOnlyDescription = "Write-only signing secret, with the same format as `value`. Configure exactly one of `value` and `value_wo`. Requires Terraform 1.11.1 or later and accepts ephemeral values. Terraform omits the write-only input from planned and applied state. A saved migration plan includes prior state and can contain the previous secret stored in `value`. Every update compares the supplied value, including timeout-only updates; a different value can rotate the secret even with `ignore_changes = [value_wo]`."
 
 func resolveSigningSecretValue(value, valueWO types.String, modelPath path.Path) (types.String, path.Path, diag.Diagnostics) {
 	valuePath, woPath := modelPath.AtName("value"), modelPath.AtName("value_wo")

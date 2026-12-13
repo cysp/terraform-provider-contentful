@@ -191,7 +191,7 @@ func prepareWebhookHeader(ctx context.Context, verifier secretVerifier, key stri
 
 	if header.Value.IsNull() && writeOnly.IsNull() {
 		// Contentful can retain an existing secret by exact name. A full PUT
-		// must still validate an ordinary header whose value is unavailable.
+		// must still validate a non-secret header whose value is unavailable.
 		return planned, verifier, changed || (!previous.Value.IsNull() && !header.Secret.ValueBool()), nil
 	}
 

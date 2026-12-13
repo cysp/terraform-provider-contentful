@@ -59,7 +59,7 @@ resource "contentful_webhook" "this" {
 - `name` (String) Name of the webhook.
 - `space_id` (String) ID of the space containing the webhook. Changing this value replaces the resource.
 - `topics` (List of String) One or more Contentful event topics, such as `Entry.publish`, `Entry.unpublish`, or `Asset.save`.
-- `url` (String) HTTP endpoint that receives events matching the webhook topics and filters. Changing any part of the URL, including its path, sends explicitly supplied write-only header values. Omitted values for retained secret headers and delegated Basic authentication can carry over to the new receiver.
+- `url` (String) HTTP endpoint that receives events matching the webhook topics and filters. Changing any part of the URL, including its path, sends explicitly supplied write-only header values. Contentful can continue sending existing Basic credentials and secret header values to the new URL even if the update omits those values.
 
 ### Optional
 
@@ -68,9 +68,9 @@ resource "contentful_webhook" "this" {
 - `active` (Boolean) Whether the webhook is active. Defaults to `true`.
 - `filters` (Attributes List) Filtering constraints applied after `topics`. Contentful combines filters with logical AND; each filter configures exactly one of `equals`, `in`, `regexp`, or `not`. Null or omitted filters default to the `master` environment; `filters = []` sends no constraints. Supported payload paths and event restrictions are defined by [Contentful webhook filters](https://www.contentful.com/developers/docs/extensibility/webhooks/filters/). (see [below for nested schema](#nestedatt--filters))
 - `headers` (Attributes Map) HTTP headers sent by the webhook, keyed by header name. Omitting the map or setting `headers = {}` removes all headers unless `ignore_changes` retains the map or a key. To keep an externally managed header, omit its key and ignore that exact key. See [Secrets and Terraform state](../guides/secrets-and-state#secret-custom-headers). (see [below for nested schema](#nestedatt--headers))
-- `http_basic_password` (String, Sensitive) HTTP Basic authentication password. Requires a username in the effective plan. Import leaves an omitted password null. See [Secrets and Terraform state](../guides/secrets-and-state#webhook-credentials-and-secret-headers) for delegation, refresh and recovery.
+- `http_basic_password` (String, Sensitive) HTTP Basic authentication password. Requires a username in the effective plan. Import leaves an omitted password null. See [Secrets and Terraform state](../guides/secrets-and-state#webhook-credentials-and-secret-headers) for password retention, refresh and recovery.
 - `http_basic_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `http_basic_password` for Terraform 1.11.1 or later. Requires a username in the effective plan to set or rotate the password. An ephemeral input keeps the password out of saved plans. See [Secrets and Terraform state](../guides/secrets-and-state#basic-authentication).
-- `http_basic_username` (String) HTTP Basic authentication username. Supply a password when setting a new username. Retain the same username with both password arguments omitted to preserve an existing password. Removing all Basic credentials from the effective plan clears authentication.
+- `http_basic_username` (String) HTTP Basic authentication username. Supply a password when setting a new username. With `http_basic_password_wo` unset and `http_basic_password` null in the plan, keeping the same username preserves the password. A null username in that plan clears authentication.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `transformation` (Attributes) Customizes the outgoing webhook HTTP method, Content-Type, Content-Length header, and request body. When omitted, Contentful uses its standard webhook request behavior. Unsupported methods and content types prevent writes, including values retained by ignore_changes. Read and import preserve returned values. (see [below for nested schema](#nestedatt--transformation))
 
@@ -161,8 +161,8 @@ Required:
 Optional:
 
 - `secret` (Boolean) Whether Contentful treats the header value as secret. Defaults to `false`. To change the flag under the same name, remove the header in one apply and recreate it in a later apply.
-- `value` (String) Supply an initial value or `value_wo` for each configured header when creating or replacing a webhook. Omit both on update to retain an existing secret under its exact name. Ordinary headers require a value. Non-secret values can contain Contentful JSON-pointer templates such as `{ /payload/sys/id }`; secret headers and HTTP Basic credentials are not transformed. Contentful's secret flag does not make the Terraform value sensitive. See [Secrets and Terraform state](../guides/secrets-and-state).
-- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `value` for Terraform 1.11.1 or later. Set `secret = true` and supply a randomly generated secret through an ephemeral input. Omit both values to retain an existing secret header. See [Secrets and Terraform state](../guides/secrets-and-state#secret-custom-headers).
+- `value` (String) Supply an initial value or `value_wo` for each configured header when creating or replacing a webhook. For an existing secret header you still declare, a full update can resend a `value` retained by `ignore_changes`. To preserve the remote secret, leave `value_wo` unset and check that `value` is null in the plan. Non-secret headers require `value` and can contain Contentful JSON-pointer templates such as `{ /payload/sys/id }`; secret headers and HTTP Basic credentials are not transformed. Contentful's secret flag does not make the Terraform value sensitive. See [Secrets and Terraform state](../guides/secrets-and-state).
+- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `value` for Terraform 1.11.1 or later. Set `secret = true` and supply a randomly generated secret through an ephemeral input. Even with `ignore_changes`, a configured `value_wo` can be sent when another change triggers an update. See [Secrets and Terraform state](../guides/secrets-and-state#secret-custom-headers).
 
 
 <a id="nestedatt--timeouts"></a>
@@ -190,7 +190,7 @@ Optional:
 
 CLI import reads the Webhook into state. An import-block apply can update it immediately. Review the planned receiver URL, topics, filters, transformation and headers before applying. Active defaults to true. Set `active = false` to keep an imported Webhook inactive. Omitting the header map can clear existing headers. [Keeping imported headers](../guides/secrets-and-state#secret-custom-headers)
 
-When applying an import block for a webhook with Basic authentication, keep the existing username in the effective plan and leave both password arguments null to preserve its password. If the username and both passwords are null in the plan, the same apply clears authentication. [Managing imported credentials](../guides/secrets-and-state#basic-authentication)
+To preserve Basic authentication when applying an import block, leave `http_basic_password_wo` unset and check that the plan keeps the current username with `http_basic_password` null. With no write-only password, a plan that sets both the username and password to null clears authentication on the same apply. [Managing imported credentials](../guides/secrets-and-state#basic-authentication)
 
 ### By identity (Terraform 1.12 or later)
 

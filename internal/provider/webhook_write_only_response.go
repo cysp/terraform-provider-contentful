@@ -40,7 +40,7 @@ func webhookMutationRedaction(prior webhookVerifiers, config WebhookModel) webho
 }
 
 // Guard actual omissions, including when the effective plan retained an ordinary value.
-func (mask webhookRedaction) guardDelegatedHeaders(headers cm.WebhookDefinitionRequestHeaders) {
+func (mask webhookRedaction) guardSecretHeadersWithoutValues(headers cm.WebhookDefinitionRequestHeaders) {
 	for _, header := range headers {
 		if header.Secret.Or(false) && !header.Value.IsSet() {
 			mask.headers[header.Key] = true
@@ -61,7 +61,7 @@ func webhookReadRedaction(state WebhookModel) webhookRedaction {
 
 // An unreadable import or failed first migration can leave a redacted path
 // without a verifier. Guard an unsolicited echo while its ordinary value is
-// absent from the effective plan, even when this PUT only delegates the path.
+// absent from the effective plan, even when the PUT omits the credential value.
 func (mask webhookRedaction) guardMutationResponse(state, plan WebhookModel) webhookRedaction {
 	guard := webhookReadRedaction(state)
 	guard.password = mask.password || (plan.HTTPBasicPassword.IsNull() && (guard.password || !plan.HTTPBasicUsername.IsNull()))
@@ -137,7 +137,7 @@ func (mask webhookRedaction) redactHeaders(headers cm.WebhookDefinitionHeaders, 
 			if header.Value.IsSet() || !secret {
 				readable, present := header.Value.Get()
 				if !present || ordinary.IsNull() || ordinary.IsUnknown() || readable != ordinary.ValueString() {
-					diags.AddAttributeError(path.Root("headers").AtMapKey(header.Key), "Unexpected webhook secret header in response", "Contentful returned a readable value or an ordinary header at a redacted path. The provider discarded the response value.")
+					diags.AddAttributeError(path.Root("headers").AtMapKey(header.Key), "Unexpected webhook secret header in response", "Contentful returned a readable value or a non-secret header at a redacted path. The provider discarded the response value.")
 					header.Value.Reset()
 					header.Secret = cm.NewOptBool(true)
 				}

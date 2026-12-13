@@ -279,7 +279,7 @@ The generated POST client requires a string value on each header. A malformed
 raw POST distinguishes omission from JSON null in its validation error. The
 PUT client can send either form to retain a value by exact name when it
 supplies a Boolean secret flag. The response decoder accepts
-a string or an omitted value. Terraform delegates by omitting the member.
+a string or an omitted value. The provider omits `value` to retain the existing secret header value.
 See the [raw null and version controls](../research/webhooks.md#header-validation-order-and-omitted-values-on-put).
 
 ### Webhook topics

@@ -70,7 +70,7 @@ func TestAccWebhookResourceRefreshBasicCredentialPresence(t *testing.T) {
 	}
 }
 
-func TestAccWebhookResourceRetainsDelegatedHeaderVerifier(t *testing.T) {
+func TestAccWebhookResourceRetainsVerifierWhenHeaderValueOmitted(t *testing.T) {
 	t.Parallel()
 	fixture := newSeededWebhookFixture(t)
 
@@ -78,11 +78,11 @@ func TestAccWebhookResourceRetainsDelegatedHeaderVerifier(t *testing.T) {
 
 	config := webhookRecoveryConfig(true, "")
 	initial := importedWebhookRecoveryStep(t, fixture)
-	delegate := webhookRecoveryStep(strings.Replace(config, ", value_wo=var.header", "", 1), webhookRotatedPassword, webhookPriorHeader)
+	omitHeaderValue := webhookRecoveryStep(strings.Replace(config, ", value_wo=var.header", "", 1), webhookRotatedPassword, webhookPriorHeader)
 
 	var priorHash string
 
-	delegate.PreConfig = func() {
+	omitHeaderValue.PreConfig = func() {
 		records := observations.lastApply().verifiers(t)
 		require.NotNil(t, records.Basic)
 		require.Equal(t, "user", records.Basic.Username)
@@ -90,7 +90,7 @@ func TestAccWebhookResourceRetainsDelegatedHeaderVerifier(t *testing.T) {
 		priorHash = records.Headers["X-Managed"]
 		require.NotEmpty(t, priorHash)
 	}
-	delegate.PostApplyFunc = func() { require.Equal(t, priorHash, observations.lastApply().verifiers(t).Headers["X-Managed"]) }
+	omitHeaderValue.PostApplyFunc = func() { require.Equal(t, priorHash, observations.lastApply().verifiers(t).Headers["X-Managed"]) }
 	resume := webhookRecoveryStep(config, webhookRotatedPassword, webhookPriorHeader)
 	resume.ConfigPlanChecks = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionNoop)}}
 	rotate := webhookRecoveryStep(config, webhookRotatedPassword, webhookRotatedHeader)
@@ -121,7 +121,7 @@ func TestAccWebhookResourceRetainsDelegatedHeaderVerifier(t *testing.T) {
 		require.Equal(t, webhookRotatedHeader, stored.Headers[0].Value.Or(""))
 		require.Equal(t, "external-sibling", stored.Headers[1].Value.Or(""))
 	}
-	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{initial, delegate, resume, rotate, move})
+	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{initial, omitHeaderValue, resume, rotate, move})
 }
 
 func TestAccWebhookResourceRefreshNewlySecretHeader(t *testing.T) {

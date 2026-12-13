@@ -48,14 +48,14 @@ func TestAccWebhookResourceWriteOnlyLostUpdate(t *testing.T) {
 	}
 
 	// Reconcile the header while the password remains externally owned.
-	delegated := webhookExpectedRecoveryPut("2", "", webhookRotatedHeader, true)
-	delegated.body = mutateTestJSON(delegated.body, func(doc map[string]any) {
+	withoutPassword := webhookExpectedRecoveryPut("2", "", webhookRotatedHeader, true)
+	withoutPassword.body = mutateTestJSON(withoutPassword.body, func(doc map[string]any) {
 		delete(doc, "httpBasicUsername")
 		delete(doc, "httpBasicPassword")
 	})
 	header := webhookRecoveryStep(strings.Replace(hcl, "http_basic_password_wo = var.password", "", 1), webhookPriorPassword, webhookRotatedHeader)
 	header.PostApplyFunc = func() {
-		fixture.requirePuts(t, first, attempted, delegated)
+		fixture.requirePuts(t, first, attempted, withoutPassword)
 		require.Equal(t, prior.Basic, observed.lastApply().verifiers(t).Basic)
 		fixture.requireStored(t, webhookRotatedPassword, webhookRotatedHeader, true)
 	}
@@ -65,14 +65,14 @@ func TestAccWebhookResourceWriteOnlyLostUpdate(t *testing.T) {
 	acknowledged := webhookExpectedRecoveryPut("2", webhookRotatedPassword, "", true)
 	confirm := webhookRecoveryStep(hcl, webhookRotatedPassword, webhookRotatedHeader)
 	confirm.PostApplyFunc = func() {
-		fixture.requirePuts(t, first, attempted, delegated, acknowledged)
+		fixture.requirePuts(t, first, attempted, withoutPassword, acknowledged)
 		require.NotEqual(t, prior, observed.lastApply().verifiers(t))
 		fixture.requireStored(t, webhookRotatedPassword, webhookRotatedHeader, true)
 	}
 
 	removeSibling := webhookRecoveryStep(webhookRecoveryConfig(false, ""), webhookRotatedPassword, webhookRotatedHeader)
 	removeSibling.PostApplyFunc = func() {
-		fixture.requirePuts(t, first, attempted, delegated, acknowledged, webhookExpectedRecoveryPut("2", webhookRotatedPassword, "", false))
+		fixture.requirePuts(t, first, attempted, withoutPassword, acknowledged, webhookExpectedRecoveryPut("2", webhookRotatedPassword, "", false))
 		fixture.requireStored(t, webhookRotatedPassword, webhookRotatedHeader, false)
 	}
 	testObservedWebhookResource(t, fixture, &observed, []resource.TestStep{
@@ -215,7 +215,7 @@ func (fixture *webhookSecretRecoveryFixture) updateRemoteHeaders(t *testing.T, v
 	require.IsType(t, &cm.WebhookDefinitionStatusCode{}, response)
 }
 
-func TestAccWebhookResourceDelegatesHeaderByName(t *testing.T) {
+func TestAccWebhookResourceIgnoreChangesByHeaderName(t *testing.T) {
 	t.Parallel()
 	runtime, fixture, first := importWebhookRecoveryFixture(t)
 
