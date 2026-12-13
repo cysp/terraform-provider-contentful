@@ -339,8 +339,8 @@ omitted and activated before removal.
 **Provider boundary:** Version 1 and `V+1` remain normal fake behavior, not universal
 CMA guarantees. Focused HTTP adapters model arbitrary positive Create and Update
 response versions, higher coherent activation responses, response loss, and
-contradictory tuples without changing the normal fake. Provider activation authority is
-private-state provenance, not fake state.
+contradictory tuples without changing the normal fake. The provider tracks pending activation
+in private state, independently of the mock’s publication fields.
 
 ### Entry lifecycle and locking
 
@@ -367,8 +367,8 @@ delete published`; other valid deletes remove the Entry.
 **Provider boundary:** Version 1 and `V+1` remain normal fake behavior, not universal
 CMA guarantees. Focused HTTP adapters model arbitrary positive Create and Update
 response versions, higher coherent publication responses, response loss, and
-contradictory tuples. Provider publication authority is a private integer recorded only
-after validating the provider-authored draft response.
+contradictory tuples. The provider records the draft version for pending
+publication in private state only after validating its draft write response.
 
 ### Taxonomy locking
 

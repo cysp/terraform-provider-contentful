@@ -16,6 +16,9 @@ type pendingLifecycleFailure struct {
 	detail  string
 }
 
+// pendingLifecycleAuthorityOutcome records whether the provider can retry
+// publication or activation of the recorded draft. Only a retained outcome
+// keeps the pending version in private state.
 type pendingLifecycleAuthorityOutcome uint8
 
 const (

@@ -389,7 +389,7 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 				},
 				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
 				ConfigVariables: variables,
-				ExpectError:     regexp.MustCompile(`(?s)VersionMismatch.*revoked activation authority`),
+				ExpectError:     regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
 			},
 			{
 				PreConfig: func() {

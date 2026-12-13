@@ -1,52 +1,55 @@
 # Entry publication and Content Type activation
 
-Each resource writes a draft, then publishes the Entry or activates the Content Type. Only a confirmed draft write by that resource authorizes the second request. Read, import, an external draft, and a match between configuration and remote fields confer no such authority.
+Each resource writes a draft, then publishes the Entry or activates the Content Type. The provider sends the second request only after confirming that it wrote that draft version. Reading or importing a matching draft cannot establish who wrote it.
 
 See the [Entry lifecycle observations](../research/entry-lifecycle.md) for the CMA requests and version transitions behind this contract.
 
 ## Draft versions and recovery
 
 1. When the draft write returns a resource, clear any previous pending marker.
-   Compare the response identity to the
-   requested endpoint and checkpoint the representable draft state for that
-   endpoint. After state and identity are saved, record the response's private
-   `version` if the identity matches, or clear the private `version` if it differs.
-2. Require confirmed endpoint identity, plan consistency, and a valid draft
-   version tuple. `version` must be positive. If present, `publishedVersion`
-   must be non-negative and less than `version`.
+   Compare the response identity to the requested endpoint and save the
+   representable draft state for that endpoint. After saving state and identity,
+   store the returned `sys.version` in private state if the identity matches.
+   Otherwise, clear the private `version`.
+2. Require a matching identity and consistency with the plan. The draft’s
+   `version` must be positive. If present, `publishedVersion` must be
+   non-negative and less than `version`.
 3. Record that exact draft version in private state and request activation or
-   publication with it. Only positive marker versions authorize these operations.
+   publication with it. This positive version is the pending marker.
 4. Confirm that `publishedVersion` equals the submitted version and `version` is
-   greater. The observed `V+1` increment is not a provider requirement. Checkpoint
-   the complete confirmation response before diagnosing contradictions; a
-   contradictory response revokes authority.
+   greater. The observed `V+1` increment is not a provider requirement. Save the
+   complete confirmation response before reporting a mismatch. A mismatch
+   clears the pending marker.
 
 Confirmed activation or publication clears the marker. A terminal
-`VersionMismatch` on a draft update, activation, or publication revokes any
-pending authority, whether it occurs on the first attempt or after a 429 retry.
-An unchanged plan then schedules no recovery mutation.
+`VersionMismatch` on a draft update, activation or publication also clears the
+marker, whether it occurs on the first attempt or after a 429 retry. A later
+apply with unchanged configuration and no drift leaves the draft alone.
 
 Other request failures during activation or publication retain the validated
-draft and marker. A later unchanged plan schedules Update to retry the marked
-version without another draft write. During Create, the provider reports a
+draft and marker. If refresh still finds the same unpublished draft and the
+configuration is unchanged, Update retries the recorded version without
+writing another draft. During Create, the provider reports a
 failed activation or publication request as a warning so Terraform can retain
-the resource, even when a version conflict has revoked the marker. Failures
-before the validated draft checkpoint remain errors and grant no authority.
+the resource, even when a version conflict has cleared the marker. Failures
+before the provider has saved and validated the draft remain errors and do
+not schedule recovery.
 
-Read keeps a marker only while both the version and publication tuple match the
-checkpointed draft. If that draft is already published, it clears the marker
-without another mutation. Any other tuple revokes authority. With refresh
-disabled, recovery still sends only the recorded version. No path fetches and
-publishes a newer draft.
+Read keeps the marker only while `version` and `publishedVersion` match the
+recorded draft, including whether `publishedVersion` was absent. If either
+changes, including when another writer publishes the draft, Read clears the
+marker without writing to Contentful. Even with refresh disabled, recovery
+uses only the recorded version. It never fetches a newer draft to publish or
+activate.
 
-An ambiguous draft-write failure grants no authority. A later GET with matching
-fields cannot prove that Terraform authored that version. Requests follow the
+An unconfirmed draft write cannot start automatic recovery. A later GET with
+matching fields cannot prove that Terraform wrote that version. Requests follow the
 [HTTP retry policy](contentful-http-retry-policy.md), including explicit 429
 retries with the same body and preconditions.
 
-## Content Type activation ownership
+## Content Type activation and planned values
 
-Updates use the exact Contentful version and the effective plan, including refreshed values retained by `ignore_changes`. When planning preserves omitted metadata taxonomy, that known value constrains both the draft and activation responses. Unknown taxonomy remains response-owned.
+Updates use the exact Contentful version and the effective plan, including refreshed values retained by `ignore_changes`. When planning preserves omitted metadata taxonomy, that known value constrains both the draft and activation responses. When the plan leaves taxonomy unknown, use the taxonomy returned by Contentful.
 
 `published_version` did not exist in state written by older provider versions.
 A normal post-upgrade refresh projects `sys.publishedVersion`. With
@@ -83,7 +86,7 @@ Change detection compares the effective plan and prior state after the same
 request projection. Adding or removing an omitted Terraform-null key may
 therefore require a state-only Update, but it does not write or publish an
 Entry; the provider stores the effective plan representation in Terraform state
-while retaining the prior response-owned `published_version`. The direct
+while retaining the prior `published_version`. The direct
 evidence is recorded in
 [Entry null and omission behavior](../research/entry-fields.md).
 
@@ -126,8 +129,8 @@ responses require the exact effective-plan field keys. Field ownership does not
 depend on publication-version arithmetic.
 
 After those checks succeed, mutation state restores the exact effective-plan
-`fields`, `metadata`, and `timeouts`; identity and lifecycle values remain
-response-owned where the plan does not already establish an endpoint identity.
+`fields`, `metadata`, and `timeouts`. The response supplies lifecycle values
+and any parts of the endpoint identity that the plan leaves unknown.
 A later Read remains authoritative and can expose Contentful-added defaults,
 which `ignore_changes` can preserve through a subsequent managed update. When
 Contentful contradicts a planned field, metadata, content type, or endpoint
@@ -136,9 +139,9 @@ response `fields`, `metadata`, and `content_type_id`, while retaining the reques
 endpoint identity. The content type is a related-resource reference, not part of
 the Entry endpoint. A refresh-disabled retry can plan replacement for a
 contradictory content type; cleanup still addresses the intended Entry. A
-successful refresh can instead restore the actual content type without granting
-publication authority. Response-only field additions cannot become
-configuration-owned values or new publication authority.
+successful refresh can restore the actual content type without scheduling
+publication. Extra fields returned by Contentful neither change the configuration
+nor establish that the provider wrote the draft.
 
 The computed `published_version` exposes Contentful's `sys.publishedVersion`. Save a private `version` only when the response confirms the endpoint under the [identity policy](terraform-value-semantics.md#mutation-endpoint-identity).
 

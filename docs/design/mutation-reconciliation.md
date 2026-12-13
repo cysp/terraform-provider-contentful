@@ -71,8 +71,8 @@ Direct CMA experiments establish the lifecycle expectations used by the tests:
 | Reactivate after deactivation | Default interface at version 1; previous widget settings are absent. |
 
 The mock follows these observations. Read removes a missing interface from
-Terraform state; this grants no authority to reactivate an externally deactivated
-Content Type. Editor Interface Delete only relinquishes Terraform ownership.
+Terraform state. It does not reactivate an externally deactivated Content Type.
+Editor Interface Delete only removes the interface from Terraform state.
 
 ## Editor Interface mutation decisions
 
