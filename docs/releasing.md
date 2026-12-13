@@ -23,8 +23,9 @@ For an optional assessment, ask a coding agent working in this repository to fol
    Ordinary merges do not create or update release PRs. If `main` advances before
    merging the release PR, run Prepare release PR again so its notes include those
    changes. This workflow does not publish a version; the release PR runs normal CI.
-2. Review the release PR's version, changes, `CHANGELOG.md`, and notes. Add any
-   compatibility or migration guidance. Before v1.0.0, marked breaking changes
+2. Review the release PR's version, changes, `CHANGELOG.md`, and notes. Follow
+   [Writing release notes](#writing-release-notes) to add compatibility and
+   migration guidance. Before v1.0.0, marked breaking changes
    increment the minor version. Other releases, including compatible features,
    increment the patch version. Maintenance and dependency changes appear in the
    notes. Use a
@@ -44,6 +45,23 @@ For an optional assessment, ask a coding agent working in this repository to fol
    in the [Terraform Registry](https://registry.terraform.io/providers/cysp/contentful).
 
 Only release PRs merged into `main` can publish, including hotfixes. The `ci` gate checks the merged commit before Release Please creates its tag and draft. The publisher runs against that tag and preserves the approved notes. Later merges can proceed while publication runs.
+
+## Writing release notes
+
+Write for practitioners upgrading from the preceding published version.
+
+- Lead with the capability or behavior that changed. Explain who is affected
+  in terms of their existing configuration, resources or workflows.
+- Explain the general effect before giving examples. State when a compatibility
+  risk applies. Weigh its impact and the evidence for it when deciding how
+  much emphasis to give it.
+- Tell readers what to do. Distinguish what happens during refresh, planning
+  and apply when it affects their decisions. Include essential migration and
+  recovery steps and link to practitioner documentation for details.
+- Read the notes as a whole. Put the most consequential changes first, group
+  related changes and state shared prerequisites once.
+- Verify that the release entry in `CHANGELOG.md` and the notes in the release
+  PR description agree.
 
 ## Recover a failed release
 
