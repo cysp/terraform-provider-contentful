@@ -107,7 +107,7 @@ func entryLocalizedFieldFromJSON(path path.Path, raw []byte) (TypedMap[jsontypes
 }
 
 func entryDraftMutationRequired(ctx context.Context, plan, state EntryModel) (bool, diag.Diagnostics) {
-	fieldsEquivalent, fieldsDiags := entryFieldsEquivalent(ctx, plan.Fields, state.Fields)
+	fieldsEquivalent, fieldsDiags := entryFieldsMatch(ctx, plan.Fields, state.Fields, entryResponseFieldsExact)
 
 	return !fieldsEquivalent || !entryMetadataEquivalent(plan.Metadata, state.Metadata), fieldsDiags
 }
@@ -122,20 +122,32 @@ func entryMetadataEquivalent(left, right TypedObject[EntryMetadataValue]) bool {
 		unorderedStringListsEquivalent(left.Value().Tags, right.Value().Tags)
 }
 
-func entryFieldsEquivalent(ctx context.Context, left, right TypedMap[TypedMap[jsontypes.Normalized]]) (bool, diag.Diagnostics) {
-	return entryMapValuesEquivalent(entryFieldsRequestProjection(left), entryFieldsRequestProjection(right), func(left, right TypedMap[jsontypes.Normalized]) (bool, diag.Diagnostics) {
-		return entryMapValuesEquivalent(left, right, func(left, right jsontypes.Normalized) (bool, diag.Diagnostics) {
+type entryResponseFieldPolicy uint8
+
+const (
+	entryResponseFieldsExact entryResponseFieldPolicy = iota
+	entryResponseFieldsCreationDefaults
+)
+
+func entryFieldsMatch(ctx context.Context, plan, other TypedMap[TypedMap[jsontypes.Normalized]], policy entryResponseFieldPolicy) (bool, diag.Diagnostics) {
+	planned := entryFieldsRequestProjection(plan)
+	actual := entryFieldsRequestProjection(other)
+
+	// Creation defaults can add whole fields. Within a sent field, every
+	// locale must still match the request, including on Create.
+	return entryMapValuesMatch(planned, actual, policy, func(left, right TypedMap[jsontypes.Normalized]) (bool, diag.Diagnostics) {
+		return entryMapValuesMatch(left, right, entryResponseFieldsExact, func(left, right jsontypes.Normalized) (bool, diag.Diagnostics) {
 			return normalizedJSONEquivalent(ctx, left, right)
 		})
 	})
 }
 
-func entryMapValuesEquivalent[T attr.Value](left, right TypedMap[T], equal func(T, T) (bool, diag.Diagnostics)) (bool, diag.Diagnostics) {
+func entryMapValuesMatch[T attr.Value](left, right TypedMap[T], policy entryResponseFieldPolicy, equal func(T, T) (bool, diag.Diagnostics)) (bool, diag.Diagnostics) {
 	if left.IsNull() || left.IsUnknown() || right.IsNull() || right.IsUnknown() {
 		return left.Equal(right), nil
 	}
 
-	if len(left.Elements()) != len(right.Elements()) {
+	if policy != entryResponseFieldsCreationDefaults && len(left.Elements()) != len(right.Elements()) {
 		return false, nil
 	}
 
@@ -249,13 +261,6 @@ func entryLocalizedFieldHasOnlyEmptyArrays(value TypedMap[jsontypes.Normalized])
 	return sent
 }
 
-type entryResponseFieldPolicy uint8
-
-const (
-	entryResponseFieldsExact entryResponseFieldPolicy = iota
-	entryResponseFieldsCreationDefaults
-)
-
 func projectEntryMutationResponse(
 	ctx context.Context,
 	plan, response EntryModel,
@@ -270,7 +275,7 @@ func projectEntryMutationResponse(
 		diags.AddError("Unexpected entry content type", fmt.Sprintf("Contentful returned content type %q after Terraform sent %q.", response.ContentTypeID.ValueString(), plan.ContentTypeID.ValueString()))
 	}
 
-	fieldsEquivalent, fieldsDiags := entryResponseFieldsConsistent(ctx, plan.Fields, response.Fields, fieldPolicy)
+	fieldsEquivalent, fieldsDiags := entryFieldsMatch(ctx, plan.Fields, response.Fields, fieldPolicy)
 	diags.Append(fieldsDiags...)
 
 	if !fieldsEquivalent {
@@ -303,32 +308,6 @@ func projectEntryMutationResponse(
 	response.IDIdentityModel = NewIDIdentityModelFromMultipartID(spaceID.ValueString(), environmentID.ValueString(), entryID.ValueString())
 
 	return response, diags, identityConfirmed
-}
-
-func entryResponseFieldsConsistent(
-	ctx context.Context,
-	plan, response TypedMap[TypedMap[jsontypes.Normalized]],
-	policy entryResponseFieldPolicy,
-) (bool, diag.Diagnostics) {
-	if policy != entryResponseFieldsCreationDefaults {
-		return entryFieldsEquivalent(ctx, plan, response)
-	}
-
-	if plan.IsNull() || plan.IsUnknown() || response.IsNull() || response.IsUnknown() {
-		return plan.Equal(response), nil
-	}
-
-	plan = entryFieldsRequestProjection(plan)
-	responsePlanFields := make(map[string]TypedMap[jsontypes.Normalized], len(plan.Elements()))
-
-	responseElements := response.Elements()
-	for fieldID := range plan.Elements() {
-		if responseField, ok := responseElements[fieldID]; ok {
-			responsePlanFields[fieldID] = responseField
-		}
-	}
-
-	return entryFieldsEquivalent(ctx, plan, NewTypedMap(responsePlanFields))
 }
 
 func NewEntryMetadataFromResponse(metadata cm.OptEntryMetadata) TypedObject[EntryMetadataValue] {

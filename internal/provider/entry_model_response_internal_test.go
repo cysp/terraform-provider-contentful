@@ -54,6 +54,13 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 	semanticResponseValue := NewTypedMap(map[string]jsontypes.Normalized{"en-US": jsontypes.NewNormalizedValue(`{ "second": "two", "first": "one" }`)})
 	require.NotEqual(t, semanticPlanValue.Elements()["en-US"].ValueString(), semanticResponseValue.Elements()["en-US"].ValueString())
 
+	extraLocale := NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
+		"managed": NewTypedMap(map[string]jsontypes.Normalized{
+			"en-US": jsontypes.NewNormalizedValue(testJSON("managed")),
+			"fr-FR": jsontypes.NewNormalizedValue(testJSON("unexpected")),
+		}),
+	})
+
 	remoteMetadata := NewTypedObject[EntryMetadataValue](EntryMetadataValue{
 		Concepts: NewTypedListFromStringSlice([]string{"remote"}),
 		Tags:     NewTypedListFromStringSlice([]string{}),
@@ -71,6 +78,13 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 		Timeouts: TimeoutsNull(),
 	}
 
+	withFields := func(fields TypedMap[TypedMap[jsontypes.Normalized]]) EntryModel {
+		value := plan
+		value.Fields = fields
+
+		return value
+	}
+
 	tests := map[string]struct {
 		plan                  EntryModel
 		response              EntryModel
@@ -80,125 +94,72 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 		keepsResponseMetadata bool
 	}{
 		"semantically equal JSON": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": semanticPlanValue})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": semanticResponseValue})
-
-				return value
-			}(),
+			plan:           withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": semanticPlanValue})),
+			response:       withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": semanticResponseValue})),
 			policy:         entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": semanticPlanValue}),
 		},
 		"whole fields member omitted": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMapNull[TypedMap[jsontypes.Normalized]]()
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(NewTypedMapNull[TypedMap[jsontypes.Normalized]]()),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMapNull[TypedMap[jsontypes.Normalized]](),
 		},
 		"present partial response missing nonempty field": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "external": external})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsCreationDefaults, hasError: true, expectedFields: plan.Fields,
+			plan:     withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "external": external})),
+			response: plan,
+			policy:   entryResponseFieldsCreationDefaults, hasError: true, expectedFields: plan.Fields,
 		},
 		"present partial response restores all-empty localized array": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "empty": emptyArray})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsExact,
+			plan:           withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "empty": emptyArray})),
+			response:       plan,
+			policy:         entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "empty": emptyArray}),
 		},
+		"additional locale in a sent field rejected on create": {
+			plan:     plan,
+			response: withFields(extraLocale),
+			policy:   entryResponseFieldsCreationDefaults, hasError: true, expectedFields: extraLocale,
+		},
 		"additional response field accepted": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsCreationDefaults, expectedFields: plan.Fields,
+			plan:     plan,
+			response: withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsCreationDefaults, expectedFields: plan.Fields,
 		},
 		"response default for omitted Terraform null accepted on create": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": terraformNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsCreationDefaults,
+			plan:     withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": terraformNull})),
+			response: withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsCreationDefaults,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
 				"managed": managed, "default": terraformNull,
 			}),
 		},
 		"omitted Terraform null accepted by exact response": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": terraformNull})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsExact,
+			plan:     withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": terraformNull})),
+			response: plan,
+			policy:   entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
 				"managed": managed, "optional": terraformNull,
 			}),
 		},
 		"response value for omitted Terraform null rejected by exact response": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": terraformNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": terraformNull})),
+			response: withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "optional": defaulted})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
 				"managed": managed, "optional": defaulted,
 			}),
 		},
 		"additional response field rejected by exact policy": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": managed, "default": defaulted}),
 		},
 		"changed managed field": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": changed})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": changed})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{"managed": changed}),
 		},
 		"metadata contradiction": {
