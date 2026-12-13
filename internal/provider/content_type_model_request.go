@@ -15,7 +15,7 @@ const contentfulEntryAllowedResourceType = "Contentful:Entry"
 func (m *ContentTypeModel) validateRequestConfiguration(config ContentTypeModel) diag.Diagnostics {
 	metadataPath := path.Root("metadata")
 	if m.Metadata.IsUnknown() {
-		return rejectUnknownConfigurationOwnedRequestValue(m.Metadata, config.Metadata, metadataPath)
+		return rejectUnknownPlanForConfiguredAttribute(m.Metadata, config.Metadata, metadataPath)
 	}
 
 	metadata, ok := m.Metadata.GetValue()
@@ -28,7 +28,7 @@ func (m *ContentTypeModel) validateRequestConfiguration(config ContentTypeModel)
 		return nil
 	}
 
-	return rejectUnknownConfigurationOwnedRequestValue(metadata.Taxonomy, configuredMetadata.Taxonomy, metadataPath.AtName("taxonomy"))
+	return rejectUnknownPlanForConfiguredAttribute(metadata.Taxonomy, configuredMetadata.Taxonomy, metadataPath.AtName("taxonomy"))
 }
 
 func (m *ContentTypeModel) ToContentTypeRequestData(ctx context.Context, config ContentTypeModel) (cm.ContentTypeRequestData, diag.Diagnostics) {

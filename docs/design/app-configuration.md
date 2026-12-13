@@ -58,9 +58,9 @@ prevent this. See the [App Action API evidence](../research/app-framework/action
 ## Extension sources
 
 Every Contentful Extension mutation request requires exactly one of
-`extension.src` or `extension.srcdoc`. HCL may omit both for an imported or
-otherwise response-owned source; planning preserves the sole prior-state source
-in that case. An empty `src` is invalid, while an explicitly empty `srcdoc` is
+`extension.src` or `extension.srcdoc`. When configuration omits both and prior state
+contains exactly one source, planning preserves that source, including after
+import. An empty `src` is invalid, while an explicitly empty `srcdoc` is
 accepted and round-trips. The provider does not silently rewrite either
 explicit value to omission. The first-party contract and live CMA observations
 are recorded in the

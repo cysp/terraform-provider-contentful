@@ -8,7 +8,7 @@ import (
 
 func (model *AppDefinitionBaseModel) ToAppDefinitionData(config AppDefinitionBaseModel, path path.Path) (cm.AppDefinitionData, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(model.BundleID, config.BundleID, path.AtName("bundle_id"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(model.BundleID, config.BundleID, path.AtName("bundle_id"))...)
 
 	name, nameDiags := requestRequiredString(model.Name, path.AtName("name"))
 	diags.Append(nameDiags...)

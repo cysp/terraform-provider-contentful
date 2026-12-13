@@ -46,10 +46,10 @@ resource "contentful_taxonomy_concept_scheme" "products" {
 
 ### Optional
 
-- `concept_ids` (List of String) Ordered IDs of concepts in the scheme. Omission uses the Contentful value; an explicit empty collection clears it.
+- `concept_ids` (List of String) Ordered IDs of concepts in the scheme. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
 - `definition` (Map of String) Definitions keyed by locale code.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `top_concept_ids` (List of String) Ordered IDs of top concepts. Every top concept must also occur in `concept_ids`. Omission uses the Contentful value; an explicit empty collection clears it.
+- `top_concept_ids` (List of String) Ordered IDs of top concepts. Every top concept must also occur in `concept_ids`. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
 - `uri` (String) Nonempty URI identifying the concept scheme.
 
 ### Read-Only

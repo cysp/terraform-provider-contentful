@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRejectUnknownConfigurationOwnedRequestValue(t *testing.T) {
+func TestRejectUnknownPlanForConfiguredAttribute(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
@@ -18,7 +18,7 @@ func TestRejectUnknownConfigurationOwnedRequestValue(t *testing.T) {
 		planned      types.String
 		expectedPath string
 	}{
-		"config null plan unknown is response-owned": {
+		"config null permits an unknown plan": {
 			configured: types.StringNull(),
 			planned:    types.StringUnknown(),
 		},
@@ -31,7 +31,7 @@ func TestRejectUnknownConfigurationOwnedRequestValue(t *testing.T) {
 			planned:    types.StringValue("resolved planned value"),
 		},
 		"config known plan unknown is rejected": {
-			configured:   types.StringValue("configuration-owned"),
+			configured:   types.StringValue("configured"),
 			planned:      types.StringUnknown(),
 			expectedPath: "value",
 		},
@@ -43,7 +43,7 @@ func TestRejectUnknownConfigurationOwnedRequestValue(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			diags := rejectUnknownConfigurationOwnedRequestValue(test.planned, test.configured, path.Root("value"))
+			diags := rejectUnknownPlanForConfiguredAttribute(test.planned, test.configured, path.Root("value"))
 
 			if test.expectedPath == "" {
 				assert.False(t, diags.HasError(), diags.Errors())

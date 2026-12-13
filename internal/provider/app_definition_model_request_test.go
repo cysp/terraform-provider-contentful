@@ -146,7 +146,7 @@ func TestAppDefinitionRequestFailsAtomically(t *testing.T) {
 	}, attributeDiagnosticPaths(t, diags))
 }
 
-func TestAppDefinitionRequestUsesKnownResponseOwnedBundle(t *testing.T) {
+func TestAppDefinitionRequestUsesPlannedBundleWhenConfigOmitsIt(t *testing.T) {
 	t.Parallel()
 
 	model := validAppDefinitionRequestModel()

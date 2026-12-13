@@ -11,10 +11,10 @@ import (
 
 func (m *SpaceEnablementsModel) ToSpaceEnablementData(_ context.Context, config SpaceEnablementsModel) (cm.SpaceEnablementData, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(m.CrossSpaceLinks, config.CrossSpaceLinks, path.Root("cross_space_links"))...)
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(m.SpaceTemplates, config.SpaceTemplates, path.Root("space_templates"))...)
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(m.StudioExperiences, config.StudioExperiences, path.Root("studio_experiences"))...)
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(m.SuggestConcepts, config.SuggestConcepts, path.Root("suggest_concepts"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(m.CrossSpaceLinks, config.CrossSpaceLinks, path.Root("cross_space_links"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(m.SpaceTemplates, config.SpaceTemplates, path.Root("space_templates"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(m.StudioExperiences, config.StudioExperiences, path.Root("studio_experiences"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(m.SuggestConcepts, config.SuggestConcepts, path.Root("suggest_concepts"))...)
 
 	if diags.HasError() {
 		return cm.SpaceEnablementData{}, diags
@@ -37,8 +37,8 @@ func setOptSpaceEnablementFieldFromBoolValue(field *cm.OptSpaceEnablementField, 
 			Enabled: value.ValueBool(),
 		})
 	default:
-		// Unknown response-owned Optional+Computed enablements intentionally stay
-		// absent; configuration-owned unknown plans were rejected above.
+		// Omit null and unknown values. Configured attributes with unknown
+		// planned values were rejected before conversion.
 		field.Reset()
 	}
 }

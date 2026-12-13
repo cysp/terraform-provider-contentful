@@ -2,27 +2,24 @@
 
 Apply the [shared value and identity rules](terraform-value-semantics.md) when projecting taxonomy responses into state.
 
-## Taxonomy Optional+Computed collection ownership
+## Optional+Computed collections
 
-For both taxonomy concepts and concept schemes, configuration determines
-durable ownership of the affected Optional+Computed collections. During an
-actual mutation, omitted collections remain unknown unless a known plan or
-default explicitly constrains them. Known plans are never discarded: they are
-sent and constrain the returned state. Clean no-change plans remain stable;
-response values fill unknown plans.
+Configuration tells the provider which collections were supplied. The effective
+plan determines which values to send and check against the response.
 
-The ownership rules are:
+- If configuration omits a collection and its planned value is null or unknown,
+  omit the request member. When the plan leaves the value unknown, use the
+  collection Contentful returns.
+- Send a known, non-null planned collection even when configuration omits it.
+  Check the response against the planned value using the rules below.
+- A configured collection requires a known, non-null planned value. An explicit
+  empty collection clears the values. For label maps, see the preferred-locale
+  rules below.
 
-- Omitted collections are response-owned, so state may reflect Contentful.
-- Any known configured value, including an explicit empty collection, is
-  configuration-owned and must be preserved after Create or Update.
-- Explicit empty collections are accepted input and remain distinct from
-  omission.
-
-For a concept scheme request, omitted `top_concept_ids` and `concept_ids` are
-left absent on the wire. Explicit empty collections are sent as `[]`. The
-response schema still requires both collections; current CMA observations show
-them as present empty arrays after an omitted request.
+For example, a concept scheme request sends `[]` for an explicitly empty
+`top_concept_ids` or `concept_ids`. The response schema requires both
+collections. In the recorded CMA observations, Contentful returned empty
+arrays even when the request omitted both members.
 
 The affected concept collections are `alt_labels`, `hidden_labels`,
 `notations`, `broader_concept_ids`, and `related_concept_ids`. The affected
@@ -32,18 +29,18 @@ scheme collections are `top_concept_ids` and `concept_ids`.
 
 For concept `alt_labels` and `hidden_labels`, Contentful may currently add
 known-empty entries for locales present in `pref_label`. After Create or Update,
-the provider preserves the configured representation only for that narrow
-response-added canonicalization. On refresh it preserves the prior state
+the provider preserves the planned representation only when the difference
+consists of those added empty lists. On refresh it preserves the prior state
 representation for the same canonicalization; a first Read with no prior value,
 including import, takes the complete response. It does not treat arbitrary
 missing and empty locales as equivalent: nonpreferred empty or nonempty values,
 list ordering, and remote omission of a previously present empty value remain
 meaningful. Read and import therefore expose meaningful remote labels and drift.
 
-Omission remains valid and delegates current CMA canonicalization. When the
-provider explicitly sends `altLabels` or `hiddenLabels`, it supplies an array
-for each `pref_label` locale because CMA rejects explicit maps missing a
-preferred-locale entry.
+When the request omits a label map, Contentful determines which locale entries
+appear in the response. When sending `altLabels` or `hiddenLabels`, the provider
+supplies an array for each `pref_label` locale because CMA rejects explicit maps
+missing a preferred-locale entry.
 
 For the Optional localized maps `note`, `change_note`, `definition`,
 `editorial_note`, `example`, `history_note`, and `scope_note` on a concept, and

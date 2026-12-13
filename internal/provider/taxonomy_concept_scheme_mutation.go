@@ -10,21 +10,21 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type taxonomyConceptSchemeMutationOwnership struct {
+type taxonomyConceptSchemeConfiguredCollections struct {
 	topConceptIDs bool
 	conceptIDs    bool
 }
 
 type preparedTaxonomyConceptSchemeMutation struct {
-	plan      TaxonomyConceptSchemeModel
-	ownership taxonomyConceptSchemeMutationOwnership
+	plan       TaxonomyConceptSchemeModel
+	configured taxonomyConceptSchemeConfiguredCollections
 }
 
 func prepareTaxonomyConceptSchemeMutation(config, plan TaxonomyConceptSchemeModel) (preparedTaxonomyConceptSchemeMutation, diag.Diagnostics) {
 	prepared := preparedTaxonomyConceptSchemeMutation{plan: plan}
 	diags := diag.Diagnostics{}
-	prepared.ownership.topConceptIDs = taxonomyCollectionOwnership(config.TopConceptIDs, plan.TopConceptIDs, path.Root("top_concept_ids"), &diags)
-	prepared.ownership.conceptIDs = taxonomyCollectionOwnership(config.ConceptIDs, plan.ConceptIDs, path.Root("concept_ids"), &diags)
+	prepared.configured.topConceptIDs = taxonomyCollectionConfigured(config.TopConceptIDs, plan.TopConceptIDs, path.Root("top_concept_ids"), &diags)
+	prepared.configured.conceptIDs = taxonomyCollectionConfigured(config.ConceptIDs, plan.ConceptIDs, path.Root("concept_ids"), &diags)
 
 	return prepared, diags
 }
@@ -143,11 +143,11 @@ func (prepared preparedTaxonomyConceptSchemeMutation) ProjectResponse(ctx contex
 
 func (prepared preparedTaxonomyConceptSchemeMutation) planRequest(ctx context.Context) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
 	model := prepared.plan
-	if !prepared.ownership.topConceptIDs && !taxonomyKnownPlanValue(model.TopConceptIDs) {
+	if !prepared.configured.topConceptIDs && !taxonomyKnownPlanValue(model.TopConceptIDs) {
 		model.TopConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.conceptIDs && !taxonomyKnownPlanValue(model.ConceptIDs) {
+	if !prepared.configured.conceptIDs && !taxonomyKnownPlanValue(model.ConceptIDs) {
 		model.ConceptIDs = types.ListNull(types.StringType)
 	}
 
@@ -155,11 +155,11 @@ func (prepared preparedTaxonomyConceptSchemeMutation) planRequest(ctx context.Co
 }
 
 func (prepared preparedTaxonomyConceptSchemeMutation) stateRequest(ctx context.Context, state TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
-	if !prepared.ownership.topConceptIDs {
+	if !prepared.configured.topConceptIDs {
 		state.TopConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.conceptIDs {
+	if !prepared.configured.conceptIDs {
 		state.ConceptIDs = types.ListNull(types.StringType)
 	}
 

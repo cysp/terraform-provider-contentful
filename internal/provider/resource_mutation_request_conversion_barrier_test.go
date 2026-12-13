@@ -583,7 +583,7 @@ func TestEntryUpdateRequestConversionErrorStopsBeforeAPIRequest(t *testing.T) {
 }
 
 //nolint:maintidx // One table intentionally verifies both lifecycles for every configuration-aware converter.
-func TestUnknownPlannedConfigurationOwnedValueStopsBeforeAPIRequest(t *testing.T) {
+func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()

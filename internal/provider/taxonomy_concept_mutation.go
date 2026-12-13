@@ -16,7 +16,7 @@ import (
 
 var errTaxonomyRequestFieldMissing = errors.New("taxonomy request field is missing")
 
-type taxonomyConceptMutationOwnership struct {
+type taxonomyConceptConfiguredCollections struct {
 	altLabels         bool
 	hiddenLabels      bool
 	notations         bool
@@ -25,22 +25,20 @@ type taxonomyConceptMutationOwnership struct {
 }
 
 type preparedTaxonomyConceptMutation struct {
-	plan      TaxonomyConceptModel
-	ownership taxonomyConceptMutationOwnership
+	plan       TaxonomyConceptModel
+	configured taxonomyConceptConfiguredCollections
 }
 
-// prepareTaxonomyConceptMutation captures configuration ownership before any
-// request is built. A null Optional+Computed collection is response-owned;
-// every non-null value is configuration-owned, and an unknown configuration
-// value is rejected at its attribute path before network I/O.
+// Record which collections were configured separately from their planned values.
+// A collection omitted from configuration can still have a known planned value.
 func prepareTaxonomyConceptMutation(config, plan TaxonomyConceptModel) (preparedTaxonomyConceptMutation, diag.Diagnostics) {
 	prepared := preparedTaxonomyConceptMutation{plan: plan}
 	diags := diag.Diagnostics{}
-	prepared.ownership.altLabels = taxonomyCollectionOwnership(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
-	prepared.ownership.hiddenLabels = taxonomyCollectionOwnership(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
-	prepared.ownership.notations = taxonomyCollectionOwnership(config.Notations, plan.Notations, path.Root("notations"), &diags)
-	prepared.ownership.broaderConceptIDs = taxonomyCollectionOwnership(config.BroaderConceptIDs, plan.BroaderConceptIDs, path.Root("broader_concept_ids"), &diags)
-	prepared.ownership.relatedConceptIDs = taxonomyCollectionOwnership(config.RelatedConceptIDs, plan.RelatedConceptIDs, path.Root("related_concept_ids"), &diags)
+	prepared.configured.altLabels = taxonomyCollectionConfigured(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
+	prepared.configured.hiddenLabels = taxonomyCollectionConfigured(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
+	prepared.configured.notations = taxonomyCollectionConfigured(config.Notations, plan.Notations, path.Root("notations"), &diags)
+	prepared.configured.broaderConceptIDs = taxonomyCollectionConfigured(config.BroaderConceptIDs, plan.BroaderConceptIDs, path.Root("broader_concept_ids"), &diags)
+	prepared.configured.relatedConceptIDs = taxonomyCollectionConfigured(config.RelatedConceptIDs, plan.RelatedConceptIDs, path.Root("related_concept_ids"), &diags)
 
 	return prepared, diags
 }
@@ -67,26 +65,26 @@ func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Conte
 
 		return nil, diags
 	}
-	// Wire conversion adds preferred locales to owned label maps. Reconcile the
+	// Wire conversion adds preferred locales to configured label maps. Reconcile the
 	// Terraform representation with the canonical wire maps: an equivalent
 	// logical value may suppress a patch only when the wire maps also match.
 	for _, field := range []struct {
-		owned     bool
-		path      string
-		valuePath path.Path
-		state     types.Map
-		plan      types.Map
+		configured bool
+		path       string
+		valuePath  path.Path
+		state      types.Map
+		plan       types.Map
 	}{
-		{prepared.ownership.altLabels, "/altLabels", path.Root("alt_labels"), state.AltLabels, prepared.plan.AltLabels},
-		{prepared.ownership.hiddenLabels, "/hiddenLabels", path.Root("hidden_labels"), state.HiddenLabels, prepared.plan.HiddenLabels},
+		{prepared.configured.altLabels, "/altLabels", path.Root("alt_labels"), state.AltLabels, prepared.plan.AltLabels},
+		{prepared.configured.hiddenLabels, "/hiddenLabels", path.Root("hidden_labels"), state.HiddenLabels, prepared.plan.HiddenLabels},
 	} {
-		if !field.owned {
+		if !field.configured {
 			continue
 		}
 
 		var reconcileErr error
 
-		patch, reconcileErr = reconcileOwnedTaxonomyLabelPatch(patch, &current, &desired, field.path, field.valuePath, field.state, field.plan, prepared.plan.PrefLabel)
+		patch, reconcileErr = reconcileConfiguredTaxonomyLabelPatch(patch, &current, &desired, field.path, field.valuePath, field.state, field.plan, prepared.plan.PrefLabel)
 		if reconcileErr != nil {
 			diags.Append(taxonomyPatchErrorDiagnostics("taxonomy concept", reconcileErr)...)
 
@@ -99,7 +97,7 @@ func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Conte
 	return patch, diags
 }
 
-func reconcileOwnedTaxonomyLabelPatch(patch cm.TaxonomyPatch, current, desired *cm.TaxonomyConceptRequest, fieldPath string, valuePath path.Path, state, plan, prefLabel types.Map) (cm.TaxonomyPatch, error) {
+func reconcileConfiguredTaxonomyLabelPatch(patch cm.TaxonomyPatch, current, desired *cm.TaxonomyConceptRequest, fieldPath string, valuePath path.Path, state, plan, prefLabel types.Map) (cm.TaxonomyPatch, error) {
 	equal, _ := taxonomyLabelMapsEquivalentAt(plan, state, prefLabel, valuePath)
 	if !equal {
 		if taxonomyPatchHasPath(patch, fieldPath) {
@@ -292,23 +290,23 @@ func (prepared preparedTaxonomyConceptMutation) ProjectResponse(ctx context.Cont
 
 func (prepared preparedTaxonomyConceptMutation) planRequest(ctx context.Context) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
 	model := prepared.plan
-	if !prepared.ownership.altLabels && !taxonomyKnownPlanValue(model.AltLabels) {
+	if !prepared.configured.altLabels && !taxonomyKnownPlanValue(model.AltLabels) {
 		model.AltLabels = types.MapNull(types.ListType{ElemType: types.StringType})
 	}
 
-	if !prepared.ownership.hiddenLabels && !taxonomyKnownPlanValue(model.HiddenLabels) {
+	if !prepared.configured.hiddenLabels && !taxonomyKnownPlanValue(model.HiddenLabels) {
 		model.HiddenLabels = types.MapNull(types.ListType{ElemType: types.StringType})
 	}
 
-	if !prepared.ownership.notations && !taxonomyKnownPlanValue(model.Notations) {
+	if !prepared.configured.notations && !taxonomyKnownPlanValue(model.Notations) {
 		model.Notations = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.broaderConceptIDs && !taxonomyKnownPlanValue(model.BroaderConceptIDs) {
+	if !prepared.configured.broaderConceptIDs && !taxonomyKnownPlanValue(model.BroaderConceptIDs) {
 		model.BroaderConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.relatedConceptIDs && !taxonomyKnownPlanValue(model.RelatedConceptIDs) {
+	if !prepared.configured.relatedConceptIDs && !taxonomyKnownPlanValue(model.RelatedConceptIDs) {
 		model.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 
@@ -316,23 +314,23 @@ func (prepared preparedTaxonomyConceptMutation) planRequest(ctx context.Context)
 }
 
 func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context, state TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
-	if !prepared.ownership.altLabels {
+	if !prepared.configured.altLabels {
 		state.AltLabels = types.MapNull(types.ListType{ElemType: types.StringType})
 	}
 
-	if !prepared.ownership.hiddenLabels {
+	if !prepared.configured.hiddenLabels {
 		state.HiddenLabels = types.MapNull(types.ListType{ElemType: types.StringType})
 	}
 
-	if !prepared.ownership.notations {
+	if !prepared.configured.notations {
 		state.Notations = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.broaderConceptIDs {
+	if !prepared.configured.broaderConceptIDs {
 		state.BroaderConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.ownership.relatedConceptIDs {
+	if !prepared.configured.relatedConceptIDs {
 		state.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 
@@ -411,7 +409,7 @@ func taxonomyPatchWithoutPath(patch cm.TaxonomyPatch, target string) cm.Taxonomy
 
 func compareTaxonomyLabelMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote, prefLabel types.Map, diags *diag.Diagnostics) bool {
 	if planned.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unexpected unknown value", "A configuration-owned taxonomy value must be known before Contentful can be changed.")
+		diags.AddAttributeError(valuePath, "Unexpected unknown value", "The planned taxonomy value must be known before the provider can compare it with the Contentful response.")
 
 		return false
 	}
