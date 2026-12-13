@@ -8,6 +8,7 @@ import (
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/testdata"
 	"github.com/go-faster/jx"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/stretchr/testify/assert"
 	"pgregory.net/rapid"
@@ -114,6 +115,29 @@ func TestContentTypeModelRoundTrip(t *testing.T) {
 		result, diags := NewContentTypeResourceModelFromResponse(ctx, contentType)
 		if diags.HasError() {
 			t.Fatalf("NewContentTypeResourceModelFromResponse failed: %v", diags.Errors())
+		}
+
+		canonicalizeValidations := func(validations []jsontypes.Normalized) {
+			for i, value := range validations {
+				validations[i] = canonicalModelJSONValue(t, value)
+			}
+		}
+
+		for i, object := range result.Fields.Elements() {
+			field, ok := object.GetValue()
+			if !ok {
+				continue
+			}
+
+			field.DefaultValue = canonicalModelJSONValue(t, field.DefaultValue)
+			canonicalizeValidations(field.Validations.Elements())
+			canonicalizeValidations(field.Items.Value().Validations.Elements())
+			result.Fields.Elements()[i] = NewTypedObject(field)
+		}
+
+		if metadata, ok := result.Metadata.GetValue(); ok {
+			metadata.Annotations = canonicalModelJSONValue(t, metadata.Annotations)
+			result.Metadata = NewTypedObject(metadata)
 		}
 
 		assert.Equal(t, model, result)

@@ -6,8 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"golang.org/x/text/unicode/norm"
 )
 
 var errTrailingJSON = errors.New("unexpected data after JSON value")
@@ -33,7 +37,31 @@ func parseNormalizedJSONValue(rawJSON []byte) (jsontypes.Normalized, error) {
 		return jsontypes.NewNormalizedNull(), fmt.Errorf("encode JSON: %w", err)
 	}
 
-	return jsontypes.NewNormalizedValue(string(normalized)), nil
+	return jsontypes.NewNormalizedValue(escapeNonNFCJSON(string(normalized))), nil
+}
+
+// Terraform normalizes strings to NFC. Keep literal non-NFC content inside
+// JSON lossless by representing its non-ASCII runes with JSON escapes.
+func escapeNonNFCJSON(text string) string {
+	if norm.NFC.IsNormalString(text) {
+		return text
+	}
+
+	var out strings.Builder
+
+	for _, r := range text {
+		if r < utf8.RuneSelf {
+			out.WriteRune(r)
+
+			continue
+		}
+
+		for _, unit := range utf16.AppendRune(nil, r) {
+			fmt.Fprintf(&out, "\\u%04x", unit)
+		}
+	}
+
+	return out.String()
 }
 
 func NormalizeJSON(rawJSON []byte) string {

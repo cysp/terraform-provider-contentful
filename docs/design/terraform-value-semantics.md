@@ -73,6 +73,14 @@ order, escapes HTML and control characters in keys and values, and preserves
 number tokens with `UseNumber` so large integers, decimal precision, exponent
 notation, and negative zero are not rounded through floating-point conversion.
 
+Terraform normalizes strings to Unicode NFC. After successful normalization,
+if the JSON text is outside NFC, the provider escapes all non-ASCII code points
+in that document using JSON UTF-16 escapes. This preserves distinct decoded
+keys and string values when Terraform passes the JSON string through unchanged,
+including a refreshed value retained by `ignore_changes` during a sibling update.
+Requests still use the effective Plan. This rule does not cover plain strings or
+Terraform map keys. App Installation continues to reject non-NFC parameter IDs.
+
 Invalid UTF-8 and unpaired UTF-16 surrogates become the Unicode replacement
 character. A valid surrogate pair following an unpaired surrogate is preserved:
 `"\ud800\ud800\udc00"` normalizes to `"�𐀀"`. Object keys that become equal after
