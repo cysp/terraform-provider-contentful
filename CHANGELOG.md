@@ -10,9 +10,23 @@ dates are UTC publication dates.
 
 ### ⚠ BREAKING CHANGES
 
-* **provider:** Refresh can expose null group items to consumers that previously received an empty list.
-* **provider:** State from v0.3.4 and earlier lacks editors. Refresh before applying. To retain custom tabs or a legacy editor override, configure editors or use ignore_changes = [editors] to keep the refreshed list. Otherwise omission resets the tabs. The provider converts a legacy override on read and sends the planned plural list on the next interface write. After downgrading to v0.3.4, writing any part of the interface can remove custom tabs.
-* **provider:** JSON strings read from Contentful can contain escapes that preserve spellings lost in v0.3.4 state. Refresh before relying on retained values. If subsequent plans skip refresh, review and apply a refresh-only plan first. Check configured values and downstream outputs. Pass the JSON string unchanged where spelling matters. Terraform's jsondecode can fail on a single non-NFC key or recompose text, and copying rendered jsonencode expressions can collapse distinct keys.
+Keep refresh enabled when upgrading to v0.4.0 so Terraform reads existing editor tabs and JSON values from Contentful. If your workflow skips refresh, review and apply a refresh-only plan with v0.4.0 first.
+
+* **Editor tabs** — `contentful_editor_interface` now manages entry editor tabs through the `editors` list. Even with unchanged configuration, Terraform can plan to remove existing custom tabs. Applying that plan restores Contentful’s defaults.
+
+  To keep existing tabs after upgrade or import, configure `editors` to match their order, settings and disabled flags. For tabs managed outside Terraform, add `ignore_changes = [editors]` to the resource’s `lifecycle` block. If you use a [legacy editor override](https://github.com/cysp/terraform-provider-contentful/blob/56dc4a89e5e527b9fb2d3b674dce77b928217116/docs/resources/editor_interface.md#legacy-editor-overrides), review the converted tabs before applying.
+
+  After downgrading to v0.3.4, any Editor Interface update can remove custom tabs.
+
+* **Layout groups** — When refreshing Editor Interface layout groups, the provider now distinguishes omitted `items` (`null`) from an explicitly empty list (`[]`). Previously, both appeared as `[]`.
+
+  If `ignore_changes` retains a null list, Terraform can plan an update but `terraform apply` fails before writing the interface. Remove the affected layout path from `ignore_changes`, [configure the intended items](https://github.com/cysp/terraform-provider-contentful/blob/56dc4a89e5e527b9fb2d3b674dce77b928217116/docs/resources/editor_interface.md#layout-groups) and review the tabs before applying.
+
+  If you ignore `editor_layout`, apply Content Type field changes first. Then plan Editor Interface changes with refresh enabled.
+
+* **Unicode in JSON strings** — The provider now preserves the original Unicode spelling of JSON keys and string values. After refresh, you may see JSON escapes that keep keys such as `"é"` and `"e\u0301"` distinct.
+
+  Review modules and outputs that decode or compare [JSON strings](https://github.com/cysp/terraform-provider-contentful/blob/56dc4a89e5e527b9fb2d3b674dce77b928217116/docs/index.md#unicode-in-json-strings), including Entry field values and Extension parameters. `jsondecode` can normalize text or fail during planning even when no resource changes are needed. Pass the JSON string through unchanged when exact keys or text matter.
 
 ### Features
 
