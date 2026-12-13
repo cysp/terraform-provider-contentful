@@ -87,6 +87,14 @@ func TestNormalizeJSON(t *testing.T) {
 			input:    `"\ud83d\ude00"`,
 			expected: `"😀"`,
 		},
+		"distinct Unicode keys and decomposed text": {
+			input:    `{"é":9007199254740993,"e\u0301":["e\u0301🌸",-0]}`,
+			expected: `{"e\u0301":["e\u0301\ud83c\udf38",-0],"\u00e9":9007199254740993}`,
+		},
+		"invalid JSON with decomposed text": {
+			input:    "\"e\u0301\" {",
+			expected: "\"e\u0301\" {",
+		},
 		"line and paragraph separators": {
 			input:    "\"\u2028\u2029\"",
 			expected: `"\u2028\u2029"`,

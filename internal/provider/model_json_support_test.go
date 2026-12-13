@@ -9,13 +9,15 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/go-faster/jx"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
 // Compare opaque JSON independently of provider normalization. UseNumber keeps
 // numeric tokens exact; only object representation and string escaping change.
 // Nil remains absent, distinct from JSON null and empty objects or arrays.
-func canonicalModelJSON(t *testing.T, value jx.Raw) jx.Raw {
+func canonicalModelJSON(t rapid.TB, value jx.Raw) jx.Raw {
 	t.Helper()
 
 	if value == nil {
@@ -37,6 +39,18 @@ func canonicalModelJSON(t *testing.T, value jx.Raw) jx.Raw {
 	require.NoError(t, err)
 
 	return encoded
+}
+
+// The generators use json.Marshal. Return projected JSON to that spelling
+// before comparing the models, preserving Terraform null and unknown.
+func canonicalModelJSONValue(t *rapid.T, value jsontypes.Normalized) jsontypes.Normalized {
+	t.Helper()
+
+	if value.IsNull() || value.IsUnknown() {
+		return value
+	}
+
+	return jsontypes.NewNormalizedValue(string(canonicalModelJSON(t, jx.Raw(value.ValueString()))))
 }
 
 func canonicalAppDefinitionParameters(t *testing.T, parameters cm.OptAppDefinitionParameters) cm.OptAppDefinitionParameters {

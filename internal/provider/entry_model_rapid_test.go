@@ -76,6 +76,10 @@ func TestEntryModelRoundTrip(t *testing.T) {
 			t.Fatalf("NewEntryResourceModelFromResponse failed: %v", diags.Errors())
 		}
 
+		for key, value := range result.Fields.Elements() {
+			result.Fields.Elements()[key] = canonicalModelJSONValue(t, value)
+		}
+
 		assert.Equal(t, model, result)
 	})
 }

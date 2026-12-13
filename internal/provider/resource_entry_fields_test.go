@@ -56,7 +56,7 @@ resource "contentful_entry" "test" {
 				response, putErr := server.Handler().PutEntry(t.Context(), &cm.EntryRequest{
 					Fields: cm.NewOptEntryFields(cm.EntryFields{
 						"managed":  jx.Raw(testJSON(map[string]any{"en-US": "one"})),
-						"external": jx.Raw(testJSON(map[string]any{"en-US": "remote"})),
+						"external": jx.Raw(testJSON(map[string]any{"en-US": map[string]string{"é": "remote", "e\u0301": "cafe\u0301"}})),
 					}),
 					Metadata: entry.Metadata,
 				}, cm.PutEntryParams{
@@ -85,7 +85,7 @@ resource "contentful_entry" "test" {
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "two"}), string(update.fields["managed"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": "remote"}), string(update.fields["external"]))
+				require.JSONEq(t, `{"en-US":{"\u00e9":"remote","e\u0301":"cafe\u0301"}}`, string(update.fields["external"]))
 
 				return nil
 			},

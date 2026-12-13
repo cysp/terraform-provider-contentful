@@ -80,6 +80,7 @@ func TestResponseJSONNormalization(t *testing.T) {
 				{name: "omitted", isNull: true},
 				{name: "JSON null", raw: []byte("null"), expected: "null"},
 				{name: "empty object", raw: []byte("{}"), expected: "{}"},
+				{name: "decomposed text", raw: []byte("{\"label\":\"cafe\u0301\"}"), expected: `{"label":"cafe\u0301"}`},
 				{name: "number precision and escaping", raw: []byte(`{"z":[9007199254740993,0.123456789012345678901,-0,1.2300e+100],"a<b":"<&>"}`), expected: `{"a\u003cb":"\u003c\u0026\u003e","z":[9007199254740993,0.123456789012345678901,-0,1.2300e+100]}`},
 				{name: "invalid UTF-8 key collision", raw: []byte("{\"\xff\":\"invalid\",\"�\":\"replacement\"}"), expected: `{"�":"replacement"}`},
 				{name: "unpaired surrogate before valid pair", raw: []byte(`{"value":"\ud800\ud800\udc00"}`), expected: `{"value":"�𐀀"}`},
