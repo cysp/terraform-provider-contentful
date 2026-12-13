@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -25,6 +26,7 @@ func EntryResourceSchema(ctx context.Context) schema.Schema {
 	}).ToObjectValue(ctx)
 
 	return schema.Schema{
+		Version:     1,
 		Description: "Manages a Contentful Entry in an environment. Creating an Entry or changing its managed fields or metadata writes and publishes a draft. Import and refresh do not publish drafts written outside Terraform.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -72,10 +74,11 @@ func EntryResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"fields": schema.MapAttribute{
-				Description: "Complete set of Entry field values, keyed by Contentful field ID. For field content, encode a JSON object keyed by locale, for example `jsonencode({ \"en-US\" = \"Welcome\" })`. Use the environment's default locale for non-localized fields. A Terraform-null map value omits that field from the request; `jsonencode(null)` sends JSON null. Updates replace the complete fields payload. See [field ownership](#drift-and-field-ownership) and [null and empty values](#null-and-empty-field-values).",
-				ElementType: jsontypes.NormalizedType{},
-				CustomType:  NewTypedMapNull[jsontypes.Normalized]().CustomType(ctx),
+				Description: "Complete set of Entry field values, keyed by Contentful field ID and locale code. Encode each locale value with jsonencode. Use the environment's default locale for non-localized fields. Updates replace the complete fields payload. See [field ownership](#drift-and-field-ownership) and [null and empty values](#null-and-empty-field-values).",
+				ElementType: NewTypedMapNull[jsontypes.Normalized]().CustomType(ctx),
+				CustomType:  NewTypedMapNull[TypedMap[jsontypes.Normalized]]().CustomType(ctx),
 				Required:    true,
+				Validators:  []validator.Map{entryFieldsValidator{}},
 			},
 			"metadata": schema.SingleNestedAttribute{
 				Attributes:  EntryMetadataValue{}.SchemaAttributes(ctx),
@@ -90,6 +93,35 @@ func EntryResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"timeouts": timeouts.Attributes(ctx, crudTimeoutOptions()),
 		},
+	}
+}
+
+type entryFieldsValidator struct{}
+
+func (entryFieldsValidator) Description(context.Context) string {
+	return "Encode each locale value with jsonencode."
+}
+
+func (v entryFieldsValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v entryFieldsValidator) ValidateMap(ctx context.Context, req validator.MapRequest, resp *validator.MapResponse) {
+	// Converting an inner TypedMap through ToMapValue validates its custom
+	// JSON values using paths relative to that inner map.
+	var fields TypedMap[TypedMap[jsontypes.Normalized]]
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, req.Path, &fields)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	for fieldID, locales := range fields.Elements() {
+		for code, value := range locales.Elements() {
+			if !value.IsNull() && !value.IsUnknown() && !json.Valid([]byte(value.ValueString())) {
+				resp.Diagnostics.AddAttributeError(req.Path.AtMapKey(fieldID).AtMapKey(code), "Invalid JSON String Value", v.Description(ctx))
+			}
+		}
 	}
 }
 

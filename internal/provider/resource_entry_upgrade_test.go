@@ -20,6 +20,7 @@ func TestAccEntryResourceLegacyStateDoesNotAuthorizePublication(t *testing.T) {
 	const address = "contentful_entry.test"
 
 	publishedVersion := tfjsonpath.New("published_version")
+	translation := tfjsonpath.New("fields").AtMapKey("managed").AtMapKey("en-US")
 
 	for name, test := range map[string]struct {
 		noRefresh bool
@@ -52,6 +53,7 @@ func TestAccEntryResourceLegacyStateDoesNotAuthorizePublication(t *testing.T) {
 					}},
 					ConfigStateChecks: []statecheck.StateCheck{
 						statecheck.ExpectKnownValue(address, publishedVersion, test.expected),
+						statecheck.ExpectKnownValue(address, translation, knownvalue.StringExact(`"one"`)),
 					},
 					PostApplyFunc: func() { requireNoEntryMutations(t, fixture.recorder) },
 				}},
