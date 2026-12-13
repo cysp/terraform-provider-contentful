@@ -188,7 +188,7 @@ func TestAccEntryResourceInitialPublishVersionMismatchRevokesAuthority(t *testin
 					fault.shot.arm()
 				},
 				Config:      config("two"),
-				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*revoked publication authority`),
+				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
 			},
 			{
 				PreConfig: func() {
@@ -785,7 +785,7 @@ func TestAccEntryResourceRecoveryContradictionRevokesAuthority(t *testing.T) {
 					contradictory.shot.arm()
 				},
 				Config:      config("two"),
-				ExpectError: regexp.MustCompile(`(?s)checkpointed the returned state and revoked\s+exact-version publication authority`),
+				ExpectError: regexp.MustCompile(`(?s)saved the returned state.*will\s+not\s+retry\s+publication`),
 			},
 			{
 				PreConfig: func() {
@@ -1013,7 +1013,7 @@ func TestAccEntryResourceNonAdvancingPublishResponseRevokesAuthority(t *testing.
 					fault.shot.arm()
 				},
 				Config:      config("two"),
-				ExpectError: regexp.MustCompile(`(?s)revoked\s+exact-version publication authority.*current version must be greater`),
+				ExpectError: regexp.MustCompile(`(?s)will\s+not\s+retry\s+publication.*current version must be greater`),
 			},
 			{
 				PreConfig: recorder.reset,
@@ -1504,7 +1504,7 @@ func TestAccEntryResourcePublicationRateLimitThenVersionMismatchRevokesAuthority
 					mismatch.shot.arm()
 				},
 				Config:      managedEntryConfig("two"),
-				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*revoked publication authority`),
+				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
 			},
 			{
 				PreConfig: func() {

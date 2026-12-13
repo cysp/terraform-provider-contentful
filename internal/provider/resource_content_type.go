@@ -262,7 +262,7 @@ func (r *contentTypeResource) Create(ctx context.Context, req resource.CreateReq
 	resp.Diagnostics.Append(activated.consistencyDiags...)
 
 	if activated.activationDiags.HasError() {
-		suffix := "Terraform revoked exact-version activation authority because the returned response no longer represented the checkpointed marked draft."
+		suffix := "Terraform will not retry activation because the response no longer matches the recorded draft."
 		appendDiagnosticsWithErrorsAsWarnings(&resp.Diagnostics, activated.activationDiags, suffix)
 
 		return
@@ -757,13 +757,13 @@ func (r *contentTypeResource) activateContentType(
 	responseContentType, ok := response.(*cm.ContentTypeStatusCode)
 	if !ok {
 		recoveryDetail := fmt.Sprintf(
-			"Contentful accepted Content Type draft version %d, but activation was not confirmed. Terraform preserved the draft response and exact-version recovery authority for a later operation while that version remains current.",
+			"Contentful accepted Content Type draft version %d, but activation was not confirmed. Terraform recorded the draft version and can retry activation on a later apply while that version remains current.",
 			expectedVersion,
 		)
 
 		if contentfulResponseIsVersionMismatch(response) {
 			recoveryDetail = fmt.Sprintf(
-				"Contentful rejected activation of Content Type draft version %d with VersionMismatch. Terraform revoked activation authority and will not fetch or activate a newer version.",
+				"Contentful rejected activation of Content Type draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or activate a newer version to recover this draft.",
 				expectedVersion,
 			)
 

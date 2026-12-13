@@ -120,13 +120,12 @@ backoff wait instead returns the context error and no prior 429 response.
 For POST, PUT, PATCH, and DELETE generally, this policy prevents transparent
 replay after transport failures and ordinary 5xx responses while retaining the
 documented 429 behavior. Entry publication and Content Type activation use
-only the exact version from a validated draft response; retries do not fetch
-a newer version or create authority from an error response. A terminal
-`VersionMismatch` revokes existing authority.
+only the exact version from a validated draft response. Retries never fetch
+a newer version. A terminal `VersionMismatch` stops
+[automatic draft recovery](entry-and-content-type-lifecycle.md#draft-versions-and-recovery).
 
 This does not provide at-most-once semantics across separate Terraform
 operations or applies. In particular, repeating a create whose first result was
 ambiguous can create another remote object when Contentful generates the
-identifier. A validated draft response may instead authorize later recovery of
-only its exact returned version; a failed or ambiguous draft response grants no
-such authority.
+identifier. A failed or ambiguous draft write cannot establish which
+version to publish or activate.

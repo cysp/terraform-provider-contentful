@@ -545,13 +545,13 @@ func (r *entryResource) publishAndCheckpointEntry(
 	response, ok := publishEntryResponse.(*cm.EntryStatusCode)
 	if !ok {
 		recoveryDetail := fmt.Sprintf(
-			"Contentful accepted Entry draft version %d, but publication was not confirmed. Terraform preserved the draft response and exact-version recovery authority for a later operation while that version remains current.",
+			"Contentful accepted Entry draft version %d, but publication was not confirmed. Terraform recorded the draft version and can retry publication on a later apply while that version remains current.",
 			version,
 		)
 
 		if contentfulResponseIsVersionMismatch(publishEntryResponse) {
 			recoveryDetail = fmt.Sprintf(
-				"Contentful rejected publication of Entry draft version %d with VersionMismatch. Terraform revoked publication authority and will not fetch or publish a newer version.",
+				"Contentful rejected publication of Entry draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or publish a newer version to recover this draft.",
 				version,
 			)
 
@@ -591,7 +591,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 	if publicationDiags.HasError() {
 		return pendingLifecycleAuthorityRevoked, pendingLifecycleFailureFromDiagnostics(
 			"Unexpected entry publication response",
-			fmt.Sprintf("Contentful did not return a consistent confirmation for publication of Entry draft version %d. Terraform checkpointed the returned state and revoked exact-version publication authority.", version),
+			fmt.Sprintf("Contentful did not return a consistent confirmation for publication of Entry draft version %d. Terraform saved the returned state and will not retry publication of this draft.", version),
 			publicationDiags,
 		)
 	}
