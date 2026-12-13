@@ -7,7 +7,7 @@
 | Schemas, planning, request conversion, or state publication | [Terraform value semantics](terraform-value-semantics.md) |
 | Entry publication or Content Type activation | [Draft versions and recovery](entry-and-content-type-lifecycle.md) |
 | Role, Editor Interface, or Webhook updates | [Mutation reconciliation and version preconditions](mutation-reconciliation.md) |
-| Taxonomy Concepts or Concept Schemes | [Collection ownership and version locking](taxonomy.md) |
+| Taxonomy Concepts or Concept Schemes | [Collection updates and version locking](taxonomy.md) |
 | App Definitions, App Actions, or Extensions | [App and Extension configuration](app-configuration.md) |
 | App Installation parameters | [Parameter masking and complete-object updates](app-installation-secret-parameters.md) |
 | App and webhook signing-secret values, comparison, or state publication | [Signing secret values and acknowledgement](signing-secret-write-only.md) and [Signing secret planning](signing-secret-planning.md) |

@@ -47,7 +47,7 @@ func localizedStringAttribute(description string, required bool) schema.MapAttri
 	}
 }
 
-const taxonomyOptionalComputedCollectionDescription = "Omission uses the Contentful value; an explicit empty collection clears it."
+const taxonomyOptionalComputedCollectionDescription = "Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values."
 
 func optionalComputedStringList(description string) schema.ListAttribute {
 	return schema.ListAttribute{

@@ -10,9 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func taxonomyCollectionOwnership[T attr.Value](config, plan T, valuePath path.Path, diags *diag.Diagnostics) bool {
+func taxonomyCollectionConfigured[T attr.Value](config, plan T, valuePath path.Path, diags *diag.Diagnostics) bool {
 	if config.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unknown configuration value", "Taxonomy collection ownership must be known before Contentful can be changed.")
+		diags.AddAttributeError(valuePath, "Unknown configuration value", "The provider cannot determine whether this taxonomy collection was configured. Resolve the value before updating Contentful.")
 
 		return false
 	}
@@ -21,13 +21,13 @@ func taxonomyCollectionOwnership[T attr.Value](config, plan T, valuePath path.Pa
 		return false
 	}
 
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(plan, config, valuePath)...)
-	taxonomyRejectNullConfigurationOwnedCollection(plan, valuePath, diags)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(plan, config, valuePath)...)
+	taxonomyRejectNullConfiguredCollection(plan, valuePath, diags)
 
 	return true
 }
 
-func taxonomyRejectNullConfigurationOwnedCollection(value interface {
+func taxonomyRejectNullConfiguredCollection(value interface {
 	IsNull() bool
 	IsUnknown() bool
 }, valuePath path.Path, diags *diag.Diagnostics,
@@ -36,7 +36,7 @@ func taxonomyRejectNullConfigurationOwnedCollection(value interface {
 		return
 	}
 
-	diags.AddAttributeError(valuePath, "Unavailable planned value", "A configuration-owned taxonomy collection must be non-null before Contentful can be changed.")
+	diags.AddAttributeError(valuePath, "Unavailable planned value", "The planned value for a configured taxonomy collection cannot be null.")
 }
 
 func taxonomyKnownPlanValue(value interface {
@@ -49,7 +49,7 @@ func taxonomyKnownPlanValue(value interface {
 
 func compareTaxonomyMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote attr.Value, diags *diag.Diagnostics) bool {
 	if planned.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unexpected unknown value", "A configuration-owned taxonomy value must be known before Contentful can be changed.")
+		diags.AddAttributeError(valuePath, "Unexpected unknown value", "The planned taxonomy value must be known before the provider can compare it with the Contentful response.")
 
 		return false
 	}
@@ -65,7 +65,7 @@ func compareTaxonomyMutationValue(resourceName, attributeName string, valuePath 
 
 func compareTaxonomyNullableLocalizedStringMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote types.Map, diags *diag.Diagnostics) bool {
 	if planned.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unexpected unknown value", "A configuration-owned taxonomy value must be known before Contentful can be changed.")
+		diags.AddAttributeError(valuePath, "Unexpected unknown value", "The planned taxonomy value must be known before the provider can compare it with the Contentful response.")
 
 		return false
 	}

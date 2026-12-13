@@ -187,7 +187,7 @@ func TestPreparedTaxonomyConceptMutationAllowsUnknownComputedPlanWhenConfigOmitt
 	assert.Nil(t, request.Related)
 }
 
-func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
+func TestPreparedTaxonomyConceptPatchDistinguishesOmittedAndEmptyCollections(t *testing.T) {
 	t.Parallel()
 
 	listType := types.ListType{ElemType: types.StringType}
@@ -202,7 +202,7 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 	state.BroaderConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("parent")})
 	state.RelatedConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("related")})
 
-	t.Run("omitted collections remain response-owned", func(t *testing.T) {
+	t.Run("omitted collections with unknown plans stay out of the patch", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
@@ -229,7 +229,7 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 		assert.Equal(t, "/prefLabel", patch[0].Path)
 	})
 
-	t.Run("unchanged owned sparse labels do not create spurious patches", func(t *testing.T) {
+	t.Run("unchanged configured sparse labels do not create spurious patches", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
@@ -250,7 +250,7 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 		assert.Equal(t, "/prefLabel", patch[0].Path)
 	})
 
-	t.Run("known empty collections take ownership and clear remote values", func(t *testing.T) {
+	t.Run("known empty collections clear remote values", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
@@ -274,7 +274,7 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 		assert.ElementsMatch(t, []string{"/altLabels", "/broader", "/hiddenLabels", "/notations", "/related"}, taxonomyPatchPaths(patch))
 	})
 
-	t.Run("owned preferred-empty label is added when state omits it", func(t *testing.T) {
+	t.Run("add a configured empty label for a preferred locale absent from state", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
@@ -312,7 +312,7 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 		assert.NotContains(t, taxonomyPatchPaths(patch), "/altLabels")
 	})
 
-	t.Run("preferred locale transition updates owned empty label wire maps", func(t *testing.T) {
+	t.Run("changing the preferred locale updates configured empty label maps", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
@@ -334,14 +334,14 @@ func TestPreparedTaxonomyConceptPatchFollowsCollectionOwnership(t *testing.T) {
 	})
 }
 
-func TestPreparedTaxonomyConceptSchemePatchFollowsCollectionOwnership(t *testing.T) {
+func TestPreparedTaxonomyConceptSchemePatchDistinguishesOmittedAndEmptyCollections(t *testing.T) {
 	t.Parallel()
 
 	state := taxonomyConceptSchemeUpdatePlan()
 	state.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("top")})
 	state.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("member")})
 
-	t.Run("omitted arrays remain response-owned", func(t *testing.T) {
+	t.Run("omitted arrays with unknown plans stay out of the patch", func(t *testing.T) {
 		t.Parallel()
 
 		config := state
@@ -361,7 +361,7 @@ func TestPreparedTaxonomyConceptSchemePatchFollowsCollectionOwnership(t *testing
 		assert.Equal(t, "/prefLabel", patch[0].Path)
 	})
 
-	t.Run("known empty arrays take ownership and clear remote values", func(t *testing.T) {
+	t.Run("known empty arrays clear remote values", func(t *testing.T) {
 		t.Parallel()
 
 		config := state
@@ -379,7 +379,7 @@ func TestPreparedTaxonomyConceptSchemePatchFollowsCollectionOwnership(t *testing
 	})
 }
 
-func TestPreparedTaxonomyConceptNoopStatePreservesResponseOwnedValues(t *testing.T) {
+func TestPreparedTaxonomyConceptNoopStatePreservesComputedValues(t *testing.T) {
 	t.Parallel()
 
 	listType := types.ListType{ElemType: types.StringType}
@@ -461,7 +461,7 @@ func taxonomyPatchPaths(patch cm.TaxonomyPatch) []string {
 	return paths
 }
 
-func TestPreparedTaxonomyConceptSchemeMutationOmitsUnknownResponseOwnedArrays(t *testing.T) {
+func TestPreparedTaxonomyConceptSchemeMutationOmitsUnknownArraysWhenConfigOmitsCollections(t *testing.T) {
 	t.Parallel()
 
 	config := taxonomyConceptSchemeUpdatePlan()

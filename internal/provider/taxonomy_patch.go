@@ -13,8 +13,7 @@ import (
 
 // taxonomyPatch compares encoded request members and emits deterministic
 // top-level JSON Patch replacements. The generated client omits optional
-// members when their option is unset, so response-owned members can be left
-// unset by the prepared mutation.
+// members when their option is unset.
 func taxonomyPatch(current, desired any) (cm.TaxonomyPatch, error) {
 	currentFields, err := taxonomyRequestFields(current, "current")
 	if err != nil {

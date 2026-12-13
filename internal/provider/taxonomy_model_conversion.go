@@ -59,8 +59,8 @@ func conceptLinkIDs(links []cm.TaxonomyConceptLink) []string {
 }
 
 // optionalComputedStringListValue converts null to an empty intermediate slice
-// and rejects unknown values. Prepared mutations replace response-owned
-// collections with their omitted wire representation.
+// and rejects unknown values. Prepared mutations omit the request member
+// when the collection is null after planning and validation.
 func optionalComputedStringListValue(value types.List, valuePath path.Path) ([]string, diag.Diagnostics) {
 	result := []string{}
 	if value.IsNull() {

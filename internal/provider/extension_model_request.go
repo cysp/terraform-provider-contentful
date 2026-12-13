@@ -8,7 +8,7 @@ import (
 
 func (model *ExtensionModel) validateRequestConfiguration(config ExtensionModel, modelPath path.Path) diag.Diagnostics {
 	diags := diag.Diagnostics{}
-	diags.Append(rejectUnknownConfigurationOwnedRequestValue(model.Parameters, config.Parameters, modelPath.AtName("parameters"))...)
+	diags.Append(rejectUnknownPlanForConfiguredAttribute(model.Parameters, config.Parameters, modelPath.AtName("parameters"))...)
 
 	if model.Extension != nil {
 		extensionPath := modelPath.AtName("extension")
@@ -19,8 +19,8 @@ func (model *ExtensionModel) validateRequestConfiguration(config ExtensionModel,
 			configured = *config.Extension
 		}
 
-		diags.Append(rejectUnknownConfigurationOwnedRequestValue(model.Extension.Src, configured.Src, extensionPath.AtName("src"))...)
-		diags.Append(rejectUnknownConfigurationOwnedRequestValue(model.Extension.SrcDoc, configured.SrcDoc, extensionPath.AtName("srcdoc"))...)
+		diags.Append(rejectUnknownPlanForConfiguredAttribute(model.Extension.Src, configured.Src, extensionPath.AtName("src"))...)
+		diags.Append(rejectUnknownPlanForConfiguredAttribute(model.Extension.SrcDoc, configured.SrcDoc, extensionPath.AtName("srcdoc"))...)
 	}
 
 	return diags

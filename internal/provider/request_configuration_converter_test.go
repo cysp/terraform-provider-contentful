@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRequestConvertersRejectUnknownPlannedConfigurationOwnedValues(t *testing.T) {
+func TestRequestConvertersRejectUnknownPlansForConfiguredAttributes(t *testing.T) {
 	t.Parallel()
 
 	t.Run("app definition bundle", func(t *testing.T) {

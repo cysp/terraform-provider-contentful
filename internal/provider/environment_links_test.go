@@ -101,7 +101,7 @@ func TestDeliveryAPIKeyEnvironmentRequestEncoding(t *testing.T) {
 			configured:   NewTypedListNull[types.String](),
 			expectedJSON: testJSON(map[string]any{"name": "key", "description": nil}),
 		},
-		"config null plan unknown is response-owned and omitted": {
+		"config null plan unknown is omitted": {
 			planned:      NewTypedListUnknown[types.String](),
 			configured:   NewTypedListNull[types.String](),
 			expectedJSON: testJSON(map[string]any{"name": "key", "description": nil}),

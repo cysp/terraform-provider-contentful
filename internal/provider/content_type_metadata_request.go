@@ -16,7 +16,7 @@ func ToOptContentTypeMetadata(
 ) (cm.OptContentTypeMetadata, diag.Diagnostics) {
 	value, ok := metadataObject.GetValue()
 	if !ok {
-		// A remaining unknown plan is valid only for response-owned, omitted
+		// A remaining unknown plan is valid only for omitted
 		// Optional+Computed metadata. Plan reconciliation preserves remote
 		// taxonomy configuration when appropriate.
 		return cm.OptContentTypeMetadata{}, nil
@@ -58,7 +58,7 @@ func ContentTypeMetadataTaxonomyItemsToContentTypeMetadataTaxonomySlice(
 	items TypedList[TypedObject[ContentTypeMetadataTaxonomyItemValue]],
 ) ([]cm.ContentTypeMetadataTaxonomyItem, diag.Diagnostics) {
 	if items.IsNull() || items.IsUnknown() {
-		// A remaining unknown plan is valid only for response-owned, omitted
+		// A remaining unknown plan is valid only for omitted
 		// Optional+Computed taxonomy. A known empty list explicitly removes items.
 		return nil, nil
 	}

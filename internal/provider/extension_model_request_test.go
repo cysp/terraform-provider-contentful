@@ -307,7 +307,7 @@ func TestExtensionParameterListsPreserveNilAndEmpty(t *testing.T) {
 	assert.Nil(t, parameters.Instance)
 }
 
-func TestExtensionRequestRejectsUnknownResponseOwnedSources(t *testing.T) {
+func TestExtensionRequestRejectsUnknownSourcesWhenConfigOmitsBoth(t *testing.T) {
 	t.Parallel()
 
 	model := ExtensionModel{

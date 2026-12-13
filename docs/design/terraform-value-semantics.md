@@ -5,10 +5,10 @@ response projection, or how the provider sets state. For resource-specific rules
 [design index](README.md#design-contracts).
 
 `Config`, `Plan`, and `State` refer to Terraform configuration, the
-effective plan after lifecycle processing, and prior state. A known planned value is
-**plan-constrained**: the provider must return an equivalent value after apply.
-A value is **response-owned** only where the effective plan permits Contentful's
-response to supply it. See the [evidence boundaries](README.md#evidence-boundaries)
+effective plan after lifecycle processing, and prior state. After apply, the
+provider must return a value equivalent to each known planned value. An
+unknown planned value can be filled from the Contentful response.
+See the [evidence boundaries](README.md#evidence-boundaries)
 before treating a service observation as a permanent API guarantee.
 
 ## Value states
@@ -29,16 +29,20 @@ before remote mutation. It must:
 - require exactly one known, non-null alternative for a closed request union.
 
 Resource Create and Update configuration is known when the lifecycle method
-runs. For Optional+Computed attributes, request conversion uses configuration
-only to distinguish ownership/presence; payloads are always constructed from
-the plan:
+runs. For Optional+Computed attributes, check Config to determine whether the
+attribute was supplied. Use Plan for the request value. An argument omitted from
+configuration can still have a planned value after `ignore_changes` or defaulting.
 
-- Config null + Plan unknown: omission can be valid because the attribute is
-  response-owned.
-- Config null + Plan known: send the known planned value, including a default or
-  a value preserved from prior state.
-- Config known + Plan known: send the planned value.
-- Config known + Plan unknown: fail closed. Never substitute Config for Plan.
+| Config | Plan | Request conversion |
+| --- | --- | --- |
+| Omitted | Unknown | Omit the member if Contentful can supply the value. |
+| Configured | Unknown | Reject the request. Never substitute Config for Plan. |
+| Either | Known, non-null | Use the planned value when building the request. |
+| Either | Null | Follow the attribute’s null policy. |
+
+[Write-only arguments](https://developer.hashicorp.com/terraform/plugin/framework/resources/write-only-arguments)
+are a separate case. Their planned value is always null, and the provider reads
+the input from Config at apply.
 
 An Optional+Computed attribute can have a configured value and still be unknown in the plan. Terraform normally resolves required and optional-only inputs by apply. Converter tests that inject unknowns for those inputs exercise a defensive check. In either case, a conversion error must stop the write before the provider calls Contentful.
 
@@ -132,8 +136,8 @@ whether remote work is due from their own lifecycle contracts.
 ### Mutation endpoint identity
 
 Mutation recovery retains requested path components in state, structured identity,
-and the legacy multipart ID. Server-generated IDs remain response-owned: a known
-Plan value constrains consistency but does not select a POST target. An explicitly
+and the legacy multipart ID. Contentful supplies generated IDs. A known
+planned ID must match the response but does not select a POST target. An explicitly
 supplied App Action creation ID or validated App Key `jwk.kid` fingerprint also
 selects the recovery target, even though it travels in the request body. Singleton body IDs, Environment Alias targets, and
 related-resource references do not select the addressed endpoint; their value
@@ -145,10 +149,10 @@ A version belongs to the response's identified object. An identity contradiction
 therefore clears the existing private `version` after state/identity encoding
 succeeds; neither the returned version nor the stale pre-mutation version may
 authorize another write. A later successful refresh must confirm the
-requested identity before restoring version authority. Nonidentity Plan
-contradictions retain the confirmed endpoint's returned version. Entry publication
-and Content Type activation authority is also revoked after an identity contradiction; no
-follow-up publish or activate request uses that response's version. No path
+requested identity before the provider can use the refreshed version for a write.
+A mismatch on another attribute leaves the confirmed endpoint's returned version
+intact. An identity mismatch also stops pending Entry publication or Content Type
+activation. No follow-up publish or activate request uses that response's version. No path
 repairs a conflict by reading and retrying a newer version.
 
 See [Diagnostics and response state](#diagnostics-and-response-state) for the
@@ -169,21 +173,11 @@ for its state-to-plan configuration delta, and the
 [API research](../research/content-preview-environments.md#concurrency-and-errors)
 for observed version-locking limits.
 
-Apply-time authority follows the effective Plan at the individual attribute,
-including attributes nested inside known objects:
-
-- Optional values, including known null and known empty values, are
-  Plan-constrained.
-- Configuration omission permits an Optional+Computed value to be
-  response-owned only while its effective Plan remains unknown. A known value
-  supplied by a default, a plan modifier, prior state, or `ignore_changes` is
-  Plan-constrained for that apply.
-- Computed-only values are response-owned while their effective Plan is unknown.
-  A known computed-only Plan value is constrained in the same way as any other
-  known Plan value.
-- Plan modifiers may preserve prior state for unknown computed plans. Once they
-  do, the resulting known Plan value is constrained and must not be replaced by
-  a different response value.
+Check plan consistency for each attribute, including those nested inside
+known objects. Known null and empty values both constrain the result. This
+also applies to Optional+Computed and Computed-only attributes when a default,
+plan modifier, prior state or `ignore_changes` supplies a known value. A value
+preserved from prior state must still agree with the response.
 
 Null, omission, and known empty values remain distinct throughout request and
 response conversion.
@@ -241,9 +235,10 @@ limitation. The supporting observations and their date are recorded in the
 ### Space enablements
 
 All four Space Enablements attributes are independent Optional+Computed values.
-Request conversion sends each known Plan value, including explicit `false` and
-values preserved from prior state, and omits a response-owned null or unknown
-Plan value. A configuration-owned unknown Plan value is rejected before I/O.
+Send each known, non-null planned value, including explicit `false` and values
+preserved from prior state. When configuration omits an attribute, omit it from
+the request if its planned value is null or unknown. Reject an unknown planned
+value for a configured attribute before calling Contentful.
 
 Contentful currently validates the presence and equality of
 `cross_space_links` and `space_templates`, but the CMA request schema represents
@@ -257,7 +252,7 @@ recorded in the [Space Enablements request values note](../research/space-enable
 
 Managed Read compares response identity with the state attributes used to address
 its GET before setting response state and ResourceIdentity or changing private
-versions and pending lifecycle authority. A contradictory response produces an
+versions and pending publication or activation markers. A contradictory response produces an
 attribute error and leaves prior state intact. App Action and App Event Subscription
 perform this check before setting state from their endpoint-preserving projections.
 Webhook Signing Secret retains its existing explicit check.
@@ -295,8 +290,9 @@ setting the matching state and identity. An encoding error leaves the prior
 private version unchanged. A later private-data write error is reported without
 rolling back the response state and identity. [Webhook credential verifier
 changes](mutation-reconciliation.md#write-only-webhook-credentials) require
-private writes before public acknowledgement. Pending lifecycle authority and
-resource-specific missing-version handling remain separate operations.
+saving the verifiers before acknowledging the credential change in resource
+state. Recording pending draft versions and handling missing versions remain
+separate operations.
 
 An error diagnostic does not universally prohibit returning state. Terraform
 can persist state returned with an error so that a provider can record remote

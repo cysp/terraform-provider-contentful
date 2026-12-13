@@ -114,8 +114,8 @@ func TestAccTaxonomyResourcesLifecycle(t *testing.T) {
 			ImportState:       true,
 			ImportStateId:     taxonomyAcceptanceOrganizationID + "/" + ids.concept,
 			ImportStateVerify: true,
-			// Import has no prior locale representation to preserve. The ownership
-			// and imported-label scenarios below check CMA-added empty locales separately.
+			// Import has no prior locale representation to preserve. The label drift
+			// and import scenarios below check CMA-added empty locales separately.
 			ImportStateVerifyIgnore: []string{"alt_labels", "hidden_labels"},
 		},
 		{
@@ -509,7 +509,7 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 }
 
 //nolint:paralleltest
-func TestAccTaxonomyApplySurvivesResponseOwnedCascade(t *testing.T) {
+func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 	parallelWhenMocked(t)
 
 	tests := map[string]struct {
@@ -766,7 +766,7 @@ func TestAccTaxonomyConceptResourcePreservesExplicitEmptyLabelMapsAgainstCanonic
 }
 
 //nolint:paralleltest
-func TestAccTaxonomyConceptResourceProjectsOutOfBandLabelLocalesByOwnership(t *testing.T) {
+func TestAccTaxonomyConceptResourceHandlesLabelDriftForConfiguredAndOmittedMaps(t *testing.T) {
 	parallelWhenMocked(t)
 
 	tests := map[string]struct {
@@ -901,7 +901,7 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 		prepareRemote    func(context.Context, *cmt.Server) error
 		mutateRemote     func(context.Context, *cmt.Server) error
 	}{
-		"concept owned label map": {
+		"concept with configured label map": {
 			path:             "/taxonomy/concepts/furniture",
 			initialConfig:    taxonomyConceptRecoveryLabelMapsConfig("Furniture", "Furniture"),
 			mismatchedConfig: taxonomyConceptRecoveryLabelMapsConfig("Home furniture", "Furniture"),
@@ -910,7 +910,7 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 				return mutateTaxonomyConceptAltLabels(ctx, server, "en-US", []string{"Remote furniture"})
 			},
 		},
-		"scheme owned concepts": {
+		"scheme with configured concepts": {
 			path:             "/taxonomy/concept-schemes/products",
 			initialConfig:    taxonomyConceptSchemeConfig("Products"),
 			mismatchedConfig: taxonomyConceptSchemeConfig("Home products"),
@@ -1250,7 +1250,7 @@ func TestAccTaxonomyTaintedReplacementHandlesMissingResource(t *testing.T) {
 }
 
 //nolint:paralleltest
-func TestAccTaxonomyCreateRequestPreservesCollectionOwnership(t *testing.T) {
+func TestAccTaxonomyCreateRequestDistinguishesOmittedAndEmptyCollections(t *testing.T) {
 	parallelWhenMocked(t)
 
 	tests := []struct {
@@ -1261,7 +1261,7 @@ func TestAccTaxonomyCreateRequestPreservesCollectionOwnership(t *testing.T) {
 		expectedFields map[string]string
 	}{
 		{
-			name:   "concept omitted collections are omitted",
+			name:   "concept request omits unconfigured collections",
 			config: taxonomyConceptConfig("Furniture"),
 			path:   "/taxonomy/concepts/furniture",
 			absent: []string{"altLabels", "hiddenLabels", "notations", "broader", "related"},
@@ -1279,7 +1279,7 @@ func TestAccTaxonomyCreateRequestPreservesCollectionOwnership(t *testing.T) {
 			},
 		},
 		{
-			name:   "scheme omitted response-owned arrays are omitted",
+			name:   "scheme request omits unconfigured arrays",
 			config: taxonomyConceptSchemeOmittedCollectionsConfig("Products"),
 			path:   "/taxonomy/concept-schemes/products",
 			absent: []string{"topConcepts", "concepts"},
@@ -1579,7 +1579,7 @@ func bumpTaxonomyConceptSchemeVersion(ctx context.Context, server *cmt.Server) e
 
 // injectTaxonomyConceptLabelLocaleIntoStoredResponse creates an adversarial
 // response-only locale that CMA normalization would not currently return. It
-// deliberately bypasses request handling to exercise Read ownership policy.
+// deliberately bypasses request handling to exercise label handling on Read.
 func injectTaxonomyConceptLabelLocaleIntoStoredResponse(t *testing.T, server *cmt.Server, organizationID, conceptID, locale, altLabel, hiddenLabel string) {
 	t.Helper()
 

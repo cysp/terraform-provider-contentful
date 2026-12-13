@@ -49,26 +49,26 @@ func TestSpaceEnablementsRequestIndependentOptionalComputedOwnership(t *testing.
 		wantEnabled bool
 		wantError   bool
 	}{
-		"response-owned null is omitted": {
+		"omit unconfigured null": {
 			configured: types.BoolNull(),
 			planned:    types.BoolNull(),
 		},
-		"response-owned unknown is omitted": {
+		"omit unconfigured unknown": {
 			configured: types.BoolNull(),
 			planned:    types.BoolUnknown(),
 		},
-		"response-owned known value is sent": {
+		"send known planned value when config omits it": {
 			configured:  types.BoolNull(),
 			planned:     types.BoolValue(true),
 			wantSet:     true,
 			wantEnabled: true,
 		},
-		"configuration-owned known false is sent": {
+		"send configured false": {
 			configured: types.BoolValue(false),
 			planned:    types.BoolValue(false),
 			wantSet:    true,
 		},
-		"configuration-owned unknown fails": {
+		"reject unknown plan for configured attribute": {
 			configured: types.BoolValue(true),
 			planned:    types.BoolUnknown(),
 			wantError:  true,

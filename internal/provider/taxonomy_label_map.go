@@ -10,8 +10,8 @@ import (
 
 // taxonomyLabelMapsEquivalentAt implements the deliberately narrow taxonomy
 // label equivalence rule. The remote side may contain one or more preferred
-// locales as known empty lists when those locales were absent from the owned
-// configured map. Every other key and every value remains exact.
+// locales as known empty lists when those locales were absent from the
+// planned map. Every other key and every value remains exact.
 func taxonomyLabelMapsEquivalentAt(planned, remote, prefLabel types.Map, valuePath path.Path) (bool, path.Path) {
 	if planned.IsNull() || planned.IsUnknown() || remote.IsNull() || remote.IsUnknown() {
 		return planned.Equal(remote), valuePath
