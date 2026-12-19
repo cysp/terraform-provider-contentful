@@ -163,10 +163,8 @@ func TestAppDefinitionParameterListsPreserveNilAndEmpty(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		parameters         *AppDefinitionParameters
-		expectParameters   bool
-		expectInstallation bool
-		expectInstance     bool
+		parameters *AppDefinitionParameters
+		want       cm.OptAppDefinitionParameters
 	}{
 		"absent parameters": {},
 		"empty installation and nil instance": {
@@ -174,16 +172,14 @@ func TestAppDefinitionParameterListsPreserveNilAndEmpty(t *testing.T) {
 				Installation: []AppDefinitionParameter{},
 				Instance:     nil,
 			},
-			expectParameters:   true,
-			expectInstallation: true,
+			want: cm.NewOptAppDefinitionParameters(cm.AppDefinitionParameters{Installation: []cm.AppDefinitionParameter{}}),
 		},
 		"nil installation and empty instance": {
 			parameters: &AppDefinitionParameters{
 				Installation: nil,
 				Instance:     []AppDefinitionParameter{},
 			},
-			expectParameters: true,
-			expectInstance:   true,
+			want: cm.NewOptAppDefinitionParameters(cm.AppDefinitionParameters{Instance: []cm.AppDefinitionParameter{}}),
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -198,15 +194,7 @@ func TestAppDefinitionParameterListsPreserveNilAndEmpty(t *testing.T) {
 
 			require.False(t, diags.HasError(), diags.Errors())
 
-			parameters, ok := actual.Parameters.Get()
-			assert.Equal(t, test.expectParameters, ok)
-
-			if !ok {
-				return
-			}
-
-			assert.Equal(t, test.expectInstallation, parameters.Installation != nil)
-			assert.Equal(t, test.expectInstance, parameters.Instance != nil)
+			assert.Equal(t, test.want, actual.Parameters)
 		})
 	}
 }

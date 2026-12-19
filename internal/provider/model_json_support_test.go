@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"slices"
@@ -13,6 +14,36 @@ import (
 	"github.com/stretchr/testify/require"
 	"pgregory.net/rapid"
 )
+
+// Keep a raw seed alongside typed fixtures because marshaling compacts
+// embedded JSON. Every seed must reach the same checks as generated models.
+func fuzzModelRoundTrip[T any](f *testing.F, corpus []T, raw []byte, check func(context.Context, rapid.TB, T)) {
+	f.Helper()
+
+	addSeed := func(data []byte) {
+		var decoded T
+
+		require.NoError(f, json.Unmarshal(data, &decoded))
+		f.Add(data)
+	}
+
+	for _, response := range corpus {
+		addSeed([]byte(testJSON(&response)))
+	}
+
+	addSeed(raw)
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		var input T
+
+		err := json.Unmarshal(data, &input)
+		if err != nil {
+			t.Skip()
+		}
+
+		check(t.Context(), t, input)
+	})
+}
 
 // Compare opaque JSON independently of provider normalization. UseNumber keeps
 // numeric tokens exact; only object representation and string escaping change.
@@ -53,7 +84,7 @@ func canonicalModelJSONValue(t *rapid.T, value jsontypes.Normalized) jsontypes.N
 	return jsontypes.NewNormalizedValue(string(canonicalModelJSON(t, jx.Raw(value.ValueString()))))
 }
 
-func canonicalAppDefinitionParameters(t *testing.T, parameters cm.OptAppDefinitionParameters) cm.OptAppDefinitionParameters {
+func canonicalAppDefinitionParameters(t rapid.TB, parameters cm.OptAppDefinitionParameters) cm.OptAppDefinitionParameters {
 	t.Helper()
 
 	canonicalParameters := func(values []cm.AppDefinitionParameter) []cm.AppDefinitionParameter {
