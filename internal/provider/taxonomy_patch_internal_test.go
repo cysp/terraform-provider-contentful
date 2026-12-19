@@ -2,11 +2,14 @@ package provider
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
 func TestTaxonomyPatch(t *testing.T) {
@@ -50,117 +53,77 @@ func TestTaxonomyPatchComparesJSONMembersStructurally(t *testing.T) {
 	assert.Empty(t, patch)
 }
 
-func TestTaxonomyPatchAddsAbsentDesiredMember(t *testing.T) {
+// Construct the expected operations as we choose changes, independently of
+// the encoded diff. A desired omission must never clear a current member.
+func TestTaxonomyConceptPatchProperties(t *testing.T) {
 	t.Parallel()
 
-	patch, err := taxonomyPatch(map[string]json.RawMessage{}, map[string]json.RawMessage{
-		"altLabels": json.RawMessage(testJSON(map[string]any{"en-US": []any{}})),
-	})
-	require.NoError(t, err)
-	require.Len(t, patch, 1)
-	assert.Equal(t, "/altLabels", patch[0].Path)
-	assert.JSONEq(t, testJSON(map[string]any{"en-US": []any{}}), string(patch[0].Value))
-}
+	rapid.Check(t, func(t *rapid.T) {
+		current := completeTaxonomyConceptRequest()
+		current.PrefLabel["fr-FR"] = "Chaise"
+		current.AltLabels.Value["fr-FR"] = []string{"Siège"}
+		desired := cloneTaxonomyConceptRequest(t, current)
+		want := map[string]any{}
 
-func TestTaxonomyPatchDoesNotChangeUnchangedMultiLocaleRequest(t *testing.T) {
-	t.Parallel()
+		if rapid.Bool().Draw(t, "replace preferred label") {
+			label := rapid.StringN(0, 16, 64).Draw(t, "label")
+			desired.PrefLabel["en-US"] = "new " + label
+			want["/prefLabel"] = map[string]string{"en-US": "new " + label, "fr-FR": "Chaise"}
+		}
 
-	request := cm.TaxonomyConceptRequest{
-		PrefLabel: cm.LocalizedString{"en-US": "Chair", "fr-FR": "Chaise"},
-		AltLabels: cm.NewOptLocalizedStringList(cm.LocalizedStringList{
-			"en-US": {"Seat"},
-			"fr-FR": {"Siege"},
-		}),
-		HiddenLabels: cm.NewOptLocalizedStringList(cm.LocalizedStringList{}),
-	}
+		switch rapid.IntRange(0, 3).Draw(t, "alternative labels") {
+		case 0: // Unchanged multi-locale map.
+		case 1:
+			desired.AltLabels.Reset()
+		case 2:
+			desired.AltLabels.SetTo(cm.LocalizedStringList{})
 
-	for range 100 {
-		patch, err := taxonomyPatch(request, request)
+			want["/altLabels"] = map[string]any{}
+		case 3:
+			current.AltLabels.Reset()
+			desired.AltLabels.SetTo(cm.LocalizedStringList{"en-US": {}})
+
+			want["/altLabels"] = map[string][]string{"en-US": {}}
+		}
+
+		if rapid.Bool().Draw(t, "clear definition") {
+			desired.Definition = nullLocalizedString()
+			want["/definition"] = nil
+		}
+
+		switch rapid.IntRange(0, 3).Draw(t, "notations") {
+		case 0: // Unchanged.
+		case 1:
+			desired.Notations = nil
+		case 2:
+			desired.Notations = []string{}
+			want["/notations"] = []string{}
+		case 3:
+			current.Notations = []string{"CHAIR", "SEAT", "CHAIR"}
+			desired.Notations = []string{"CHAIR", "CHAIR", "SEAT"}
+			want["/notations"] = []string{"CHAIR", "CHAIR", "SEAT"}
+		}
+
+		if rapid.Bool().Draw(t, "replace relationship") {
+			id := "new-" + rapid.StringN(0, 12, 48).Draw(t, "target")
+			desired.Broader = []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink(id)}
+			want["/broader"] = []any{
+				map[string]any{"sys": map[string]any{"type": "Link", "linkType": "TaxonomyConcept", "id": id}},
+			}
+		}
+
+		beforeCurrent := cloneTaxonomyConceptRequest(t, current)
+		beforeDesired := cloneTaxonomyConceptRequest(t, desired)
+		patch, err := taxonomyPatch(current, desired)
 		require.NoError(t, err)
-		assert.Empty(t, patch)
-	}
-}
+		require.Equal(t, beforeCurrent, current)
+		require.Equal(t, beforeDesired, desired)
+		require.Len(t, patch, len(want))
 
-func TestTaxonomyPatchSortsChangedFields(t *testing.T) {
-	t.Parallel()
-
-	current := cm.TaxonomyConceptRequest{
-		URI:           cm.NewOptNilPointerString(nil),
-		PrefLabel:     cm.LocalizedString{"en-US": "Chair"},
-		AltLabels:     cm.NewOptLocalizedStringList(cm.LocalizedStringList{}),
-		HiddenLabels:  cm.NewOptLocalizedStringList(cm.LocalizedStringList{}),
-		Notations:     []string{"CHAIR"},
-		Broader:       []cm.TaxonomyConceptLink{},
-		Related:       []cm.TaxonomyConceptLink{},
-		Note:          nullLocalizedString(),
-		ChangeNote:    nullLocalizedString(),
-		Definition:    nullLocalizedString(),
-		EditorialNote: nullLocalizedString(),
-		Example:       nullLocalizedString(),
-		HistoryNote:   nullLocalizedString(),
-		ScopeNote:     nullLocalizedString(),
-	}
-	desired := current
-	desired.Notations = []string{"SEAT"}
-	desired.PrefLabel = cm.LocalizedString{"en-US": "Seat"}
-
-	patch, err := taxonomyPatch(current, desired)
-	require.NoError(t, err)
-	require.Len(t, patch, 2)
-	assert.Equal(t, "/notations", patch[0].Path)
-	assert.Equal(t, "/prefLabel", patch[1].Path)
-}
-
-func TestTaxonomyPatchValueShapes(t *testing.T) {
-	t.Parallel()
-
-	current := completeTaxonomyConceptRequest()
-	tests := map[string]struct {
-		mutate func(*cm.TaxonomyConceptRequest)
-		path   string
-		value  string
-	}{
-		"nullable value to null": {
-			mutate: func(desired *cm.TaxonomyConceptRequest) { desired.Definition = nullLocalizedString() },
-			path:   "/definition", value: testJSON(nil),
-		},
-		"primitive list to empty": {
-			mutate: func(desired *cm.TaxonomyConceptRequest) { desired.Notations = []string{} },
-			path:   "/notations", value: testJSON([]any{}),
-		},
-		"localized list map to empty": {
-			mutate: func(desired *cm.TaxonomyConceptRequest) {
-				desired.AltLabels = cm.NewOptLocalizedStringList(cm.LocalizedStringList{})
-			},
-			path: "/altLabels", value: testJSON(map[string]any{}),
-		},
-		"relationship replacement": {
-			mutate: func(desired *cm.TaxonomyConceptRequest) {
-				desired.Broader = []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("replacement")}
-			},
-			path: "/broader", value: testJSON([]any{
-				map[string]any{"sys": map[string]any{"type": "Link", "linkType": "TaxonomyConcept", "id": "replacement"}},
-			}),
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			desired := cloneTaxonomyConceptRequest(t, current)
-			test.mutate(&desired)
-			desiredBeforePatch := cloneTaxonomyConceptRequest(t, desired)
-
-			patch, err := taxonomyPatch(current, desired)
-			require.NoError(t, err)
-			require.Len(t, patch, 1)
-			assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[0].Op)
-			assert.Equal(t, test.path, patch[0].Path)
-			assert.JSONEq(t, test.value, string(patch[0].Value))
-
-			assert.Equal(t, completeTaxonomyConceptRequest(), current)
-			assert.Equal(t, desiredBeforePatch, desired)
-		})
-	}
+		for index, path := range slices.Sorted(maps.Keys(want)) {
+			require.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[index].Op)
+			require.Equal(t, path, patch[index].Path)
+			require.JSONEq(t, testJSON(want[path]), string(patch[index].Value))
+		}
+	})
 }

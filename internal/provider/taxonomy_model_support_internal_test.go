@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
 func completeTaxonomyConceptRequest() cm.TaxonomyConceptRequest {
@@ -29,10 +30,10 @@ func completeTaxonomyConceptRequest() cm.TaxonomyConceptRequest {
 	}
 }
 
-func cloneTaxonomyConceptRequest(t *testing.T, request cm.TaxonomyConceptRequest) cm.TaxonomyConceptRequest {
+func cloneTaxonomyConceptRequest(t rapid.TB, request cm.TaxonomyConceptRequest) cm.TaxonomyConceptRequest {
 	t.Helper()
 
-	data, err := json.Marshal(request)
+	data, err := json.Marshal(&request)
 	require.NoError(t, err)
 
 	var result cm.TaxonomyConceptRequest
