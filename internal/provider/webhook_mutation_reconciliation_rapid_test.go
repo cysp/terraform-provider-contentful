@@ -152,9 +152,15 @@ func TestWebhookMutationReconciliationProperties(t *testing.T) {
 			})})
 			expectedPath = "headers"
 		case 6:
-			response.Sys.Space.Sys.ID = "other-space"
+			if !endpointID.IsNull() && rapid.Bool().Draw(t, "wrong webhook ID") {
+				response.Sys.ID = "other-webhook"
+				expectedPath = "webhook_id"
+			} else {
+				response.Sys.Space.Sys.ID = "other-space"
+				expectedPath = "space_id"
+			}
+
 			expected.Version = types.Int64Null()
-			expectedPath = "space_id"
 		case 7:
 			plan.Filters = NewTypedListNull[TypedObject[WebhookFilterValue]]()
 			response.Filters.SetTo([]cm.WebhookDefinitionFilter{})
