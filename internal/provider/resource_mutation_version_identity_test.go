@@ -2,10 +2,8 @@ package provider_test
 
 import (
 	"encoding/json"
-	"io"
 	"maps"
 	"net/http"
-	"sync"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -26,7 +24,7 @@ func TestVersionedMutationsRejectVersionFromContradictoryIdentity(t *testing.T) 
 			// The original response contradicts every endpoint ID.
 			test.checkRejection(t, "")
 
-			for _, attribute := range test.sysIDs {
+			for attribute := range test.identity {
 				t.Run(attribute, func(t *testing.T) {
 					t.Parallel()
 
@@ -37,51 +35,24 @@ func TestVersionedMutationsRejectVersionFromContradictoryIdentity(t *testing.T) 
 	}
 }
 
-// Change one response ID. Preserve the addressed identity independently of
-// the returned values so a second mismatch cannot mask an ignored component.
-func (test versionedMutationIdentityCase) response(t *testing.T, mismatch string) (map[string]any, map[string]string) {
-	t.Helper()
-
-	if mismatch == "" {
-		return test.body, nil
-	}
-
-	body := maps.Clone(test.body)
-	original, ok := body["sys"].(map[string]any)
-	require.True(t, ok)
-
-	sys := maps.Clone(original)
-	body["sys"] = sys
-	identity := make(map[string]string, len(test.sysIDs))
-	linkTypes := map[string]string{"space": "Space", "organization": "Organization", "environment": "Environment", "contentType": "ContentType"}
-
-	for key, attribute := range test.sysIDs {
-		value, ok := test.prior[attribute].(string)
-		require.True(t, ok)
-
-		identity[attribute] = value
-		if attribute == mismatch {
-			value = "other-id"
-		}
-
-		if key == "id" {
-			sys[key] = value
-		} else {
-			sys[key] = map[string]any{"sys": map[string]any{"type": "Link", "linkType": linkTypes[key], "id": value}}
-		}
-	}
-
-	return body, identity
-}
-
 func (test versionedMutationIdentityCase) checkRejection(t *testing.T, mismatch string) {
 	t.Helper()
 
-	body, identity := test.response(t, mismatch)
-	api := &mutationResponses{bodies: []map[string]any{body}}
+	body := test.body
+	if mismatch != "" {
+		body = endpointBodyWithMismatch(t, body, test.identity, test.sysID, mismatch)
+	}
+
+	api := &protocolResponses{bodies: []map[string]any{body}}
 	protocol := configuredProtocolServer(t, api)
-	prior := mutationEndpointDynamicValue(t, test.schema, test.prior)
-	planned := maps.Clone(test.prior)
+
+	attributes := maps.Clone(test.prior)
+	for name, value := range test.identity {
+		attributes[name] = value
+	}
+
+	prior := mutationEndpointDynamicValue(t, test.schema, attributes)
+	planned := maps.Clone(attributes)
 	maps.Copy(planned, test.changes)
 	plan := mutationEndpointDynamicValue(t, test.schema, planned)
 	response, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: test.typeName, PriorState: &prior, PlannedState: &plan, Config: &plan, PlannedPrivate: privateVersionBytes(t, 31)})
@@ -96,12 +67,12 @@ func (test versionedMutationIdentityCase) checkRejection(t *testing.T, mismatch 
 
 		id, ok := test.prior["id"].(string)
 		require.True(t, ok)
-		assertMutationTarget(t, test.schema, response, identity, id)
+		assertMutationTarget(t, test.schema, response, test.identity, id)
 	}
 
 	retryPlan := plan
 
-	if len(test.sysIDs) > 0 {
+	if len(test.identity) > 0 {
 		// The response already contains the planned settings. Undo the change
 		// to require a write even for resources that skip empty patches.
 		retryPlan = prior
@@ -135,7 +106,7 @@ func TestEnvironmentAliasTargetMismatchPreservesVersion(t *testing.T) {
 			"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": target}},
 		}
 	}
-	api := &mutationResponses{bodies: []map[string]any{response("returned-target", 73), response("next-target", 91)}}
+	api := &protocolResponses{bodies: []map[string]any{response("returned-target", 73), response("next-target", 91)}}
 	protocol := configuredProtocolServer(t, api)
 	prior := attributes("original-target")
 	req := &tfprotov6.ApplyResourceChangeRequest{TypeName: typeName, PriorState: &prior, PlannedPrivate: privateVersionBytes(t, 31)}
@@ -193,9 +164,9 @@ type versionedMutationIdentityCase struct {
 	name, typeName, method, endpoint string
 	schema                           schema.Schema
 	prior, changes, body             map[string]any
-	// sysIDs maps the response sys.id or sys link to the Terraform attribute.
 	// Entry, Content Type and Live Preview Variables isolate IDs separately.
-	sysIDs map[string]string
+	identity map[string]string
+	sysID    string
 }
 
 func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCase {
@@ -227,26 +198,29 @@ func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCas
 		{
 			name: "preview environment update", typeName: "contentful_preview_environment", method: http.MethodPut,
 			endpoint: "/spaces/space/preview_environments/preview", schema: PreviewEnvironmentResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/preview", "space_id": "space", "preview_environment_id": "preview", "name": "Prior", "description": "", "content_type_configurations": map[string]any{"page": map[string]any{"url": "https://preview.invalid/page"}}},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("PreviewEnvironment", map[string]any{"name": "Planned", "description": "", "configurations": []any{map[string]any{"url": "https://preview.invalid/page", "entityType": "ContentType", "entityId": "page", "enabled": true, "example": false}}}),
-			sysIDs:  map[string]string{"space": "space_id", "id": "preview_environment_id"},
+			prior:    map[string]any{"id": "space/preview", "name": "Prior", "description": "", "content_type_configurations": map[string]any{"page": map[string]any{"url": "https://preview.invalid/page"}}},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("PreviewEnvironment", map[string]any{"name": "Planned", "description": "", "configurations": []any{map[string]any{"url": "https://preview.invalid/page", "entityType": "ContentType", "entityId": "page", "enabled": true, "example": false}}}),
+			identity: map[string]string{"space_id": "space", "preview_environment_id": "preview"},
+			sysID:    "preview_environment_id",
 		},
 		{
 			name: "delivery API key update", typeName: "contentful_delivery_api_key", method: http.MethodPut,
 			endpoint: "/spaces/space/api_keys/key", schema: DeliveryAPIKeyResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/key", "space_id": "space", "api_key_id": "key", "name": "Key", "environments": []any{}, "access_token": "redacted", "preview_api_key_id": "preview"},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("ApiKey", map[string]any{"name": "Planned", "description": "", "accessToken": "redacted", "environments": []any{}, "preview_api_key": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "PreviewApiKey", "id": "preview"}}}),
-			sysIDs:  map[string]string{"space": "space_id", "id": "api_key_id"},
+			prior:    map[string]any{"id": "space/key", "name": "Key", "environments": []any{}, "access_token": "redacted", "preview_api_key_id": "preview"},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("ApiKey", map[string]any{"name": "Planned", "description": "", "accessToken": "redacted", "environments": []any{}, "preview_api_key": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "PreviewApiKey", "id": "preview"}}}),
+			identity: map[string]string{"space_id": "space", "api_key_id": "key"},
+			sysID:    "api_key_id",
 		},
 		{
 			name: "extension update", typeName: "contentful_extension", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment/extensions/extension", schema: ExtensionResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/environment/extension", "space_id": "space", "environment_id": "environment", "extension_id": "extension", "extension": map[string]any{"name": "Prior", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
-			changes: map[string]any{"extension": map[string]any{"name": "Planned", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
-			body:    readEndpointBody("Extension", map[string]any{"extension": map[string]any{"name": "Planned", "srcdoc": "<p>planned</p>", "fieldTypes": []any{}, "sidebar": false}}),
-			sysIDs:  map[string]string{"space": "space_id", "environment": "environment_id", "id": "extension_id"},
+			prior:    map[string]any{"id": "space/environment/extension", "extension": map[string]any{"name": "Prior", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
+			changes:  map[string]any{"extension": map[string]any{"name": "Planned", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
+			body:     readEndpointBody("Extension", map[string]any{"extension": map[string]any{"name": "Planned", "srcdoc": "<p>planned</p>", "fieldTypes": []any{}, "sidebar": false}}),
+			identity: map[string]string{"space_id": "space", "environment_id": "environment", "extension_id": "extension"},
+			sysID:    "extension_id",
 		},
 		{
 			name: "space enablements update", typeName: "contentful_space_enablements", method: http.MethodPut,
@@ -257,66 +231,73 @@ func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCas
 		{
 			name: "team update", typeName: "contentful_team", method: http.MethodPut,
 			endpoint: "/organizations/organization/teams/team", schema: TeamResourceSchema(ctx),
-			prior:   map[string]any{"id": "organization/team", "organization_id": "organization", "team_id": "team", "name": "Team"},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("Team", map[string]any{"name": "Planned", "description": ""}),
-			sysIDs:  map[string]string{"organization": "organization_id", "id": "team_id"},
+			prior:    map[string]any{"id": "organization/team", "name": "Team"},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("Team", map[string]any{"name": "Planned", "description": ""}),
+			identity: map[string]string{"organization_id": "organization", "team_id": "team"},
+			sysID:    "team_id",
 		},
 		{
 			name: "environment update", typeName: "contentful_environment", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment", schema: EnvironmentResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/environment", "space_id": "space", "environment_id": "environment", "name": "Environment", "status": "ready"},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("Environment", map[string]any{"name": "Planned"}),
-			sysIDs:  map[string]string{"space": "space_id", "id": "environment_id"},
+			prior:    map[string]any{"id": "space/environment", "name": "Environment", "status": "ready"},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("Environment", map[string]any{"name": "Planned"}),
+			identity: map[string]string{"space_id": "space", "environment_id": "environment"},
+			sysID:    "environment_id",
 		},
 		{
 			name: "environment alias update", typeName: "contentful_environment_alias", method: http.MethodPut,
 			endpoint: "/spaces/space/environment_aliases/alias", schema: EnvironmentAliasResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/alias", "space_id": "space", "environment_alias_id": "alias", "target_environment_id": "environment"},
-			changes: map[string]any{"target_environment_id": "planned-target"},
-			body:    readEndpointBody("EnvironmentAlias", map[string]any{"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "planned-target"}}}),
-			sysIDs:  map[string]string{"space": "space_id", "id": "environment_alias_id"},
+			prior:    map[string]any{"id": "space/alias", "target_environment_id": "environment"},
+			changes:  map[string]any{"target_environment_id": "planned-target"},
+			body:     readEndpointBody("EnvironmentAlias", map[string]any{"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "planned-target"}}}),
+			identity: map[string]string{"space_id": "space", "environment_alias_id": "alias"},
+			sysID:    "environment_alias_id",
 		},
 		{
 			name: "editor interface update", typeName: "contentful_editor_interface", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment/content_types/content-type/editor_interface", schema: EditorInterfaceResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/environment/content-type", "space_id": "space", "environment_id": "environment", "content_type_id": "content-type"},
-			changes: map[string]any{"controls": []any{}},
-			body:    readEndpointBody("EditorInterface", map[string]any{"controls": []any{}}),
-			sysIDs:  map[string]string{"space": "space_id", "environment": "environment_id", "contentType": "content_type_id"},
+			prior:    map[string]any{"id": "space/environment/content-type"},
+			changes:  map[string]any{"controls": []any{}},
+			body:     readEndpointBody("EditorInterface", map[string]any{"controls": []any{}}),
+			identity: map[string]string{"space_id": "space", "environment_id": "environment", "content_type_id": "content-type"},
 		},
 		{
 			name: "locale update", typeName: "contentful_locale", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment/locales/locale", schema: LocaleResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/environment/locale", "space_id": "space", "environment_id": "environment", "locale_id": "locale", "name": "English (Australia)", "code": "en-AU", "content_delivery_api": true, "content_management_api": true, "optional": false, "default": false},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("Locale", map[string]any{"name": "Planned", "code": "en-AU", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": false}),
-			sysIDs:  map[string]string{"space": "space_id", "environment": "environment_id", "id": "locale_id"},
+			prior:    map[string]any{"id": "space/environment/locale", "name": "English (Australia)", "code": "en-AU", "content_delivery_api": true, "content_management_api": true, "optional": false, "default": false},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("Locale", map[string]any{"name": "Planned", "code": "en-AU", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": false}),
+			identity: map[string]string{"space_id": "space", "environment_id": "environment", "locale_id": "locale"},
+			sysID:    "locale_id",
 		},
 		{
 			name: "tag update", typeName: "contentful_tag", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment/tags/tag", schema: TagResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/environment/tag", "space_id": "space", "environment_id": "environment", "tag_id": "tag", "name": "Tag", "visibility": "private"},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("Tag", map[string]any{"name": "Planned"}),
-			sysIDs:  map[string]string{"space": "space_id", "environment": "environment_id", "id": "tag_id"},
+			prior:    map[string]any{"id": "space/environment/tag", "name": "Tag", "visibility": "private"},
+			changes:  map[string]any{"name": "Planned"},
+			body:     readEndpointBody("Tag", map[string]any{"name": "Planned"}),
+			identity: map[string]string{"space_id": "space", "environment_id": "environment", "tag_id": "tag"},
+			sysID:    "tag_id",
 		},
 		{
 			name: "taxonomy concept update", typeName: "contentful_taxonomy_concept", method: http.MethodPatch,
 			endpoint: "/organizations/organization-id/taxonomy/concepts/concept", schema: TaxonomyConceptResourceSchema(ctx),
-			prior:   map[string]any{"id": "organization-id/concept", "organization_id": "organization-id", "concept_id": "concept", "pref_label": map[string]any{"en-US": "Prior"}},
-			changes: map[string]any{"pref_label": map[string]any{"en-US": "Planned"}},
-			body:    readEndpointBody("TaxonomyConcept", map[string]any{"prefLabel": map[string]any{"en-US": "Planned"}, "conceptSchemes": []any{}}),
-			sysIDs:  map[string]string{"organization": "organization_id", "id": "concept_id"},
+			prior:    map[string]any{"id": "organization-id/concept", "pref_label": map[string]any{"en-US": "Prior"}},
+			changes:  map[string]any{"pref_label": map[string]any{"en-US": "Planned"}},
+			body:     readEndpointBody("TaxonomyConcept", map[string]any{"prefLabel": map[string]any{"en-US": "Planned"}, "conceptSchemes": []any{}}),
+			identity: map[string]string{"organization_id": "organization-id", "concept_id": "concept"},
+			sysID:    "concept_id",
 		},
 		{
 			name: "taxonomy concept scheme update", typeName: "contentful_taxonomy_concept_scheme", method: http.MethodPatch,
 			endpoint: "/organizations/organization-id/taxonomy/concept-schemes/scheme", schema: TaxonomyConceptSchemeResourceSchema(ctx),
-			prior:   map[string]any{"id": "organization-id/scheme", "organization_id": "organization-id", "concept_scheme_id": "scheme", "pref_label": map[string]any{"en-US": "Prior"}},
-			changes: map[string]any{"pref_label": map[string]any{"en-US": "Planned"}},
-			body:    readEndpointBody("TaxonomyConceptScheme", map[string]any{"prefLabel": map[string]any{"en-US": "Planned"}, "topConcepts": []any{}, "concepts": []any{}, "totalConcepts": 0}),
-			sysIDs:  map[string]string{"organization": "organization_id", "id": "concept_scheme_id"},
+			prior:    map[string]any{"id": "organization-id/scheme", "pref_label": map[string]any{"en-US": "Prior"}},
+			changes:  map[string]any{"pref_label": map[string]any{"en-US": "Planned"}},
+			body:     readEndpointBody("TaxonomyConceptScheme", map[string]any{"prefLabel": map[string]any{"en-US": "Planned"}, "topConcepts": []any{}, "concepts": []any{}, "totalConcepts": 0}),
+			identity: map[string]string{"organization_id": "organization-id", "concept_scheme_id": "scheme"},
+			sysID:    "concept_scheme_id",
 		},
 	}
 }
@@ -377,7 +358,7 @@ func (test pendingLifecycleCase) checkMismatch(t *testing.T, fixture versionedMu
 		endpoint += "/published"
 	}
 
-	api := &mutationResponses{bodies: []map[string]any{pendingLifecycleIdentityResponse(fixture.typeName, publish, mismatch)}}
+	api := &protocolResponses{bodies: []map[string]any{pendingLifecycleIdentityResponse(fixture.typeName, publish, mismatch)}}
 	protocol := configuredProtocolServer(t, api)
 	prior := mutationEndpointDynamicValue(t, fixture.schema, fixture.prior)
 	plan := mutationEndpointDynamicValue(t, fixture.schema, plannedModel)
@@ -461,64 +442,4 @@ func pendingLifecycleIdentityResponse(typeName string, publish bool, mismatch st
 	}
 
 	return body
-}
-
-// Each RPC must issue exactly the expected request or none. Record it even
-// when the provider unexpectedly retries past the end of the responses.
-type mutationResponses struct {
-	mu       sync.Mutex
-	bodies   []map[string]any
-	requests []mutationRequest
-}
-
-type mutationRequest struct {
-	method, path, version string
-	body                  []byte
-	readErr, writeErr     error
-}
-
-func (api *mutationResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-
-	api.mu.Lock()
-	defer api.mu.Unlock()
-
-	api.requests = append(api.requests, mutationRequest{
-		method: r.Method, path: r.URL.RequestURI(), version: r.Header.Get("X-Contentful-Version"), body: body, readErr: err,
-	})
-	if len(api.bodies) == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	api.requests[len(api.requests)-1].writeErr = json.NewEncoder(w).Encode(api.bodies[0])
-	api.bodies = api.bodies[1:]
-}
-
-func (api *mutationResponses) requireRequest(t *testing.T, method, endpoint, version string) []byte {
-	t.Helper()
-	api.mu.Lock()
-	defer api.mu.Unlock()
-
-	require.Len(t, api.requests, 1)
-	request := api.requests[0]
-	api.requests = nil
-
-	require.NoError(t, request.readErr)
-	require.NoError(t, request.writeErr)
-	assert.Equal(t, method, request.method)
-	assert.Equal(t, endpoint, request.path)
-	assert.Equal(t, version, request.version)
-
-	return request.body
-}
-
-func (api *mutationResponses) requireNoRequests(t *testing.T) {
-	t.Helper()
-	api.mu.Lock()
-	defer api.mu.Unlock()
-
-	require.Empty(t, api.requests)
 }
