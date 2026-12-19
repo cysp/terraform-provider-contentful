@@ -6,141 +6,79 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestSpaceEnablementsRequestSendsKnownUnequalValues(t *testing.T) {
+// Four states per attribute give just 256 models. Cross every Config with
+// every Plan, including mismatches, unequal siblings and simultaneous errors.
+func TestSpaceEnablementsRequestStateCombinations(t *testing.T) {
 	t.Parallel()
 
-	model := SpaceEnablementsModel{
-		CrossSpaceLinks:   types.BoolValue(true),
-		SpaceTemplates:    types.BoolValue(false),
-		StudioExperiences: types.BoolNull(),
-		SuggestConcepts:   types.BoolNull(),
-	}
-	config := SpaceEnablementsModel{
-		CrossSpaceLinks:   types.BoolValue(true),
-		SpaceTemplates:    types.BoolValue(false),
-		StudioExperiences: types.BoolNull(),
-		SuggestConcepts:   types.BoolNull(),
-	}
-
-	actual, diags := model.ToSpaceEnablementData(t.Context(), config)
-	require.False(t, diags.HasError(), diags.Errors())
-
-	crossSpaceLinks, ok := actual.CrossSpaceLinks.Get()
-	require.True(t, ok)
-	assert.True(t, crossSpaceLinks.Enabled)
-
-	spaceTemplates, ok := actual.SpaceTemplates.Get()
-	require.True(t, ok)
-	assert.False(t, spaceTemplates.Enabled)
-}
-
-func TestSpaceEnablementsRequestIndependentOptionalComputedOwnership(t *testing.T) {
-	t.Parallel()
-
-	fields := []string{"cross_space_links", "space_templates", "studio_experiences", "suggest_concepts"}
-	tests := map[string]struct {
-		configured  types.Bool
-		planned     types.Bool
-		wantSet     bool
-		wantEnabled bool
-		wantError   bool
+	states := []struct {
+		value types.Bool
+		wire  cm.OptSpaceEnablementField
 	}{
-		"omit unconfigured null": {
-			configured: types.BoolNull(),
-			planned:    types.BoolNull(),
-		},
-		"omit unconfigured unknown": {
-			configured: types.BoolNull(),
-			planned:    types.BoolUnknown(),
-		},
-		"send known planned value when config omits it": {
-			configured:  types.BoolNull(),
-			planned:     types.BoolValue(true),
-			wantSet:     true,
-			wantEnabled: true,
-		},
-		"send configured false": {
-			configured: types.BoolValue(false),
-			planned:    types.BoolValue(false),
-			wantSet:    true,
-		},
-		"reject unknown plan for configured attribute": {
-			configured: types.BoolValue(true),
-			planned:    types.BoolUnknown(),
-			wantError:  true,
-		},
+		{value: types.BoolNull()},
+		{value: types.BoolUnknown()},
+		{value: types.BoolValue(false), wire: cm.NewOptSpaceEnablementField(cm.SpaceEnablementField{Enabled: false})},
+		{value: types.BoolValue(true), wire: cm.NewOptSpaceEnablementField(cm.SpaceEnablementField{Enabled: true})},
 	}
 
-	for _, fieldName := range fields {
-		for testName, test := range tests {
-			t.Run(fieldName+"/"+testName, func(t *testing.T) {
-				t.Parallel()
+	type sample struct {
+		model SpaceEnablementsModel
+		wire  cm.SpaceEnablementData
+	}
 
-				model := SpaceEnablementsModel{
-					CrossSpaceLinks:   types.BoolNull(),
-					SpaceTemplates:    types.BoolNull(),
-					StudioExperiences: types.BoolNull(),
-					SuggestConcepts:   types.BoolNull(),
+	samples := make([]sample, 0, 256)
+
+	for _, links := range states {
+		for _, templates := range states {
+			for _, studio := range states {
+				for _, concepts := range states {
+					samples = append(samples, sample{
+						model: SpaceEnablementsModel{
+							CrossSpaceLinks: links.value, SpaceTemplates: templates.value,
+							StudioExperiences: studio.value, SuggestConcepts: concepts.value,
+						},
+						wire: cm.SpaceEnablementData{
+							CrossSpaceLinks: links.wire, SpaceTemplates: templates.wire,
+							StudioExperiences: studio.wire, SuggestConcepts: concepts.wire,
+						},
+					})
 				}
-				config := SpaceEnablementsModel{
-					CrossSpaceLinks:   types.BoolNull(),
-					SpaceTemplates:    types.BoolNull(),
-					StudioExperiences: types.BoolNull(),
-					SuggestConcepts:   types.BoolNull(),
+			}
+		}
+	}
+
+	for _, configured := range samples {
+		for _, planned := range samples {
+			config, plan := configured.model, planned.model
+			wantPaths := []string{}
+
+			for _, field := range []struct {
+				name         string
+				config, plan types.Bool
+			}{
+				{"cross_space_links", config.CrossSpaceLinks, plan.CrossSpaceLinks},
+				{"space_templates", config.SpaceTemplates, plan.SpaceTemplates},
+				{"studio_experiences", config.StudioExperiences, plan.StudioExperiences},
+				{"suggest_concepts", config.SuggestConcepts, plan.SuggestConcepts},
+			} {
+				// Unknown Config also exercises the defensive ownership check.
+				if !field.config.IsNull() && field.plan.IsUnknown() {
+					wantPaths = append(wantPaths, field.name)
 				}
+			}
 
-				switch fieldName {
-				case "cross_space_links":
-					model.CrossSpaceLinks = test.planned
-					config.CrossSpaceLinks = test.configured
-				case "space_templates":
-					model.SpaceTemplates = test.planned
-					config.SpaceTemplates = test.configured
-				case "studio_experiences":
-					model.StudioExperiences = test.planned
-					config.StudioExperiences = test.configured
-				case "suggest_concepts":
-					model.SuggestConcepts = test.planned
-					config.SuggestConcepts = test.configured
-				}
+			want := planned.wire
+			if len(wantPaths) > 0 {
+				want = cm.SpaceEnablementData{}
+			}
 
-				actual, diags := model.ToSpaceEnablementData(t.Context(), config)
-
-				if test.wantError {
-					assert.Equal(t, cm.SpaceEnablementData{}, actual)
-					require.True(t, diags.HasError())
-					assert.Equal(t, []string{fieldName}, attributeDiagnosticPaths(t, diags))
-
-					return
-				}
-
-				require.False(t, diags.HasError(), diags.Errors())
-
-				var field cm.OptSpaceEnablementField
-
-				switch fieldName {
-				case "cross_space_links":
-					field = actual.CrossSpaceLinks
-				case "space_templates":
-					field = actual.SpaceTemplates
-				case "studio_experiences":
-					field = actual.StudioExperiences
-				case "suggest_concepts":
-					field = actual.SuggestConcepts
-				}
-
-				value, ok := field.Get()
-
-				assert.Equal(t, test.wantSet, ok)
-
-				if ok {
-					assert.Equal(t, test.wantEnabled, value.Enabled)
-				}
-			})
+			actual, diags := plan.ToSpaceEnablementData(t.Context(), config)
+			require.Empty(t, diags.Warnings())
+			require.Equal(t, wantPaths, attributeDiagnosticPaths(t, diags), "Config %+v Plan %+v", config, plan)
+			require.Equal(t, want, actual, "Config %+v Plan %+v", config, plan)
 		}
 	}
 }
