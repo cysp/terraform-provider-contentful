@@ -1,16 +1,16 @@
 package provider_test
 
 import (
-	"encoding/json"
+	"slices"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
 func TestRoleModelRoundTripToRoleData(t *testing.T) {
@@ -229,103 +229,57 @@ func TestRoleRequestAggregatesParentDiagnostics(t *testing.T) {
 	assert.Equal(t, []string{"name", "description", "permissions", "policies"}, attributeDiagnosticPaths(t, diags))
 }
 
-func TestRoleRequestRejectsAllCombinedWithOtherValues(t *testing.T) {
+// Permissions and policy actions share the same wire rule. Only a singleton
+// "all" is scalar. Every other valid list preserves order and duplicates.
+func TestRoleRequestActionLists(t *testing.T) {
 	t.Parallel()
 
-	for name, values := range map[string][]string{
-		"all and another string": {"all", "read"},
-		"duplicate all":          {"all", "all"},
-	} {
-		t.Run(name+"/permission values", func(t *testing.T) {
-			t.Parallel()
+	ordinary := rapid.SampledFrom([]string{"read", "create", "future-value"})
+	valid := rapid.OneOf(rapid.Just([]string{"all"}), rapid.SliceOfN(ordinary, 0, 6))
+	wire := func(values []string) string {
+		if slices.Equal(values, []string{"all"}) {
+			return `"all"`
+		}
 
-			_, diags := ToRoleDataPermissionsItem(
-				path.Root("permissions").AtMapKey("ContentModel"),
-				roleStringValues(values),
-			)
-
-			require.True(t, diags.HasError())
-			assert.Equal(t, []string{`permissions["ContentModel"]`}, attributeDiagnosticPaths(t, diags))
-			assert.Equal(t, "Invalid permission values", diags.Errors()[0].Summary())
-			assert.Equal(t, `"all" must be specified by itself. Remove "all" or the other permission values from this list.`, diags.Errors()[0].Detail())
-		})
-
-		t.Run(name+"/policy actions", func(t *testing.T) {
-			t.Parallel()
-
-			_, diags := ToRoleDataPoliciesItemActions(
-				path.Root("policies").AtListIndex(0).AtName("actions"),
-				roleStringValues(values),
-			)
-
-			require.True(t, diags.HasError())
-			assert.Equal(t, []string{"policies[0].actions"}, attributeDiagnosticPaths(t, diags))
-			assert.Equal(t, "Invalid policy actions", diags.Errors()[0].Summary())
-			assert.Equal(t, `"all" must be specified by itself. Remove "all" or the other policy actions from this list.`, diags.Errors()[0].Detail())
-		})
-	}
-}
-
-func TestRoleRequestEncodesPermissionValuesAndPolicyActions(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		permissionValues []string
-		policyActions    []string
-		expectedValues   string
-		expectedActions  string
-	}{
-		"empty lists": {
-			permissionValues: []string{},
-			policyActions:    []string{},
-			expectedValues:   testJSON([]any{}),
-			expectedActions:  testJSON([]any{}),
-		},
-		"documented values": {
-			permissionValues: []string{"read"},
-			policyActions:    []string{"read", "create"},
-			expectedValues:   testJSON([]any{"read"}),
-			expectedActions:  testJSON([]any{"read", "create"}),
-		},
-		"unrecognized and duplicate strings": {
-			permissionValues: []string{"future-permission-value", "read", "read"},
-			policyActions:    []string{"future-policy-action", "read", "read"},
-			expectedValues:   testJSON([]any{"future-permission-value", "read", "read"}),
-			expectedActions:  testJSON([]any{"future-policy-action", "read", "read"}),
-		},
-		"singleton all": {
-			permissionValues: []string{"all"},
-			policyActions:    []string{"all"},
-			expectedValues:   testJSON("all"),
-			expectedActions:  testJSON("all"),
-		},
+		return testJSON(values)
 	}
 
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	rapid.Check(t, func(t *rapid.T) {
+		permissions := valid.Draw(t, "permissions")
+		actions := valid.Draw(t, "actions")
+		model := validRoleRequestModel()
+		model.Permissions["ContentModel"] = roleStringValues(permissions)
+		model.Policies[0].Actions = roleStringValues(actions)
 
-			permissionValues, permissionDiags := ToRoleDataPermissionsItem(
-				path.Root("permissions").AtMapKey("ContentModel"),
-				roleStringValues(test.permissionValues),
-			)
-			policyActions, policyDiags := ToRoleDataPoliciesItemActions(
-				path.Root("policies").AtListIndex(0).AtName("actions"),
-				roleStringValues(test.policyActions),
-			)
+		request, diags := model.ToRoleData()
+		require.Empty(t, diags)
+		require.JSONEq(t, wire(permissions), testJSON(request.Permissions["ContentModel"]))
+		require.Len(t, request.Policies, 1)
+		require.JSONEq(t, wire(actions), testJSON(request.Policies[0].Actions))
+		require.Nil(t, request.Policies[0].Constraint)
 
-			require.Empty(t, permissionDiags)
-			require.Empty(t, policyDiags)
+		// Put "all" anywhere, including after an otherwise valid prefix
+		// or next to another "all". Neither failure may leak a partial write.
+		siblings := rapid.SliceOfN(rapid.SampledFrom([]string{"all", "read", "create"}), 1, 5).Draw(t, "siblings")
+		index := rapid.IntRange(0, len(siblings)).Draw(t, "all index")
+		mixed := slices.Insert(siblings, index, "all")
+		model.Permissions["ContentModel"] = roleStringValues(mixed)
 
-			encodedValues, err := json.Marshal(permissionValues)
-			require.NoError(t, err)
-			assert.JSONEq(t, test.expectedValues, string(encodedValues))
+		request, diags = model.ToRoleData()
+		require.Zero(t, request)
+		require.Equal(t, []string{`permissions["ContentModel"]`}, attributeDiagnosticPaths(t, diags))
+		require.Equal(t, "Invalid permission values", diags.Errors()[0].Summary())
+		require.Equal(t, `"all" must be specified by itself. Remove "all" or the other permission values from this list.`, diags.Errors()[0].Detail())
 
-			encodedActions, err := json.Marshal(policyActions)
-			require.NoError(t, err)
-			assert.JSONEq(t, test.expectedActions, string(encodedActions))
-		})
-	}
+		model.Permissions["ContentModel"] = roleStringValues(permissions)
+		model.Policies[0].Actions = roleStringValues(mixed)
+
+		request, diags = model.ToRoleData()
+		require.Zero(t, request)
+		require.Equal(t, []string{"policies[0].actions"}, attributeDiagnosticPaths(t, diags))
+		require.Equal(t, "Invalid policy actions", diags.Errors()[0].Summary())
+		require.Equal(t, `"all" must be specified by itself. Remove "all" or the other policy actions from this list.`, diags.Errors()[0].Detail())
+	})
 }
 
 func TestRoleRequestDescriptionStates(t *testing.T) {
@@ -362,17 +316,6 @@ func TestRoleRequestDescriptionStates(t *testing.T) {
 			assert.Equal(t, test.expected, request.Description)
 		})
 	}
-}
-
-func TestRoleRequestOmitsNullPolicyConstraint(t *testing.T) {
-	t.Parallel()
-
-	model := validRoleRequestModel()
-	request, diags := model.ToRoleData()
-
-	require.False(t, diags.HasError(), diags.Errors())
-	require.Len(t, request.Policies, 1)
-	assert.Nil(t, request.Policies[0].Constraint)
 }
 
 func validRoleRequestModel() RoleModel {
