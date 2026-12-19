@@ -165,27 +165,34 @@ func assertMutationTarget(t *testing.T, resourceSchema schema.Schema, result *tf
 	require.NoError(t, raw.As(&state))
 	assert.Equal(t, tftypes.NewValue(tftypes.String, expectedID), state["id"])
 
-	require.NotNil(t, result.NewIdentity)
-	require.NotNil(t, result.NewIdentity.IdentityData)
-
-	identityTypes := make(map[string]tftypes.Type)
-	for name := range expectedIdentity {
-		identityTypes[name] = tftypes.String
-	}
-
-	identityRaw, err := result.NewIdentity.IdentityData.Unmarshal(tftypes.Object{AttributeTypes: identityTypes})
-	require.NoError(t, err)
-
-	var identity map[string]tftypes.Value
-	require.NoError(t, identityRaw.As(&identity))
-
 	for name, expected := range expectedIdentity {
-		want := tftypes.NewValue(tftypes.String, expected)
-		assert.Equal(t, want, state[name], "state %s", name)
-		assert.Equal(t, want, identity[name], "identity %s", name)
+		assert.Equal(t, tftypes.NewValue(tftypes.String, expected), state[name], "state %s", name)
 	}
+
+	assertProtocolIdentity(t, result.NewIdentity, expectedIdentity)
 
 	return state
+}
+
+func assertProtocolIdentity(t *testing.T, actual *tfprotov6.ResourceIdentityData, expected map[string]string) {
+	t.Helper()
+	require.NotNil(t, actual)
+	require.NotNil(t, actual.IdentityData)
+
+	attributes := make(map[string]tftypes.Type, len(expected))
+	values := make(map[string]tftypes.Value, len(expected))
+
+	for name, value := range expected {
+		attributes[name] = tftypes.String
+		values[name] = tftypes.NewValue(tftypes.String, value)
+	}
+
+	identityType := tftypes.Object{AttributeTypes: attributes}
+	got, err := actual.IdentityData.Unmarshal(identityType)
+	require.NoError(t, err)
+
+	want := tftypes.NewValue(identityType, values)
+	assert.True(t, want.Equal(got), "structured identity: want %s, got %s", want, got)
 }
 
 func mutationEndpointDynamicValue(t *testing.T, resourceSchema schema.Schema, values map[string]any) tfprotov6.DynamicValue {
