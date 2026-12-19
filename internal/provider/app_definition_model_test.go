@@ -1,15 +1,17 @@
 package provider_test
 
 import (
-	"encoding/json"
+	"context"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
+	"github.com/cysp/terraform-provider-contentful/internal/provider/testdata"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/stretchr/testify/assert"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
 func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
@@ -77,59 +79,71 @@ func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
 		},
 	}
 
-	for _, appDefinition := range corpus {
-		appDefinitionJSON, appDefinitionJSONErr := json.Marshal(&appDefinition)
-		if appDefinitionJSONErr == nil {
-			f.Add(appDefinitionJSON)
-		} else {
-			f.Fatal(appDefinitionJSONErr)
-		}
-	}
-
 	seed := []byte(`{"name":"App Definition Name",
 		"parameters":{"installation":[{"id":"parameter-a","type":"Symbol","name":"Parameter A","default":{ "b": [null, {}, [], 9007199254740993, 1.234567890123456789, -0, 1e+30], "a": 1 },"options":[{ "b":2, "a":1 },null,{},[]]}],"instance":[]},
 		"sys":{"id":"app-definition-id","type":"AppDefinition","organization":{"sys":{"type":"Link","linkType":"Organization","id":"organization-id"}}}}`)
 
-	var decodedSeed cm.AppDefinition
+	fuzzModelRoundTrip(f, corpus, seed, checkAppDefinitionRoundTrip)
+}
 
-	err := json.Unmarshal(seed, &decodedSeed)
-	if err != nil {
-		f.Fatal(err)
+func TestAppDefinitionModelRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	text := rapid.StringN(0, 12, 48)
+	fieldTypes := testdata.RandomZeroable(rapid.SliceOfN(appFieldType(), 0, 4))
+	locations := rapid.Custom(func(t *rapid.T) cm.AppDefinitionLocationsItem {
+		location := cm.AppDefinitionLocationsItem{
+			Location:   rapid.OneOf(rapid.Just("entry-field"), text).Draw(t, "location"),
+			FieldTypes: fieldTypes.Draw(t, "fieldTypes"),
+		}
+		if rapid.Bool().Draw(t, "navigation") {
+			location.NavigationItem.SetTo(cm.AppDefinitionLocationsItemNavigationItem{
+				Name: text.Draw(t, "name"), Path: text.Draw(t, "path"),
+			})
+		}
+
+		return location
+	})
+
+	rapid.Check(t, func(t *rapid.T) {
+		input := cm.AppDefinition{
+			Sys:        cm.NewAppDefinitionSys(text.Draw(t, "organization"), text.Draw(t, "id")),
+			Name:       text.Draw(t, "name"),
+			Src:        testdata.RandomZeroable(rapid.Map(text, cm.NewOptString)).Draw(t, "src"),
+			Locations:  testdata.RandomZeroable(rapid.SliceOfN(locations, 0, 4)).Draw(t, "locations"),
+			Parameters: drawAppDefinitionParameters(t),
+		}
+		if rapid.Bool().Draw(t, "bundle") {
+			input.Bundle.SetTo(cm.NewAppBundleLink(text.Draw(t, "bundle ID")))
+		}
+
+		checkAppDefinitionRoundTrip(t.Context(), t, input)
+	})
+}
+
+func checkAppDefinitionRoundTrip(ctx context.Context, t rapid.TB, input cm.AppDefinition) {
+	t.Helper()
+
+	model, diags := NewAppDefinitionResourceModelFromResponse(ctx, input)
+	require.Empty(t, diags)
+	require.Equal(t, types.StringValue(input.Sys.Organization.Sys.ID), model.OrganizationID)
+	require.Equal(t, types.StringValue(input.Sys.ID), model.AppDefinitionID)
+	require.Equal(t, types.StringValue(input.Sys.Organization.Sys.ID+"/"+input.Sys.ID), model.ID)
+
+	actual, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
+	require.Empty(t, diags)
+
+	want := cm.AppDefinitionData{
+		Name: input.Name, Src: input.Src, Bundle: input.Bundle, Locations: input.Locations,
+		Parameters: canonicalAppDefinitionParameters(t, input.Parameters),
+	}
+	// The model retains only the bundle ID. The request must supply the
+	// AppBundle discriminator even for an irregular response.
+	if want.Bundle.IsSet() {
+		want.Bundle.Value.Sys.Type = "Link"
+		want.Bundle.Value.Sys.LinkType = "AppBundle"
 	}
 
-	f.Add(seed)
-
-	f.Fuzz(func(t *testing.T, inputBytes []byte) {
-		var input cm.AppDefinition
-
-		err := json.Unmarshal(inputBytes, &input)
-		if err != nil {
-			t.Skipf("Skipping invalid JSON: %v", err)
-		}
-
-		input.Sys.Type = cm.AppDefinitionSysTypeAppDefinition
-		input.Sys.Organization.Sys.Type = cm.OrganizationLinkSysTypeLink
-		input.Sys.Organization.Sys.LinkType = cm.OrganizationLinkSysLinkTypeOrganization
-
-		if input.Bundle.IsSet() {
-			input.Bundle.Value.Sys.Type = cm.AppBundleLinkSysTypeLink
-			input.Bundle.Value.Sys.LinkType = cm.AppBundleLinkSysLinkTypeAppBundle
-		}
-
-		model, modelDiags := NewAppDefinitionResourceModelFromResponse(t.Context(), input)
-		if modelDiags.HasError() {
-			t.Fatalf("Failed to convert AppDefinition to AppDefinitionResourceModel: %v", modelDiags)
-		}
-
-		appDefinitionFields, appDefinitionFieldsDiags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
-		if appDefinitionFieldsDiags.HasError() {
-			t.Fatalf("Failed to convert AppDefinitionResourceModel to AppDefinitionData: %v", appDefinitionFieldsDiags)
-		}
-
-		output := cmt.NewAppDefinitionFromFields(input.Sys.Organization.Sys.ID, input.Sys.ID, appDefinitionFields)
-		input.Parameters = canonicalAppDefinitionParameters(t, input.Parameters)
-		output.Parameters = canonicalAppDefinitionParameters(t, output.Parameters)
-
-		assert.Equal(t, input, output, "AppDefinition should be equal after roundtrip conversion")
-	})
+	actual.Parameters = canonicalAppDefinitionParameters(t, actual.Parameters)
+	require.Equal(t, want, actual)
 }
