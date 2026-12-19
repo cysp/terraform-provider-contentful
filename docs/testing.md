@@ -44,7 +44,13 @@ The [App Definition and Extension generators](../internal/provider/app_configura
 exercise nested field types and parameter presence directly. Retain fixed
 wire examples for the decoder and check identity and request fields
 independently when a round trip could hide a matching mistake in both
-directions. Keep explicit examples for exact spellings, regressions and
+directions. Give neighbouring fields distinct values so a swapped ID and
+name or crossed validation lists are observable.
+
+For mutation reconciliation, check the returned state, diagnostic paths and
+whether the response confirmed the endpoint identity. Exercise both identity
+and value mismatches under the [mutation endpoint identity rules](design/terraform-value-semantics.md#mutation-endpoint-identity).
+Keep explicit examples for exact spellings, regressions and
 lifecycle transitions. See [campaigns and failure replay](../DEVELOPMENT.md#property-and-fuzz-campaigns).
 
 ## Terraform acceptance tests

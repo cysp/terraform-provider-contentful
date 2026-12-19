@@ -32,33 +32,13 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			fieldID := fmt.Sprintf("field-%d", index)
 			required := rapid.Bool().Draw(t, "required field")
 			localized := rapid.Bool().Draw(t, "localized field")
-			plannedFields[index] = NewTypedObject(ContentTypeFieldValue{
-				ID: types.StringValue(fieldID), Name: types.StringValue(fieldID), FieldType: types.StringValue("Array"), LinkType: types.StringNull(),
-				Disabled: types.BoolValue(false), Omitted: types.BoolValue(false), Required: types.BoolValue(required), Localized: types.BoolValue(localized),
-				DefaultValue: jsontypes.NewNormalizedValue(plannedJSON),
-				Items: NewTypedObject(ContentTypeFieldItemsValue{
-					ItemsType: types.StringValue("Symbol"), LinkType: types.StringNull(),
-					Validations: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(plannedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
-				}),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(plannedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
-				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
-			})
-			returnedFields[index] = NewTypedObject(ContentTypeFieldValue{
-				ID: types.StringValue(fieldID), Name: types.StringValue(fieldID), FieldType: types.StringValue("Array"), LinkType: types.StringNull(),
-				Disabled: types.BoolValue(false), Omitted: types.BoolValue(false), Required: types.BoolValue(required), Localized: types.BoolValue(localized),
-				DefaultValue: jsontypes.NewNormalizedValue(returnedJSON),
-				Items: NewTypedObject(ContentTypeFieldItemsValue{
-					ItemsType: types.StringValue("Symbol"), LinkType: types.StringNull(),
-					Validations: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(returnedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
-				}),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(returnedJSON), jsontypes.NewNormalizedValue(reversedJSON)}),
-				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
-			})
+			plannedFields[index] = reconciliationContentTypeField(fieldID, required, localized, plannedJSON, reversedJSON)
+			returnedFields[index] = reconciliationContentTypeField(fieldID, required, localized, returnedJSON, reversedJSON)
 			fields[index] = cm.ContentTypeFieldsItem{
-				ID: fieldID, Name: fieldID, Type: "Array", Required: cm.NewOptBool(required), Localized: cm.NewOptBool(localized),
+				ID: fieldID, Name: "Name " + fieldID, Type: "Array", Required: cm.NewOptBool(required), Localized: cm.NewOptBool(localized),
 				Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false), DefaultValue: jx.Raw(returnedJSON),
 				Items: cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
-					Type: cm.NewOptString("Symbol"), Validations: []jx.Raw{jx.Raw(returnedJSON), jx.Raw(reversedJSON)},
+					Type: cm.NewOptString("Symbol"), Validations: []jx.Raw{jx.Raw(reversedJSON), jx.Raw(returnedJSON)},
 				}),
 				Validations: []jx.Raw{jx.Raw(returnedJSON), jx.Raw(reversedJSON)},
 			}
@@ -113,9 +93,10 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		expectedEquivalent := plan
 		expectedEquivalent.PublishedVersion = published
 		expectedEquivalent.Metadata = NewTypedObject(ContentTypeMetadataValue{Annotations: jsontypes.NewNormalizedValue(plannedJSON), Taxonomy: taxonomy})
-		state, responseDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags)
+		require.True(t, identityConfirmed)
 		assert.Equal(t, expectedEquivalent, state, "equivalent JSON restores exact Plan while unknown taxonomy and publication remain response-owned")
 
 		expectedMetadata := NewTypedObject(ContentTypeMetadataValue{Annotations: jsontypes.NewNormalizedValue(returnedJSON), Taxonomy: taxonomy})
@@ -123,6 +104,8 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		field := returnedFields[index].Value()
 
 		var expectedPath string
+
+		wantIdentityConfirmed := true
 
 		switch rapid.IntRange(0, 9).Draw(t, "contradiction") {
 		case 0:
@@ -169,6 +152,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		case 7:
 			response.Sys.Environment.Sys.ID = "other-environment"
 			expectedPath = "environment_id"
+			wantIdentityConfirmed = false
 		case 8:
 			plan.Metadata = NewTypedObject(ContentTypeMetadataValue{
 				Annotations: jsontypes.NewNormalizedValue(plannedJSON), Taxonomy: NewTypedListNull[TypedObject[ContentTypeMetadataTaxonomyItemValue]](),
@@ -201,9 +185,28 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			Timeouts:                 plan.Timeouts,
 		}
 
-		state, responseDiags, consistencyDiags, _ = ProjectContentTypeMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed = ProjectContentTypeMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, expectedPath)
+		assert.Equal(t, wantIdentityConfirmed, identityConfirmed, "response version ownership after %s mismatch", expectedPath)
 		assert.Equal(t, expected, state, "nested contradiction must retain complete response, publication observation, and endpoint identity")
+	})
+}
+
+// Give field and item validations opposite orders to expose a crossed mapping.
+func reconciliationContentTypeField(fieldID string, required, localized bool, value, reversedJSON string) TypedObject[ContentTypeFieldValue] {
+	primary := jsontypes.NewNormalizedValue(value)
+	reversed := jsontypes.NewNormalizedValue(reversedJSON)
+
+	return NewTypedObject(ContentTypeFieldValue{
+		ID: types.StringValue(fieldID), Name: types.StringValue("Name " + fieldID), FieldType: types.StringValue("Array"), LinkType: types.StringNull(),
+		Disabled: types.BoolValue(false), Omitted: types.BoolValue(false), Required: types.BoolValue(required), Localized: types.BoolValue(localized),
+		DefaultValue: primary,
+		Items: NewTypedObject(ContentTypeFieldItemsValue{
+			ItemsType: types.StringValue("Symbol"), LinkType: types.StringNull(),
+			Validations: NewTypedList([]jsontypes.Normalized{reversed, primary}),
+		}),
+		Validations:      NewTypedList([]jsontypes.Normalized{primary, reversed}),
+		AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 	})
 }

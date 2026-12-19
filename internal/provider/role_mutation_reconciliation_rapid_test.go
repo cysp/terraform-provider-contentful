@@ -36,10 +36,12 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 
 		plan.Policies = policies
 		roleID := "role"
+		endpointID := plan.RoleID
 
 		if rapid.Bool().Draw(t, "generated identity") {
 			plan.ID = types.StringUnknown()
 			plan.RoleID = types.StringUnknown()
+			endpointID = types.StringNull()
 			roleID = rapid.StringMatching(`[a-z][a-z0-9]{0,7}`).Draw(t, "created role ID")
 		}
 
@@ -54,9 +56,10 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 			responsePolicies[index] = rolePolicyValue(effect, returnedActions, jsontypes.NewNormalizedValue(returnedJSON))
 		}
 
-		state, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(ctx, response, plan, plan.RoleID)
+		state, responseDiags, consistencyDiags, identityConfirmed := ReconcileRoleMutationResponse(ctx, response, plan, endpointID)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags)
+		require.True(t, identityConfirmed)
 		assert.Equal(t, plan.Permissions, state.Permissions, "equivalent action permutations must restore exact Plan order")
 		assert.Equal(t, plan.Policies, state.Policies, "equivalent policy permutations must restore exact Plan JSON and order")
 		assert.Equal(t, "space/"+roleID, state.ID.ValueString())
@@ -75,6 +78,8 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 		}
 
 		var expectedPath string
+
+		wantIdentityConfirmed := true
 
 		switch rapid.IntRange(0, 5).Draw(t, "contradiction") {
 		case 0:
@@ -118,11 +123,13 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 		case 5:
 			response.Sys.Space.Sys.ID = "other-space"
 			expectedPath = "space_id"
+			wantIdentityConfirmed = false
 		}
 
-		state, responseDiags, consistencyDiags, _ = ReconcileRoleMutationResponse(ctx, response, plan, plan.RoleID)
+		state, responseDiags, consistencyDiags, identityConfirmed = ReconcileRoleMutationResponse(ctx, response, plan, endpointID)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, expectedPath)
+		assert.Equal(t, wantIdentityConfirmed, identityConfirmed, "response version ownership after %s mismatch", expectedPath)
 		assert.Equal(t, expected, state, "one contradiction must retain the complete response except endpoint identity")
 	})
 }

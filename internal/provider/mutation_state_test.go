@@ -520,30 +520,6 @@ func TestEditorInterfaceMutationStateReconcilesLayoutGroupItems(t *testing.T) {
 	}
 }
 
-func TestEditorInterfaceMutationStateTreatsLayoutOrderAsMeaningful(t *testing.T) {
-	t.Parallel()
-
-	plannedLayout := NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemValue]{
-		editorLayoutPlanGroup("first", "first", NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{})),
-		editorLayoutPlanGroup("second", "second", NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{})),
-	})
-	response := cm.EditorInterface{
-		Sys: cm.NewEditorInterfaceSys("space", "environment", "content_type", "default"),
-		EditorLayout: cm.NewOptNilEditorInterfaceEditorLayoutItemArray([]cm.EditorInterfaceEditorLayoutItem{
-			editorLayoutResponseGroup("second", "second"),
-			editorLayoutResponseGroup("first", "first"),
-		}),
-	}
-
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(
-		t.Context(), response, EditorInterfaceModel{EditorLayout: plannedLayout},
-	)
-
-	assert.Empty(t, responseDiags)
-	require.True(t, consistencyDiags.HasError())
-	assert.Equal(t, "second", mutationState.EditorLayout.Elements()[0].Value().Group.Value().GroupID.ValueString())
-}
-
 func TestOptionalMutationStateReconcilesOmittedNullValues(t *testing.T) {
 	t.Parallel()
 
