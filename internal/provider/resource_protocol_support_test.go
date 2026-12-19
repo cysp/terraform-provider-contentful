@@ -1,13 +1,18 @@
 package provider_test
 
 import (
+	"encoding/json"
+	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,4 +31,103 @@ func configuredProtocolServer(t *testing.T, handler http.Handler) tfprotov6.Prov
 	require.Empty(t, response.Diagnostics)
 
 	return providerServer
+}
+
+// A resource can be addressed by sys.id or by sys links alone. Change
+// exactly one component and leave unrelated links and returned fields alone.
+func endpointBodyWithMismatch(t *testing.T, body map[string]any, identity map[string]string, sysID, mismatch string) map[string]any {
+	t.Helper()
+
+	original, ok := body["sys"].(map[string]any)
+	require.True(t, ok)
+
+	sys := maps.Clone(original)
+	response := maps.Clone(body)
+	response["sys"] = sys
+	links := map[string]struct{ key, kind string }{
+		"space_id":          {"space", "Space"},
+		"environment_id":    {"environment", "Environment"},
+		"organization_id":   {"organization", "Organization"},
+		"app_definition_id": {"appDefinition", "AppDefinition"},
+		"content_type_id":   {"contentType", "ContentType"},
+	}
+
+	for attribute, value := range identity {
+		if attribute == mismatch {
+			value = "other-id"
+		}
+
+		if attribute == sysID {
+			sys["id"] = value
+
+			continue
+		}
+
+		link, ok := links[attribute]
+		require.True(t, ok, "missing response link for %s", attribute)
+
+		sys[link.key] = map[string]any{"sys": map[string]any{"type": "Link", "linkType": link.kind, "id": value}}
+	}
+
+	return response
+}
+
+// Each RPC must issue exactly the expected request or none. Record it even
+// when the provider unexpectedly retries past the end of the responses.
+type protocolResponses struct {
+	mu       sync.Mutex
+	bodies   []map[string]any
+	requests []protocolRequest
+}
+
+type protocolRequest struct {
+	method, path, version string
+	body                  []byte
+	readErr, writeErr     error
+}
+
+func (api *protocolResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	api.requests = append(api.requests, protocolRequest{
+		method: r.Method, path: r.URL.RequestURI(), version: r.Header.Get("X-Contentful-Version"), body: body, readErr: err,
+	})
+	if len(api.bodies) == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	api.requests[len(api.requests)-1].writeErr = json.NewEncoder(w).Encode(api.bodies[0])
+	api.bodies = api.bodies[1:]
+}
+
+func (api *protocolResponses) requireRequest(t *testing.T, method, endpoint, version string) []byte {
+	t.Helper()
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	require.Len(t, api.requests, 1)
+	request := api.requests[0]
+	api.requests = nil
+
+	require.NoError(t, request.readErr)
+	require.NoError(t, request.writeErr)
+	assert.Equal(t, method, request.method)
+	assert.Equal(t, endpoint, request.path)
+	assert.Equal(t, version, request.version)
+
+	return request.body
+}
+
+func (api *protocolResponses) requireNoRequests(t *testing.T) {
+	t.Helper()
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	require.Empty(t, api.requests)
 }

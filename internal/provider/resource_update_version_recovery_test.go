@@ -93,7 +93,7 @@ func (f updateVersionFixture) testRecovery(t *testing.T, mismatch string) {
 
 	typeName := "contentful_" + f.resource
 	confirmed := mismatch == "name"
-	api := &mutationResponses{bodies: []map[string]any{f.response("Planned", 73, mismatch)}}
+	api := &protocolResponses{bodies: []map[string]any{f.response("Planned", 73, mismatch)}}
 
 	if !confirmed {
 		api.bodies = append(api.bodies, f.response("Unrelated", 87, mismatch), f.response("Refreshed", 91, ""))
@@ -140,7 +140,7 @@ func (f updateVersionFixture) testRecovery(t *testing.T, mismatch string) {
 	assert.Equal(t, tftypes.NewValue(tftypes.String, "Retry"), state["name"])
 }
 
-func (f updateVersionFixture) requireUpdate(t *testing.T, api *mutationResponses, version, name string) {
+func (f updateVersionFixture) requireUpdate(t *testing.T, api *protocolResponses, version, name string) {
 	t.Helper()
 
 	body := api.requireRequest(t, http.MethodPut, f.endpoint, version)
@@ -187,7 +187,7 @@ func (f updateVersionFixture) checkRecoveryState(t *testing.T, response *tfproto
 
 // Both reads start from the failed PUT checkpoint. An unsuccessful refresh
 // must not replace that state or reintroduce a version.
-func (f updateVersionFixture) refreshTarget(t *testing.T, protocol tfprotov6.ProviderServer, api *mutationResponses, response *tfprotov6.ApplyResourceChangeResponse, mismatch string) *tfprotov6.ReadResourceResponse {
+func (f updateVersionFixture) refreshTarget(t *testing.T, protocol tfprotov6.ProviderServer, api *protocolResponses, response *tfprotov6.ApplyResourceChangeResponse, mismatch string) *tfprotov6.ReadResourceResponse {
 	t.Helper()
 
 	read := func() *tfprotov6.ReadResourceResponse {

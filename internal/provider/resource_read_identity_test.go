@@ -3,9 +3,7 @@ package provider_test
 import (
 	"maps"
 	"net/http"
-	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -21,6 +19,7 @@ type readEndpointCase struct {
 	schema           schema.Schema
 	prior, body      map[string]any
 	identity         map[string]string
+	sysID            string // Terraform attribute addressed by sys.id, if any.
 	absentWarning    string
 	absentDetail     string
 	endpoint, id     string
@@ -43,61 +42,78 @@ func TestResourceReadsRejectContradictoryEndpointBeforePublication(t *testing.T)
 	t.Parallel()
 
 	for _, test := range readEndpointCases(t) {
-		t.Run(test.name, func(t *testing.T) {
+		// Import and legacy state can reach Read without structured identity.
+		t.Run(test.name+"/without identity", func(t *testing.T) {
 			t.Parallel()
 
-			var requests atomic.Int64
-
-			body := testJSON(test.body)
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				requests.Add(1)
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, test.endpoint, r.URL.Path)
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(body))
-			}))
-			t.Cleanup(server.Close)
-			providerServer, err := makeTestAccProtoV6ProviderFactories(WithContentfulURL(server.URL), WithAccessToken("test-token"))["contentful"]()
-			require.NoError(t, err)
-			config, err := providerConfigDynamicValue(map[string]any{"url": server.URL, "access_token": "test-token"})
-			require.NoError(t, err)
-			configured, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{Config: &config})
-			require.NoError(t, err)
-			require.Empty(t, configured.Diagnostics)
-
-			values := test.priorState()
-			valueType := test.schema.Type().TerraformType(t.Context())
-			before, err := tftypes.ValueFromJSONWithOpts([]byte(testJSON(values)), valueType, tftypes.ValueFromJSONOpts{})
-			require.NoError(t, err)
-			current, err := tfprotov6.NewDynamicValue(valueType, before)
-			require.NoError(t, err)
-
-			private := privateVersionBytes(t, 31)
-			if test.pendingKey != "" {
-				private = []byte(testJSON(map[string][]byte{"version": []byte("31"), test.pendingKey: []byte("31")}))
-			}
-
-			result, err := providerServer.ReadResource(t.Context(), &tfprotov6.ReadResourceRequest{TypeName: "contentful_" + test.name, CurrentState: &current, Private: private})
-			require.NoError(t, err)
-			assert.EqualValues(t, 1, requests.Load())
-			assert.NotEmpty(t, result.Diagnostics)
-
-			for _, diagnostic := range result.Diagnostics {
-				assert.Equal(t, tfprotov6.DiagnosticSeverityError, diagnostic.Severity)
-				assert.Contains(t, diagnostic.Summary, "identity")
-
-				if test.diagnosticDetail != "" {
-					assert.Equal(t, test.diagnosticDetail, diagnostic.Detail)
-				}
-			}
-
-			require.NotNil(t, result.NewState)
-			after, err := result.NewState.Unmarshal(valueType)
-			require.NoError(t, err)
-			assert.True(t, before.Equal(after), "prior %s, returned %s", before, after)
-			assert.JSONEq(t, string(private), string(result.Private))
+			test.checkRejectedRead(t, "")
 		})
+
+		for attribute := range test.identity {
+			t.Run(test.name+"/"+attribute, func(t *testing.T) {
+				t.Parallel()
+
+				test.checkRejectedRead(t, attribute)
+			})
+		}
 	}
+}
+
+func (test readEndpointCase) checkRejectedRead(t *testing.T, mismatch string) {
+	t.Helper()
+
+	state := mutationEndpointDynamicValue(t, test.schema, test.priorState())
+
+	request := &tfprotov6.ReadResourceRequest{
+		TypeName: "contentful_" + test.name, CurrentState: &state, Private: privateVersionBytes(t, 31),
+	}
+	if test.pendingKey != "" {
+		request.Private = []byte(testJSON(map[string][]byte{"version": []byte("31"), test.pendingKey: []byte("31")}))
+	}
+
+	body := test.body
+	if mismatch != "" {
+		request.CurrentIdentity = &tfprotov6.ResourceIdentityData{
+			IdentityData: &tfprotov6.DynamicValue{JSON: []byte(testJSON(test.identity))},
+		}
+		body = endpointBodyWithMismatch(t, body, test.identity, test.sysID, mismatch)
+	}
+
+	api := &protocolResponses{bodies: []map[string]any{body}}
+	server := configuredProtocolServer(t, api)
+	result, err := server.ReadResource(t.Context(), request)
+	require.NoError(t, err)
+	api.requireRequest(t, http.MethodGet, test.endpoint, "")
+	require.NotEmpty(t, result.Diagnostics)
+
+	for _, diagnostic := range result.Diagnostics {
+		assert.Equal(t, tfprotov6.DiagnosticSeverityError, diagnostic.Severity)
+		assert.Contains(t, diagnostic.Summary, "identity")
+
+		if test.diagnosticDetail != "" {
+			assert.Equal(t, test.diagnosticDetail, diagnostic.Detail)
+		}
+	}
+
+	if mismatch != "" {
+		require.Len(t, result.Diagnostics, 1)
+		assert.Equal(t, tftypes.NewAttributePath().WithAttributeName(mismatch), result.Diagnostics[0].Attribute)
+		assertProtocolIdentity(t, result.NewIdentity, test.identity)
+	} else if result.NewIdentity != nil && result.NewIdentity.IdentityData != nil {
+		// A rejected response cannot establish a missing identity.
+		isNull, err := result.NewIdentity.IdentityData.IsNull()
+		require.NoError(t, err)
+		assert.True(t, isNull)
+	}
+
+	require.NotNil(t, result.NewState)
+	valueType := test.schema.Type().TerraformType(t.Context())
+	before, err := state.Unmarshal(valueType)
+	require.NoError(t, err)
+	after, err := result.NewState.Unmarshal(valueType)
+	require.NoError(t, err)
+	assert.True(t, before.Equal(after), "prior %s, returned %s", before, after)
+	assert.JSONEq(t, string(request.Private), string(result.Private))
 }
 
 func readEndpointBody(kind string, fields map[string]any) map[string]any {
@@ -134,6 +150,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/app_definitions/app/actions/action",
 			id:       "org/app/action",
 
+			sysID:    "app_action_id",
 			identity: map[string]string{"organization_id": "org", "app_definition_id": "app", "app_action_id": "action"},
 		},
 		{
@@ -156,6 +173,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			id:         "space/environment/type",
 			pendingKey: "pending_activation_version",
 
+			sysID:         "content_type_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "content_type_id": "type"},
 			absentWarning: "Failed to read content type",
 		},
@@ -168,6 +186,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			id:         "space/environment/entry",
 			pendingKey: "pending_publication_version",
 
+			sysID:         "entry_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "entry_id": "entry"},
 			absentWarning: "Failed to read entry",
 		},
@@ -190,6 +209,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/environments/environment/locales/locale",
 			id:       "space/environment/locale",
 
+			sysID:         "locale_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "locale_id": "locale"},
 			absentWarning: "Failed to read locale",
 		},
@@ -201,6 +221,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/users/me/access_tokens/token",
 			id:       "token",
 
+			sysID:         "id",
 			identity:      map[string]string{"id": "token"},
 			absentWarning: "Failed to read personal access token",
 		},
@@ -212,6 +233,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/preview_environments/preview",
 			id:       "space/preview",
 
+			sysID:         "preview_environment_id",
 			identity:      map[string]string{"space_id": "space", "preview_environment_id": "preview"},
 			absentWarning: "Content preview platform not found",
 		},
@@ -235,6 +257,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/roles/role",
 			id:       "space/role",
 
+			sysID:         "role_id",
 			identity:      map[string]string{"space_id": "space", "role_id": "role"},
 			absentWarning: "Failed to read role",
 		},
@@ -246,6 +269,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/taxonomy/concepts/concept",
 			id:       "org/concept",
 
+			sysID:    "concept_id",
 			identity: map[string]string{"organization_id": "org", "concept_id": "concept"},
 		},
 		{
@@ -256,6 +280,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/taxonomy/concept-schemes/scheme",
 			id:       "org/scheme",
 
+			sysID:    "concept_scheme_id",
 			identity: map[string]string{"organization_id": "org", "concept_scheme_id": "scheme"},
 		},
 		{
@@ -266,6 +291,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/webhook_definitions/webhook",
 			id:       "space/webhook",
 
+			sysID:         "webhook_id",
 			identity:      map[string]string{"space_id": "space", "webhook_id": "webhook"},
 			absentWarning: "Failed to read webhook",
 			absentDetail:  "HTTP 404. Contentful reported that the webhook does not exist.",
@@ -289,6 +315,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/app_definitions/app",
 			id:       "org/app",
 
+			sysID:         "app_definition_id",
 			identity:      map[string]string{"organization_id": "org", "app_definition_id": "app"},
 			absentWarning: "Failed to read app definition",
 		},
@@ -311,6 +338,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			prior:    map[string]any{"jwk": jwk},
 			body:     readEndpointBody("AppKey", map[string]any{"jwk": jwk}),
 
+			sysID:         "key_kid",
 			identity:      map[string]string{"organization_id": "org", "app_definition_id": "app", "key_kid": "key"},
 			absentWarning: "Failed to read app key",
 		},
@@ -333,6 +361,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/api_keys/key",
 			id:       "space/key",
 
+			sysID:         "api_key_id",
 			identity:      map[string]string{"space_id": "space", "api_key_id": "key"},
 			absentWarning: "Failed to read delivery API key",
 		},
@@ -344,6 +373,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/environments/environment",
 			id:       "space/environment",
 
+			sysID:         "environment_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment"},
 			absentWarning: "Failed to read environment",
 		},
@@ -355,6 +385,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/environment_aliases/alias",
 			id:       "space/alias",
 
+			sysID:         "environment_alias_id",
 			identity:      map[string]string{"space_id": "space", "environment_alias_id": "alias"},
 			absentWarning: "Failed to read environment alias",
 		},
@@ -366,6 +397,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/environments/environment/extensions/extension",
 			id:       "space/environment/extension",
 
+			sysID:         "extension_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "extension_id": "extension"},
 			absentWarning: "Failed to read extension",
 		},
@@ -388,6 +420,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/app_definitions/app/resource_provider/resource_types/provider:type",
 			id:       "org/app/provider:type",
 
+			sysID:         "resource_type_id",
 			identity:      map[string]string{"organization_id": "org", "app_definition_id": "app", "resource_type_id": "provider:type"},
 			absentWarning: "Failed to read resource type definition",
 		},
@@ -410,6 +443,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/environments/environment/tags/tag",
 			id:       "space/environment/tag",
 
+			sysID:         "tag_id",
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "tag_id": "tag"},
 			absentWarning: "Failed to read tag",
 		},
@@ -421,6 +455,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/organizations/org/teams/team",
 			id:       "org/team",
 
+			sysID:         "team_id",
 			identity:      map[string]string{"organization_id": "org", "team_id": "team"},
 			absentWarning: "Failed to read team",
 		},
@@ -432,6 +467,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			endpoint: "/spaces/space/team_space_memberships/membership",
 			id:       "space/membership",
 
+			sysID:         "team_space_membership_id",
 			identity:      map[string]string{"space_id": "space", "team_space_membership_id": "membership"},
 			absentWarning: "Failed to read team space membership",
 		},
