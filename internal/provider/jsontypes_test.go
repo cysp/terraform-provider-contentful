@@ -1,11 +1,14 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"testing"
+	"unicode/utf8"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/text/unicode/norm"
 )
 
 func TestNormalizeJSON(t *testing.T) {
@@ -15,46 +18,6 @@ func TestNormalizeJSON(t *testing.T) {
 		input    string
 		expected string
 	}{
-		"already normalized": {
-			input:    `{"key":"value"}`,
-			expected: `{"key":"value"}`,
-		},
-		"extra whitespace": {
-			input:    `{  "key"  :  "value"  }`,
-			expected: `{"key":"value"}`,
-		},
-		"different property order": {
-			input:    `{"b":"2","a":"1"}`,
-			expected: `{"a":"1","b":"2"}`,
-		},
-		"nested object": {
-			input:    `{"outer":{"inner":"value"}}`,
-			expected: `{"outer":{"inner":"value"}}`,
-		},
-		"array": {
-			input:    `[1,2,3]`,
-			expected: `[1,2,3]`,
-		},
-		"empty array": {
-			input:    `[ ]`,
-			expected: `[]`,
-		},
-		"empty object": {
-			input:    `{ }`,
-			expected: `{}`,
-		},
-		"string": {
-			input:    ` "value" `,
-			expected: `"value"`,
-		},
-		"boolean": {
-			input:    ` true `,
-			expected: `true`,
-		},
-		"null": {
-			input:    ` null `,
-			expected: `null`,
-		},
 		"keys and values escape HTML and control characters": {
 			input:    `{"a<b&c>d\"\\\n":"e<f&g>h\"\\\t"}`,
 			expected: `{"a\u003cb\u0026c\u003ed\"\\\n":"e\u003cf\u0026g\u003eh\"\\\t"}`,
@@ -99,51 +62,6 @@ func TestNormalizeJSON(t *testing.T) {
 			input:    "\"\u2028\u2029\"",
 			expected: `"\u2028\u2029"`,
 		},
-		"integer beyond float64 exact range": {
-			input:    `{"value":9007199254740993}`,
-			expected: `{"value":9007199254740993}`,
-		},
-		"high precision decimal": {
-			input:    `{"value":0.12345678901234567890123456789}`,
-			expected: `{"value":0.12345678901234567890123456789}`,
-		},
-		"exponent notation": {
-			input:    `{"value":1.234567890123456789e+100}`,
-			expected: `{"value":1.234567890123456789e+100}`,
-		},
-		"negative zero": {
-			input:    `{"value":-0}`,
-			expected: `{"value":-0}`,
-		},
-		"invalid JSON": {
-			input:    `{invalid}`,
-			expected: `{invalid}`,
-		},
-		"trailing JSON": {
-			input:    `{"value":1} {"value":2}`,
-			expected: `{"value":1} {"value":2}`,
-		},
-		"trailing malformed JSON": {
-			input:    `true {`,
-			expected: `true {`,
-		},
-		"invalid nested object": {
-			input:    `{"a":{"b":invalid}}`,
-			expected: `{"a":{"b":invalid}}`,
-		},
-		"invalid nested array": {
-			input:    `{"a":[true,invalid]}`,
-			expected: `{"a":[true,invalid]}`,
-		},
-		"incomplete nested structure": {
-			input:    `{"a":[{"b":true}`,
-			expected: `{"a":[{"b":true}`,
-		},
-		"empty input": {},
-		"whitespace-only input": {
-			input:    " \n\t ",
-			expected: " \n\t ",
-		},
 	}
 
 	for name, testCase := range tests {
@@ -156,4 +74,44 @@ func TestNormalizeJSON(t *testing.T) {
 			require.Equal(t, jsontypes.NewNormalizedValue(testCase.expected), NewNormalizedJSONValue([]byte(testCase.input)))
 		})
 	}
+}
+
+// Exercise the JSON boundary directly, including inputs that could never
+// survive decoding as a complete CMA response.
+func FuzzNormalizeJSON(f *testing.F) {
+	for _, input := range []string{
+		`{"key":"value"}`, `{  "key"  :  "value"  }`, `{"b":"2","a":"1"}`, `{"outer":{"inner":"value"}}`,
+		`[1,2,3]`, `[ ]`, `{ }`, ` "value" `, ` true `, ` null `,
+		`{"value":9007199254740993}`, `{"value":0.12345678901234567890123456789}`,
+		`{"value":1.234567890123456789e+100}`, `{"value":-0}`,
+		`{invalid}`, `{"value":1} {"value":2}`, `true {`, `{"a":{"b":invalid}}`,
+		`{"a":[true,invalid]}`, `{"a":[{"b":true}`, "", " \n\t ",
+		`{"e\u0301":"🌸","é":"\ud800\ud800\udc00"}`, "{\"\xff\":1,\"�\":2}",
+	} {
+		f.Add(input)
+	}
+
+	f.Fuzz(func(t *testing.T, input string) {
+		raw := []byte(input)
+		actual := NormalizeJSON(raw)
+		require.Equal(t, jsontypes.NewNormalizedValue(actual), NewNormalizedJSONValue(raw))
+
+		if !json.Valid(raw) {
+			require.Equal(t, input, actual)
+
+			return
+		}
+
+		// Compare decoded values with exact numeric tokens even when the
+		// original spelling would be changed by Terraform's NFC conversion.
+		want := canonicalModelJSON(t, raw)
+		if norm.NFC.IsNormal(want) {
+			require.Equal(t, string(want), actual)
+		} else {
+			require.Equal(t, len(actual), utf8.RuneCountInString(actual))
+			require.Equal(t, want, canonicalModelJSON(t, []byte(actual)))
+		}
+
+		require.Equal(t, actual, NormalizeJSON([]byte(actual)))
+	})
 }
