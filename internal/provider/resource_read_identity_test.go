@@ -76,7 +76,7 @@ func (test readEndpointCase) checkRejectedRead(t *testing.T, mismatch string) {
 		request.CurrentIdentity = &tfprotov6.ResourceIdentityData{
 			IdentityData: &tfprotov6.DynamicValue{JSON: []byte(testJSON(test.identity))},
 		}
-		body = endpointBodyWithMismatch(t, body, test.identity, test.sysID, mismatch)
+		body = endpointResponse(t, body, test.identity, test.sysID, mismatch)
 	}
 
 	api := &protocolResponses{bodies: []map[string]any{body}}
@@ -116,23 +116,6 @@ func (test readEndpointCase) checkRejectedRead(t *testing.T, mismatch string) {
 	assert.JSONEq(t, string(request.Private), string(result.Private))
 }
 
-func readEndpointBody(kind string, fields map[string]any) map[string]any {
-	link := func(kind, id string) map[string]any {
-		return map[string]any{"sys": map[string]any{"type": "Link", "linkType": kind, "id": id}}
-	}
-	body := maps.Clone(fields)
-	body["sys"] = map[string]any{
-		"type": kind, "id": "returned-id", "version": 73, "visibility": "private",
-		"space": link("Space", "other-space"), "environment": link("Environment", "other-environment"),
-		"contentType":  link("ContentType", "other-type"),
-		"organization": link("Organization", "other-organization"), "appDefinition": link("AppDefinition", "other-app"),
-		"resourceProvider": link("ResourceProvider", "returned-provider"), "team": link("Team", "returned-team"),
-		"createdBy": link("User", "user"), "updatedBy": link("User", "user"), "status": link("Status", "ready"),
-	}
-
-	return body
-}
-
 //nolint:maintidx // One literal table independently covers every registered managed Read endpoint.
 func readEndpointCases(t *testing.T) []readEndpointCase {
 	t.Helper()
@@ -146,7 +129,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "app_action",
 			schema:   AppActionResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "category": "Custom", "type": "endpoint"},
-			body:     readEndpointBody("AppAction", map[string]any{"name": "Returned", "category": "Custom", "type": "endpoint"}),
+			body:     endpointBody("AppAction", map[string]any{"name": "Returned", "category": "Custom", "type": "endpoint"}),
 			endpoint: "/organizations/org/app_definitions/app/actions/action",
 			id:       "org/app/action",
 
@@ -158,7 +141,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			diagnosticDetail: "The response parent differs from the addressed singleton. Review the subscription before applying again.",
 			schema:           AppEventSubscriptionResourceSchema(ctx),
 			prior:            map[string]any{"topics": []any{"Entry.create"}},
-			body:             readEndpointBody("AppEventSubscription", map[string]any{"topics": []any{"Entry.delete"}}),
+			body:             endpointBody("AppEventSubscription", map[string]any{"topics": []any{"Entry.delete"}}),
 			endpoint:         "/organizations/org/app_definitions/app/event_subscription",
 			id:               "org/app",
 
@@ -168,7 +151,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:       "content_type",
 			schema:     ContentTypeResourceSchema(ctx),
 			prior:      map[string]any{"name": "Prior", "fields": []any{}},
-			body:       readEndpointBody("ContentType", map[string]any{"name": "Returned", "displayField": nil, "fields": []any{}}),
+			body:       endpointBody("ContentType", map[string]any{"name": "Returned", "displayField": nil, "fields": []any{}}),
 			endpoint:   "/spaces/space/environments/environment/content_types/type",
 			id:         "space/environment/type",
 			pendingKey: "pending_activation_version",
@@ -181,7 +164,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:       "entry",
 			schema:     EntryResourceSchema(ctx),
 			prior:      map[string]any{"content_type_id": "type", "fields": map[string]any{}},
-			body:       readEndpointBody("Entry", map[string]any{"fields": map[string]any{}}),
+			body:       endpointBody("Entry", map[string]any{"fields": map[string]any{}}),
 			endpoint:   "/spaces/space/environments/environment/entries/entry",
 			id:         "space/environment/entry",
 			pendingKey: "pending_publication_version",
@@ -194,7 +177,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "editor_interface",
 			schema:   EditorInterfaceResourceSchema(ctx),
 			prior:    map[string]any{"controls": []any{}},
-			body:     readEndpointBody("EditorInterface", map[string]any{"controls": []any{}}),
+			body:     endpointBody("EditorInterface", map[string]any{"controls": []any{}}),
 			endpoint: "/spaces/space/environments/environment/content_types/type/editor_interface",
 			id:       "space/environment/type",
 
@@ -205,7 +188,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "locale",
 			schema:   LocaleResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "code": "en-US"},
-			body:     readEndpointBody("Locale", map[string]any{"name": "Returned", "code": "en-US", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": true}),
+			body:     endpointBody("Locale", map[string]any{"name": "Returned", "code": "en-US", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": true}),
 			endpoint: "/spaces/space/environments/environment/locales/locale",
 			id:       "space/environment/locale",
 
@@ -217,7 +200,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "personal_access_token",
 			schema:   PersonalAccessTokenResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "scopes": []any{"content_management_manage"}},
-			body:     readEndpointBody("PersonalAccessToken", map[string]any{"name": "Returned", "scopes": []any{"content_management_manage"}}),
+			body:     endpointBody("PersonalAccessToken", map[string]any{"name": "Returned", "scopes": []any{"content_management_manage"}}),
 			endpoint: "/users/me/access_tokens/token",
 			id:       "token",
 
@@ -229,7 +212,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "preview_environment",
 			schema:   PreviewEnvironmentResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "description": ""},
-			body:     readEndpointBody("PreviewEnvironment", map[string]any{"name": "Returned", "description": "", "configurations": []any{}}),
+			body:     endpointBody("PreviewEnvironment", map[string]any{"name": "Returned", "description": "", "configurations": []any{}}),
 			endpoint: "/spaces/space/preview_environments/preview",
 			id:       "space/preview",
 
@@ -241,7 +224,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "live_preview_variables",
 			schema:   LivePreviewVariablesResourceSchema(ctx),
 			prior:    map[string]any{"variables": testJSON(map[string]any{"prior": "value"})},
-			body:     readEndpointBody("LivePreviewVariables", map[string]any{"variables": map[string]any{"returned": "value"}}),
+			body:     endpointBody("LivePreviewVariables", map[string]any{"variables": map[string]any{"returned": "value"}}),
 			endpoint: "/spaces/space/environments/environment/live_preview/variables",
 			id:       "space/environment",
 
@@ -253,7 +236,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "role",
 			schema:   RoleResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "permissions": map[string]any{}},
-			body:     readEndpointBody("Role", map[string]any{"name": "Returned", "permissions": map[string]any{}}),
+			body:     endpointBody("Role", map[string]any{"name": "Returned", "permissions": map[string]any{}}),
 			endpoint: "/spaces/space/roles/role",
 			id:       "space/role",
 
@@ -265,7 +248,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "taxonomy_concept",
 			schema:   TaxonomyConceptResourceSchema(ctx),
 			prior:    map[string]any{"pref_label": map[string]any{"en-US": "Prior"}},
-			body:     readEndpointBody("TaxonomyConcept", map[string]any{"prefLabel": map[string]any{"en-US": "Returned"}, "conceptSchemes": []any{}}),
+			body:     endpointBody("TaxonomyConcept", map[string]any{"prefLabel": map[string]any{"en-US": "Returned"}, "conceptSchemes": []any{}}),
 			endpoint: "/organizations/org/taxonomy/concepts/concept",
 			id:       "org/concept",
 
@@ -276,7 +259,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "taxonomy_concept_scheme",
 			schema:   TaxonomyConceptSchemeResourceSchema(ctx),
 			prior:    map[string]any{"pref_label": map[string]any{"en-US": "Prior"}},
-			body:     readEndpointBody("TaxonomyConceptScheme", map[string]any{"prefLabel": map[string]any{"en-US": "Returned"}, "topConcepts": []any{}, "concepts": []any{}, "totalConcepts": 0}),
+			body:     endpointBody("TaxonomyConceptScheme", map[string]any{"prefLabel": map[string]any{"en-US": "Returned"}, "topConcepts": []any{}, "concepts": []any{}, "totalConcepts": 0}),
 			endpoint: "/organizations/org/taxonomy/concept-schemes/scheme",
 			id:       "org/scheme",
 
@@ -287,7 +270,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "webhook",
 			schema:   WebhookResourceSchema(ctx),
 			prior:    map[string]any{"name": "Prior", "url": "https://example.test/prior", "topics": []any{"Entry.create"}},
-			body:     readEndpointBody("WebhookDefinition", map[string]any{"name": "Returned", "url": "https://example.test/returned", "topics": []any{"Entry.delete"}}),
+			body:     endpointBody("WebhookDefinition", map[string]any{"name": "Returned", "url": "https://example.test/returned", "topics": []any{"Entry.delete"}}),
 			endpoint: "/spaces/space/webhook_definitions/webhook",
 			id:       "space/webhook",
 
@@ -300,7 +283,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "webhook_signing_secret",
 			schema:   WebhookSigningSecretResourceSchema(ctx),
 			prior:    map[string]any{"value": secret},
-			body:     readEndpointBody("WebhookSigningSecret", map[string]any{"redactedValue": "****"}),
+			body:     endpointBody("WebhookSigningSecret", map[string]any{"redactedValue": "****"}),
 			endpoint: "/spaces/space/webhook_settings/signing_secret",
 			id:       "space",
 
@@ -311,7 +294,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "app_definition",
 			schema:   AppDefinitionResourceSchema(ctx),
 			prior:    map[string]any{"name": "Planned", "locations": []any{}},
-			body:     readEndpointBody("AppDefinition", map[string]any{"name": "Returned", "locations": []any{}}),
+			body:     endpointBody("AppDefinition", map[string]any{"name": "Returned", "locations": []any{}}),
 			endpoint: "/organizations/org/app_definitions/app",
 			id:       "org/app",
 
@@ -323,7 +306,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "app_installation",
 			schema:   AppInstallationResourceSchema(ctx),
 			prior:    map[string]any{"parameters": map[string]string{"value": `"planned"`}},
-			body:     readEndpointBody("AppInstallation", map[string]any{"parameters": map[string]string{"value": "returned"}}),
+			body:     endpointBody("AppInstallation", map[string]any{"parameters": map[string]string{"value": "returned"}}),
 			endpoint: "/spaces/space/environments/environment/app_installations/app",
 			id:       "space/environment/app",
 
@@ -336,7 +319,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			id:       "org/app/key",
 			schema:   AppKeyResourceSchema(ctx),
 			prior:    map[string]any{"jwk": jwk},
-			body:     readEndpointBody("AppKey", map[string]any{"jwk": jwk}),
+			body:     endpointBody("AppKey", map[string]any{"jwk": jwk}),
 
 			sysID:         "key_kid",
 			identity:      map[string]string{"organization_id": "org", "app_definition_id": "app", "key_kid": "key"},
@@ -346,7 +329,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "app_signing_secret",
 			schema:   AppSigningSecretResourceSchema(ctx),
 			prior:    map[string]any{"value": secret},
-			body:     readEndpointBody("AppSigningSecret", map[string]any{"redactedValue": "****aaaa"}),
+			body:     endpointBody("AppSigningSecret", map[string]any{"redactedValue": "****aaaa"}),
 			endpoint: "/organizations/org/app_definitions/app/signing_secret",
 			id:       "org/app",
 
@@ -357,7 +340,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "delivery_api_key",
 			schema:   DeliveryAPIKeyResourceSchema(ctx),
 			prior:    map[string]any{"name": "Planned", "environments": []any{}},
-			body:     readEndpointBody("ApiKey", map[string]any{"name": "Returned", "description": "", "accessToken": "returned-token", "environments": []any{}, "preview_api_key": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "PreviewApiKey", "id": "preview"}}}),
+			body:     endpointBody("ApiKey", map[string]any{"name": "Returned", "description": "", "accessToken": "returned-token", "environments": []any{}, "preview_api_key": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "PreviewApiKey", "id": "preview"}}}),
 			endpoint: "/spaces/space/api_keys/key",
 			id:       "space/key",
 
@@ -369,7 +352,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "environment",
 			schema:   EnvironmentResourceSchema(ctx),
 			prior:    map[string]any{"name": "Planned"},
-			body:     readEndpointBody("Environment", map[string]any{"name": "Returned"}),
+			body:     endpointBody("Environment", map[string]any{"name": "Returned"}),
 			endpoint: "/spaces/space/environments/environment",
 			id:       "space/environment",
 
@@ -381,7 +364,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "environment_alias",
 			schema:   EnvironmentAliasResourceSchema(ctx),
 			prior:    map[string]any{"target_environment_id": "target"},
-			body:     readEndpointBody("EnvironmentAlias", map[string]any{"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "returned-target"}}}),
+			body:     endpointBody("EnvironmentAlias", map[string]any{"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "returned-target"}}}),
 			endpoint: "/spaces/space/environment_aliases/alias",
 			id:       "space/alias",
 
@@ -393,7 +376,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "extension",
 			schema:   ExtensionResourceSchema(ctx),
 			prior:    map[string]any{"extension": map[string]any{"name": "Planned", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
-			body:     readEndpointBody("Extension", map[string]any{"extension": map[string]any{"name": "Returned", "srcdoc": "<p>returned</p>", "fieldTypes": []any{}, "sidebar": false}}),
+			body:     endpointBody("Extension", map[string]any{"extension": map[string]any{"name": "Returned", "srcdoc": "<p>returned</p>", "fieldTypes": []any{}, "sidebar": false}}),
 			endpoint: "/spaces/space/environments/environment/extensions/extension",
 			id:       "space/environment/extension",
 
@@ -405,7 +388,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "resource_provider",
 			schema:   ResourceProviderResourceSchema(ctx),
 			prior:    map[string]any{"resource_provider_id": "provider", "function_id": "planned-function"},
-			body:     readEndpointBody("ResourceProvider", map[string]any{"type": "function", "function": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Function", "id": "returned-function"}}}),
+			body:     endpointBody("ResourceProvider", map[string]any{"type": "function", "function": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Function", "id": "returned-function"}}}),
 			endpoint: "/organizations/org/app_definitions/app/resource_provider",
 			id:       "org/app",
 
@@ -416,7 +399,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "resource_type",
 			schema:   ResourceTypeResourceSchema(ctx),
 			prior:    map[string]any{"resource_provider_id": "provider", "name": "Planned", "default_field_mapping": map[string]any{"title": "title"}},
-			body:     readEndpointBody("ResourceType", map[string]any{"name": "Returned", "defaultFieldMapping": map[string]any{"title": "returned-title"}}),
+			body:     endpointBody("ResourceType", map[string]any{"name": "Returned", "defaultFieldMapping": map[string]any{"title": "returned-title"}}),
 			endpoint: "/organizations/org/app_definitions/app/resource_provider/resource_types/provider:type",
 			id:       "org/app/provider:type",
 
@@ -428,7 +411,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "space_enablements",
 			schema:   SpaceEnablementsResourceSchema(ctx),
 			prior:    map[string]any{"cross_space_links": false, "space_templates": false},
-			body:     readEndpointBody("SpaceEnablement", map[string]any{"crossSpaceLinks": map[string]any{"enabled": true}, "spaceTemplates": map[string]any{"enabled": true}}),
+			body:     endpointBody("SpaceEnablement", map[string]any{"crossSpaceLinks": map[string]any{"enabled": true}, "spaceTemplates": map[string]any{"enabled": true}}),
 			endpoint: "/spaces/space/enablements",
 			id:       "space",
 
@@ -439,7 +422,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "tag",
 			schema:   TagResourceSchema(ctx),
 			prior:    map[string]any{"name": "Planned", "visibility": "private"},
-			body:     readEndpointBody("Tag", map[string]any{"name": "Returned"}),
+			body:     endpointBody("Tag", map[string]any{"name": "Returned"}),
 			endpoint: "/spaces/space/environments/environment/tags/tag",
 			id:       "space/environment/tag",
 
@@ -451,7 +434,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "team",
 			schema:   TeamResourceSchema(ctx),
 			prior:    map[string]any{"name": "Planned"},
-			body:     readEndpointBody("Team", map[string]any{"name": "Returned", "description": ""}),
+			body:     endpointBody("Team", map[string]any{"name": "Returned", "description": ""}),
 			endpoint: "/organizations/org/teams/team",
 			id:       "org/team",
 
@@ -463,7 +446,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			name:     "team_space_membership",
 			schema:   TeamSpaceMembershipResourceSchema(ctx),
 			prior:    map[string]any{"team_id": "team", "admin": false, "roles": []any{}},
-			body:     readEndpointBody("TeamSpaceMembership", map[string]any{"admin": true, "roles": []any{}}),
+			body:     endpointBody("TeamSpaceMembership", map[string]any{"admin": true, "roles": []any{}}),
 			endpoint: "/spaces/space/team_space_memberships/membership",
 			id:       "space/membership",
 

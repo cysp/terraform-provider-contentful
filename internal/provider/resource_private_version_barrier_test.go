@@ -3,9 +3,7 @@ package provider_test
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"strconv"
-	"sync/atomic"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -27,201 +25,100 @@ type privateVersionState struct {
 	expectedSummary string
 }
 
-type privateVersionRequest struct {
-	method, path, version string
-	versionPresent        bool
-}
-
-type privateVersionForwardingCase struct {
-	requiredPrivateVersionResourceCase
-
-	method string
-	path   string
-}
-
 func TestPrivateVersionValuesAreForwardedToRepresentativeMutations(t *testing.T) {
 	t.Parallel()
 
-	selected := map[string]struct {
-		method string
-		path   string
-	}{
-		"delivery API key update": {method: http.MethodPut, path: "/spaces/space/api_keys/key"},
-		"preview environment update": {
-			method: http.MethodPut,
-			path:   "/spaces/space/preview_environments/preview",
-		},
-		"webhook update": {method: http.MethodPut, path: "/spaces/space/webhook_definitions/webhook"},
-		"tag update":     {method: http.MethodPut, path: "/spaces/space/environments/environment/tags/tag"},
-		"locale update":  {method: http.MethodPut, path: "/spaces/space/environments/environment/locales/locale"},
-	}
-
-	var cases []privateVersionForwardingCase
-
-	for _, test := range requiredPrivateVersionResourceCases(t) {
-		expected, ok := selected[test.name]
-		if ok {
-			cases = append(cases, privateVersionForwardingCase{
-				requiredPrivateVersionResourceCase: test, method: expected.method, path: expected.path,
-			})
-			delete(selected, test.name)
-		}
-	}
-
-	require.Empty(t, selected, "missing representative private version resource cases")
-
-	cases = append(cases,
-		privateVersionForwardingCase{
+	// Taxonomy deletes may fetch a missing version, so they only participate
+	// in the forwarding check, not the required-version barrier below.
+	cases := append(requiredPrivateVersionResourceCases(t),
+		requiredPrivateVersionResourceCase{
 			name: "taxonomy concept delete", typeName: "contentful_taxonomy_concept",
 			resourceSchema: TaxonomyConceptResourceSchema(t.Context()), model: taxonomyConceptDeleteState(), delete: true,
-			method: http.MethodDelete, path: "/organizations/organization-id/taxonomy/concepts/concept",
+			forwardPath: "/organizations/organization-id/taxonomy/concepts/concept",
 		},
-		privateVersionForwardingCase{
+		requiredPrivateVersionResourceCase{
 			name: "taxonomy concept scheme delete", typeName: "contentful_taxonomy_concept_scheme",
 			resourceSchema: TaxonomyConceptSchemeResourceSchema(t.Context()), model: taxonomyConceptSchemeDeleteState(), delete: true,
-			method: http.MethodDelete, path: "/organizations/organization-id/taxonomy/concept-schemes/scheme",
+			forwardPath: "/organizations/organization-id/taxonomy/concept-schemes/scheme",
 		},
 	)
 
 	for _, test := range cases {
+		if test.forwardPath == "" {
+			continue
+		}
+
 		for _, version := range []int{0, -1} {
 			t.Run(test.name+"/version "+strconv.Itoa(version), func(t *testing.T) {
 				t.Parallel()
 
-				var requests []privateVersionRequest
+				api := &protocolResponses{bodies: []map[string]any{nil}}
+				test.apply(t, api, privateVersionBytes(t, version))
 
-				testServer := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-					_, versionPresent := request.Header["X-Contentful-Version"]
-					requests = append(requests, privateVersionRequest{
-						method: request.Method, path: request.URL.Path,
-						version: request.Header.Get("X-Contentful-Version"), versionPresent: versionPresent,
-					})
-
-					response.WriteHeader(http.StatusNoContent)
-				}))
-				t.Cleanup(testServer.Close)
-
-				providerServer, err := makeTestAccProtoV6ProviderFactories(
-					WithContentfulURL(testServer.URL),
-					WithAccessToken("test-token"),
-				)["contentful"]()
-				require.NoError(t, err)
-
-				providerConfig, err := providerConfigDynamicValue(map[string]any{
-					"url":          tftypes.UnknownValue,
-					"access_token": tftypes.UnknownValue,
-				})
-				require.NoError(t, err)
-
-				configureResponse, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{
-					Config: &providerConfig,
-				})
-				require.NoError(t, err)
-				require.Empty(t, configureResponse.Diagnostics)
-
-				state := resourceModelDynamicValue(t, test.resourceSchema, test.model)
-
-				plannedState := state
-				if test.plannedModel != nil {
-					plannedState = resourceModelDynamicValue(t, test.resourceSchema, test.plannedModel)
-				}
-
+				method := http.MethodPut
 				if test.delete {
-					plannedState = nullResourceDynamicValue(t, test.resourceSchema)
+					method = http.MethodDelete
 				}
 
-				_, err = providerServer.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
-					TypeName: test.typeName, PriorState: &state, PlannedState: &plannedState,
-					Config: &plannedState, PlannedPrivate: privateVersionBytes(t, version),
-				})
-				require.NoError(t, err)
-				require.Equal(t, []privateVersionRequest{{
-					method: test.method, path: test.path, version: strconv.Itoa(version), versionPresent: true,
-				}}, requests)
+				api.requireRequest(t, method, test.forwardPath, strconv.Itoa(version))
 			})
 		}
 	}
 }
 
-//nolint:tparallel // Resource subtests intentionally share a serial HTTP request journal.
 func TestRequiredPrivateVersionErrorsStopBeforeMutation(t *testing.T) {
 	t.Parallel()
-
-	var requestCount atomic.Int64
-
-	testServer := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-		requestCount.Add(1)
-		http.Error(response, "unexpected Contentful request", http.StatusInternalServerError)
-	}))
-	t.Cleanup(testServer.Close)
-
-	providerServer, err := makeTestAccProtoV6ProviderFactories(
-		WithContentfulURL(testServer.URL),
-		WithAccessToken("test-token"),
-	)["contentful"]()
-	require.NoError(t, err)
-
-	providerConfig, err := providerConfigDynamicValue(map[string]any{
-		"url":          tftypes.UnknownValue,
-		"access_token": tftypes.UnknownValue,
-	})
-	require.NoError(t, err)
-
-	configureResponse, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{
-		Config: &providerConfig,
-	})
-	require.NoError(t, err)
-	require.Empty(t, configureResponse.Diagnostics)
 
 	malformedPrivate, err := json.Marshal(map[string][]byte{"version": []byte(testJSON("invalid"))})
 	require.NoError(t, err)
 
-	// Subtests share one request journal so they deliberately remain serial.
-	//nolint:paralleltest
-	for _, test := range requiredPrivateVersionResourceCases(t) {
-		t.Run(test.name, func(t *testing.T) {
-			state := resourceModelDynamicValue(t, test.resourceSchema, test.model)
-
-			plannedState := state
-			if test.plannedModel != nil {
-				plannedState = resourceModelDynamicValue(t, test.resourceSchema, test.plannedModel)
-			}
-
-			if test.delete {
-				plannedState = nullResourceDynamicValue(t, test.resourceSchema)
-			}
-
-			privateStates := []privateVersionState{
-				{name: "missing", value: []byte(testJSON(map[string]any{})), expectedSummary: "Private version is unavailable"},
-				{name: "malformed", value: malformedPrivate, expectedSummary: "Failed to unmarshal value"},
-			}
-
-			for _, privateState := range privateStates {
-				t.Run(privateState.name, func(t *testing.T) {
-					requestCount.Store(0)
-
-					response, err := providerServer.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
-						TypeName:       test.typeName,
-						PriorState:     &state,
-						PlannedState:   &plannedState,
-						Config:         &plannedState,
-						PlannedPrivate: privateState.value,
-					})
-					require.NoError(t, err)
-					require.NotEmpty(t, response.Diagnostics)
-					assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
-
-					diagnosticSummaries := make([]string, 0, len(response.Diagnostics))
-					for _, diagnostic := range response.Diagnostics {
-						diagnosticSummaries = append(diagnosticSummaries, diagnostic.Summary)
-					}
-
-					assert.Contains(t, diagnosticSummaries, privateState.expectedSummary)
-					assert.Zero(t, requestCount.Load())
-				})
-			}
-		})
+	privateStates := []privateVersionState{
+		{name: "missing", value: []byte(testJSON(map[string]any{})), expectedSummary: "Private version is unavailable"},
+		{name: "malformed", value: malformedPrivate, expectedSummary: "Failed to unmarshal value"},
 	}
+
+	for _, test := range requiredPrivateVersionResourceCases(t) {
+		for _, privateState := range privateStates {
+			t.Run(test.name+"/"+privateState.name, func(t *testing.T) {
+				t.Parallel()
+
+				api := &protocolResponses{}
+				response := test.apply(t, api, privateState.value)
+				api.requireNoRequests(t)
+				require.NotEmpty(t, response.Diagnostics)
+				assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+
+				var summaries []string
+				for _, diagnostic := range response.Diagnostics {
+					summaries = append(summaries, diagnostic.Summary)
+				}
+
+				assert.Contains(t, summaries, privateState.expectedSummary)
+			})
+		}
+	}
+}
+
+func (test requiredPrivateVersionResourceCase) apply(t *testing.T, api *protocolResponses, private []byte) *tfprotov6.ApplyResourceChangeResponse {
+	t.Helper()
+
+	server := configuredProtocolServer(t, api)
+	state := resourceModelDynamicValue(t, test.resourceSchema, test.model)
+	plan := state
+
+	switch {
+	case test.delete:
+		plan = nullResourceDynamicValue(t, test.resourceSchema)
+	case test.plannedModel != nil:
+		plan = resourceModelDynamicValue(t, test.resourceSchema, test.plannedModel)
+	}
+
+	response, err := server.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: test.typeName, PriorState: &state, PlannedState: &plan, Config: &plan, PlannedPrivate: private,
+	})
+	require.NoError(t, err)
+
+	return response
 }
 
 type requiredPrivateVersionResourceCase struct {
@@ -231,6 +128,7 @@ type requiredPrivateVersionResourceCase struct {
 	model          any
 	plannedModel   any
 	delete         bool
+	forwardPath    string
 }
 
 func requiredPrivateVersionResourceCases(t *testing.T) []requiredPrivateVersionResourceCase {
@@ -345,14 +243,14 @@ func requiredPrivateVersionResourceCases(t *testing.T) []requiredPrivateVersionR
 			plannedModel:   plannedEntry,
 		},
 		{
-			name:           "preview environment update",
+			name: "preview environment update", forwardPath: "/spaces/space/preview_environments/preview",
 			typeName:       "contentful_preview_environment",
 			resourceSchema: PreviewEnvironmentResourceSchema(t.Context()),
 			model:          previewEnvironment,
 			plannedModel:   plannedPreviewEnvironment,
 		},
 		{
-			name:           "delivery API key update",
+			name: "delivery API key update", forwardPath: "/spaces/space/api_keys/key",
 			typeName:       "contentful_delivery_api_key",
 			resourceSchema: DeliveryAPIKeyResourceSchema(t.Context()),
 			model: DeliveryAPIKeyModel{
@@ -369,7 +267,7 @@ func requiredPrivateVersionResourceCases(t *testing.T) []requiredPrivateVersionR
 				Timeouts:        TimeoutsNull(),
 			},
 		},
-		{name: "webhook update", typeName: "contentful_webhook", resourceSchema: WebhookResourceSchema(t.Context()), model: webhook, plannedModel: plannedWebhook},
+		{name: "webhook update", forwardPath: "/spaces/space/webhook_definitions/webhook", typeName: "contentful_webhook", resourceSchema: WebhookResourceSchema(t.Context()), model: webhook, plannedModel: plannedWebhook},
 		{name: "extension update", typeName: "contentful_extension", resourceSchema: ExtensionResourceSchema(t.Context()), model: extension},
 		{
 			name:           "space enablements update",
@@ -423,8 +321,8 @@ func requiredPrivateVersionResourceCases(t *testing.T) []requiredPrivateVersionR
 			},
 		},
 		{name: "editor interface update", typeName: "contentful_editor_interface", resourceSchema: EditorInterfaceResourceSchema(t.Context()), model: editorInterface},
-		{name: "locale update", typeName: "contentful_locale", resourceSchema: LocaleResourceSchema(t.Context()), model: locale},
-		{name: "tag update", typeName: "contentful_tag", resourceSchema: TagResourceSchema(t.Context()), model: tag},
+		{name: "locale update", forwardPath: "/spaces/space/environments/environment/locales/locale", typeName: "contentful_locale", resourceSchema: LocaleResourceSchema(t.Context()), model: locale},
+		{name: "tag update", forwardPath: "/spaces/space/environments/environment/tags/tag", typeName: "contentful_tag", resourceSchema: TagResourceSchema(t.Context()), model: tag},
 		{name: "tag delete", typeName: "contentful_tag", resourceSchema: TagResourceSchema(t.Context()), model: tag, delete: true},
 	}
 }

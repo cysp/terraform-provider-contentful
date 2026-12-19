@@ -2,10 +2,8 @@ package provider_test
 
 import (
 	"encoding/json"
-	"io"
 	"maps"
 	"net/http"
-	"sync/atomic"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -28,82 +26,71 @@ func TestGeneratedMutationIdentityRemainsResponseOwnedAcrossPlanConstraints(t *t
 		typeName, attribute, createPath, deletePath, id string
 		schema                                          schema.Schema
 		plan, body                                      map[string]any
+		identity                                        map[string]string
+		parents                                         []string
 		omitConfiguredID                                bool
 	}{
 		{
 			typeName: "contentful_preview_environment", attribute: "preview_environment_id", schema: PreviewEnvironmentResourceSchema(t.Context()),
+			identity:   map[string]string{"space_id": "space", "preview_environment_id": "allocated"},
+			parents:    []string{"space_id"},
 			createPath: "/spaces/space/preview_environments", deletePath: "/spaces/space/preview_environments/allocated", id: "space/allocated",
 			plan:             map[string]any{"space_id": "space", "name": "Preview", "description": "", "content_type_configurations": map[string]any{"page": map[string]any{"url": "https://preview.invalid/page"}}},
-			body:             readEndpointBody("PreviewEnvironment", map[string]any{"name": "Returned", "description": "", "configurations": []any{}}),
+			body:             endpointBody("PreviewEnvironment", map[string]any{"name": "Returned", "description": "", "configurations": []any{}}),
 			omitConfiguredID: true,
 		},
 		{
 			typeName: "contentful_role", attribute: "role_id", schema: RoleResourceSchema(t.Context()),
+			identity:   map[string]string{"space_id": "space", "role_id": "allocated"},
+			parents:    []string{"space_id"},
 			createPath: "/spaces/space/roles", deletePath: "/spaces/space/roles/allocated", id: "space/allocated",
 			plan: map[string]any{"space_id": "space", "name": "Role", "permissions": map[string]any{"ContentModel": []any{"read"}}, "policies": []any{map[string]any{"actions": []any{"read"}, "effect": "allow"}}},
-			body: readEndpointBody("Role", map[string]any{"name": "Returned", "permissions": map[string]any{}}),
+			body: endpointBody("Role", map[string]any{"name": "Returned", "permissions": map[string]any{}}),
 		},
 		{
 			typeName: "contentful_webhook", attribute: "webhook_id", schema: WebhookResourceSchema(t.Context()),
+			identity:   map[string]string{"space_id": "space", "webhook_id": "allocated"},
 			createPath: "/spaces/space/webhook_definitions", deletePath: "/spaces/space/webhook_definitions/allocated", id: "space/allocated",
 			plan: map[string]any{"space_id": "space", "name": "Webhook", "url": "https://example.com/webhook", "active": true},
-			body: readEndpointBody("WebhookDefinition", map[string]any{"name": "Returned", "url": "https://example.test/returned", "topics": []any{"Entry.delete"}}),
+			body: endpointBody("WebhookDefinition", map[string]any{"name": "Returned", "url": "https://example.test/returned", "topics": []any{"Entry.delete"}}),
 		},
 		{
 			typeName: "contentful_locale", attribute: "locale_id", schema: LocaleResourceSchema(t.Context()),
+			identity:   map[string]string{"space_id": "space", "locale_id": "allocated", "environment_id": "environment"},
+			parents:    []string{"space_id", "environment_id"},
 			createPath: "/spaces/space/environments/environment/locales", deletePath: "/spaces/space/environments/environment/locales/allocated", id: "space/environment/allocated",
 			plan: map[string]any{"space_id": "space", "environment_id": "environment", "name": "English (Australia)", "code": "en-AU", "content_delivery_api": true, "content_management_api": true, "optional": false, "default": false},
-			body: readEndpointBody("Locale", map[string]any{"name": "Returned", "code": "en-US", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": true}),
+			body: endpointBody("Locale", map[string]any{"name": "Returned", "code": "en-US", "fallbackCode": nil, "default": false, "contentDeliveryApi": true, "contentManagementApi": true, "optional": true}),
 		},
 	}
 
 	for _, test := range cases {
-		for _, constraint := range []struct {
+		type constraint struct {
 			name          string
 			value         types.String
 			expectIDError bool
-		}{
-			{"known", types.StringValue("planned"), true},
-			{"null", types.StringNull(), true},
-			{"unknown", types.StringUnknown(), false},
-		} {
-			t.Run(test.typeName+"/"+constraint.name, func(t *testing.T) {
+			wrongParent   string
+		}
+
+		constraints := []constraint{
+			{name: "known", value: types.StringValue("planned"), expectIDError: true},
+			{name: "null", value: types.StringNull(), expectIDError: true},
+			{name: "unknown", value: types.StringUnknown()},
+		}
+
+		// Only vary parent IDs on the ordinary unknown-ID plan. Webhook
+		// rejects a foreign space before publishing recovery state.
+		for _, parent := range test.parents {
+			constraints = append(constraints, constraint{name: parent, value: types.StringUnknown(), wrongParent: parent})
+		}
+
+		for _, scenario := range constraints {
+			t.Run(test.typeName+"/"+scenario.name, func(t *testing.T) {
 				t.Parallel()
 
-				var creates, deletes atomic.Int64
-
-				body := maps.Clone(test.body)
-				sys, ok := body["sys"].(map[string]any)
-				require.True(t, ok)
-
-				sys = maps.Clone(sys)
-				body["sys"] = sys
-				sys["id"] = "allocated"
-				sys["space"] = map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}}
-				sys["environment"] = map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "environment"}}
-				protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					switch r.Method {
-					case http.MethodPost:
-						creates.Add(1)
-						assert.Equal(t, test.createPath, r.URL.Path)
-						request, err := io.ReadAll(r.Body)
-						assert.NoError(t, err)
-
-						var fields map[string]any
-						assert.NoError(t, json.Unmarshal(request, &fields))
-						assert.NotContains(t, fields, "id")
-						w.Header().Set("Content-Type", "application/json")
-						w.WriteHeader(http.StatusCreated)
-						_, _ = w.Write([]byte(testJSON(body)))
-					case http.MethodDelete:
-						deletes.Add(1)
-						assert.Equal(t, test.deletePath, r.URL.Path)
-						w.WriteHeader(http.StatusNoContent)
-					default:
-						t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
-						w.WriteHeader(http.StatusBadRequest)
-					}
-				}))
+				body := endpointResponse(t, test.body, test.identity, test.attribute, scenario.wrongParent)
+				api := &protocolResponses{bodies: []map[string]any{body, nil}}
+				protocol := configuredProtocolServer(t, api)
 				prior := nullResourceDynamicValue(t, test.schema)
 				input := mutationEndpointDynamicValue(t, test.schema, test.plan)
 				raw, err := input.Unmarshal(test.schema.Type().TerraformType(t.Context()))
@@ -111,7 +98,7 @@ func TestGeneratedMutationIdentityRemainsResponseOwnedAcrossPlanConstraints(t *t
 
 				frameworkPlan := tfsdk.Plan{Schema: test.schema, Raw: raw}
 				require.Empty(t, frameworkPlan.SetAttribute(t.Context(), path.Root("id"), types.StringUnknown()))
-				require.Empty(t, frameworkPlan.SetAttribute(t.Context(), path.Root(test.attribute), constraint.value))
+				require.Empty(t, frameworkPlan.SetAttribute(t.Context(), path.Root(test.attribute), scenario.value))
 				planned, err := tfprotov6.NewDynamicValue(test.schema.Type().TerraformType(t.Context()), frameworkPlan.Raw)
 				require.NoError(t, err)
 				// Preview endpoint selection follows Config presence while effective Plan
@@ -124,36 +111,43 @@ func TestGeneratedMutationIdentityRemainsResponseOwnedAcrossPlanConstraints(t *t
 				require.NoError(t, err)
 				response, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: test.typeName, PriorState: &prior, PlannedState: &planned, Config: &configuration})
 				require.NoError(t, err)
-				require.EqualValues(t, 1, creates.Load(), response.Diagnostics)
+				request := api.requireRequest(t, http.MethodPost, test.createPath, "")
 
-				foundIDError := false
+				var fields map[string]any
+				require.NoError(t, json.Unmarshal(request, &fields))
+				assert.NotContains(t, fields, "id")
+
+				errorPaths := map[string]bool{}
 
 				for _, diagnostic := range response.Diagnostics {
-					if diagnostic.Attribute != nil && diagnostic.Attribute.Equal(tftypes.NewAttributePath().WithAttributeName(test.attribute)) {
-						foundIDError = true
+					if diagnostic.Severity == tfprotov6.DiagnosticSeverityError && diagnostic.Attribute != nil {
+						errorPaths[diagnostic.Attribute.String()] = true
 					}
 				}
 
-				assert.Equal(t, constraint.expectIDError, foundIDError, "only unknown Plan IDs are unconstrained")
-				require.NotNil(t, response.NewState)
-				raw, err = response.NewState.Unmarshal(test.schema.Type().TerraformType(t.Context()))
+				assert.Equal(t, scenario.expectIDError, errorPaths[tftypes.NewAttributePath().WithAttributeName(test.attribute).String()])
+				assertMutationTarget(t, test.schema, response, test.identity, test.id)
+
+				if scenario.wrongParent == "" {
+					var private map[string][]byte
+					require.NoError(t, json.Unmarshal(response.Private, &private))
+					assert.Equal(t, "73", string(private["version"]))
+				} else {
+					assert.True(t, errorPaths[tftypes.NewAttributePath().WithAttributeName(scenario.wrongParent).String()])
+
+					retry := maps.Clone(test.plan)
+					retry["id"], retry[test.attribute] = test.id, "allocated"
+					requireRevokedMutationVersion(t, protocol, test.typeName, response, mutationEndpointDynamicValue(t, test.schema, retry))
+					api.requireNoRequests(t)
+				}
+
+				deleted, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+					TypeName: test.typeName, PriorState: response.NewState, PlannedIdentity: response.NewIdentity,
+					PlannedState: &prior, Config: &prior, PlannedPrivate: response.Private,
+				})
 				require.NoError(t, err)
-
-				state := tfsdk.State{Schema: test.schema, Raw: raw}
-
-				var id, allocated types.String
-				require.Empty(t, state.GetAttribute(t.Context(), path.Root("id"), &id))
-				require.Empty(t, state.GetAttribute(t.Context(), path.Root(test.attribute), &allocated))
-				assert.Equal(t, types.StringValue(test.id), id)
-				assert.Equal(t, types.StringValue("allocated"), allocated)
-
-				var private map[string][]byte
-				require.NoError(t, json.Unmarshal(response.Private, &private))
-				assert.Equal(t, "73", string(private["version"]), "the generated object confirmed its endpoint")
-				deleted, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: test.typeName, PriorState: response.NewState, PlannedState: &prior, Config: &prior, PlannedPrivate: response.Private})
-				require.NoError(t, err)
-				assert.Empty(t, deleted.Diagnostics)
-				assert.EqualValues(t, 1, deletes.Load(), "the allocated object must be deleted")
+				require.Empty(t, deleted.Diagnostics)
+				api.requireRequest(t, http.MethodDelete, test.deletePath, "")
 			})
 		}
 	}
