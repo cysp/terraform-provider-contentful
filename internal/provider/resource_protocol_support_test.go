@@ -33,9 +33,26 @@ func configuredProtocolServer(t *testing.T, handler http.Handler) tfprotov6.Prov
 	return providerServer
 }
 
-// A resource can be addressed by sys.id or by sys links alone. Change
-// exactly one component and leave unrelated links and returned fields alone.
-func endpointBodyWithMismatch(t *testing.T, body map[string]any, identity map[string]string, sysID, mismatch string) map[string]any {
+func endpointBody(kind string, fields map[string]any) map[string]any {
+	link := func(kind, id string) map[string]any {
+		return map[string]any{"sys": map[string]any{"type": "Link", "linkType": kind, "id": id}}
+	}
+	body := maps.Clone(fields)
+	body["sys"] = map[string]any{
+		"type": kind, "id": "returned-id", "version": 73, "visibility": "private",
+		"space": link("Space", "other-space"), "environment": link("Environment", "other-environment"),
+		"contentType":  link("ContentType", "other-type"),
+		"organization": link("Organization", "other-organization"), "appDefinition": link("AppDefinition", "other-app"),
+		"resourceProvider": link("ResourceProvider", "returned-provider"), "team": link("Team", "returned-team"),
+		"createdBy": link("User", "user"), "updatedBy": link("User", "user"), "status": link("Status", "ready"),
+	}
+
+	return body
+}
+
+// A resource can be addressed by sys.id or by sys links alone. An optional
+// mismatch changes one component and leaves unrelated links and returned fields alone.
+func endpointResponse(t *testing.T, body map[string]any, identity map[string]string, sysID, mismatch string) map[string]any {
 	t.Helper()
 
 	original, ok := body["sys"].(map[string]any)
@@ -101,9 +118,22 @@ func (api *protocolResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	api.requests[len(api.requests)-1].writeErr = json.NewEncoder(w).Encode(api.bodies[0])
+	response := api.bodies[0]
 	api.bodies = api.bodies[1:]
+
+	if response == nil {
+		w.WriteHeader(http.StatusNoContent)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method == http.MethodPost {
+		w.WriteHeader(http.StatusCreated)
+	}
+
+	api.requests[len(api.requests)-1].writeErr = json.NewEncoder(w).Encode(response)
 }
 
 func (api *protocolResponses) requireRequest(t *testing.T, method, endpoint, version string) []byte {
