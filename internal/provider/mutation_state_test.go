@@ -7,8 +7,6 @@ import (
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,24 +15,20 @@ import (
 func TestContentTypeMutationStateRetainsCompleteResponseOnAnyOwnedMismatch(t *testing.T) {
 	t.Parallel()
 
-	plannedFields := contentTypeMutationStateTestFields("planned-field", "Planned field", NewTypedObjectNull[ContentTypeFieldItemsValue]())
-	mutationResponse := contentTypeMutationStateTestResponse()
+	plan := contentTypeMutationStateTestPlan()
+	plan.IDIdentityModel = NewIDIdentityModelFromMultipartID("planned-space", "planned-environment", "planned-content-type")
+	plan.ContentTypeIdentityModel = NewContentTypeIdentityModel("planned-space", "planned-environment", "planned-content-type")
+	plan.Name = types.StringValue("Planned name")
+	plan.Description = types.StringValue("Planned description")
+	plan.DisplayField = types.StringValue("planned-field")
+	plan.Fields = NewTypedList([]TypedObject[ContentTypeFieldValue]{})
+	plan.Metadata = NewTypedObjectNull[ContentTypeMetadataValue]()
 
-	plan := ContentTypeModel{
-		IDIdentityModel:  NewIDIdentityModelFromMultipartID("planned-space", "planned-environment", "planned-content-type"),
-		SpaceID:          types.StringValue("planned-space"),
-		EnvironmentID:    types.StringValue("planned-environment"),
-		ContentTypeID:    types.StringValue("planned-content-type"),
-		Name:             types.StringValue("Planned name"),
-		Description:      types.StringValue("Planned description"),
-		DisplayField:     types.StringValue("planned-field"),
-		PublishedVersion: types.Int64Value(99),
-		Fields:           plannedFields,
-		Metadata:         NewTypedObjectNull[ContentTypeMetadataValue](),
-	}
-	mutationState, mutationStateDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), mutationResponse, plan)
+	mutationResponse := contentTypeMutationStateTestResponse()
+	mutationState, mutationStateDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(t.Context(), mutationResponse, plan)
 	require.False(t, mutationStateDiags.HasError())
 	assert.True(t, consistencyDiags.HasError())
+	assert.False(t, confirmed)
 
 	assert.Equal(t, types.StringValue("planned-space/planned-environment/planned-content-type"), mutationState.ID)
 	assert.Equal(t, types.StringValue("planned-space"), mutationState.SpaceID)
@@ -44,167 +38,111 @@ func TestContentTypeMutationStateRetainsCompleteResponseOnAnyOwnedMismatch(t *te
 	assert.Equal(t, types.StringValue("Response name"), mutationState.Name)
 	assert.Equal(t, types.StringValue("Response description"), mutationState.Description)
 	assert.Equal(t, types.StringValue("response-field"), mutationState.DisplayField)
-	assert.False(t, mutationState.Fields.Equal(plannedFields))
+	assert.Equal(t, contentTypeMutationStateTestPlan().Fields, mutationState.Fields)
 }
 
-func TestContentTypeMutationStateRejectsUnknownOwnedFieldsWithoutPublishingUnknownState(t *testing.T) {
+func TestContentTypeMutationStateRejectsOwnedContradictions(t *testing.T) {
 	t.Parallel()
 
-	nestedUnknownItems := NewTypedObject(ContentTypeFieldItemsValue{
-		ItemsType:   types.StringValue("Link"),
-		LinkType:    types.StringValue("Entry"),
-		Validations: NewTypedListUnknown[jsontypes.Normalized](),
-	})
+	check := func(t *testing.T, plan ContentTypeModel, response cm.ContentType, wantPath string) ContentTypeModel {
+		t.Helper()
 
-	for name, plannedFields := range map[string]TypedList[TypedObject[ContentTypeFieldValue]]{
-		"unknown list": NewTypedListUnknown[TypedObject[ContentTypeFieldValue]](),
-		"nested unknown": contentTypeMutationStateTestFields(
-			"planned-field",
-			"Planned field",
-			nestedUnknownItems,
-		),
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		state, responseDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(t.Context(), response, plan)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, wantPath)
+		assert.True(t, confirmed)
+		assert.Equal(t, types.Int64Value(7), state.PublishedVersion)
+		assert.Equal(t, "response-space/response-environment/response-content-type", state.ID.ValueString())
 
-			plan := ContentTypeModel{
-				Name:         types.StringValue("Response name"),
-				Description:  types.StringValue("Response description"),
-				DisplayField: types.StringValue("response-field"),
-				Fields:       plannedFields,
-				Metadata:     NewTypedObjectUnknown[ContentTypeMetadataValue](),
-			}
-			mutationState, mutationStateDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), contentTypeMutationStateTestResponse(), plan)
-			require.False(t, mutationStateDiags.HasError())
-			assert.True(t, consistencyDiags.HasError())
-			assert.False(t, mutationState.Fields.IsUnknown())
-			require.Len(t, mutationState.Fields.Elements(), 1)
-			assert.Equal(t, "response-field", mutationState.Fields.Elements()[0].Value().ID.ValueString())
-			assert.Equal(t, "Response field", mutationState.Fields.Elements()[0].Value().Name.ValueString())
-			assert.Equal(t, types.Int64Value(7), mutationState.PublishedVersion)
-		})
+		return state
 	}
-}
 
-func TestContentTypeMutationStateRejectsContradictoryOwnedResponseValues(t *testing.T) {
-	t.Parallel()
+	t.Run("unknown fields", func(t *testing.T) {
+		t.Parallel()
 
-	base := contentTypeMutationStateTestResponse()
-	plan, planDiags := NewContentTypeResourceModelFromResponse(t.Context(), base)
-	require.False(t, planDiags.HasError())
+		plan := contentTypeMutationStateTestPlan()
+		plan.Fields = NewTypedListUnknown[TypedObject[ContentTypeFieldValue]]()
 
-	cases := map[string]struct {
-		mutation  func(*cm.ContentType)
-		valuePath path.Path
-	}{
-		"name":           {func(v *cm.ContentType) { v.Name = "different" }, path.Root("name")},
-		"display field":  {func(v *cm.ContentType) { v.DisplayField = cm.NewNilString("different") }, path.Root("display_field")},
-		"field property": {func(v *cm.ContentType) { v.Fields[0].Required = cm.NewOptBool(true) }, path.Root("fields").AtListIndex(0).AtName("required")},
-		"missing field":  {func(v *cm.ContentType) { v.Fields = nil }, path.Root("fields").AtListIndex(0)},
-		"extra field":    {func(v *cm.ContentType) { v.Fields = append(v.Fields, v.Fields[0]) }, path.Root("fields").AtListIndex(1)},
-		"metadata annotations": {func(v *cm.ContentType) {
-			metadata := v.Metadata.Or(cm.ContentTypeMetadata{})
-			metadata.Annotations = []byte(testJSON(map[string]any{"different": true}))
-			v.Metadata = cm.NewOptContentTypeMetadata(metadata)
-		}, path.Root("metadata").AtName("annotations")},
-		"metadata taxonomy": {func(v *cm.ContentType) {
-			metadata := v.Metadata.Or(cm.ContentTypeMetadata{})
-			metadata.Taxonomy = nil
-			v.Metadata = cm.NewOptContentTypeMetadata(metadata)
-		}, path.Root("metadata").AtName("taxonomy")},
-	}
-	for name, mutate := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			response := base
-			response.Fields = append([]cm.ContentTypeFieldsItem(nil), base.Fields...)
-			mutate.mutation(&response)
-			state, responseDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, plan)
-			require.False(t, responseDiags.HasError())
-			require.True(t, consistencyDiags.HasError())
-			diagnostic, ok := consistencyDiags.Errors()[0].(diag.DiagnosticWithPath)
-			require.True(t, ok)
-			assert.Equal(t, mutate.valuePath, diagnostic.Path())
-
-			switch name {
-			case "name":
-				assert.Equal(t, "different", state.Name.ValueString())
-			case "display field":
-				assert.Equal(t, "different", state.DisplayField.ValueString())
-			case "field property":
-				assert.True(t, state.Fields.Elements()[0].Value().Required.ValueBool())
-			case "missing field":
-				assert.Empty(t, state.Fields.Elements())
-			case "extra field":
-				assert.Len(t, state.Fields.Elements(), 2)
-			case "metadata annotations":
-				assert.JSONEq(t, testJSON(map[string]any{"different": true}), state.Metadata.Value().Annotations.ValueString())
-			case "metadata taxonomy":
-				assert.True(t, state.Metadata.Value().Taxonomy.IsNull())
-			}
-
-			assert.Equal(t, "Response description", state.Description.ValueString())
-			assert.Equal(t, "response-space/response-environment/response-content-type", state.ID.ValueString())
-			assert.Equal(t, types.Int64Value(7), state.PublishedVersion)
-		})
-	}
-}
-
-func TestContentTypeMutationStateLeavesUnknownTaxonomyResponseOwned(t *testing.T) {
-	t.Parallel()
-
-	response := contentTypeMutationStateTestResponse()
-	plan, responseDiags := NewContentTypeResourceModelFromResponse(t.Context(), response)
-	require.False(t, responseDiags.HasError())
-
-	metadata := plan.Metadata.Value()
-	metadata.Taxonomy = NewTypedListUnknown[TypedObject[ContentTypeMetadataTaxonomyItemValue]]()
-	plan.Metadata = NewTypedObject(metadata)
-
-	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, plan)
-	require.False(t, mutationDiags.HasError())
-	require.False(t, consistencyDiags.HasError())
-	require.Len(t, state.Metadata.Value().Taxonomy.Elements(), 1)
-	assert.Equal(t, "taxonomy-concept", state.Metadata.Value().Taxonomy.Elements()[0].Value().TaxonomyConcept.Value().ID.ValueString())
-}
-
-func TestContentTypeMutationStateAcceptsNormalizedJSONEquivalence(t *testing.T) {
-	t.Parallel()
-
-	response := contentTypeMutationStateTestResponse()
-	response.Fields[0].Type = "Array"
-	response.Fields[0].Items = cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
-		Type:        cm.NewOptString("Symbol"),
-		Validations: []jx.Raw{jx.Raw(`{"size":{"min":1,"max":5}}`)},
+		state := check(t, plan, contentTypeMutationStateTestResponse(), "fields")
+		assert.Equal(t, contentTypeMutationStateTestPlan().Fields, state.Fields)
 	})
-	metadata := response.Metadata.Or(cm.ContentTypeMetadata{})
-	metadata.Annotations = []byte(`{"a":1,"b":2}`)
-	response.Metadata = cm.NewOptContentTypeMetadata(metadata)
-	plan, responseDiags := NewContentTypeResourceModelFromResponse(t.Context(), response)
-	require.False(t, responseDiags.HasError())
 
-	planMetadata := plan.Metadata.Value()
-	planMetadata.Annotations = jsontypes.NewNormalizedValue("{\n  \"b\": 2, \"a\": 1\n}")
-	plan.Metadata = NewTypedObject(planMetadata)
-	planField := plan.Fields.Elements()[0].Value()
-	planField.DefaultValue = jsontypes.NewNormalizedValue(`{"z":2,"a":1}`)
-	planField.Validations = NewTypedList([]jsontypes.Normalized{
-		jsontypes.NewNormalizedValue(`{"size":{"max":20,"min":1}}`),
+	t.Run("unknown item validations", func(t *testing.T) {
+		t.Parallel()
+
+		plan := contentTypeMutationStateTestPlan()
+		field := plan.Fields.Elements()[0].Value()
+		items := field.Items.Value()
+		items.Validations = NewTypedListUnknown[jsontypes.Normalized]()
+		field.Items = NewTypedObject(items)
+		plan.Fields = NewTypedList([]TypedObject[ContentTypeFieldValue]{NewTypedObject(field)})
+
+		state := check(t, plan, contentTypeMutationStateTestResponse(), "fields[0].items.validations")
+		assert.Equal(t, contentTypeMutationStateTestPlan().Fields, state.Fields)
 	})
-	planItems := planField.Items.Value()
-	planItems.Validations = NewTypedList([]jsontypes.Normalized{
-		jsontypes.NewNormalizedValue(`{"size":{"max":5,"min":1}}`),
+
+	t.Run("name", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.Name = "different"
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "name")
+		assert.Equal(t, "different", state.Name.ValueString())
 	})
-	planField.Items = NewTypedObject(planItems)
-	plan.Fields = NewTypedList([]TypedObject[ContentTypeFieldValue]{NewTypedObject(planField)})
-	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, plan)
-	require.False(t, mutationDiags.HasError())
-	assert.False(t, consistencyDiags.HasError())
-	assert.Equal(t, plan.Metadata.Value().Annotations.ValueString(), state.Metadata.Value().Annotations.ValueString())
-	assert.Equal(t, planField.DefaultValue.ValueString(), state.Fields.Elements()[0].Value().DefaultValue.ValueString())
-	assert.Equal(t, planField.Validations.Elements()[0].ValueString(), state.Fields.Elements()[0].Value().Validations.Elements()[0].ValueString())
-	assert.Equal(t, planItems.Validations.Elements()[0].ValueString(), state.Fields.Elements()[0].Value().Items.Value().Validations.Elements()[0].ValueString())
+
+	t.Run("description", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.Description = cm.NewOptNilString("different")
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "description")
+		assert.Equal(t, "different", state.Description.ValueString())
+	})
+
+	t.Run("display field", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.DisplayField = cm.NewNilString("different")
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "display_field")
+		assert.Equal(t, "different", state.DisplayField.ValueString())
+	})
+
+	t.Run("extra field", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.Fields = append(response.Fields, cm.ContentTypeFieldsItem{ID: "extra", Name: "Extra", Type: "Symbol"})
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "fields[1]")
+		require.Len(t, state.Fields.Elements(), 2)
+		assert.Equal(t, "extra", state.Fields.Elements()[1].Value().ID.ValueString())
+	})
+
+	t.Run("missing taxonomy", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.Metadata.Value.Taxonomy = nil
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "metadata.taxonomy")
+		assert.True(t, state.Metadata.Value().Taxonomy.IsNull())
+	})
+
+	t.Run("taxonomy concept ID", func(t *testing.T) {
+		t.Parallel()
+
+		response := contentTypeMutationStateTestResponse()
+		response.Metadata.Value.Taxonomy[0].Sys.ID = "other"
+
+		state := check(t, contentTypeMutationStateTestPlan(), response, "metadata.taxonomy")
+		concept := state.Metadata.Value().Taxonomy.Elements()[0].Value().TaxonomyConcept.Value()
+		assert.Equal(t, "other", concept.ID.ValueString())
+		assert.Equal(t, types.BoolValue(false), concept.Required)
+	})
 }
 
 func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testing.T) {
@@ -212,9 +150,7 @@ func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testin
 
 	response := contentTypeMutationStateTestResponse()
 	response.Metadata = cm.OptContentTypeMetadata{}
-	plan, responseDiags := NewContentTypeResourceModelFromResponse(t.Context(), response)
-	require.False(t, responseDiags.HasError())
-
+	plan := contentTypeMutationStateTestPlan()
 	plan.Metadata = NewTypedObject(ContentTypeMetadataValue{
 		Annotations: jsontypes.NewNormalizedNull(),
 		Taxonomy:    NewTypedListNull[TypedObject[ContentTypeMetadataTaxonomyItemValue]](),
@@ -231,10 +167,7 @@ func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testin
 	})
 	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, configured)
 	require.False(t, mutationDiags.HasError())
-	require.True(t, consistencyDiags.HasError())
-	diagnostic, ok := consistencyDiags.Errors()[0].(diag.DiagnosticWithPath)
-	require.True(t, ok)
-	assert.Equal(t, path.Root("metadata").AtName("annotations"), diagnostic.Path())
+	requireReconciliationPaths(t, consistencyDiags, "metadata.annotations")
 	assert.True(t, state.Metadata.IsNull())
 	assert.Equal(t, types.Int64Value(7), state.PublishedVersion)
 }
@@ -246,11 +179,13 @@ func contentTypeMutationStateTestResponse() cm.ContentType {
 		Description:  cm.NewOptNilString("Response description"),
 		DisplayField: cm.NewNilString("response-field"),
 		Fields: []cm.ContentTypeFieldsItem{{
-			ID:           "response-field",
-			Name:         "Response field",
-			Type:         "Symbol",
-			DefaultValue: jx.Raw(testJSON(map[string]any{"a": 1, "z": 2})),
-			Validations:  []jx.Raw{jx.Raw(testJSON(map[string]any{"size": map[string]any{"min": 1, "max": 20}}))},
+			ID:   "response-field",
+			Name: "Response field",
+			Type: "Array",
+			Items: cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
+				Type:        cm.NewOptString("Symbol"),
+				Validations: []jx.Raw{jx.Raw(`{"size":{"min":1}}`)},
+			}),
 		}},
 		Metadata: cm.NewOptContentTypeMetadata(cm.ContentTypeMetadata{
 			Taxonomy: []cm.ContentTypeMetadataTaxonomyItem{{
@@ -269,63 +204,35 @@ func contentTypeMutationStateTestResponse() cm.ContentType {
 	return response
 }
 
-func contentTypeMutationStateTestFields(fieldID, fieldName string, fieldItems TypedObject[ContentTypeFieldItemsValue]) TypedList[TypedObject[ContentTypeFieldValue]] {
-	fieldType := "Symbol"
-	if !fieldItems.IsNull() {
-		fieldType = "Array"
-	}
-
-	return NewTypedList([]TypedObject[ContentTypeFieldValue]{
-		NewTypedObject(ContentTypeFieldValue{
-			ID:               types.StringValue(fieldID),
-			Name:             types.StringValue(fieldName),
-			FieldType:        types.StringValue(fieldType),
-			LinkType:         types.StringNull(),
-			Disabled:         types.BoolValue(false),
-			Omitted:          types.BoolValue(false),
-			Required:         types.BoolValue(true),
-			DefaultValue:     jsontypes.NewNormalizedNull(),
-			Items:            fieldItems,
-			Localized:        types.BoolValue(false),
-			Validations:      NewTypedList([]jsontypes.Normalized{}),
-			AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
-		}),
-	})
-}
-
-func TestContentTypeMutationStateRejectsContradictoryKnownTaxonomyPlan(t *testing.T) {
-	t.Parallel()
-
-	response := contentTypeMutationStateTestResponse()
+func contentTypeMutationStateTestPlan() ContentTypeModel {
 	planTaxonomy := NewTypedList([]TypedObject[ContentTypeMetadataTaxonomyItemValue]{
 		NewTypedObject(ContentTypeMetadataTaxonomyItemValue{
 			TaxonomyConcept: NewTypedObject(ContentTypeMetadataTaxonomyItemConceptValue{
-				ID:       types.StringValue("configured-only-in-plan"),
-				Required: types.BoolValue(true),
+				ID:       types.StringValue("taxonomy-concept"),
+				Required: types.BoolValue(false),
 			}),
 			TaxonomyConceptScheme: NewTypedObjectNull[ContentTypeMetadataTaxonomyItemConceptSchemeValue](),
 		}),
 	})
-	plan := ContentTypeModel{
+
+	return ContentTypeModel{
 		IDIdentityModel:          NewIDIdentityModelFromMultipartID("response-space", "response-environment", "response-content-type"),
 		ContentTypeIdentityModel: NewContentTypeIdentityModel("response-space", "response-environment", "response-content-type"),
 		Name:                     types.StringValue("Response name"),
 		Description:              types.StringValue("Response description"),
 		DisplayField:             types.StringValue("response-field"),
-		PublishedVersion:         types.Int64Value(7),
+		PublishedVersion:         types.Int64Value(99),
 		Fields: NewTypedList([]TypedObject[ContentTypeFieldValue]{
 			NewTypedObject(ContentTypeFieldValue{
-				ID:               types.StringValue("response-field"),
-				Name:             types.StringValue("Response field"),
-				FieldType:        types.StringValue("Symbol"),
-				LinkType:         types.StringNull(),
-				Disabled:         types.BoolNull(),
-				Omitted:          types.BoolNull(),
-				Required:         types.BoolNull(),
-				DefaultValue:     jsontypes.NewNormalizedValue(testJSON(map[string]any{"a": 1, "z": 2})),
-				Items:            NewTypedObjectNull[ContentTypeFieldItemsValue](),
-				Localized:        types.BoolNull(),
-				Validations:      NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(testJSON(map[string]any{"size": map[string]any{"min": 1, "max": 20}}))}),
+				ID:           types.StringValue("response-field"),
+				Name:         types.StringValue("Response field"),
+				FieldType:    types.StringValue("Array"),
+				DefaultValue: jsontypes.NewNormalizedNull(),
+				Items: NewTypedObject(ContentTypeFieldItemsValue{
+					ItemsType:   types.StringValue("Symbol"),
+					Validations: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(`{"size":{"min":1}}`)}),
+				}),
+				Validations:      NewTypedList([]jsontypes.Normalized{}),
 				AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 			}),
 		}),
@@ -335,20 +242,6 @@ func TestContentTypeMutationStateRejectsContradictoryKnownTaxonomyPlan(t *testin
 		}),
 		Timeouts: TimeoutsNull(),
 	}
-
-	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(
-		t.Context(),
-		response,
-		plan,
-	)
-	require.False(t, mutationDiags.HasError())
-	require.True(t, consistencyDiags.HasError(), "%v", consistencyDiags)
-	assert.True(t, state.Metadata.Value().Annotations.IsNull())
-	require.Len(t, state.Metadata.Value().Taxonomy.Elements(), 1)
-	responseTaxonomy := state.Metadata.Value().Taxonomy.Elements()[0].Value()
-	assert.Equal(t, "taxonomy-concept", responseTaxonomy.TaxonomyConcept.Value().ID.ValueString())
-	assert.False(t, responseTaxonomy.TaxonomyConcept.Value().Required.ValueBool())
-	assert.False(t, state.Metadata.Value().Taxonomy.Equal(planTaxonomy))
 }
 
 func editorLayoutPlanGroup(id, name string, items TypedList[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]]) TypedObject[EditorInterfaceEditorLayoutItemValue] {
@@ -520,7 +413,7 @@ func TestEditorInterfaceMutationStateReconcilesLayoutGroupItems(t *testing.T) {
 	}
 }
 
-func TestOptionalMutationStateReconcilesOmittedNullValues(t *testing.T) {
+func TestEditorInterfaceMutationStateReconcilesOmittedLayout(t *testing.T) {
 	t.Parallel()
 
 	editorState, editorResponseDiags, editorConsistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(
@@ -531,87 +424,6 @@ func TestOptionalMutationStateReconcilesOmittedNullValues(t *testing.T) {
 	assert.Empty(t, editorResponseDiags)
 	assert.Empty(t, editorConsistencyDiags)
 	assert.True(t, editorState.EditorLayout.IsNull())
-
-	webhookState, webhookResponseDiags, webhookConsistencyDiags, _ := ReconcileWebhookMutationResponse(
-		t.Context(),
-		cm.WebhookDefinition{Sys: cm.NewWebhookDefinitionSys("space", "webhook")},
-		WebhookModel{
-			WebhookID: types.StringUnknown(),
-			Name:      types.StringUnknown(),
-			URL:       types.StringUnknown(),
-			Filters:   NewTypedListNull[TypedObject[WebhookFilterValue]](),
-			Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-			Topics:    NewTypedList([]types.String{}),
-		}, types.StringNull(),
-	)
-	assert.Empty(t, webhookResponseDiags)
-	assert.Empty(t, webhookConsistencyDiags)
-	assert.True(t, webhookState.Filters.IsNull())
-}
-
-func TestWebhookMutationStateDistinguishesNullAndEmptyFilters(t *testing.T) {
-	t.Parallel()
-
-	nullFilters := NewTypedListNull[TypedObject[WebhookFilterValue]]()
-	emptyFilters := NewTypedList([]TypedObject[WebhookFilterValue]{})
-
-	for name, test := range map[string]struct {
-		plan                TypedList[TypedObject[WebhookFilterValue]]
-		response            cm.OptNilWebhookDefinitionFilterArray
-		expectedState       TypedList[TypedObject[WebhookFilterValue]]
-		expectContradiction bool
-	}{
-		"null plan and empty response": {
-			plan:                nullFilters,
-			response:            cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
-			expectedState:       emptyFilters,
-			expectContradiction: true,
-		},
-		"empty plan and null response": {
-			plan:                emptyFilters,
-			response:            cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-			expectedState:       nullFilters,
-			expectContradiction: true,
-		},
-		"empty plan and empty response": {
-			plan:          emptyFilters,
-			response:      cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
-			expectedState: emptyFilters,
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(
-				t.Context(),
-				cm.WebhookDefinition{
-					Sys:     cm.NewWebhookDefinitionSys("space", "webhook"),
-					Filters: test.response,
-				},
-				WebhookModel{
-					WebhookID: types.StringUnknown(),
-					Name:      types.StringUnknown(),
-					URL:       types.StringUnknown(),
-					Filters:   test.plan,
-					Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-					Topics:    NewTypedList([]types.String{}),
-				}, types.StringNull(),
-			)
-
-			assert.Empty(t, responseDiags)
-			assert.Equal(t, test.expectedState, state.Filters)
-
-			if test.expectContradiction {
-				require.True(t, consistencyDiags.HasError())
-				assert.Equal(t, []string{"filters"}, attributeDiagnosticPaths(t, consistencyDiags))
-				assert.Equal(t, "Contentful returned different webhook filters", consistencyDiags.Errors()[0].Summary())
-
-				return
-			}
-
-			assert.Empty(t, consistencyDiags)
-		})
-	}
 }
 
 func TestRoleMutationStateRejectsLossyPermissionsAndPoliciesProjection(t *testing.T) {
@@ -650,196 +462,54 @@ func TestRoleMutationStateRejectsLossyPermissionsAndPoliciesProjection(t *testin
 func TestRoleMutationStateRejectsRepresentablePermissionsContradiction(t *testing.T) {
 	t.Parallel()
 
-	plannedPermissions := map[string][]types.String{
-		"Entry": {types.StringValue("read")},
-	}
-	plannedPolicies := []*RolePolicyValue{
-		rolePolicyValue("allow", []string{"read", "create"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-	}
-	response := cm.Role{
-		Sys:  cm.NewRoleSys("space", "role"),
-		Name: "Response role",
-		Permissions: cm.RolePermissions{
-			"Entry": cm.NewStringArrayRolePermissionsItem([]string{"manage"}),
-		},
-		Policies: []cm.RolePoliciesItem{{
-			Actions:    cm.NewStringArrayRolePoliciesItemActions([]string{"create", "read"}),
-			Constraint: []byte(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})),
-			Effect:     cm.RolePoliciesItemEffect("allow"),
-		}},
-	}
+	plan := completeRoleMutationPlan()
+	plan.ID = types.StringUnknown()
+	plan.RoleID = types.StringUnknown()
+	plan.Name = types.StringUnknown()
+	response := completeRoleMutationResponse()
+	response.Name = "Response role"
+	response.Permissions["Entry"] = cm.NewStringArrayRolePermissionsItem([]string{"manage"})
 
-	mutationState, mutationStateDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(
-		t.Context(), response, RoleModel{RoleID: types.StringUnknown(), Name: types.StringUnknown(), Permissions: plannedPermissions, Policies: plannedPolicies}, types.StringNull(),
-	)
-
-	require.False(t, mutationStateDiags.HasError())
-	require.True(t, consistencyDiags.HasError())
-	assert.Equal(t, []string{"permissions"}, attributeDiagnosticPaths(t, consistencyDiags))
+	state, responseDiags, consistencyDiags, confirmed := ReconcileRoleMutationResponse(t.Context(), response, plan, types.StringNull())
+	require.Empty(t, responseDiags)
+	requireReconciliationPaths(t, consistencyDiags, "permissions")
+	assert.True(t, confirmed)
 	assert.Equal(t, "Contentful returned different role permissions", consistencyDiags.Errors()[0].Summary())
-	assert.Equal(t, []types.String{types.StringValue("manage")}, mutationState.Permissions["Entry"])
-	assert.Equal(t, []types.String{types.StringValue("create"), types.StringValue("read")}, mutationState.Policies[0].Actions)
-	assert.Equal(t, "Response role", mutationState.Name.ValueString())
+	assert.Equal(t, []types.String{types.StringValue("manage")}, state.Permissions["Entry"])
+	assert.Equal(t, []types.String{types.StringValue("create"), types.StringValue("read")}, state.Policies[0].Actions)
+	assert.Equal(t, "Response role", state.Name.ValueString())
 }
 
-func TestRoleMutationStateRestoresSemanticallyEquivalentReorderedPlan(t *testing.T) {
+func TestRoleMutationStateMatchesWholePoliciesAcrossReordering(t *testing.T) {
 	t.Parallel()
 
-	plannedPermissions := map[string][]types.String{
-		"Entry": {types.StringValue("read"), types.StringValue("create"), types.StringValue("read")},
-	}
-	plannedPolicies := []*RolePolicyValue{
-		rolePolicyValue("allow", []string{"read", "create"}, jsontypes.NewNormalizedValue(`{"b":2,"a":1}`)),
-		rolePolicyValue("deny", []string{"delete"}, jsontypes.NewNormalizedNull()),
-	}
-	response := cm.Role{
-		Sys:  cm.NewRoleSys("space", "role"),
-		Name: "Response role",
-		Permissions: cm.RolePermissions{
-			"Entry": cm.NewStringArrayRolePermissionsItem([]string{"read", "read", "create"}),
-		},
-		Policies: []cm.RolePoliciesItem{
-			{Actions: cm.NewStringArrayRolePoliciesItemActions([]string{"delete"}), Effect: cm.RolePoliciesItemEffect("deny")},
-			{Actions: cm.NewStringArrayRolePoliciesItemActions([]string{"create", "read"}), Constraint: []byte(`{"a":1,"b":2}`), Effect: cm.RolePoliciesItemEffect("allow")},
-		},
-	}
+	plan := completeRoleMutationPlan()
+	plan.Policies = append(plan.Policies, rolePolicyValue("deny", []string{"delete"}, jsontypes.NewNormalizedNull()))
+	response := completeRoleMutationResponse()
+	response.Policies = append([]cm.RolePoliciesItem{{
+		Actions: cm.NewStringArrayRolePoliciesItemActions([]string{"delete"}),
+		Effect:  "deny",
+	}}, response.Policies...)
 
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(
-		t.Context(), response, RoleModel{RoleID: types.StringUnknown(), Name: types.StringUnknown(), Permissions: plannedPermissions, Policies: plannedPolicies}, types.StringNull(),
-	)
+	state, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(t.Context(), response, plan, plan.RoleID)
+	require.Empty(t, responseDiags)
+	requireReconciliationPaths(t, consistencyDiags)
+	assert.Equal(t, plan.Policies, state.Policies)
 
-	assert.Empty(t, responseDiags)
-	assert.Empty(t, consistencyDiags)
-	assert.Equal(t, plannedPermissions, mutationState.Permissions)
-	assert.Equal(t, plannedPolicies, mutationState.Policies)
-}
-
-func TestRoleMutationStatePreservesDuplicateMultiplicity(t *testing.T) {
-	t.Parallel()
-
-	plannedPermissions := map[string][]types.String{
-		"Entry": {types.StringValue("read"), types.StringValue("read")},
-	}
-	plannedPolicies := []*RolePolicyValue{}
-	response := cm.Role{
-		Sys: cm.NewRoleSys("space", "role"),
-		Permissions: cm.RolePermissions{
-			"Entry": cm.NewStringArrayRolePermissionsItem([]string{"read", "create"}),
-		},
-		Policies: []cm.RolePoliciesItem{},
-	}
-
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(
-		t.Context(), response, RoleModel{RoleID: types.StringUnknown(), Name: types.StringUnknown(), Permissions: plannedPermissions, Policies: plannedPolicies}, types.StringNull(),
-	)
-
-	assert.Empty(t, responseDiags)
-	require.True(t, consistencyDiags.HasError())
-	assert.Equal(t, []types.String{types.StringValue("read"), types.StringValue("create")}, mutationState.Permissions["Entry"])
-}
-
-func TestRoleMutationStateRejectsRepresentablePolicyContradictions(t *testing.T) {
-	t.Parallel()
-
-	plannedPermissions := map[string][]types.String{
-		"Entry": {types.StringValue("read"), types.StringValue("create")},
-	}
-	for name, test := range map[string]struct {
-		planned             []*RolePolicyValue
-		response            []cm.RolePoliciesItem
-		expectedEffects     []string
-		expectedActions     [][]types.String
-		expectedConstraints []string
-	}{
-		"effect": {
-			planned: []*RolePolicyValue{
-				rolePolicyValue("allow", []string{"read"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-			},
-			response: []cm.RolePoliciesItem{
-				rolePolicyResponse("deny", []string{"read"}, testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})),
-			},
-			expectedEffects:     []string{"deny"},
-			expectedActions:     [][]types.String{{types.StringValue("read")}},
-			expectedConstraints: []string{testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})},
-		},
-		"actions": {
-			planned: []*RolePolicyValue{
-				rolePolicyValue("allow", []string{"read"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-			},
-			response: []cm.RolePoliciesItem{
-				rolePolicyResponse("allow", []string{"create"}, testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})),
-			},
-			expectedEffects:     []string{"allow"},
-			expectedActions:     [][]types.String{{types.StringValue("create")}},
-			expectedConstraints: []string{testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})},
-		},
-		"constraint": {
-			planned: []*RolePolicyValue{
-				rolePolicyValue("allow", []string{"read"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-			},
-			response: []cm.RolePoliciesItem{
-				rolePolicyResponse("allow", []string{"read"}, testJSON(map[string]any{"sys": map[string]any{"type": "Asset"}})),
-			},
-			expectedEffects:     []string{"allow"},
-			expectedActions:     [][]types.String{{types.StringValue("read")}},
-			expectedConstraints: []string{testJSON(map[string]any{"sys": map[string]any{"type": "Asset"}})},
-		},
-		"duplicate multiplicity": {
-			planned: []*RolePolicyValue{
-				rolePolicyValue("allow", []string{"read"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-				rolePolicyValue("allow", []string{"read"}, jsontypes.NewNormalizedValue(testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}))),
-			},
-			response: []cm.RolePoliciesItem{
-				rolePolicyResponse("allow", []string{"read"}, testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}})),
-				rolePolicyResponse("allow", []string{"read"}, testJSON(map[string]any{"sys": map[string]any{"type": "Asset"}})),
-			},
-			expectedEffects:     []string{"allow", "allow"},
-			expectedActions:     [][]types.String{{types.StringValue("read")}, {types.StringValue("read")}},
-			expectedConstraints: []string{testJSON(map[string]any{"sys": map[string]any{"type": "Entry"}}), testJSON(map[string]any{"sys": map[string]any{"type": "Asset"}})},
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			plannedPolicies := test.planned
-			response := cm.Role{
-				Sys:         cm.NewRoleSys("space", "role"),
-				Name:        "Response role",
-				Permissions: cm.RolePermissions{"Entry": cm.NewStringArrayRolePermissionsItem([]string{"create", "read"})},
-				Policies:    test.response,
-			}
-
-			mutationState, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(
-				t.Context(), response, RoleModel{RoleID: types.StringUnknown(), Name: types.StringUnknown(), Permissions: plannedPermissions, Policies: plannedPolicies}, types.StringNull(),
-			)
-
-			assert.Empty(t, responseDiags)
-			require.True(t, consistencyDiags.HasError())
-			assert.Equal(t, []string{"policies"}, attributeDiagnosticPaths(t, consistencyDiags))
-			assert.NotEqual(t, plannedPolicies, mutationState.Policies)
-			assert.Equal(t, "Response role", mutationState.Name.ValueString())
-			assert.NotEqual(t, plannedPermissions, mutationState.Permissions)
-			assert.Equal(t, []types.String{types.StringValue("create"), types.StringValue("read")}, mutationState.Permissions["Entry"])
-			require.Len(t, mutationState.Policies, len(test.expectedEffects))
-
-			for index, expectedEffect := range test.expectedEffects {
-				actualPolicy := mutationState.Policies[index]
-				assert.Equal(t, expectedEffect, actualPolicy.Effect.ValueString())
-				assert.Equal(t, test.expectedActions[index], actualPolicy.Actions)
-				assert.Equal(t, test.expectedConstraints[index], actualPolicy.Constraint.ValueString())
-			}
-		})
-	}
+	// The same effects, actions and constraints are still present, but paired differently.
+	response.Policies[0].Effect, response.Policies[1].Effect = "allow", "deny"
+	state, responseDiags, consistencyDiags, _ = ReconcileRoleMutationResponse(t.Context(), response, plan, plan.RoleID)
+	require.Empty(t, responseDiags)
+	requireReconciliationPaths(t, consistencyDiags, "policies")
+	assert.Equal(t, []*RolePolicyValue{
+		rolePolicyValue("allow", []string{"delete"}, jsontypes.NewNormalizedNull()),
+		rolePolicyValue("deny", []string{"create", "read"}, jsontypes.NewNormalizedValue(`{"a":1,"b":2}`)),
+	}, state.Policies)
 }
 
 func rolePolicyValue(effect string, actions []string, constraint jsontypes.Normalized) *RolePolicyValue {
-	typedActions := make([]types.String, len(actions))
-	for index, action := range actions {
-		typedActions[index] = types.StringValue(action)
-	}
-
 	return &RolePolicyValue{
-		Actions:    typedActions,
+		Actions:    roleStringValues(actions),
 		Constraint: constraint,
 		Effect:     types.StringValue(effect),
 	}

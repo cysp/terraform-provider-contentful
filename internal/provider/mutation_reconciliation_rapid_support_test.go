@@ -3,9 +3,6 @@ package provider_test
 import (
 	"fmt"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"pgregory.net/rapid"
 )
 
@@ -18,20 +15,12 @@ func drawReconciliationJSON(t *rapid.T) (string, string, string) {
 
 	text := rapid.StringOfN(rapid.RuneFrom([]rune("ab <>\"\\\n\t♥")), 0, 12, 12).Draw(t, "JSON text")
 	first := rapid.IntRange(-20, 20).Draw(t, "JSON number")
-	planned := fmt.Sprintf("{ \"z\": [%d, %d], \"a\": %s }", first, first+1, testJSON(text))
-	returned := testJSON(map[string]any{"a": text, "z": []int{first, first + 1}})
-	reversed := testJSON(map[string]any{"a": text, "z": []int{first + 1, first}})
+	planned := fmt.Sprintf(`{ "z": [%d, %d], "a": {"text": %s, "n": %d} }`, first, first+1, testJSON(text), first)
+	nested := map[string]any{"n": first, "text": text}
+	returned := testJSON(map[string]any{"a": nested, "z": []int{first, first + 1}})
+	reversed := testJSON(map[string]any{"a": nested, "z": []int{first + 1, first}})
 
 	return planned, returned, reversed
-}
-
-func requireReconciliationPaths(t *rapid.T, diagnostics diag.Diagnostics, expected ...string) {
-	t.Helper()
-	require.Len(t, diagnostics, len(expected), "%v", diagnostics)
-
-	if len(expected) > 0 {
-		assert.Equal(t, expected, attributeDiagnosticPaths(t, diagnostics))
-	}
 }
 
 // Both values remain present after replacing the first occurrence. This
