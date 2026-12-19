@@ -29,6 +29,24 @@ Run independent tests in parallel. Let the acceptance harness serialize live acc
 
 Record HTTP handler and worker errors and check them in the test goroutine after the workers finish. Synchronize on events or use controlled clocks for timing-sensitive tests. See the [Go testing package](https://pkg.go.dev/testing) and [test review guidance](https://go.dev/wiki/TestComments).
 
+### Choosing generated inputs
+
+Enumerate small finite domains when that is cheap, as in the
+[Space Enablements request test](../internal/provider/space_enablements_model_request_test.go).
+Use Rapid for combinations of nested values, optional members, ordering and
+duplicates. Generate successful lists directly as well as mixed invalid lists.
+Otherwise a single invalid child can prevent almost every long list from
+reaching the assertions about successful conversion.
+
+Use Go fuzzing for byte boundaries such as [JSON normalization](../internal/provider/jsontypes_test.go).
+For complete CMA responses, byte mutations often fail before model conversion.
+The [App Definition and Extension generators](../internal/provider/app_configuration_rapid_support_test.go)
+exercise nested field types and parameter presence directly. Retain fixed
+wire examples for the decoder and check identity and request fields
+independently when a round trip could hide a matching mistake in both
+directions. Keep explicit examples for exact spellings, regressions and
+lifecycle transitions. See [campaigns and failure replay](../DEVELOPMENT.md#property-and-fuzz-campaigns).
+
 ## Terraform acceptance tests
 
 Acceptance tests run Terraform CLI through `resource.Test`. Use the shared

@@ -178,20 +178,26 @@ ordinary suite command:
 RAPID_CHECKS=1000 go test -race -shuffle=on -count=1 -timeout=10m ./...
 ```
 
-Use an anchored name to fuzz one target without repeating ordinary tests:
+List the provider targets, then use an anchored name to fuzz one without
+repeating ordinary tests:
 
 ```sh
-go test ./internal/provider -run '^$' -fuzz '^FuzzExtensionModelRoundTrip$' \
+go test -list '^Fuzz' ./internal/provider
+go test ./internal/provider -run '^$' -fuzz '^FuzzNormalizeJSON$' \
   -fuzztime 30s -fuzzminimizetime 10s -parallel 2 -timeout 3m
 ```
 
-The [ordinary test workflow](.github/workflows/test.yml) sets the PR property
-budget. The [campaign workflow](.github/workflows/fuzz.yml) owns the selected
-fuzz targets, time and worker limits, and the larger scheduled/manual budgets.
-CI calls it for short campaigns on PRs and main; its daily schedule and manual
-dispatch run longer fuzz campaigns and the provider ordinary suite with more
-Rapid checks. Campaigns do not enable acceptance tests or receive Contentful
-credentials.
+The [ordinary test workflow](.github/workflows/test.yml) runs Rapid and all
+fuzz seeds on PRs and main. The [campaign workflow](.github/workflows/fuzz.yml)
+actively fuzzes JSON normalization on those events and on the daily schedule.
+Manual dispatch also fuzzes complete App Definition and Extension responses
+to exercise the generated CMA decoders. Scheduled and manual runs use longer
+campaigns and repeat the provider suite with more Rapid checks. Campaigns do
+not enable acceptance tests or receive Contentful credentials.
+
+Select active targets explicitly in the campaign workflow. It checks each
+name against the compiled test list before fuzzing. Adding a Go fuzz target
+alone gives it seed coverage in the ordinary suite.
 
 Failed jobs retain logs and generated reproductions as artifacts for the
 retention period configured in those workflows.

@@ -24,8 +24,21 @@ jobs:
           cache: true
 
       - run: |
+          targets=(FuzzNormalizeJSON)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            targets+=(FuzzAppDefinitionResourceModelRoundTrip FuzzExtensionModelRoundTrip)
+          fi
+
+          # Go can exit successfully when -fuzz matches nothing.
+          available=$(go test -list '^Fuzz' ./internal/provider)
           status=0
-          for target in FuzzAppDefinitionResourceModelRoundTrip FuzzExtensionModelRoundTrip; do
+          for target in "${targets[@]}"; do
+            if ! grep -Fxq "$target" <<< "$available"; then
+              echo "::error::Missing fuzz target $target"
+              status=1
+              continue
+            fi
+            echo "Fuzzing $target"
             go test ./internal/provider -run '^$' -fuzz "^${target}$" \
               -fuzztime "$FUZZ_TIME" -fuzzminimizetime 10s -parallel 2 -timeout 8m \
               2>&1 | tee "$RUNNER_TEMP/${target}.log" || status=1
