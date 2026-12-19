@@ -20,15 +20,20 @@ import (
 func fuzzModelRoundTrip[T any](f *testing.F, corpus []T, raw []byte, check func(context.Context, rapid.TB, T)) {
 	f.Helper()
 
-	addSeed := func(data []byte) {
+	addSeed := func(data []byte) T {
 		var decoded T
 
 		require.NoError(f, json.Unmarshal(data, &decoded))
 		f.Add(data)
+
+		return decoded
 	}
 
 	for _, response := range corpus {
-		addSeed([]byte(testJSON(&response)))
+		// A decoder can silently drop an optional field before the model
+		// and its expected request both see the decoded value.
+		decoded := addSeed([]byte(testJSON(&response)))
+		require.Equal(f, response, decoded)
 	}
 
 	addSeed(raw)

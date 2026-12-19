@@ -18,13 +18,14 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 	corpus := []cm.Extension{
 		{
 			Sys:       cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
-			Extension: cm.ExtensionExtension{Name: "Extension"},
+			Extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.ExtensionExtensionFieldTypesItem{}},
 		},
 		{
 			Sys: cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
 			Extension: cm.ExtensionExtension{
-				Name:   "Extension Name",
-				Srcdoc: cm.NewOptString(""),
+				Name:       "Extension Name",
+				Srcdoc:     cm.NewOptString(""),
+				FieldTypes: []cm.ExtensionExtensionFieldTypesItem{},
 			},
 		},
 		{

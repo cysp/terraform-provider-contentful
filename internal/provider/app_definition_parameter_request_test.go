@@ -83,19 +83,25 @@ func TestAppDefinitionParameterToRequestRejectsUnresolvedJSON(t *testing.T) {
 	}
 }
 
-func TestAppDefinitionParameterToRequestPreservesJSONPresence(t *testing.T) {
+func TestAppDefinitionParameterToRequest(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		model                  AppDefinitionParameter
-		expectedDefault        jx.Raw
-		expectedOptions        []jx.Raw
-		expectedOptionsPresent bool
+		model AppDefinitionParameter
+		want  cm.AppDefinitionParameter
 	}{
-		"absent": {
+		"distinct labels and absent JSON": {
 			model: AppDefinitionParameter{
+				ID: "enabled", Name: "Enabled", Type: "Boolean",
+				Labels:  &AppDefinitionParameterLabels{Empty: new("Unset"), True: new("On"), False: new("Off")},
 				Default: jsontypes.NewNormalizedNull(),
 				Options: NewTypedListNull[jsontypes.Normalized](),
+			},
+			want: cm.AppDefinitionParameter{
+				ID: "enabled", Name: "Enabled", Type: "Boolean",
+				Labels: cm.NewOptAppDefinitionParameterLabels(cm.AppDefinitionParameterLabels{
+					Empty: cm.NewOptString("Unset"), True: cm.NewOptString("On"), False: cm.NewOptString("Off"),
+				}),
 			},
 		},
 		"known JSON null": {
@@ -103,17 +109,14 @@ func TestAppDefinitionParameterToRequestPreservesJSONPresence(t *testing.T) {
 				Default: jsontypes.NewNormalizedValue("null"),
 				Options: NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue("null")}),
 			},
-			expectedDefault:        jx.Raw("null"),
-			expectedOptions:        []jx.Raw{jx.Raw("null")},
-			expectedOptionsPresent: true,
+			want: cm.AppDefinitionParameter{Default: jx.Raw("null"), Options: []jx.Raw{jx.Raw("null")}},
 		},
 		"known empty options": {
 			model: AppDefinitionParameter{
 				Default: jsontypes.NewNormalizedNull(),
 				Options: NewTypedList([]jsontypes.Normalized{}),
 			},
-			expectedOptions:        []jx.Raw{},
-			expectedOptionsPresent: true,
+			want: cm.AppDefinitionParameter{Options: []jx.Raw{}},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -122,9 +125,7 @@ func TestAppDefinitionParameterToRequestPreservesJSONPresence(t *testing.T) {
 			actual, diags := test.model.ToAppDefinitionParameter(path.Root("parameter"))
 
 			require.False(t, diags.HasError(), diags.Errors())
-			assert.Equal(t, test.expectedDefault, actual.Default)
-			assert.Equal(t, test.expectedOptions, actual.Options)
-			assert.Equal(t, test.expectedOptionsPresent, actual.Options != nil)
+			assert.Equal(t, test.want, actual)
 		})
 	}
 }
