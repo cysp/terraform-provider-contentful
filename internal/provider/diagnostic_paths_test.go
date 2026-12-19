@@ -5,9 +5,10 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/stretchr/testify/require"
+	"pgregory.net/rapid"
 )
 
-func attributeDiagnosticPaths(t *testing.T, diags diag.Diagnostics) []string {
+func attributeDiagnosticPaths(t rapid.TB, diags diag.Diagnostics) []string {
 	t.Helper()
 
 	paths := make([]string, 0, len(diags.Errors()))

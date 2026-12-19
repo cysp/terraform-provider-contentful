@@ -29,21 +29,9 @@ func requireReconciliationPaths(t *rapid.T, diagnostics diag.Diagnostics, expect
 	t.Helper()
 	require.Len(t, diagnostics, len(expected), "%v", diagnostics)
 
-	if len(diagnostics) == 0 {
-		return
+	if len(expected) > 0 {
+		assert.Equal(t, expected, attributeDiagnosticPaths(t, diagnostics))
 	}
-
-	paths := make([]string, 0, len(diagnostics))
-
-	for _, diagnostic := range diagnostics {
-		require.Equal(t, diag.SeverityError, diagnostic.Severity())
-		withPath, ok := diagnostic.(diag.DiagnosticWithPath)
-		require.True(t, ok, "%v", diagnostic)
-
-		paths = append(paths, withPath.Path().String())
-	}
-
-	assert.Equal(t, expected, paths)
 }
 
 // Both values remain present after replacing the first occurrence. This
