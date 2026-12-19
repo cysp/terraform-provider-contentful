@@ -356,14 +356,14 @@ func mutationEndpointCases(t *testing.T) []mutationEndpointCase {
 		{
 			name:          "space_enablements",
 			schema:        SpaceEnablementsResourceSchema(ctx),
-			prior:         map[string]any{"cross_space_links": true, "space_templates": true},
-			plan:          map[string]any{"space_id": "space", "cross_space_links": false, "space_templates": false},
+			prior:         map[string]any{"studio_experiences": true},
+			plan:          map[string]any{"space_id": "space", "cross_space_links": false, "space_templates": false, "studio_experiences": false},
 			body:          endpointBody("SpaceEnablement", map[string]any{"crossSpaceLinks": map[string]any{"enabled": true}, "spaceTemplates": map[string]any{"enabled": true}}),
 			createVersion: "1",
 			putPath:       "/spaces/space/enablements",
 			putIdentity:   map[string]string{"space_id": "space"},
 			putID:         "space",
-			returned:      map[string]any{"cross_space_links": true},
+			returned:      map[string]any{"cross_space_links": true, "space_templates": true},
 			versioned:     true,
 		},
 		{
