@@ -36,7 +36,7 @@ jobs:
           esac
 
       - id: app
-        uses: chikachow/cyspbot-app-token-action@bf8d299cd20f755c47feb733e3c0f56331a4b49e # v0.0.12
+        uses: chikachow/cyspbot-app-token-action@64318646a342423c08fa5d48e87203238aa9b1c8 # v0.0.13
         with:
           cyspbot-token-url: https://github-app-token-broker.chikachow.org/github/apps/cyspbot-releaser/token
           scope: contents:write issues:write pull_requests:write
