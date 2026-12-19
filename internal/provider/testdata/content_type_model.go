@@ -19,14 +19,14 @@ func ContentTypeModel(spaceID, environmentID, contentTypeID string) *rapid.Gener
 		}
 
 		return provider.ContentTypeModel{
-			IDIdentityModel:          provider.NewIDIdentityModelFromMultipartID(spaceID, environmentID, contentTypeID),
+			IDIdentityModel:          provider.IDIdentityModel{ID: types.StringValue(spaceID + "/" + environmentID + "/" + contentTypeID)},
 			ContentTypeIdentityModel: provider.NewContentTypeIdentityModel(spaceID, environmentID, contentTypeID),
 			Name:                     rapid.Map(AlphanumericStringOfN(1, 10), types.StringValue).Draw(t, "name"),
 			Description:              rapid.Map(rapid.StringN(1, 20, 20), types.StringValue).Draw(t, "description"),
 			DisplayField:             types.StringValue(displayField),
 			PublishedVersion:         types.Int64Null(),
 			Fields:                   ContentTypeFields(fieldIds).Draw(t, "fields"),
-			Metadata:                 rapid.Map(ContentTypeMetadataValue(), provider.NewTypedObject).Draw(t, "metadata"),
+			Metadata:                 RandomZeroable(rapid.Map(ContentTypeMetadataValue(), provider.NewTypedObject)).Draw(t, "metadata"),
 			Timeouts:                 provider.TimeoutsNull(),
 		}
 	})
@@ -80,8 +80,8 @@ func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentType
 			Name:             rapid.Map(AlphanumericStringOfN(1, 10), types.StringValue).Draw(t, "name"),
 			FieldType:        types.StringValue(fieldType),
 			LinkType:         linkType,
-			Disabled:         rapid.Map(rapid.Bool(), types.BoolValue).Draw(t, "disabled"),
-			Omitted:          rapid.Map(rapid.Bool(), types.BoolValue).Draw(t, "omitted"),
+			Disabled:         RandomZeroable(rapid.Map(rapid.Bool(), types.BoolValue)).Draw(t, "disabled"),
+			Omitted:          RandomZeroable(rapid.Map(rapid.Bool(), types.BoolValue)).Draw(t, "omitted"),
 			Required:         rapid.Map(rapid.Bool(), types.BoolValue).Draw(t, "required"),
 			DefaultValue:     RandomZeroable(contentTypeJSONObject("en-US")).Draw(t, "defaultValue"),
 			Items:            items,
@@ -151,7 +151,7 @@ func ContentTypeFieldAllowedResourceItemExternalValue() *rapid.Generator[provide
 func ContentTypeMetadataValue() *rapid.Generator[provider.ContentTypeMetadataValue] {
 	return rapid.Custom(func(t *rapid.T) provider.ContentTypeMetadataValue {
 		return provider.ContentTypeMetadataValue{
-			Annotations: RandomZeroable(NormalizedJSONStringValue()).Draw(t, "annotations"),
+			Annotations: RandomZeroable(NormalizedJSONValue()).Draw(t, "annotations"),
 			Taxonomy:    RandomZeroable(ContentTypeMetadataTaxonomyList()).Draw(t, "taxonomy"),
 		}
 	})
