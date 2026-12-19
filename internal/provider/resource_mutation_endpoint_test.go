@@ -8,10 +8,7 @@ import (
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
@@ -128,29 +125,6 @@ func assertMutationEndpoint(t *testing.T, test mutationEndpointCase, result *tfp
 		assert.Contains(t, diagnostic.Summary, "identity")
 	}
 
-	require.NotNil(t, result.NewState)
-	raw, err := result.NewState.Unmarshal(test.schema.Type().TerraformType(t.Context()))
-	require.NoError(t, err)
-
-	state := tfsdk.State{Schema: test.schema, Raw: raw}
-
-	var actualID types.String
-	require.Empty(t, state.GetAttribute(t.Context(), path.Root("id"), &actualID))
-	assert.Equal(t, types.StringValue(expectedID), actualID)
-	require.NotNil(t, result.NewIdentity)
-	require.NotNil(t, result.NewIdentity.IdentityData)
-
-	identityTypes := make(map[string]tftypes.Type)
-	for name := range expectedIdentity {
-		identityTypes[name] = tftypes.String
-	}
-
-	identityRaw, err := result.NewIdentity.IdentityData.Unmarshal(tftypes.Object{AttributeTypes: identityTypes})
-	require.NoError(t, err)
-
-	var identity map[string]tftypes.Value
-	require.NoError(t, identityRaw.As(&identity))
-
 	for _, name := range expectedDiagnostics {
 		foundDiagnostic := false
 
@@ -163,19 +137,7 @@ func assertMutationEndpoint(t *testing.T, test mutationEndpointCase, result *tfp
 		assert.True(t, foundDiagnostic, "missing attribute diagnostic for %s", name)
 	}
 
-	for name, expected := range expectedIdentity {
-		var value types.String
-		require.Empty(t, state.GetAttribute(t.Context(), path.Root(name), &value))
-		assert.Equal(t, types.StringValue(expected), value, name)
-
-		var identityValue string
-		require.NoError(t, identity[name].As(&identityValue))
-		assert.Equal(t, expected, identityValue, name)
-	}
-
-	var stateAttributes map[string]tftypes.Value
-	require.NoError(t, raw.As(&stateAttributes))
-
+	stateAttributes := assertMutationTarget(t, test.schema, result, expectedIdentity, expectedID)
 	for name, expected := range test.returned {
 		actual := stateAttributes[name]
 		want, err := tftypes.ValueFromJSONWithOpts([]byte(testJSON(expected)), actual.Type(), tftypes.ValueFromJSONOpts{})
@@ -191,6 +153,39 @@ func assertMutationEndpoint(t *testing.T, test mutationEndpointCase, result *tfp
 
 		assert.Empty(t, private["version"], "a different endpoint cannot supply a mutation version")
 	}
+}
+
+func assertMutationTarget(t *testing.T, resourceSchema schema.Schema, result *tfprotov6.ApplyResourceChangeResponse, expectedIdentity map[string]string, expectedID string) map[string]tftypes.Value {
+	t.Helper()
+	require.NotNil(t, result.NewState)
+	raw, err := result.NewState.Unmarshal(resourceSchema.Type().TerraformType(t.Context()))
+	require.NoError(t, err)
+
+	var state map[string]tftypes.Value
+	require.NoError(t, raw.As(&state))
+	assert.Equal(t, tftypes.NewValue(tftypes.String, expectedID), state["id"])
+
+	require.NotNil(t, result.NewIdentity)
+	require.NotNil(t, result.NewIdentity.IdentityData)
+
+	identityTypes := make(map[string]tftypes.Type)
+	for name := range expectedIdentity {
+		identityTypes[name] = tftypes.String
+	}
+
+	identityRaw, err := result.NewIdentity.IdentityData.Unmarshal(tftypes.Object{AttributeTypes: identityTypes})
+	require.NoError(t, err)
+
+	var identity map[string]tftypes.Value
+	require.NoError(t, identityRaw.As(&identity))
+
+	for name, expected := range expectedIdentity {
+		want := tftypes.NewValue(tftypes.String, expected)
+		assert.Equal(t, want, state[name], "state %s", name)
+		assert.Equal(t, want, identity[name], "identity %s", name)
+	}
+
+	return state
 }
 
 func mutationEndpointDynamicValue(t *testing.T, resourceSchema schema.Schema, values map[string]any) tfprotov6.DynamicValue {

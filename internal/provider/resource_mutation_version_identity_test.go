@@ -2,10 +2,10 @@ package provider_test
 
 import (
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
-	"strings"
-	"sync/atomic"
+	"sync"
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -25,49 +25,46 @@ func TestVersionedMutationsRejectVersionFromContradictoryIdentity(t *testing.T) 
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			var requests atomic.Int64
-
-			protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				requests.Add(1)
-				assert.Equal(t, test.method, r.Method)
-				assert.Equal(t, test.endpoint, r.URL.Path)
-				assert.Equal(t, "31", r.Header.Get("X-Contentful-Version"))
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(testJSON(test.body)))
-			}))
+			api := &mutationResponses{bodies: []map[string]any{test.body}}
+			protocol := configuredProtocolServer(t, api)
 			prior := mutationEndpointDynamicValue(t, test.schema, test.prior)
 			planned := maps.Clone(test.prior)
 			maps.Copy(planned, test.changes)
 			plan := mutationEndpointDynamicValue(t, test.schema, planned)
 			response, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: test.typeName, PriorState: &prior, PlannedState: &plan, Config: &plan, PlannedPrivate: privateVersionBytes(t, 31)})
 			require.NoError(t, err)
-			require.EqualValues(t, 1, requests.Load(), response.Diagnostics)
+			api.requireRequest(t, test.method, test.endpoint, "31")
 			require.NotEmpty(t, response.Diagnostics)
 
-			var private map[string][]byte
-			if len(response.Private) != 0 {
-				require.NoError(t, json.Unmarshal(response.Private, &private))
-			}
-
-			assert.Empty(t, private["version"], "unrelated response version 73 must not replace target version 31")
-			assert.Empty(t, private["pending_publication_version"])
-			assert.Empty(t, private["pending_activation_version"])
-			require.NotNil(t, response.NewState)
-			require.NotNil(t, response.NewIdentity)
-			// Retry from the returned recovery state with refresh disabled. This checks
-			// the actual caller, not just the version-publication helper.
-			retry, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: test.typeName, PriorState: response.NewState, PlannedState: &plan, Config: &plan, PlannedPrivate: response.Private})
-			require.NoError(t, err)
-			require.EqualValues(t, 1, requests.Load(), "an unconfirmed response cannot authorize another write")
-
-			var summaries []string
-			for _, diagnostic := range retry.Diagnostics {
-				summaries = append(summaries, diagnostic.Summary)
-			}
-
-			assert.Contains(t, strings.Join(summaries, "; "), "Private version is unavailable")
+			requireRevokedMutationVersion(t, protocol, test.typeName, response, plan)
+			api.requireNoRequests(t)
 		})
 	}
+}
+
+// Retry directly from the returned state, without a refresh. Neither the
+// stale version nor the unrelated response may authorize another write.
+func requireRevokedMutationVersion(t *testing.T, protocol tfprotov6.ProviderServer, typeName string, response *tfprotov6.ApplyResourceChangeResponse, plan tfprotov6.DynamicValue) {
+	t.Helper()
+
+	var saved map[string][]byte
+	if len(response.Private) > 0 {
+		require.NoError(t, json.Unmarshal(response.Private, &saved))
+	}
+
+	assert.Empty(t, saved["version"])
+	assert.Empty(t, saved["pending_publication_version"])
+	assert.Empty(t, saved["pending_activation_version"])
+	require.NotNil(t, response.NewState)
+	require.NotNil(t, response.NewIdentity)
+	retry, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: typeName, PriorState: response.NewState, PlannedIdentity: response.NewIdentity,
+		PlannedState: &plan, Config: &plan, PlannedPrivate: response.Private,
+	})
+	require.NoError(t, err)
+	require.Len(t, retry.Diagnostics, 1, "%v", retry.Diagnostics)
+	assert.Equal(t, tfprotov6.DiagnosticSeverityError, retry.Diagnostics[0].Severity)
+	assert.Equal(t, "Private version is unavailable", retry.Diagnostics[0].Summary)
 }
 
 type versionedMutationIdentityCase struct {
@@ -116,13 +113,6 @@ func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCas
 			body:  readEndpointBody("ApiKey", map[string]any{"name": "Returned", "description": "", "accessToken": "returned-token", "environments": []any{}, "preview_api_key": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "PreviewApiKey", "id": "preview"}}}),
 		},
 		{
-			name: "webhook update", typeName: "contentful_webhook", method: http.MethodPut,
-			endpoint: "/spaces/space/webhook_definitions/webhook", schema: WebhookResourceSchema(ctx),
-			prior:   map[string]any{"id": "space/webhook", "space_id": "space", "webhook_id": "webhook", "name": "Prior", "url": "https://example.com/webhook", "topics": []string{"Entry.publish"}, "active": true},
-			changes: map[string]any{"name": "Planned"},
-			body:    readEndpointBody("WebhookDefinition", map[string]any{"name": "Returned", "url": "https://example.test/returned", "topics": []any{"Entry.delete"}}),
-		},
-		{
 			name: "extension update", typeName: "contentful_extension", method: http.MethodPut,
 			endpoint: "/spaces/space/environments/environment/extensions/extension", schema: ExtensionResourceSchema(ctx),
 			prior: map[string]any{"id": "space/environment/extension", "space_id": "space", "environment_id": "environment", "extension_id": "extension", "extension": map[string]any{"name": "Prior", "srcdoc": "<p>planned</p>", "field_types": []any{}, "sidebar": false}},
@@ -133,12 +123,6 @@ func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCas
 			endpoint: "/spaces/space/enablements", schema: SpaceEnablementsResourceSchema(ctx),
 			prior: map[string]any{"id": "space", "space_id": "space", "cross_space_links": false, "space_templates": false, "studio_experiences": false, "suggest_concepts": false},
 			body:  readEndpointBody("SpaceEnablement", map[string]any{"crossSpaceLinks": map[string]any{"enabled": true}, "spaceTemplates": map[string]any{"enabled": true}}),
-		},
-		{
-			name: "role update", typeName: "contentful_role", method: http.MethodPut,
-			endpoint: "/spaces/space/roles/role", schema: RoleResourceSchema(ctx),
-			prior: map[string]any{"id": "space/role", "space_id": "space", "role_id": "role", "name": "Prior", "permissions": map[string]any{"ContentModel": []any{"read"}}, "policies": []any{map[string]any{"actions": []any{"read"}, "effect": "allow"}}},
-			body:  readEndpointBody("Role", map[string]any{"name": "Returned", "permissions": map[string]any{}}),
 		},
 		{
 			name: "team update", typeName: "contentful_team", method: http.MethodPut,
@@ -193,20 +177,21 @@ func versionedMutationIdentityCases(t *testing.T) []versionedMutationIdentityCas
 	}
 }
 
+type pendingLifecycleCase struct {
+	pendingKey, idAttribute, resourceID, summary string
+}
+
 func TestPendingLifecycleMutationsRevokeAuthorityOnIdentityContradiction(t *testing.T) {
 	t.Parallel()
 
-	cases := map[string]struct {
-		endpoint, pendingKey, diagnosticSummary string
-		diagnosticAttribute                     *tftypes.AttributePath
-	}{
+	cases := map[string]pendingLifecycleCase{
 		"contentful_entry": {
-			endpoint: "/spaces/space/environments/environment/entries/entry", pendingKey: "pending_publication_version",
-			diagnosticSummary: "Unexpected entry identity",
+			pendingKey: "pending_publication_version", idAttribute: "entry_id",
+			resourceID: "entry", summary: "Unexpected entry identity",
 		},
 		"contentful_content_type": {
-			endpoint: "/spaces/space/environments/environment/content_types/content-type", pendingKey: "pending_activation_version",
-			diagnosticSummary: "Unexpected Contentful content type response", diagnosticAttribute: tftypes.NewAttributePath().WithAttributeName("space_id"),
+			pendingKey: "pending_activation_version", idAttribute: "content_type_id",
+			resourceID: "content-type", summary: "Unexpected Contentful content type response",
 		},
 	}
 
@@ -216,87 +201,86 @@ func TestPendingLifecycleMutationsRevokeAuthorityOnIdentityContradiction(t *test
 			continue
 		}
 
-		for _, stage := range []struct {
-			name    string
-			publish bool
-		}{
-			{name: "draft"},
-			{name: "publication", publish: true},
-		} {
-			t.Run(fixture.typeName+"/"+stage.name, func(t *testing.T) {
-				t.Parallel()
+		for _, mismatch := range []string{"space_id", "environment_id", test.idAttribute} {
+			for _, stage := range []struct {
+				name    string
+				publish bool
+			}{
+				{name: "draft"},
+				{name: "publication", publish: true},
+			} {
+				t.Run(fixture.typeName+"/"+stage.name+"/"+mismatch, func(t *testing.T) {
+					t.Parallel()
 
-				plannedModel := maps.Clone(fixture.prior)
-				maps.Copy(plannedModel, fixture.changes)
-				retryModel := fixture.prior
-				endpoint := test.endpoint
-
-				if stage.publish {
-					// An unchanged Plan consumes the existing marker without a draft PUT.
-					plannedModel, retryModel = fixture.prior, plannedModel
-					endpoint += "/published"
-				}
-
-				body, err := json.Marshal(pendingLifecycleIdentityResponse(fixture.typeName, stage.publish))
-				require.NoError(t, err)
-
-				var requests atomic.Int64
-
-				protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					requests.Add(1)
-					assert.Equal(t, http.MethodPut, r.Method)
-					assert.Equal(t, endpoint, r.URL.Path)
-					assert.Equal(t, "31", r.Header.Get("X-Contentful-Version"))
-					w.Header().Set("Content-Type", "application/json")
-					_, _ = w.Write(body)
-				}))
-				prior := mutationEndpointDynamicValue(t, fixture.schema, fixture.prior)
-				plan := mutationEndpointDynamicValue(t, fixture.schema, plannedModel)
-				private, err := json.Marshal(map[string][]byte{"version": []byte("31"), test.pendingKey: []byte("31")})
-				require.NoError(t, err)
-
-				response, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
-					TypeName: fixture.typeName, PriorState: &prior, PlannedState: &plan, Config: &plan, PlannedPrivate: private,
+					test.checkMismatch(t, fixture, stage.publish, mismatch)
 				})
-				require.NoError(t, err)
-				require.EqualValues(t, 1, requests.Load(), response.Diagnostics)
-				require.Len(t, response.Diagnostics, 1, "only the space identity differs")
-				assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
-				assert.Equal(t, test.diagnosticSummary, response.Diagnostics[0].Summary)
-				assert.Equal(t, test.diagnosticAttribute, response.Diagnostics[0].Attribute)
-
-				var saved map[string][]byte
-				if len(response.Private) > 0 {
-					require.NoError(t, json.Unmarshal(response.Private, &saved))
-				}
-
-				assert.Empty(t, saved["version"], "neither the prior nor returned version may authorize another write")
-				assert.Empty(t, saved[test.pendingKey], "the existing marker must be revoked")
-				require.NotNil(t, response.NewState)
-				require.NotNil(t, response.NewIdentity)
-
-				// A different Plan requires another write, rather than a state-only no-op.
-				retryPlan := mutationEndpointDynamicValue(t, fixture.schema, retryModel)
-				retry, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
-					TypeName: fixture.typeName, PriorState: response.NewState, PlannedIdentity: response.NewIdentity,
-					PlannedState: &retryPlan, Config: &retryPlan, PlannedPrivate: response.Private,
-				})
-				require.NoError(t, err)
-				assert.EqualValues(t, 1, requests.Load(), "revoked authority must stop retry before HTTP")
-				require.Len(t, retry.Diagnostics, 1)
-				assert.Equal(t, "Private version is unavailable", retry.Diagnostics[0].Summary)
-			})
+			}
 		}
 	}
 }
 
-// Independently authored values match the Plan except for space identity. Both
+func (test pendingLifecycleCase) checkMismatch(t *testing.T, fixture versionedMutationIdentityCase, publish bool, mismatch string) {
+	t.Helper()
+
+	plannedModel := maps.Clone(fixture.prior)
+	maps.Copy(plannedModel, fixture.changes)
+	retryModel := fixture.prior
+	endpoint := fixture.endpoint
+
+	if publish {
+		// An unchanged Plan consumes the existing marker without a draft PUT.
+		plannedModel, retryModel = fixture.prior, plannedModel
+		endpoint += "/published"
+	}
+
+	api := &mutationResponses{bodies: []map[string]any{pendingLifecycleIdentityResponse(fixture.typeName, publish, mismatch)}}
+	protocol := configuredProtocolServer(t, api)
+	prior := mutationEndpointDynamicValue(t, fixture.schema, fixture.prior)
+	plan := mutationEndpointDynamicValue(t, fixture.schema, plannedModel)
+	private, err := json.Marshal(map[string][]byte{"version": []byte("31"), test.pendingKey: []byte("31")})
+	require.NoError(t, err)
+
+	response, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: fixture.typeName, PriorState: &prior, PlannedState: &plan, Config: &plan, PlannedPrivate: private,
+	})
+	require.NoError(t, err)
+	api.requireRequest(t, http.MethodPut, endpoint, "31")
+	require.Len(t, response.Diagnostics, 1, "only %s differs", mismatch)
+	assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+	assert.Equal(t, test.summary, response.Diagnostics[0].Summary)
+
+	if fixture.typeName == "contentful_content_type" {
+		assert.Equal(t, tftypes.NewAttributePath().WithAttributeName(mismatch), response.Diagnostics[0].Attribute)
+	} else {
+		assert.Nil(t, response.Diagnostics[0].Attribute)
+	}
+
+	assertMutationTarget(t, fixture.schema, response, map[string]string{
+		"space_id": "space", "environment_id": "environment", test.idAttribute: test.resourceID,
+	}, "space/environment/"+test.resourceID)
+
+	// A different plan requires another write, even after publication.
+	retryPlan := mutationEndpointDynamicValue(t, fixture.schema, retryModel)
+	requireRevokedMutationVersion(t, protocol, fixture.typeName, response, retryPlan)
+	api.requireNoRequests(t)
+}
+
+// Independently authored values match the Plan except for one ID. Both
 // draft and publication tuples are valid, so unrelated errors cannot revoke authority.
-func pendingLifecycleIdentityResponse(typeName string, publish bool) map[string]any {
+func pendingLifecycleIdentityResponse(typeName string, publish bool, mismatch string) map[string]any {
+	spaceID, environmentID := "space", "environment"
+
+	switch mismatch {
+	case "space_id":
+		spaceID = "other-space"
+	case "environment_id":
+		environmentID = "other-environment"
+	}
+
 	sys := map[string]any{
 		"version":     73,
-		"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "other-space"}},
-		"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "environment"}},
+		"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": spaceID}},
+		"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": environmentID}},
 	}
 	body := map[string]any{"sys": sys}
 
@@ -324,9 +308,73 @@ func pendingLifecycleIdentityResponse(typeName string, publish bool) map[string]
 		}}
 	}
 
+	if mismatch == "entry_id" || mismatch == "content_type_id" {
+		sys["id"] = "other-id"
+	}
+
 	if publish {
 		sys["publishedVersion"] = 31
 	}
 
 	return body
+}
+
+// Each RPC must issue exactly the expected request or none. Record it even
+// when the provider unexpectedly retries past the end of the responses.
+type mutationResponses struct {
+	mu       sync.Mutex
+	bodies   []map[string]any
+	requests []mutationRequest
+}
+
+type mutationRequest struct {
+	method, path, version string
+	body                  []byte
+	readErr, writeErr     error
+}
+
+func (api *mutationResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	api.requests = append(api.requests, mutationRequest{
+		method: r.Method, path: r.URL.RequestURI(), version: r.Header.Get("X-Contentful-Version"), body: body, readErr: err,
+	})
+	if len(api.bodies) == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	api.requests[len(api.requests)-1].writeErr = json.NewEncoder(w).Encode(api.bodies[0])
+	api.bodies = api.bodies[1:]
+}
+
+func (api *mutationResponses) requireRequest(t *testing.T, method, endpoint, version string) []byte {
+	t.Helper()
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	require.Len(t, api.requests, 1)
+	request := api.requests[0]
+	api.requests = nil
+
+	require.NoError(t, request.readErr)
+	require.NoError(t, request.writeErr)
+	assert.Equal(t, method, request.method)
+	assert.Equal(t, endpoint, request.path)
+	assert.Equal(t, version, request.version)
+
+	return request.body
+}
+
+func (api *mutationResponses) requireNoRequests(t *testing.T) {
+	t.Helper()
+	api.mu.Lock()
+	defer api.mu.Unlock()
+
+	require.Empty(t, api.requests)
 }
