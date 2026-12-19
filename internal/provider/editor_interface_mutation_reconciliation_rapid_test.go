@@ -37,6 +37,8 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			plannedJSON, returnedJSON, reversedJSON := drawReconciliationJSON(t)
 			reversedSettings[index] = reversedJSON
 			fieldID := fmt.Sprintf("field-%d", index)
+			groupID := fmt.Sprintf("group-%d", index)
+			groupName := fmt.Sprintf("Tab %d", index)
 			disabled := rapid.Bool().Draw(t, "sidebar disabled")
 			widgetID, wireWidgetID := types.StringNull(), cm.OptString{}
 
@@ -51,30 +53,30 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 				FieldID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(plannedJSON),
 			})
 			plannedGroups[index] = NewTypedObject(EditorInterfaceGroupControlValue{
-				GroupID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(plannedJSON),
+				GroupID: types.StringValue(groupID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(plannedJSON),
 			})
 			plannedSidebar[index] = NewTypedObject(EditorInterfaceWidgetValue{
 				WidgetNamespace: types.StringValue("sidebar-builtin"), WidgetID: types.StringValue(fieldID),
 				Settings: jsontypes.NewNormalizedValue(plannedJSON), Disabled: types.BoolValue(disabled),
 			})
-			layout[index] = editorLayoutPlanGroup(fieldID, fieldID, NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{}))
+			layout[index] = editorLayoutPlanGroup(groupID, groupName, NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{}))
 
 			returnedControls[index] = NewTypedObject(EditorInterfaceControlValue{
 				FieldID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(returnedJSON),
 			})
 			returnedGroups[index] = NewTypedObject(EditorInterfaceGroupControlValue{
-				GroupID: types.StringValue(fieldID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(returnedJSON),
+				GroupID: types.StringValue(groupID), WidgetNamespace: types.StringNull(), WidgetID: widgetID, Settings: jsontypes.NewNormalizedValue(returnedJSON),
 			})
 			returnedSidebar[index] = NewTypedObject(EditorInterfaceWidgetValue{
 				WidgetNamespace: types.StringValue("sidebar-builtin"), WidgetID: types.StringValue(fieldID),
 				Settings: jsontypes.NewNormalizedValue(returnedJSON), Disabled: types.BoolValue(disabled),
 			})
 			controls[index] = cm.EditorInterfaceControlsItem{FieldId: fieldID, WidgetId: wireWidgetID, Settings: []byte(returnedJSON)}
-			groups[index] = cm.EditorInterfaceGroupControlsItem{GroupId: fieldID, WidgetId: wireWidgetID, Settings: []byte(returnedJSON)}
+			groups[index] = cm.EditorInterfaceGroupControlsItem{GroupId: groupID, WidgetId: wireWidgetID, Settings: []byte(returnedJSON)}
 			sidebar[index] = cm.EditorInterfaceWidget{
 				WidgetNamespace: "sidebar-builtin", WidgetId: fieldID, Settings: []byte(returnedJSON), Disabled: cm.NewOptBool(disabled),
 			}
-			responseLayout[index] = editorLayoutResponseGroup(fieldID, fieldID)
+			responseLayout[index] = editorLayoutResponseGroup(groupID, groupName)
 		}
 
 		plan := completeEditorInterfaceMutationPlan()
@@ -110,9 +112,10 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			Controls:     cm.NewOptNilEditorInterfaceControlsItemArray(controls), GroupControls: cm.NewOptNilEditorInterfaceGroupControlsItemArray(groups),
 			Sidebar: cm.NewOptNilEditorInterfaceWidgetArray(sidebar),
 		}
-		state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed := ReconcileEditorInterfaceMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags)
+		require.True(t, identityConfirmed)
 		assert.Equal(t, expectedEquivalent, state, "known collections restore exact Plan; unknown collections take response")
 
 		returnedLayout := slices.Clone(layout)
@@ -120,6 +123,8 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 		next := (index + 1) % count
 
 		var expectedPath string
+
+		wantIdentityConfirmed := true
 
 		switch rapid.IntRange(0, 7).Draw(t, "contradiction") {
 		case 0:
@@ -158,6 +163,7 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 		case 6:
 			response.Sys.Environment.Sys.ID = "other-environment"
 			expectedPath = "environment_id"
+			wantIdentityConfirmed = false
 		case 7:
 			plan.GroupControls = NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]]()
 			response.GroupControls.SetTo([]cm.EditorInterfaceGroupControlsItem{})
@@ -175,9 +181,10 @@ func TestEditorInterfaceMutationReconciliationProperties(t *testing.T) {
 			Sidebar:                      NewTypedList(returnedSidebar),
 		}
 
-		state, responseDiags, consistencyDiags, _ = ReconcileEditorInterfaceMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed = ReconcileEditorInterfaceMutationResponse(ctx, response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, expectedPath)
+		assert.Equal(t, wantIdentityConfirmed, identityConfirmed, "response version ownership after %s mismatch", expectedPath)
 		assert.Equal(t, expected, state, "one ordered or nested contradiction must suppress every JSON overlay")
 	})
 }

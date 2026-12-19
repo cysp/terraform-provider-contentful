@@ -48,10 +48,12 @@ func TestWebhookMutationReconciliationProperties(t *testing.T) {
 		}
 
 		webhookID := "webhook"
+		endpointID := plan.WebhookID
 
 		if rapid.Bool().Draw(t, "generated identity") {
 			plan.ID = types.StringUnknown()
 			plan.WebhookID = types.StringUnknown()
+			endpointID = types.StringNull()
 			webhookID = rapid.StringMatching(`[a-z][a-z0-9]{0,7}`).Draw(t, "created webhook ID")
 		}
 
@@ -88,9 +90,10 @@ func TestWebhookMutationReconciliationProperties(t *testing.T) {
 		transformation.Body = jsontypes.NewNormalizedValue(returnedJSON)
 		expected.Transformation = NewTypedObject(transformation)
 
-		state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(ctx, response, plan, plan.WebhookID)
+		state, responseDiags, consistencyDiags, identityConfirmed := ReconcileWebhookMutationResponse(ctx, response, plan, endpointID)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags)
+		require.True(t, identityConfirmed)
 		assert.Equal(t, plan.Filters, state.Filters, "equivalent duplicate permutations must restore exact Plan")
 		assert.Equal(t, plan.Transformation, state.Transformation, "equivalent JSON must restore exact Plan text")
 		assert.Equal(t, expected.Headers, state.Headers)
@@ -159,9 +162,10 @@ func TestWebhookMutationReconciliationProperties(t *testing.T) {
 			expectedPath = "filters"
 		}
 
-		state, responseDiags, consistencyDiags, _ = ReconcileWebhookMutationResponse(ctx, response, plan, plan.WebhookID)
+		state, responseDiags, consistencyDiags, identityConfirmed = ReconcileWebhookMutationResponse(ctx, response, plan, endpointID)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, expectedPath)
+		assert.Equal(t, !expected.Version.IsNull(), identityConfirmed, "response version ownership after %s mismatch", expectedPath)
 		assert.Equal(t, expected, state, "contradiction must retain complete response and narrow omission fallbacks")
 	})
 }
