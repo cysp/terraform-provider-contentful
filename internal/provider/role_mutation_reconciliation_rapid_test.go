@@ -118,8 +118,14 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 			expected.Name = types.StringValue(response.Name)
 			expectedPath = "name"
 		case 5:
-			response.Sys.Space.Sys.ID = "other-space"
-			expectedPath = "space_id"
+			if !endpointID.IsNull() && rapid.Bool().Draw(t, "wrong role ID") {
+				response.Sys.ID = "other-role"
+				expectedPath = "role_id"
+			} else {
+				response.Sys.Space.Sys.ID = "other-space"
+				expectedPath = "space_id"
+			}
+
 			wantIdentityConfirmed = false
 		}
 

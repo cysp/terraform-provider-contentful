@@ -496,15 +496,34 @@ func TestRoleMutationStateMatchesWholePoliciesAcrossReordering(t *testing.T) {
 	requireReconciliationPaths(t, consistencyDiags)
 	assert.Equal(t, plan.Policies, state.Policies)
 
-	// The same effects, actions and constraints are still present, but paired differently.
-	response.Policies[0].Effect, response.Policies[1].Effect = "allow", "deny"
-	state, responseDiags, consistencyDiags, _ = ReconcileRoleMutationResponse(t.Context(), response, plan, plan.RoleID)
-	require.Empty(t, responseDiags)
-	requireReconciliationPaths(t, consistencyDiags, "policies")
-	assert.Equal(t, []*RolePolicyValue{
-		rolePolicyValue("allow", []string{"delete"}, jsontypes.NewNormalizedNull()),
-		rolePolicyValue("deny", []string{"create", "read"}, jsontypes.NewNormalizedValue(`{"a":1,"b":2}`)),
-	}, state.Policies)
+	// Keep the response fixed. Swapping any one component between planned
+	// policies preserves its multiset but changes which permissions it grants.
+	want := []*RolePolicyValue{
+		rolePolicyValue("deny", []string{"delete"}, jsontypes.NewNormalizedNull()),
+		rolePolicyValue("allow", []string{"create", "read"}, jsontypes.NewNormalizedValue(`{"a":1,"b":2}`)),
+	}
+	check := func(first, second RolePolicyValue) {
+		t.Helper()
+
+		changed := plan
+		changed.Policies = []*RolePolicyValue{&first, &second}
+		state, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(t.Context(), response, changed, plan.RoleID)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, "policies")
+		assert.Equal(t, want, state.Policies)
+	}
+
+	first, second := *plan.Policies[0], *plan.Policies[1]
+	first.Effect, second.Effect = second.Effect, first.Effect
+	check(first, second)
+
+	first, second = *plan.Policies[0], *plan.Policies[1]
+	first.Actions, second.Actions = second.Actions, first.Actions
+	check(first, second)
+
+	first, second = *plan.Policies[0], *plan.Policies[1]
+	first.Constraint, second.Constraint = second.Constraint, first.Constraint
+	check(first, second)
 }
 
 func rolePolicyValue(effect string, actions []string, constraint jsontypes.Normalized) *RolePolicyValue {
