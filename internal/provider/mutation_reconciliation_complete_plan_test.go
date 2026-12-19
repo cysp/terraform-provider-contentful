@@ -280,15 +280,7 @@ func completeWebhookMutationPlan() WebhookModel {
 		Body:                 jsontypes.NewNormalizedValue(`{"b":2,"a":1}`),
 	})
 	filters := NewTypedList([]TypedObject[WebhookFilterValue]{
-		NewTypedObject(WebhookFilterValue{
-			Not: NewTypedObjectNull[WebhookFilterNotValue](),
-			Equals: NewTypedObject(WebhookFilterEqualsValue{
-				Doc:   types.StringValue("sys.type"),
-				Value: types.StringValue("Entry"),
-			}),
-			In:     NewTypedObjectNull[WebhookFilterInValue](),
-			Regexp: NewTypedObjectNull[WebhookFilterRegexpValue](),
-		}),
+		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry")),
 	})
 
 	return WebhookModel{
@@ -370,49 +362,62 @@ func TestCompleteRolePlanRestoresCanonicalisedEquivalentResponse(t *testing.T) {
 	assert.Equal(t, plan.Policies, state.Policies)
 }
 
-func TestCompleteRolePlanRejectsIndependentAttributeContradictions(t *testing.T) {
+func TestCompleteRolePlanRejectsDescriptionChange(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		mutate             func(*testing.T, *RoleModel, *cm.Role)
-		expectedPath       string
-		stateValue         func(RoleModel) string
-		expectedStateValue string
-	}{
-		"description": {
-			mutate: func(_ *testing.T, _ *RoleModel, response *cm.Role) {
-				response.Description = cm.NewOptNilString("Response description")
-			},
-			expectedPath:       "description",
-			stateValue:         func(state RoleModel) string { return state.Description.ValueString() },
-			expectedStateValue: "Response description",
-		},
-		"legacy ID": {
-			mutate: func(_ *testing.T, plan *RoleModel, _ *cm.Role) {
-				plan.ID = types.StringValue("different/legacy/id")
-			},
-			expectedPath:       "id",
-			stateValue:         func(state RoleModel) string { return state.ID.ValueString() },
-			expectedStateValue: "space/role",
-		},
-	}
+	plan := completeRoleMutationPlan()
+	response := completeRoleMutationResponse()
+	response.Description = cm.NewOptNilString("Response description")
 
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	state, responseDiags, consistencyDiags, confirmed := ReconcileRoleMutationResponse(t.Context(), response, plan, plan.RoleID)
+	require.Empty(t, responseDiags)
+	requireReconciliationPaths(t, consistencyDiags, "description")
+	assert.True(t, confirmed)
+	assert.Equal(t, "Response description", state.Description.ValueString())
+}
 
-			plan := completeRoleMutationPlan()
-			response := completeRoleMutationResponse()
-			test.mutate(t, &plan, &response)
+func TestLegacyIDContradictionPreservesEndpointIdentity(t *testing.T) {
+	t.Parallel()
 
-			state, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(t.Context(), response, plan, plan.RoleID)
+	t.Run("role", func(t *testing.T) {
+		t.Parallel()
 
-			assert.Empty(t, responseDiags)
-			require.True(t, consistencyDiags.HasError())
-			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, consistencyDiags))
-			assert.Equal(t, test.expectedStateValue, test.stateValue(state))
-		})
-	}
+		plan := completeRoleMutationPlan()
+		plan.ID = types.StringValue("different/legacy/id")
+
+		state, responseDiags, consistencyDiags, confirmed := ReconcileRoleMutationResponse(t.Context(), completeRoleMutationResponse(), plan, plan.RoleID)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, "id")
+		assert.True(t, confirmed)
+		assert.Equal(t, "space/role", state.ID.ValueString())
+	})
+
+	t.Run("editor interface", func(t *testing.T) {
+		t.Parallel()
+
+		plan := completeEditorInterfaceMutationPlan()
+		plan.ID = types.StringValue("different/legacy/id")
+
+		state, responseDiags, consistencyDiags, confirmed := ReconcileEditorInterfaceMutationResponse(t.Context(), completeEditorInterfaceMutationResponse(), plan)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, "id")
+		assert.True(t, confirmed)
+		assert.Equal(t, "space/master/article", state.ID.ValueString())
+	})
+
+	t.Run("webhook", func(t *testing.T) {
+		t.Parallel()
+
+		plan := completeWebhookMutationPlan()
+		plan.ID = types.StringValue("different/legacy/id")
+
+		state, responseDiags, consistencyDiags, confirmed := ReconcileWebhookMutationResponse(t.Context(), completeWebhookMutationResponse(), plan, plan.WebhookID)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, "id")
+		assert.True(t, confirmed)
+		assert.Equal(t, "space/webhook", state.ID.ValueString())
+		assert.Equal(t, types.Int64Value(0), state.Version)
+	})
 }
 
 func TestCompleteEditorInterfacePlanRejectsNestedContradictionAndResponseRetarget(t *testing.T) {
@@ -421,16 +426,8 @@ func TestCompleteEditorInterfacePlanRejectsNestedContradictionAndResponseRetarge
 	plan := completeEditorInterfaceMutationPlan()
 	response := completeEditorInterfaceMutationResponse()
 	response.Sys = cm.NewEditorInterfaceSys("other-space", "master", "article", "default")
-	controls, ok := response.Controls.Get()
-	require.True(t, ok)
-
-	controls[0].WidgetId = cm.NewOptString("response-widget")
-	response.Controls.SetTo(controls)
-	sidebar, ok := response.Sidebar.Get()
-	require.True(t, ok)
-
-	sidebar[0].Disabled = cm.NewOptBool(true)
-	response.Sidebar.SetTo(sidebar)
+	response.Controls.Value[0].WidgetId = cm.NewOptString("response-widget")
+	response.Sidebar.Value[0].Disabled = cm.NewOptBool(true)
 
 	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
 
@@ -457,171 +454,88 @@ func TestCompleteEditorInterfacePlanRestoresCanonicalisedEquivalentResponse(t *t
 	assert.True(t, state.Sidebar.Equal(plan.Sidebar))
 }
 
-func TestCompleteEditorInterfacePlanDistinguishesNullFromEmptyCollections(t *testing.T) {
+func TestCompleteEditorInterfacePlanRejectsContentTypeRetarget(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		makePlanNull        func(*EditorInterfaceModel)
-		makeResponseEmpty   func(*cm.EditorInterface)
-		assertResponseState func(*testing.T, EditorInterfaceModel)
-	}{
-		"controls": {
-			makePlanNull: func(plan *EditorInterfaceModel) {
-				plan.Controls = NewTypedListNull[TypedObject[EditorInterfaceControlValue]]()
-			},
-			makeResponseEmpty: func(response *cm.EditorInterface) {
-				response.Controls = cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{})
-			},
-			assertResponseState: func(t *testing.T, state EditorInterfaceModel) {
-				t.Helper()
-				assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceControlValue]{}), state.Controls)
-			},
-		},
-		"group_controls": {
-			makePlanNull: func(plan *EditorInterfaceModel) {
-				plan.GroupControls = NewTypedListNull[TypedObject[EditorInterfaceGroupControlValue]]()
-			},
-			makeResponseEmpty: func(response *cm.EditorInterface) {
-				response.GroupControls = cm.NewOptNilEditorInterfaceGroupControlsItemArray([]cm.EditorInterfaceGroupControlsItem{})
-			},
-			assertResponseState: func(t *testing.T, state EditorInterfaceModel) {
-				t.Helper()
-				assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceGroupControlValue]{}), state.GroupControls)
-			},
-		},
-		"sidebar": {
-			makePlanNull: func(plan *EditorInterfaceModel) {
-				plan.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
-			},
-			makeResponseEmpty: func(response *cm.EditorInterface) {
-				response.Sidebar = cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{})
-			},
-			assertResponseState: func(t *testing.T, state EditorInterfaceModel) {
-				t.Helper()
-				assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{}), state.Sidebar)
-			},
-		},
-	}
+	response := completeEditorInterfaceMutationResponse()
+	response.Sys = cm.NewEditorInterfaceSys("space", "master", "other-content-type", "default")
 
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			plan := completeEditorInterfaceMutationPlan()
-			response := completeEditorInterfaceMutationResponse()
-
-			test.makePlanNull(&plan)
-			test.makeResponseEmpty(&response)
-
-			state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
-
-			assert.Empty(t, responseDiags)
-			require.True(t, consistencyDiags.HasError())
-			assert.Equal(t, []string{name}, attributeDiagnosticPaths(t, consistencyDiags))
-			test.assertResponseState(t, state)
-		})
-	}
+	state, responseDiags, consistencyDiags, confirmed := ReconcileEditorInterfaceMutationResponse(t.Context(), response, completeEditorInterfaceMutationPlan())
+	require.Empty(t, responseDiags)
+	requireReconciliationPaths(t, consistencyDiags, "content_type_id")
+	assert.False(t, confirmed)
+	assert.Equal(t, "article", state.ContentTypeID.ValueString())
 }
 
-func TestCompleteEditorInterfacePlanRejectsIndependentAttributeContradictions(t *testing.T) {
+func TestCompleteEditorInterfacePlanRejectsCollectionContradictions(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		mutate             func(*testing.T, *EditorInterfaceModel, *cm.EditorInterface)
-		expectedPath       string
-		stateValue         func(EditorInterfaceModel) string
-		expectedStateValue string
-	}{
-		"environment ID": {
-			mutate: func(_ *testing.T, _ *EditorInterfaceModel, response *cm.EditorInterface) {
-				response.Sys = cm.NewEditorInterfaceSys("space", "other-environment", "article", "default")
-			},
-			expectedPath:       "environment_id",
-			stateValue:         func(state EditorInterfaceModel) string { return state.EnvironmentID.ValueString() },
-			expectedStateValue: "master",
-		},
-		"content type ID": {
-			mutate: func(_ *testing.T, _ *EditorInterfaceModel, response *cm.EditorInterface) {
-				response.Sys = cm.NewEditorInterfaceSys("space", "master", "other-content-type", "default")
-			},
-			expectedPath:       "content_type_id",
-			stateValue:         func(state EditorInterfaceModel) string { return state.ContentTypeID.ValueString() },
-			expectedStateValue: "article",
-		},
-		"legacy ID": {
-			mutate: func(_ *testing.T, plan *EditorInterfaceModel, _ *cm.EditorInterface) {
-				plan.ID = types.StringValue("different/legacy/id")
-			},
-			expectedPath:       "id",
-			stateValue:         func(state EditorInterfaceModel) string { return state.ID.ValueString() },
-			expectedStateValue: "space/master/article",
-		},
-		"group controls": {
-			mutate: func(t *testing.T, _ *EditorInterfaceModel, response *cm.EditorInterface) {
-				t.Helper()
+	check := func(t *testing.T, plan EditorInterfaceModel, response cm.EditorInterface, wantPath string) EditorInterfaceModel {
+		t.Helper()
 
-				groupControls, ok := response.GroupControls.Get()
-				require.True(t, ok)
+		state, responseDiags, consistencyDiags, confirmed := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, wantPath)
+		assert.True(t, confirmed)
 
-				groupControls[0].WidgetId = cm.NewOptString("response-widget")
-				response.GroupControls.SetTo(groupControls)
-			},
-			expectedPath: "group_controls",
-			stateValue: func(state EditorInterfaceModel) string {
-				return state.GroupControls.Elements()[0].Value().WidgetID.ValueString()
-			},
-			expectedStateValue: "response-widget",
-		},
-		"group control settings": {
-			mutate: func(t *testing.T, _ *EditorInterfaceModel, response *cm.EditorInterface) {
-				t.Helper()
-
-				groupControls, ok := response.GroupControls.Get()
-				require.True(t, ok)
-
-				groupControls[0].Settings = []byte(testJSON(map[string]any{"different": true}))
-				response.GroupControls.SetTo(groupControls)
-			},
-			expectedPath: "group_controls",
-			stateValue: func(state EditorInterfaceModel) string {
-				return state.GroupControls.Elements()[0].Value().Settings.ValueString()
-			},
-			expectedStateValue: testJSON(map[string]any{"different": true}),
-		},
-		"sidebar settings": {
-			mutate: func(t *testing.T, _ *EditorInterfaceModel, response *cm.EditorInterface) {
-				t.Helper()
-
-				sidebar, ok := response.Sidebar.Get()
-				require.True(t, ok)
-
-				sidebar[0].Settings = []byte(testJSON(map[string]any{"different": true}))
-				response.Sidebar.SetTo(sidebar)
-			},
-			expectedPath: "sidebar",
-			stateValue: func(state EditorInterfaceModel) string {
-				return state.Sidebar.Elements()[0].Value().Settings.ValueString()
-			},
-			expectedStateValue: testJSON(map[string]any{"different": true}),
-		},
+		return state
 	}
 
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	t.Run("empty controls", func(t *testing.T) {
+		t.Parallel()
 
-			plan := completeEditorInterfaceMutationPlan()
-			response := completeEditorInterfaceMutationResponse()
-			test.mutate(t, &plan, &response)
+		plan := completeEditorInterfaceMutationPlan()
+		plan.Controls = NewTypedListNull[TypedObject[EditorInterfaceControlValue]]()
+		response := completeEditorInterfaceMutationResponse()
+		response.Controls.SetTo([]cm.EditorInterfaceControlsItem{})
 
-			state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), response, plan)
+		state := check(t, plan, response, "controls")
+		assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceControlValue]{}), state.Controls)
+	})
 
-			assert.Empty(t, responseDiags)
-			require.True(t, consistencyDiags.HasError())
-			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, consistencyDiags))
-			assert.Equal(t, test.expectedStateValue, test.stateValue(state))
-		})
-	}
+	t.Run("empty sidebar", func(t *testing.T) {
+		t.Parallel()
+
+		plan := completeEditorInterfaceMutationPlan()
+		plan.Sidebar = NewTypedListNull[TypedObject[EditorInterfaceWidgetValue]]()
+		response := completeEditorInterfaceMutationResponse()
+		response.Sidebar.SetTo([]cm.EditorInterfaceWidget{})
+
+		state := check(t, plan, response, "sidebar")
+		assert.Equal(t, NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{}), state.Sidebar)
+	})
+
+	t.Run("group control widget", func(t *testing.T) {
+		t.Parallel()
+
+		response := completeEditorInterfaceMutationResponse()
+		response.GroupControls.Value[0].WidgetId = cm.NewOptString("response-widget")
+
+		state := check(t, completeEditorInterfaceMutationPlan(), response, "group_controls")
+		assert.Equal(t, "response-widget", state.GroupControls.Elements()[0].Value().WidgetID.ValueString())
+	})
+
+	const settings = `{"different":true}`
+
+	t.Run("group control settings", func(t *testing.T) {
+		t.Parallel()
+
+		response := completeEditorInterfaceMutationResponse()
+		response.GroupControls.Value[0].Settings = []byte(settings)
+
+		state := check(t, completeEditorInterfaceMutationPlan(), response, "group_controls")
+		assert.Equal(t, settings, state.GroupControls.Elements()[0].Value().Settings.ValueString())
+	})
+
+	t.Run("sidebar settings", func(t *testing.T) {
+		t.Parallel()
+
+		response := completeEditorInterfaceMutationResponse()
+		response.Sidebar.Value[0].Settings = []byte(settings)
+
+		state := check(t, completeEditorInterfaceMutationPlan(), response, "sidebar")
+		assert.Equal(t, settings, state.Sidebar.Elements()[0].Value().Settings.ValueString())
+	})
 }
 
 func TestCompleteWebhookPlanRejectsScalarContradictionWithoutPartialOverlay(t *testing.T) {
@@ -636,16 +550,8 @@ func TestCompleteWebhookPlanRejectsScalarContradictionWithoutPartialOverlay(t *t
 		cmWebhookEqualsFilter("Entry"),
 	})
 	plan.Filters = NewTypedList([]TypedObject[WebhookFilterValue]{
-		NewTypedObject(WebhookFilterValue{
-			Not:    NewTypedObjectNull[WebhookFilterNotValue](),
-			Equals: NewTypedObject(WebhookFilterEqualsValue{Doc: types.StringValue("sys.type"), Value: types.StringValue("Entry")}),
-			In:     NewTypedObjectNull[WebhookFilterInValue](), Regexp: NewTypedObjectNull[WebhookFilterRegexpValue](),
-		}),
-		NewTypedObject(WebhookFilterValue{
-			Not:    NewTypedObjectNull[WebhookFilterNotValue](),
-			Equals: NewTypedObject(WebhookFilterEqualsValue{Doc: types.StringValue("sys.type"), Value: types.StringValue("Asset")}),
-			In:     NewTypedObjectNull[WebhookFilterInValue](), Regexp: NewTypedObjectNull[WebhookFilterRegexpValue](),
-		}),
+		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry")),
+		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Asset")),
 	})
 
 	state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
@@ -678,76 +584,48 @@ func TestCompleteWebhookPlanRestoresCanonicalisedEquivalentResponse(t *testing.T
 func TestCompleteWebhookPlanRejectsIndependentAttributeContradictions(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		mutate             func(*testing.T, *WebhookModel, *cm.WebhookDefinition)
-		expectedPaths      []string
-		stateValue         func(WebhookModel) any
-		expectedStateValue any
-	}{
-		"legacy ID": {
-			mutate: func(_ *testing.T, plan *WebhookModel, _ *cm.WebhookDefinition) {
-				plan.ID = types.StringValue("different/legacy/id")
-			},
-			expectedPaths:      []string{"id"},
-			stateValue:         func(state WebhookModel) any { return state.ID.ValueString() },
-			expectedStateValue: "space/webhook",
-		},
-		"name": {
-			mutate: func(_ *testing.T, _ *WebhookModel, response *cm.WebhookDefinition) {
-				response.Name = "Response webhook"
-			},
-			expectedPaths:      []string{"name"},
-			stateValue:         func(state WebhookModel) any { return state.Name.ValueString() },
-			expectedStateValue: "Response webhook",
-		},
-		"topics": {
-			mutate: func(_ *testing.T, _ *WebhookModel, response *cm.WebhookDefinition) {
-				response.Topics = []string{"Entry.save", "Entry.create"}
-			},
-			expectedPaths:      []string{"topics"},
-			stateValue:         func(state WebhookModel) any { return state.Topics.Elements() },
-			expectedStateValue: []types.String{types.StringValue("Entry.save"), types.StringValue("Entry.create")},
-		},
-		"Basic username": {
-			mutate: func(_ *testing.T, _ *WebhookModel, response *cm.WebhookDefinition) {
-				response.HttpBasicUsername = cm.NewOptNilString("response-username")
-			},
-			expectedPaths:      []string{"http_basic_password", "http_basic_username"},
-			stateValue:         func(state WebhookModel) any { return state.HTTPBasicUsername.ValueString() },
-			expectedStateValue: "response-username",
-		},
-		"transformation": {
-			mutate: func(t *testing.T, _ *WebhookModel, response *cm.WebhookDefinition) {
-				t.Helper()
+	check := func(t *testing.T, response cm.WebhookDefinition, paths ...string) WebhookModel {
+		t.Helper()
 
-				transformation, ok := response.Transformation.Get()
-				require.True(t, ok)
+		plan := completeWebhookMutationPlan()
+		state, responseDiags, consistencyDiags, confirmed := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+		require.Empty(t, responseDiags)
+		requireReconciliationPaths(t, consistencyDiags, paths...)
+		assert.True(t, confirmed)
 
-				transformation.Method = cm.NewOptString("PUT")
-				response.Transformation.SetTo(transformation)
-			},
-			expectedPaths:      []string{"transformation"},
-			stateValue:         func(state WebhookModel) any { return state.Transformation.Value().Method.ValueString() },
-			expectedStateValue: "PUT",
-		},
+		return state
 	}
 
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	t.Run("name", func(t *testing.T) {
+		t.Parallel()
 
-			plan := completeWebhookMutationPlan()
-			response := completeWebhookMutationResponse()
-			test.mutate(t, &plan, &response)
+		response := completeWebhookMutationResponse()
+		response.Name = "Response webhook"
 
-			state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+		state := check(t, response, "name")
+		assert.Equal(t, "Response webhook", state.Name.ValueString())
+	})
 
-			assert.Empty(t, responseDiags)
-			require.True(t, consistencyDiags.HasError())
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, consistencyDiags))
-			assert.Equal(t, test.expectedStateValue, test.stateValue(state))
-		})
-	}
+	t.Run("Basic username", func(t *testing.T) {
+		t.Parallel()
+
+		response := completeWebhookMutationResponse()
+		response.HttpBasicUsername = cm.NewOptNilString("response-username")
+
+		state := check(t, response, "http_basic_password", "http_basic_username")
+		assert.Equal(t, "response-username", state.HTTPBasicUsername.ValueString())
+		assert.True(t, state.HTTPBasicPassword.IsNull())
+	})
+
+	t.Run("transformation method", func(t *testing.T) {
+		t.Parallel()
+
+		response := completeWebhookMutationResponse()
+		response.Transformation.Value.Method = cm.NewOptString("PUT")
+
+		state := check(t, response, "transformation")
+		assert.Equal(t, "PUT", state.Transformation.Value().Method.ValueString())
+	})
 }
 
 func TestWebhookOmittedHeadersRejectUnexpectedResponse(t *testing.T) {

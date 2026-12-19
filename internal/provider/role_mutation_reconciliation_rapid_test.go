@@ -19,8 +19,8 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 	ctx := t.Context()
 	rapid.Check(t, func(t *rapid.T) {
 		plannedJSON, returnedJSON, reversedJSON := drawReconciliationJSON(t)
-		actions := drawReconciliationDuplicates(t, "read", "create")
-		effects := drawReconciliationDuplicates(t, "allow", "deny")
+		actions := drawRoleMultiset(t, "read", "create")
+		effects := drawRoleMultiset(t, "allow", "deny")
 		plannedActions := rapid.Permutation(actions).Draw(t, "planned actions")
 		returnedActions := rapid.Permutation(actions).Draw(t, "returned actions")
 		plannedEffects := rapid.Permutation(effects).Draw(t, "planned policies")
@@ -90,31 +90,28 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 			expected.Permissions = map[string][]types.String{"Entry": roleStringValues(changed)}
 			expectedPath = "permissions"
 		case 1:
-			// Change one duplicate policy, preserving length and the set of effects.
+			// With mixed effects, only their multiplicity changes.
 			changed := slices.Clone(effects)
 			changed[0] = "deny"
 
 			changed = rapid.Permutation(changed).Draw(t, "changed policies")
 			for index, effect := range changed {
 				response.Policies[index] = rolePolicyResponse(effect, returnedActions, returnedJSON)
-				responsePolicies[index] = rolePolicyValue(effect, returnedActions, jsontypes.NewNormalizedValue(returnedJSON))
+				expected.Policies[index] = rolePolicyValue(effect, returnedActions, jsontypes.NewNormalizedValue(returnedJSON))
 			}
 
-			expected.Policies = responsePolicies
 			expectedPath = "policies"
 		case 2:
 			index := rapid.IntRange(0, len(response.Policies)-1).Draw(t, "policy index")
 			changed := slices.Clone(actions)
 			changed[0] = "create"
 			response.Policies[index].Actions = cm.NewStringArrayRolePoliciesItemActions(changed)
-			responsePolicies[index] = rolePolicyValue(returnedEffects[index], changed, jsontypes.NewNormalizedValue(returnedJSON))
-			expected.Policies = responsePolicies
+			expected.Policies[index] = rolePolicyValue(returnedEffects[index], changed, jsontypes.NewNormalizedValue(returnedJSON))
 			expectedPath = "policies"
 		case 3:
 			index := rapid.IntRange(0, len(response.Policies)-1).Draw(t, "policy index")
 			response.Policies[index].Constraint = []byte(reversedJSON)
-			responsePolicies[index] = rolePolicyValue(returnedEffects[index], returnedActions, jsontypes.NewNormalizedValue(reversedJSON))
-			expected.Policies = responsePolicies
+			expected.Policies[index] = rolePolicyValue(returnedEffects[index], returnedActions, jsontypes.NewNormalizedValue(reversedJSON))
 			expectedPath = "policies"
 		case 4:
 			response.Name += " changed"
@@ -132,4 +129,15 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 		assert.Equal(t, wantIdentityConfirmed, identityConfirmed, "response version ownership after %s mismatch", expectedPath)
 		assert.Equal(t, expected, state, "one contradiction must retain the complete response except endpoint identity")
 	})
+}
+
+// Always start with first so replacing it gives a guaranteed contradiction.
+func drawRoleMultiset(t *rapid.T, first, second string) []string {
+	t.Helper()
+
+	if rapid.Bool().Draw(t, "mixed "+first+" and "+second) {
+		return drawReconciliationDuplicates(t, first, second)
+	}
+
+	return rapid.SliceOfN(rapid.Just(first), 1, 2).Draw(t, "copies of "+first)
 }

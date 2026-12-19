@@ -552,13 +552,8 @@ func TestReadWebhookDefinitionFilterTermStringArrayDistinguishesNullFromEmpty(t 
 	assert.Empty(t, emptyDiags)
 }
 
-func TestWebhookMutationStateDoesNotManufactureEqualityFromLossyFallback(t *testing.T) {
-	t.Parallel()
-
-	plannedFilters := NewTypedList([]TypedObject[WebhookFilterValue]{
-		webhookEqualsFilter(types.StringValue("sys.type"), types.StringNull()),
-	})
-	plan := WebhookModel{
+func webhookFilterMutationPlan(plannedFilters TypedList[TypedObject[WebhookFilterValue]]) WebhookModel {
+	return WebhookModel{
 		WebhookID: types.StringUnknown(),
 		Name:      types.StringUnknown(),
 		URL:       types.StringUnknown(),
@@ -566,6 +561,15 @@ func TestWebhookMutationStateDoesNotManufactureEqualityFromLossyFallback(t *test
 		Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
 		Topics:    NewTypedList([]types.String{}),
 	}
+}
+
+func TestWebhookMutationStateDoesNotManufactureEqualityFromLossyFallback(t *testing.T) {
+	t.Parallel()
+
+	plannedFilters := NewTypedList([]TypedObject[WebhookFilterValue]{
+		webhookEqualsFilter(types.StringValue("sys.type"), types.StringNull()),
+	})
+	plan := webhookFilterMutationPlan(plannedFilters)
 	response := cm.WebhookDefinition{
 		Sys: cm.NewWebhookDefinitionSys("space", "webhook"),
 		Filters: cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{
@@ -573,45 +577,13 @@ func TestWebhookMutationStateDoesNotManufactureEqualityFromLossyFallback(t *test
 		}),
 	}
 
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+	mutationState, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, types.StringNull())
 
 	assert.Len(t, responseDiags.Warnings(), 1)
 	require.True(t, consistencyDiags.HasError())
 	assert.True(t, mutationState.Filters.Equal(plannedFilters))
 	assert.Equal(t, []string{"filters[0].equals.value"}, attributeWarningPaths(t, responseDiags))
 	assert.Equal(t, []string{"filters"}, attributeDiagnosticPaths(t, consistencyDiags))
-}
-
-func TestWebhookMutationStateRejectsRepresentableFilterContradiction(t *testing.T) {
-	t.Parallel()
-
-	plannedFilters := NewTypedList([]TypedObject[WebhookFilterValue]{
-		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry")),
-	})
-	plan := WebhookModel{
-		WebhookID: types.StringUnknown(),
-		Name:      types.StringUnknown(),
-		URL:       types.StringUnknown(),
-		Filters:   plannedFilters,
-		Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-		Topics:    NewTypedList([]types.String{}),
-	}
-	response := cm.WebhookDefinition{
-		Sys:  cm.NewWebhookDefinitionSys("space", "webhook"),
-		Name: "Response webhook",
-		Filters: cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{
-			{Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("Asset"))}},
-		}),
-	}
-
-	mutationState, mutationStateDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
-
-	require.False(t, mutationStateDiags.HasError())
-	require.True(t, consistencyDiags.HasError())
-	assert.Equal(t, []string{"filters"}, attributeDiagnosticPaths(t, consistencyDiags))
-	assert.Equal(t, "Contentful returned different webhook filters", consistencyDiags.Errors()[0].Summary())
-	assert.Equal(t, "Asset", mutationState.Filters.Elements()[0].Value().Equals.Value().Value.ValueString())
-	assert.Equal(t, "Response webhook", mutationState.Name.ValueString())
 }
 
 func TestWebhookMutationStateRestoresSemanticallyEquivalentReorderedPlan(t *testing.T) {
@@ -650,16 +622,9 @@ func TestWebhookMutationStateRestoresSemanticallyEquivalentReorderedPlan(t *test
 			{In: cm.WebhookDefinitionFilterIn{[]byte(testJSON(map[string]any{"doc": "sys.id"})), []byte(testJSON([]any{"a", "a", "b"}))}},
 		}),
 	}
-	plan := WebhookModel{
-		WebhookID: types.StringUnknown(),
-		Name:      types.StringUnknown(),
-		URL:       types.StringUnknown(),
-		Filters:   plannedFilters,
-		Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-		Topics:    NewTypedList([]types.String{}),
-	}
+	plan := webhookFilterMutationPlan(plannedFilters)
 
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+	mutationState, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, types.StringNull())
 
 	assert.Empty(t, responseDiags)
 	assert.Empty(t, consistencyDiags)
@@ -667,66 +632,89 @@ func TestWebhookMutationStateRestoresSemanticallyEquivalentReorderedPlan(t *test
 	assert.Equal(t, []types.String{types.StringValue("a"), types.StringValue("b"), types.StringValue("a")}, mutationState.Filters.Elements()[0].Value().In.Value().Values.Elements())
 }
 
-func TestWebhookMutationStatePreservesFilterDuplicateMultiplicity(t *testing.T) {
+func TestWebhookFilterMutationReconciliation(t *testing.T) {
 	t.Parallel()
 
-	plannedFilters := NewTypedList([]TypedObject[WebhookFilterValue]{
-		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry")),
-		webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry")),
-	})
-	response := cm.WebhookDefinition{
-		Sys: cm.NewWebhookDefinitionSys("space", "webhook"),
-		Filters: cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{
-			{Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("Entry"))}},
-			{Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("Asset"))}},
-		}),
+	nullFilters := NewTypedListNull[TypedObject[WebhookFilterValue]]()
+	emptyFilters := NewTypedList([]TypedObject[WebhookFilterValue]{})
+	entry := webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Entry"))
+	asset := webhookEqualsFilter(types.StringValue("sys.type"), types.StringValue("Asset"))
+	entryFilters := NewTypedList([]TypedObject[WebhookFilterValue]{entry})
+	entryResponse := cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{cmWebhookEqualsFilter("Entry")})
+
+	for name, test := range map[string]struct {
+		plan                TypedList[TypedObject[WebhookFilterValue]]
+		response            cm.OptNilWebhookDefinitionFilterArray
+		expectedState       TypedList[TypedObject[WebhookFilterValue]]
+		expectContradiction bool
+	}{
+		"unknown plan accepts response": {
+			plan:          NewTypedListUnknown[TypedObject[WebhookFilterValue]](),
+			response:      entryResponse,
+			expectedState: entryFilters,
+		},
+		"null plan rejects populated response": {
+			plan:                nullFilters,
+			response:            entryResponse,
+			expectedState:       entryFilters,
+			expectContradiction: true,
+		},
+		"different value": {
+			plan:                entryFilters,
+			response:            cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{cmWebhookEqualsFilter("Asset")}),
+			expectedState:       NewTypedList([]TypedObject[WebhookFilterValue]{asset}),
+			expectContradiction: true,
+		},
+		"one duplicate replaced": {
+			plan:                NewTypedList([]TypedObject[WebhookFilterValue]{entry, entry}),
+			response:            cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{cmWebhookEqualsFilter("Entry"), cmWebhookEqualsFilter("Asset")}),
+			expectedState:       NewTypedList([]TypedObject[WebhookFilterValue]{entry, asset}),
+			expectContradiction: true,
+		},
+		"null plan and omitted response": {
+			plan:          nullFilters,
+			expectedState: nullFilters,
+		},
+		"null plan and empty response": {
+			plan:                nullFilters,
+			response:            cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
+			expectedState:       emptyFilters,
+			expectContradiction: true,
+		},
+		"empty plan and null response": {
+			plan:                emptyFilters,
+			response:            cm.NewOptNilWebhookDefinitionFilterArrayNull(),
+			expectedState:       nullFilters,
+			expectContradiction: true,
+		},
+		"empty plan and empty response": {
+			plan:          emptyFilters,
+			response:      cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
+			expectedState: emptyFilters,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			response := cm.WebhookDefinition{
+				Sys:     cm.NewWebhookDefinitionSys("space", "webhook"),
+				Name:    "Response webhook",
+				Filters: test.response,
+			}
+			state, responseDiags, consistencyDiags, confirmed := ReconcileWebhookMutationResponse(t.Context(), response, webhookFilterMutationPlan(test.plan), types.StringNull())
+			require.Empty(t, responseDiags)
+			assert.True(t, confirmed)
+			assert.Equal(t, "Response webhook", state.Name.ValueString())
+			assert.Equal(t, test.expectedState, state.Filters)
+
+			if test.expectContradiction {
+				requireReconciliationPaths(t, consistencyDiags, "filters")
+				assert.Equal(t, "Contentful returned different webhook filters", consistencyDiags.Errors()[0].Summary())
+
+				return
+			}
+
+			assert.Empty(t, consistencyDiags)
+		})
 	}
-	plan := WebhookModel{
-		WebhookID: types.StringUnknown(),
-		Name:      types.StringUnknown(),
-		URL:       types.StringUnknown(),
-		Filters:   plannedFilters,
-		Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-		Topics:    NewTypedList([]types.String{}),
-	}
-
-	mutationState, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
-
-	assert.Empty(t, responseDiags)
-	require.True(t, consistencyDiags.HasError())
-	assert.Equal(t, "Asset", mutationState.Filters.Elements()[1].Value().Equals.Value().Value.ValueString())
-}
-
-func TestWebhookMutationStateUsesResponseForUnknownFilters(t *testing.T) {
-	t.Parallel()
-
-	response := cm.WebhookDefinition{
-		Sys: cm.NewWebhookDefinitionSys("space", "webhook"),
-		Filters: cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{
-			{Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("Entry"))}},
-		}),
-	}
-	plan := WebhookModel{
-		WebhookID: types.StringUnknown(),
-		Name:      types.StringUnknown(),
-		URL:       types.StringUnknown(),
-		Filters:   NewTypedListUnknown[TypedObject[WebhookFilterValue]](),
-		Headers:   NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{}),
-		Topics:    NewTypedList([]types.String{}),
-	}
-
-	mutationState, mutationStateDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
-
-	assert.False(t, mutationStateDiags.HasError())
-	assert.Empty(t, consistencyDiags)
-	assert.False(t, mutationState.Filters.IsUnknown())
-	assert.False(t, mutationState.Filters.IsNull())
-	assert.Equal(t, "Entry", mutationState.Filters.Elements()[0].Value().Equals.Value().Value.ValueString())
-
-	plan.Filters = NewTypedListNull[TypedObject[WebhookFilterValue]]()
-	nullPlanState, nullPlanDiags, nullConsistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
-	assert.False(t, nullPlanDiags.HasError())
-	assert.True(t, nullConsistencyDiags.HasError())
-	assert.False(t, nullPlanState.Filters.IsNull())
-	assert.Equal(t, "Entry", nullPlanState.Filters.Elements()[0].Value().Equals.Value().Value.ValueString())
 }

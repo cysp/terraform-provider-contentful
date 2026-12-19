@@ -36,3 +36,12 @@ func attributeWarningPaths(t *testing.T, diags diag.Diagnostics) []string {
 
 	return paths
 }
+
+func requireReconciliationPaths(t rapid.TB, diagnostics diag.Diagnostics, expected ...string) {
+	t.Helper()
+	require.Len(t, diagnostics, len(expected), "%v", diagnostics)
+
+	if len(expected) > 0 {
+		require.Equal(t, expected, attributeDiagnosticPaths(t, diagnostics))
+	}
+}
