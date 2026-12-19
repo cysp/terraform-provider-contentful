@@ -16,7 +16,7 @@ import (
 type updateVersionFixture struct {
 	resource, kind, endpoint string
 	schema                   schema.Schema
-	settings                 map[string]any
+	settings, wantPUT        map[string]any
 }
 
 func TestUpdateVersionRecovery(t *testing.T) {
@@ -25,6 +25,11 @@ func TestUpdateVersionRecovery(t *testing.T) {
 	for _, fixture := range []updateVersionFixture{
 		{
 			resource: "role", kind: "Role", endpoint: "/spaces/space/roles/role", schema: RoleResourceSchema(t.Context()),
+			wantPUT: map[string]any{
+				"description": nil,
+				"permissions": map[string]any{"ContentModel": []string{"read"}},
+				"policies":    []any{map[string]any{"actions": []string{"read"}, "effect": "allow"}},
+			},
 			settings: map[string]any{
 				"permissions": map[string]any{"ContentModel": []string{"read"}},
 				"policies":    []any{map[string]any{"actions": []string{"read"}, "effect": "allow"}},
@@ -32,6 +37,10 @@ func TestUpdateVersionRecovery(t *testing.T) {
 		},
 		{
 			resource: "webhook", kind: "WebhookDefinition", endpoint: "/spaces/space/webhook_definitions/webhook", schema: WebhookResourceSchema(t.Context()),
+			wantPUT: map[string]any{
+				"url": "https://example.com/webhook", "topics": []string{"Entry.publish"}, "active": true,
+				"filters": nil, "transformation": nil, "httpBasicUsername": nil, "httpBasicPassword": nil,
+			},
 			settings: map[string]any{"url": "https://example.com/webhook", "topics": []string{"Entry.publish"}, "active": true},
 		},
 	} {
@@ -42,6 +51,10 @@ func TestUpdateVersionRecovery(t *testing.T) {
 			})
 		}
 	}
+}
+
+func (f updateVersionFixture) identity() map[string]string {
+	return map[string]string{"space_id": "space", f.resource + "_id": f.resource}
 }
 
 func (f updateVersionFixture) attributes(name string) map[string]any {
@@ -123,22 +136,16 @@ func (f updateVersionFixture) testRecovery(t *testing.T, mismatch string) {
 	require.NoError(t, err)
 	f.requireUpdate(t, api, wantVersion, "Retry")
 	require.Empty(t, result.Diagnostics)
+	state := assertMutationTarget(t, f.schema, result, f.identity(), "space/"+f.resource)
+	assert.Equal(t, tftypes.NewValue(tftypes.String, "Retry"), state["name"])
 }
 
 func (f updateVersionFixture) requireUpdate(t *testing.T, api *mutationResponses, version, name string) {
 	t.Helper()
 
 	body := api.requireRequest(t, http.MethodPut, f.endpoint, version)
-	want := maps.Clone(f.settings)
-
+	want := maps.Clone(f.wantPUT)
 	want["name"] = name
-	if f.resource == "role" {
-		want["description"] = nil
-	} else {
-		want["filters"], want["transformation"] = nil, nil
-		want["httpBasicUsername"], want["httpBasicPassword"] = nil, nil
-	}
-
 	assert.JSONEq(t, testJSON(want), string(body))
 }
 
@@ -157,7 +164,7 @@ func (f updateVersionFixture) checkRecoveryState(t *testing.T, response *tfproto
 		assert.Equal(t, tftypes.NewAttributePath().WithAttributeName(mismatch), diagnostic.Attribute)
 	}
 
-	state := assertMutationTarget(t, f.schema, response, map[string]string{"space_id": "space", f.resource + "_id": f.resource}, "space/"+f.resource)
+	state := assertMutationTarget(t, f.schema, response, f.identity(), "space/"+f.resource)
 
 	wantName := "Planned"
 	if confirmed {
@@ -200,6 +207,7 @@ func (f updateVersionFixture) refreshTarget(t *testing.T, protocol tfprotov6.Pro
 	assert.Equal(t, tfprotov6.DiagnosticSeverityError, rejected.Diagnostics[0].Severity)
 	assert.Equal(t, "Unexpected Contentful read identity", rejected.Diagnostics[0].Summary)
 	assert.Equal(t, tftypes.NewAttributePath().WithAttributeName(mismatch), rejected.Diagnostics[0].Attribute)
+	assertProtocolIdentity(t, rejected.NewIdentity, f.identity())
 	assert.Equal(t, response.Private, rejected.Private)
 	require.NotNil(t, rejected.NewState)
 	stateType := f.schema.Type().TerraformType(t.Context())
@@ -211,6 +219,7 @@ func (f updateVersionFixture) refreshTarget(t *testing.T, protocol tfprotov6.Pro
 
 	refreshed := read()
 	require.Empty(t, refreshed.Diagnostics)
+	assertProtocolIdentity(t, refreshed.NewIdentity, f.identity())
 
 	return refreshed
 }
