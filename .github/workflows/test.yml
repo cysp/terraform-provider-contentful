@@ -55,8 +55,8 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: test
 
+  # Timing control with the original full suite on each version.
   testaccmocked:
-    name: testaccmocked (${{ matrix.terraform }}, ${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -65,15 +65,6 @@ jobs:
         terraform:
           - "1.16.*"
           - "1.17.*"
-        # Split by the next character after TestAcc. The second pattern also
-        # covers the bare prefix and names outside the uppercase alphabet.
-        shard:
-          - name: control
-            pattern: '^TestAcc'
-          - name: A-P
-            pattern: '^TestAcc[A-P]'
-          - name: rest
-            pattern: '^TestAcc([^A-P]|$)'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -89,45 +80,13 @@ jobs:
 
       - run: terraform fmt -check -recursive internal/provider/testdata
 
-      - name: Compare selected tests and coverage
-        shell: bash
-        run: |
-          go test -json -count=1 -timeout=15m -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... -run "$TEST_PATTERN" ./internal/provider/ |
-            tee "$RUNNER_TEMP/events.json" |
-            jq -r 'select(.Action == "fail") | .Test'
-          jq -r 'select(.Test and (.Action == "pass" or .Action == "skip")) | [.Test,.Action] | @tsv' "$RUNNER_TEMP/events.json" | sort > results.tsv
-          test -s results.tsv
+      - run: go test -count=1 -timeout=15m -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... -run '^TestAcc' ./internal/provider/
         env:
-          TEST_PATTERN: ${{ matrix.shard.pattern }}
           TF_ACC: "1"
           TF_ACC_MOCKED: "1"
         timeout-minutes: 20
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: audit-${{ strategy.job-index }}-${{ matrix.shard.name }}
-          path: |
-            coverage.txt
-            results.tsv
-          retention-days: 1
-          if-no-files-found: error
-
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: matrix.shard.name != 'control'
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          name: testaccmocked-${{ matrix.terraform }}-${{ matrix.shard.name }}
           flags: testaccmocked-${{ matrix.terraform }}
-
-      - name: Verify that a failed test blocks CI in either shard
-        if: (matrix.terraform == '1.16.*' && matrix.shard.name == 'A-P') || (matrix.terraform == '1.17.*' && matrix.shard.name == 'rest')
-        env:
-          TEST_PATTERN: ${{ matrix.shard.pattern }}
-        run: |
-          cat > "$RUNNER_TEMP/gate_test.go" <<'GO'
-          package gate
-          import "testing"
-          func TestAccFirst(t *testing.T) { t.Fatal("intentional pilot failure in A-P") }
-          func TestAccSecond(t *testing.T) { t.Fatal("intentional pilot failure in rest") }
-          GO
-          go test -run "$TEST_PATTERN" "$RUNNER_TEMP/gate_test.go"
