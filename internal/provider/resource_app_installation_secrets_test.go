@@ -192,7 +192,7 @@ func TestAccAppInstallationResourceContradictoryUpdate(t *testing.T) {
 	runtime := newTerraformTestRuntime(t)
 	runtime.providerURL = server.URL
 	initial := map[string]any{"secret": "alpha", "visible": "one"}
-	updated := map[string]any{"secret": "alpha", "visible": "two"}
+	updated := map[string]any{"secret": "bravo", "visible": "two"}
 
 	runtime.writeConfig(t, appInstallationSecretConfig(initial, ""))
 	output, err := runtime.run(t.Context(), "apply", "-json", "-auto-approve", "-input=false")
@@ -210,6 +210,11 @@ func TestAccAppInstallationResourceContradictoryUpdate(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, output, "Contentful returned different App Installation parameters")
 	require.NoError(t, fixture.check(t, updated, []appInstallationSecretRequest{firstPut, appInstallationSecretPut(updated, "")})(nil))
+
+	// Before refresh, only the returned key survives, with its mask resolved from the plan.
+	instance := appInstallationRecoveryState(t, runtime)
+	assert.False(t, instance.Tainted)
+	assert.Equal(t, map[string]any{"secret": testJSON("bravo")}, instance.AttributeValues["parameters"])
 }
 
 func TestAccAppInstallationResourceReturnedParametersInRecoveryState(t *testing.T) {
@@ -237,7 +242,15 @@ resource "contentful_app_installation" "test" {
 	assert.NotContains(t, output, returned)
 	require.NoError(t, fixture.check(t, nil, []appInstallationSecretRequest{appInstallationSecretPut(nil, "")})(nil))
 
-	output, err = runtime.run(t.Context(), "show", "-json")
+	instance := appInstallationRecoveryState(t, runtime)
+	assert.True(t, instance.Tainted)
+	assert.Equal(t, map[string]any{"secret": testJSON(returned)}, instance.AttributeValues["parameters"])
+}
+
+func appInstallationRecoveryState(t *testing.T, runtime *terraformTestRuntime) *tfjson.StateResource {
+	t.Helper()
+
+	output, err := runtime.run(t.Context(), "show", "-json")
 	require.NoError(t, err, output)
 
 	var state tfjson.State
@@ -246,10 +259,10 @@ resource "contentful_app_installation" "test" {
 	require.NotNil(t, state.Values.RootModule)
 	require.Len(t, state.Values.RootModule.Resources, 1)
 	instance := state.Values.RootModule.Resources[0]
-	assert.True(t, instance.Tainted)
 	assert.Equal(t, "space/master/app", instance.AttributeValues["id"])
 	assert.Equal(t, map[string]any{"space_id": "space", "environment_id": "master", "app_definition_id": "app"}, instance.IdentityValues)
-	assert.Equal(t, map[string]any{"secret": testJSON(returned)}, instance.AttributeValues["parameters"])
+
+	return instance
 }
 
 func TestAccAppInstallationResourceSecretsUnsuccessfulWrite(t *testing.T) {
