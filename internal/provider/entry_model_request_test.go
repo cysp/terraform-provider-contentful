@@ -11,18 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestEntryRequestDistinguishesFieldAndLocaleNull(t *testing.T) {
+func TestEntryRequestDistinguishesTerraformNullFromJSONNull(t *testing.T) {
 	t.Parallel()
 
 	model := EntryModel{
-		Fields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
-			"terraform_null": NewTypedMapNull[jsontypes.Normalized](),
-			"json_null": NewTypedMap(map[string]jsontypes.Normalized{
-				"en-US": NewNormalizedJSONValue([]byte("null")),
-			}),
-			"value": NewTypedMap(map[string]jsontypes.Normalized{
-				"en-US": NewNormalizedJSONValue([]byte(`"value"`)),
-			}),
+		Fields: NewTypedMap(map[string]jsontypes.Normalized{
+			"terraform_null": jsontypes.NewNormalizedNull(),
+			"json_null":      NewNormalizedJSONValue([]byte("null")),
+			"value":          NewNormalizedJSONValue([]byte(testJSON(map[string]any{"en-US": "value"}))),
 		}),
 		Metadata: NewTypedObjectNull[EntryMetadataValue](),
 	}
@@ -32,21 +28,18 @@ func TestEntryRequestDistinguishesFieldAndLocaleNull(t *testing.T) {
 
 	fields, ok := request.Fields.Get()
 	require.True(t, ok)
-	assert.JSONEq(t, "null", string(fields["terraform_null"]))
-	assert.JSONEq(t, `{"en-US":null}`, string(fields["json_null"]))
-	assert.JSONEq(t, `{"en-US":"value"}`, string(fields["value"]))
+	assert.NotContains(t, fields, "terraform_null")
+	assert.JSONEq(t, "null", string(fields["json_null"]))
+	assert.JSONEq(t, testJSON(map[string]any{"en-US": "value"}), string(fields["value"]))
 }
 
 func TestEntryRequestUnknownFieldFailsWithoutPartialOutput(t *testing.T) {
 	t.Parallel()
 
 	model := EntryModel{
-		Fields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
-			"known": NewTypedMap(map[string]jsontypes.Normalized{
-				"en-US": NewNormalizedJSONValue([]byte(`"value"`)),
-				"fr-FR": jsontypes.NewNormalizedUnknown(),
-			}),
-			"unknown": NewTypedMapUnknown[jsontypes.Normalized](),
+		Fields: NewTypedMap(map[string]jsontypes.Normalized{
+			"known":   NewNormalizedJSONValue([]byte(testJSON("value"))),
+			"unknown": jsontypes.NewNormalizedUnknown(),
 		}),
 		Metadata: knownEntryMetadata(),
 	}
@@ -54,15 +47,15 @@ func TestEntryRequestUnknownFieldFailsWithoutPartialOutput(t *testing.T) {
 	request, diags := model.ToEntryRequest(t.Context())
 	assert.Equal(t, cm.EntryRequest{}, request)
 	require.True(t, diags.HasError())
-	assert.ElementsMatch(t, []string{`fields["unknown"]`, `fields["known"]["fr-FR"]`}, attributeDiagnosticPaths(t, diags))
+	assert.Equal(t, []string{`fields["unknown"]`}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestEntryRequestUnresolvedFieldsContainerFailsWithoutPartialOutput(t *testing.T) {
 	t.Parallel()
 
-	for name, fields := range map[string]TypedMap[TypedMap[jsontypes.Normalized]]{
-		"null":    NewTypedMapNull[TypedMap[jsontypes.Normalized]](),
-		"unknown": NewTypedMapUnknown[TypedMap[jsontypes.Normalized]](),
+	for name, fields := range map[string]TypedMap[jsontypes.Normalized]{
+		"null":    NewTypedMapNull[jsontypes.Normalized](),
+		"unknown": NewTypedMapUnknown[jsontypes.Normalized](),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -99,7 +92,7 @@ func TestEntryRequestHandlesOptionalComputedMetadataContainer(t *testing.T) {
 			t.Parallel()
 
 			model := EntryModel{
-				Fields:   NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{}),
+				Fields:   NewTypedMap(map[string]jsontypes.Normalized{}),
 				Metadata: test.metadata,
 			}
 
@@ -125,7 +118,7 @@ func TestEntryRequestRejectsUnknownMetadataCollections(t *testing.T) {
 	t.Parallel()
 
 	model := EntryModel{
-		Fields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{}),
+		Fields: NewTypedMap(map[string]jsontypes.Normalized{}),
 		Metadata: NewTypedObject(EntryMetadataValue{
 			Concepts: NewTypedListUnknown[types.String](),
 			Tags:     NewTypedListUnknown[types.String](),
@@ -164,10 +157,8 @@ func TestEntryRequestInvalidMetadataChildrenFailWithoutPartialOutput(t *testing.
 			t.Parallel()
 
 			model := EntryModel{
-				Fields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
-					"known": NewTypedMap(map[string]jsontypes.Normalized{
-						"en-US": NewNormalizedJSONValue([]byte(`"value"`)),
-					}),
+				Fields: NewTypedMap(map[string]jsontypes.Normalized{
+					"known": NewNormalizedJSONValue([]byte(testJSON("value"))),
 				}),
 				Metadata: metadata,
 			}
@@ -190,10 +181,8 @@ func TestEntryRequestKnownMetadata(t *testing.T) {
 	t.Parallel()
 
 	model := EntryModel{
-		Fields: NewTypedMap(map[string]TypedMap[jsontypes.Normalized]{
-			"known": NewTypedMap(map[string]jsontypes.Normalized{
-				"en-US": NewNormalizedJSONValue([]byte(`"value"`)),
-			}),
+		Fields: NewTypedMap(map[string]jsontypes.Normalized{
+			"known": NewNormalizedJSONValue([]byte(testJSON("value"))),
 		}),
 		Metadata: knownEntryMetadata(),
 	}

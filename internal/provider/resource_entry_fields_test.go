@@ -21,10 +21,7 @@ func TestAccEntryResourceIgnoreChangesPreservesRemoteFieldLifecycle(t *testing.T
 
 	fixture := newEntryAcceptanceFixture(t)
 	server, recorder := fixture.server, fixture.recorder
-
-	const remoteTranslation = "re\u0301dige\u0301"
-
-	config := func(managed, extra string) string {
+	config := func(managed string) string {
 		return fmt.Sprintf(`
 resource "contentful_entry" "test" {
   space_id        = "space"
@@ -32,20 +29,19 @@ resource "contentful_entry" "test" {
   entry_id        = "entry"
   content_type_id = "article"
   fields = {
-    managed = { "en-US" = jsonencode(%q) }
-    %s
+    managed = jsonencode({ "en-US" = %q })
   }
 
   lifecycle {
-    ignore_changes = [fields["external"], fields["managed"]["fr-FR"]]
+    ignore_changes = [fields["external"]]
   }
 }
-`, managed, extra)
+`, managed)
 	}
 
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
-			Config: config("one", ""),
+			Config: config("one"),
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "one"}), string(update.fields["managed"]))
@@ -59,7 +55,7 @@ resource "contentful_entry" "test" {
 				entry := getTestEntry(t, server)
 				response, putErr := server.Handler().PutEntry(t.Context(), &cm.EntryRequest{
 					Fields: cm.NewOptEntryFields(cm.EntryFields{
-						"managed":  jx.Raw(testJSON(map[string]any{"en-US": "one", "fr-FR": remoteTranslation})),
+						"managed":  jx.Raw(testJSON(map[string]any{"en-US": "one"})),
 						"external": jx.Raw(testJSON(map[string]any{"en-US": map[string]string{"é": "remote", "e\u0301": "cafe\u0301"}})),
 					}),
 					Metadata: entry.Metadata,
@@ -70,7 +66,7 @@ resource "contentful_entry" "test" {
 				require.IsType(t, &cm.EntryStatusCode{}, response)
 				recorder.reset()
 			},
-			Config: config("one", ""),
+			Config: config("one"),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 			}},
@@ -84,20 +80,11 @@ resource "contentful_entry" "test" {
 			},
 		},
 		{
-			// A v0 Terraform-null field could remain in the configuration after
-			// upgrade. Recording it must not publish the editor's draft.
-			Config: config("one", "optional = null"),
-			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionUpdate),
-			}},
-			PostApplyFunc: func() { requireNoEntryMutations(t, recorder) },
-		},
-		{
 			PreConfig: recorder.reset,
-			Config:    config("two", ""),
+			Config:    config("two"),
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
-				require.JSONEq(t, testJSON(map[string]any{"en-US": "two", "fr-FR": remoteTranslation}), string(update.fields["managed"]))
+				require.JSONEq(t, testJSON(map[string]any{"en-US": "two"}), string(update.fields["managed"]))
 				require.JSONEq(t, `{"en-US":{"\u00e9":"remote","e\u0301":"cafe\u0301"}}`, string(update.fields["external"]))
 
 				return nil
@@ -118,7 +105,7 @@ resource "contentful_entry" "test" {
 				require.IsType(t, &cm.EntryStatusCode{}, response)
 				recorder.reset()
 			},
-			Config: config("three", ""),
+			Config: config("three"),
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "three"}), string(update.fields["managed"]))
@@ -145,7 +132,7 @@ resource "contentful_entry" "test" {
   entry_id        = "entry"
   content_type_id = "article"
   fields = {
-    managed = { "en-US" = jsonencode(%q) }
+    managed = jsonencode({ "en-US" = %q })
   }
 
   lifecycle {
@@ -162,7 +149,7 @@ resource "contentful_entry" "test" {
   entry_id        = "entry"
   content_type_id = "article"
   fields = {
-    managed = { "en-US" = jsonencode(%q) }
+    managed = jsonencode({ "en-US" = %q })
   }
 }
 `, managed)
@@ -231,15 +218,15 @@ func TestAccEntryResourceNullFieldLifecycle(t *testing.T) {
 
 	fixture := newEntryAcceptanceFixture(t)
 	server, recorder := fixture.server, fixture.recorder
-	config := func(managedValue string, includeNullLocale, includeAdditionalRawNull bool) string {
-		nullLocale := ""
-		if includeNullLocale {
-			nullLocale = "fr-FR = null"
+	config := func(managedValue string, includeTerraformNull, includeAdditionalRawNull bool) string {
+		terraformNull := ""
+		if includeTerraformNull {
+			terraformNull = "terraform_null = null"
 		}
 
 		additionalRawNull := ""
 		if includeAdditionalRawNull {
-			additionalRawNull = "additional_raw_null = { \"en-US\" = jsonencode(null) }"
+			additionalRawNull = "additional_raw_null = jsonencode(null)"
 		}
 
 		return fmt.Sprintf(`
@@ -250,15 +237,14 @@ resource "contentful_entry" "test" {
   content_type_id = "article"
   fields = {
     managed  = %s
-    raw_null = { "en-US" = jsonencode(null) }
-    arrays = { "en-US" = jsonencode([]), "de-DE" = null, %s }
-    explicit = null
+    raw_null = jsonencode(null)
+    %s
     %s
   }
 }
-`, managedValue, nullLocale, additionalRawNull)
+`, managedValue, terraformNull, additionalRawNull)
 	}
-	managed := `{ "en-US" = jsonencode("one"), "fr-FR" = null }`
+	managed := `jsonencode({ "en-US" = "one" })`
 
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
@@ -266,9 +252,8 @@ resource "contentful_entry" "test" {
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "one"}), string(update.fields["managed"]))
-				require.JSONEq(t, "null", string(update.fields["explicit"]))
-				require.JSONEq(t, `{"en-US":[]}`, string(update.fields["arrays"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": nil}), string(update.fields["raw_null"]))
+				require.NotContains(t, update.fields, "terraform_null")
+				require.JSONEq(t, testJSON(nil), string(update.fields["raw_null"]))
 				require.NotContains(t, update.fields, "additional_raw_null")
 
 				return nil
@@ -305,8 +290,8 @@ resource "contentful_entry" "test" {
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
 				require.JSONEq(t, testJSON(map[string]any{"en-US": "one"}), string(update.fields["managed"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": nil}), string(update.fields["raw_null"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": nil}), string(update.fields["additional_raw_null"]))
+				require.JSONEq(t, testJSON(nil), string(update.fields["raw_null"]))
+				require.JSONEq(t, testJSON(nil), string(update.fields["additional_raw_null"]))
 
 				return nil
 			},
@@ -316,14 +301,14 @@ resource "contentful_entry" "test" {
 			Config:    config("null", false, true),
 			Check: func(*terraform.State) error {
 				update, _ := requireEntryUpdateThenPublish(t, recorder.snapshot())
-				require.JSONEq(t, "null", string(update.fields["managed"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": nil}), string(update.fields["raw_null"]))
-				require.JSONEq(t, testJSON(map[string]any{"en-US": nil}), string(update.fields["additional_raw_null"]))
+				require.NotContains(t, update.fields, "managed")
+				require.JSONEq(t, testJSON(nil), string(update.fields["raw_null"]))
+				require.JSONEq(t, testJSON(nil), string(update.fields["additional_raw_null"]))
 
 				entry := getTestEntry(t, server)
 				require.NotContains(t, entry.Fields.Value, "managed")
-				require.JSONEq(t, `{"en-US":null}`, string(entry.Fields.Value["raw_null"]))
-				require.JSONEq(t, `{"en-US":null}`, string(entry.Fields.Value["additional_raw_null"]))
+				require.NotContains(t, entry.Fields.Value, "raw_null")
+				require.NotContains(t, entry.Fields.Value, "additional_raw_null")
 				require.True(t, entry.Sys.PublishedVersion.IsSet())
 				require.Less(t, entry.Sys.PublishedVersion.Or(0), entry.Sys.Version)
 
@@ -437,7 +422,7 @@ resource "contentful_entry" "test" {
   environment_id  = "environment"
   entry_id        = "entry"
   content_type_id = "article"
-  fields          = { managed = { "en-US" = jsonencode("one") } }
+  fields          = { managed = jsonencode({ "en-US" = "one" }) }
   metadata        = { tags = ["first", "second"] }
 }
 `
@@ -474,7 +459,7 @@ resource "contentful_entry" "test" {
   environment_id  = "environment"
   entry_id        = "entry"
   content_type_id = "article"
-  fields          = { managed = { "en-US" = jsonencode("one") } }
+  fields          = { managed = jsonencode({ "en-US" = "one" }) }
   metadata        = { tags = [%q, %q] }
 }
 `, first, second)
@@ -517,7 +502,7 @@ resource "contentful_entry" "test" {
   environment_id  = "environment"
   entry_id        = "entry"
   content_type_id = "article"
-  fields          = { managed = { "en-US" = jsonencode("one") } }
+  fields          = { managed = jsonencode({ "en-US" = "one" }) }
   metadata        = { %s = ["duplicate", "duplicate"] }
 }
 `, attributeName)

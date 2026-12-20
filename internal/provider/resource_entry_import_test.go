@@ -48,7 +48,7 @@ resource "contentful_entry" "test" {
   environment_id  = "environment"
   entry_id        = "entry"
   content_type_id = "article"
-  fields = { managed = { "en-US" = jsonencode("one") } }
+  fields = { managed = jsonencode({ "en-US" = "one" }) }
 }
 `
 
@@ -90,40 +90,6 @@ resource "contentful_entry" "test" {
 
 				return nil
 			},
-		},
-	}})
-}
-
-func TestAccEntryResourceImportEmptyDraft(t *testing.T) {
-	t.Parallel()
-
-	fixture := newEntryAcceptanceFixture(t)
-	fixture.server.SetEntry("space", "environment", "article", "entry", cm.EntryRequest{
-		Fields:   cm.NewOptEntryFields(cm.EntryFields{}),
-		Metadata: cm.NewOptEntryMetadata(cm.EntryMetadata{Concepts: []cm.TaxonomyConceptLink{}, Tags: []cm.TagLink{}}),
-	})
-
-	const config = `
-resource "contentful_entry" "test" {
-  space_id        = "space"
-  environment_id  = "environment"
-  entry_id        = "entry"
-  content_type_id = "article"
-  fields          = { optional = null }
-}
-`
-
-	testAccMockedResource(t, fixture.recorder, resource.TestCase{Steps: []resource.TestStep{
-		{
-			Config:             config,
-			ResourceName:       "contentful_entry.test",
-			ImportState:        true,
-			ImportStateId:      "space/environment/entry",
-			ImportStatePersist: true,
-		},
-		{
-			Config:        config,
-			PostApplyFunc: func() { requireNoEntryMutations(t, fixture.recorder) },
 		},
 	}})
 }
