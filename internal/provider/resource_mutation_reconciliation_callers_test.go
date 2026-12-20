@@ -56,7 +56,7 @@ func TestAccEditorInterfaceResourceUpdateConsistencyErrorRetainsResponseState(t 
 	server.SetContentType("space", "master", "article", cm.ContentTypeRequestData{Name: "Article"})
 	server.SetEditorInterface("space", "master", "article", cm.EditorInterfaceData{
 		EditorLayout: cm.NewOptNilEditorInterfaceEditorLayoutItemArray([]cm.EditorInterfaceEditorLayoutItem{
-			editorLayoutResponseGroup("response", "Group"),
+			editorLayoutResponseGroup("original", "Group"),
 		}),
 	})
 
@@ -67,7 +67,7 @@ func TestAccEditorInterfaceResourceUpdateConsistencyErrorRetainsResponseState(t 
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
 			{
-				Config:             editorInterfaceLayoutConfig("response"),
+				Config:             editorInterfaceLayoutConfig("original"),
 				ResourceName:       "contentful_editor_interface.test",
 				ImportState:        true,
 				ImportStateId:      "space/master/article",
