@@ -16,7 +16,7 @@ func checkpointEntryDraft(
 	ctx context.Context,
 	plan, response EntryModel,
 	version int,
-	fieldPolicy entryResponseFieldPolicy,
+	fieldPolicy entryFieldPolicy,
 	identity *tfsdk.ResourceIdentity,
 	state *tfsdk.State,
 	private PrivateProviderData,

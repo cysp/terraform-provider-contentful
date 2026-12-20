@@ -16,11 +16,12 @@ import (
 )
 
 var (
-	_ resource.Resource                = (*entryResource)(nil)
-	_ resource.ResourceWithConfigure   = (*entryResource)(nil)
-	_ resource.ResourceWithIdentity    = (*entryResource)(nil)
-	_ resource.ResourceWithImportState = (*entryResource)(nil)
-	_ resource.ResourceWithModifyPlan  = (*entryResource)(nil)
+	_ resource.Resource                 = (*entryResource)(nil)
+	_ resource.ResourceWithConfigure    = (*entryResource)(nil)
+	_ resource.ResourceWithIdentity     = (*entryResource)(nil)
+	_ resource.ResourceWithImportState  = (*entryResource)(nil)
+	_ resource.ResourceWithUpgradeState = (*entryResource)(nil)
+	_ resource.ResourceWithModifyPlan   = (*entryResource)(nil)
 )
 
 //nolint:ireturn
@@ -528,7 +529,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 	ctx context.Context,
 	entry EntryModel,
 	version int,
-	fieldPolicy entryResponseFieldPolicy,
+	fieldPolicy entryFieldPolicy,
 	identity *tfsdk.ResourceIdentity,
 	state *tfsdk.State,
 	private PrivateProviderData,
