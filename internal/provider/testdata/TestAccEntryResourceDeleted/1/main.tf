@@ -11,7 +11,7 @@ variable "content_type_id" {
 }
 
 variable "entry_fields" {
-  type    = map(map(string))
+  type    = map(string)
   default = {}
 }
 

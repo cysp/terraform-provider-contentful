@@ -21,7 +21,7 @@ resource "contentful_entry" "example" {
   content_type_id = contentful_content_type.author.content_type_id
 
   fields = {
-    name = { "en-US" = jsonencode("Ursula Le Guin") }
+    name = jsonencode({ "en-US" = "Ursula Le Guin" })
   }
 }
 ```
@@ -32,28 +32,15 @@ Routine provider logs omit Entry request and response payloads. Contentful error
 
 - Outside pending draft recovery, changing only `timeouts` leaves the remote Entry untouched.
 - Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes and publishes a new draft.
-- To leave French to an editor while managing English, configure the `title` locale map and add `fields["title"]["fr-FR"]` to `lifecycle.ignore_changes`. If you omit the entire field, ignore `fields["title"]` instead. A locale-level rule alone can let Terraform delete the field and publish the deletion when its parent map is absent.
 - Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are published with any later managed change. An ignored-only external draft is left untouched.
 - Content Type defaults may be added when an Entry is created, but Contentful does not reapply them on updates. Use `ignore_changes` for defaulted fields that another system should continue to manage.
 - The resource uses whole-Entry publication and does not model independent locale publication. Locale-based publishing is currently unsupported.
 
 ## Null and empty field values
 
-Omit a field key to allow Contentful to apply its Content Type default on creation. Set `subtitle = null` to send JSON null for the whole field and suppress that default. Contentful can omit the field from responses. The provider retains the explicit null while the field is absent. Switching between omission and null for an absent field updates only Terraform state unless publication recovery is pending.
+Terraform `null` omits a field from the request; `jsonencode(null)` sends JSON null. Contentful can omit JSON-null fields from its response. When that happens, the provider preserves the planned or previously stored null representation. A value returned by Contentful takes precedence during refresh, so external changes remain visible.
 
-Within a field, a Terraform-null locale is omitted. Use `subtitle = { "en-US" = jsonencode(null) }` to send a JSON-null translation. An omitted locale does not preserve a missing field.
-
-Contentful can omit fields whose locale values are all empty arrays. The provider preserves those known empty values while absent. A removed nonempty value remains observable.
-
-## Upgrading Entry fields
-
-Earlier configurations encoded each complete locale map as one JSON string. Move `jsonencode` to each locale value. For example, change `name = jsonencode({ "en-US" = var.name })` to `name = { "en-US" = jsonencode(var.name) }`.
-
-**Review nulls before applying.** Remove keys previously set to Terraform `null` to keep omitting those fields. Change whole-field `subtitle = jsonencode(null)` to `subtitle = null`. Within a locale map, wrap each translation in `jsonencode`, including null translations you want to keep.
-
-For dynamic locale maps, use `{ for code, value in var.translations : code => jsonencode(value) }`. Change module inputs that carry encoded fields from `map(string)` to `map(map(string))`. Update consumers such as `jsondecode(contentful_entry.example.fields["name"])["en-US"]` to `jsondecode(contentful_entry.example.fields["name"]["en-US"])`. Locale codes become Terraform map keys. The provider rejects codes that Terraform would change through Unicode normalization. If a translation depends on [exact Unicode spelling](../index#unicode-in-json-strings), pass its JSON string through unchanged.
-
-Terraform upgrades stored fields during planning. Refresh and review the plan before applying. A matching conversion alone should leave the Entry untouched. A pending publication can still resume, and a managed change can publish other editors’ drafts.
+Contentful can also omit fields whose locale values are all empty arrays. The provider preserves those known empty values when they are absent from the response. It does not preserve a removed nonempty field this way. A locale object such as `jsonencode({ "en-US" = null })` is a distinct value and receives no null fallback.
 
 ## Destroy
 
@@ -74,7 +61,7 @@ If creation failed before Terraform saved a generated `entry_id`, look for the E
 
 - `content_type_id` (String) ID of the content type for this entry. Changing this value replaces the resource.
 - `environment_id` (String) ID of the environment containing the entry. Changing this value replaces the resource.
-- `fields` (Map of Map of String) Complete set of Entry field values, keyed by Contentful field ID and locale code. Encode each locale value with jsonencode. Use the environment's default locale for non-localized fields. Updates replace the complete fields payload. See [field ownership](#drift-and-field-ownership) and [null and empty values](#null-and-empty-field-values).
+- `fields` (Map of String) Complete set of Entry field values, keyed by Contentful field ID. For field content, encode a JSON object keyed by locale, for example `jsonencode({ "en-US" = "Welcome" })`. Use the environment's default locale for non-localized fields. A Terraform-null map value omits that field from the request; `jsonencode(null)` sends JSON null. Updates replace the complete fields payload. See [field ownership](#drift-and-field-ownership) and [null and empty values](#null-and-empty-field-values).
 - `space_id` (String) ID of the space containing the entry. Changing this value replaces the resource.
 
 ### Optional
