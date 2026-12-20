@@ -56,6 +56,7 @@ jobs:
           flags: test
 
   testaccmocked:
+    name: testaccmocked (${{ matrix.terraform }}, ${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -64,6 +65,13 @@ jobs:
         terraform:
           - "1.16.*"
           - "1.17.*"
+        # Split by the next character after TestAcc. The second pattern also
+        # covers the bare prefix and names outside the uppercase alphabet.
+        shard:
+          - name: A-P
+            pattern: '^TestAcc[A-P]'
+          - name: rest
+            pattern: '^TestAcc([^A-P]|$)'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -79,8 +87,9 @@ jobs:
 
       - run: terraform fmt -check -recursive internal/provider/testdata
 
-      - run: go test -count=1 -timeout=15m -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... -run '^TestAcc' ./internal/provider/
+      - run: go test -count=1 -timeout=15m -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... -run "$TEST_PATTERN" ./internal/provider/
         env:
+          TEST_PATTERN: ${{ matrix.shard.pattern }}
           TF_ACC: "1"
           TF_ACC_MOCKED: "1"
         timeout-minutes: 20
@@ -88,4 +97,5 @@ jobs:
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          name: testaccmocked-${{ matrix.terraform }}-${{ matrix.shard.name }}
           flags: testaccmocked-${{ matrix.terraform }}
