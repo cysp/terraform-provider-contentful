@@ -352,32 +352,37 @@ func TestAccWebhookResourcePlanOversizedBasicCredential(t *testing.T) {
 resource "terraform_data" "choice" { input = false }
 `
 
-	for _, test := range []struct {
-		name, prior, config, diagnostic string
-	}{
-		{"rename with ordinary password", priorWriteOnly, webhookBasicAuthConfig("Renamed", user, longPassword, ""), "255 UTF-16"},
-		{"rename with write-only password", priorWriteOnly, webhookBasicAuthConfig("Renamed", user, "null", writeOnly), "255 UTF-16"},
-		{"write-only rotation", priorWriteOnly, webhookBasicAuthConfig("Webhook", user, "null", writeOnly), "255 UTF-16"},
-		{"ordinary rotation", priorOrdinary, webhookBasicAuthConfig("Webhook", user, longPassword, ""), "255 UTF-16"},
-		{"ordinary password and new header", priorWriteOnly, webhookBasicAuthConfig("Webhook", user, longPassword, header), "255 UTF-16"},
-		{"write-only password and new header", priorWriteOnly, webhookBasicAuthConfig("Webhook", user, "null", writeOnly+"\n"+header), "255 UTF-16"},
-		{"changed username", priorOrdinary, webhookBasicAuthConfig("Webhook", longUsername, `"initial"`, ""), "50 UTF-16"},
-		{"ordinary rotation with unknown alternative", priorOrdinary, unknownAlternative, "255 UTF-16"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
+	reject := func(config, diagnostic string) resource.TestStep {
+		return resource.TestStep{Config: config, PlanOnly: true, ExpectError: regexp.MustCompile(diagnostic)}
+	}
+
+	check := func(name, prior string, plans ...resource.TestStep) {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			server := newTestCMAServer(t)
-			server.RegisterSpaceEnvironment("space", "master")
-			testAccMockedResource(t, server, resource.TestCase{Steps: []resource.TestStep{
-				{Config: test.prior},
-				{
-					Config:   test.config,
-					PlanOnly: true, ExpectError: regexp.MustCompile(test.diagnostic),
-				},
-			}})
+			_, recorder, _ := newWebhookBasicTestServer(t)
+
+			steps := append([]resource.TestStep{{Config: prior}}, plans...)
+			steps = append(steps, resource.TestStep{Config: prior, PlanOnly: true})
+
+			testAccMockedResource(t, recorder, resource.TestCase{Steps: steps})
+			require.Len(t, recorder.matchingRequests(http.MethodPost, ""), 1)
+			require.Empty(t, recorder.matchingRequests(http.MethodPut, ""))
 		})
 	}
+
+	check("ordinary password", priorOrdinary,
+		reject(webhookBasicAuthConfig("Webhook", user, longPassword, ""), "255 UTF-16"),
+		reject(webhookBasicAuthConfig("Webhook", longUsername, `"initial"`, ""), "50 UTF-16"),
+		reject(unknownAlternative, "255 UTF-16"),
+	)
+	check("write-only password", priorWriteOnly,
+		reject(webhookBasicAuthConfig("Renamed", user, longPassword, ""), "255 UTF-16"),
+		reject(webhookBasicAuthConfig("Renamed", user, "null", writeOnly), "255 UTF-16"),
+		reject(webhookBasicAuthConfig("Webhook", user, "null", writeOnly), "255 UTF-16"),
+		reject(webhookBasicAuthConfig("Webhook", user, longPassword, header), "255 UTF-16"),
+		reject(webhookBasicAuthConfig("Webhook", user, "null", writeOnly+"\n"+header), "255 UTF-16"),
+	)
 }
 
 func TestAccWebhookResourceMigrateOversizedBasicPasswordWithoutPUT(t *testing.T) {
