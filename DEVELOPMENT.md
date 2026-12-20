@@ -159,7 +159,7 @@ env -u TF_ACC_MOCKED TF_ACC=1 go test ./internal/provider -run '^TestAcc' -count
 
 ### Interpreting test results
 
-All `TestAcc` tests require `TF_ACC`, including registry upgrades and tests that
+All `TestAcc` tests require `TF_ACC`, including state upgrades and tests that
 invoke Terraform directly to inspect logs and terminal output. With `TF_ACC`
 unset, the ordinary suite runs unit, provider protocol, local HTTP integration,
 mock conformance, property tests, and fuzz seeds without invoking Terraform.
@@ -223,8 +223,8 @@ or empty value uses the shared Contentful account, where these tests run seriall
 to respect account quotas.
 
 Mock-only cases skip in live acceptance runs. Live-only cases skip in mocked
-acceptance runs. Registry-upgrade tests are mock-only and download the pinned
-released provider from the Terraform registry. Query tests require Terraform
+acceptance runs. The mock-only [upgrade tests](docs/testing.md#terraform-fixtures) replay
+saved state with the provider under test. Query tests require Terraform
 1.14 or later.
 
 ### CI coverage

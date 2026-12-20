@@ -161,10 +161,12 @@ Rename test-name-based fixture directories with their tests. Format changed
 fixtures with `terraform fmt`; query fixtures use the appropriate `.tfquery.hcl`
 extension. See HashiCorp's [configuration reference](https://developer.hashicorp.com/terraform/plugin/testing/acceptance-tests/configuration).
 
-To test whether the current provider can read or upgrade older state, use a
-saved state fixture captured with synthetic data. Record which release produced
-it. When a test needs to run an earlier provider, pin that release in its test
-configuration.
+Keep upgrade cases for distinct state formats and migration risks. If current
+import produces the same relevant state, test the behavior after import. When
+older state matters, save a synthetic fixture and record the release that
+produced it. Start from separate copies when refresh could mask a migration
+defect. Run a pinned earlier provider only when its execution is itself part
+of the behavior being tested.
 
 For commands, prerequisites, CLI selection, account isolation, and CI coverage,
 see [Development: Tests](../DEVELOPMENT.md#tests).
