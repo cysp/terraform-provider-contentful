@@ -1,6 +1,7 @@
-# Terraform 1.17.2 wrote the adjacent terraform.tfstate. In a fresh directory
-# with this configuration, pin cysp/contentful to "= 0.0.62" and run terraform
-# init. Point CONTENTFUL_URL at the local CMA test server with space/environment
+# Terraform 1.17.2 wrote the adjacent terraform.tfstate. To reproduce it in a
+# fresh directory, change fields to { managed = jsonencode({ "en-US" = "one" }) },
+# pin cysp/contentful to "= 0.0.62", and run terraform init.
+# Point CONTENTFUL_URL at the local CMA test server with space/environment
 # registered, set CONTENTFUL_MANAGEMENT_ACCESS_TOKEN to its synthetic
 # ValidAccessToken, and run terraform apply. The release creates and publishes
 # the Entry. The upgrade tests use a copy of that state with the current provider.
@@ -17,5 +18,5 @@ resource "contentful_entry" "test" {
   environment_id  = "environment"
   entry_id        = "entry"
   content_type_id = "article"
-  fields          = { managed = jsonencode({ "en-US" = "one" }) }
+  fields          = { managed = { "en-US" = jsonencode("one") } }
 }
