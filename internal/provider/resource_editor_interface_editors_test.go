@@ -8,6 +8,7 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
+	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -32,38 +33,10 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	require.IsType(t, &cm.EditorInterfaceStatusCode{}, customized)
 
 	recorder := &taxonomyRequestBodyRecorder{next: server}
-	api := httptest.NewServer(recorder)
-	t.Cleanup(api.Close)
-	t.Setenv("CONTENTFUL_URL", api.URL)
-	t.Setenv("CONTENTFUL_MANAGEMENT_ACCESS_TOKEN", cmt.ValidAccessToken)
+
 	t.Setenv(resource.EnvTfAccProviderNamespace, "cysp")
 
 	const address = "contentful_editor_interface.test"
-
-	const resourceConfig = `resource "contentful_editor_interface" "test" {
-		space_id = "space"
-		environment_id = "master"
-		content_type_id = "article"
-		controls = [{ field_id = "title" }]
-	`
-
-	const prefix = `terraform {
-		required_providers {
-			contentful = { source = "cysp/contentful" }
-		}
-	}
-	` + resourceConfig
-
-	const omitted = prefix + "}"
-
-	const releasedVersion = "= 0.3.4"
-
-	const releasedConfig = `terraform {
-		required_providers {
-			contentful = { source = "cysp/contentful", version = "` + releasedVersion + `" }
-		}
-	}
-	` + resourceConfig + "}"
 
 	const configured = `editors = [
 		{ widget_namespace = "editor-builtin", widget_id = "default-editor", disabled = true },
@@ -75,67 +48,59 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 		{ widget_namespace = "editor-builtin", widget_id = "default-editor", disabled = false }
 	]`
 
-	released := map[string]resource.ExternalProvider{
-		"contentful": {Source: "registry.terraform.io/cysp/contentful", VersionConstraint: releasedVersion},
+	configure := func(attributes string) string {
+		return fmt.Sprintf(`terraform {
+  required_providers {
+    contentful = { source = "cysp/contentful" }
+  }
+}
+resource "contentful_editor_interface" "test" {
+  space_id        = "space"
+  environment_id  = "master"
+  content_type_id = "article"
+  controls        = [{ field_id = "title" }]
+  %s
+}`, attributes)
 	}
-	candidate := makeTestAccProtoV6ProviderFactories(testProviderOptionsWithHTTPServer(api)...)
 
-	releasedImport := resource.TestStep{
-		ExternalProviders: released, Config: releasedConfig, ResourceName: address, ImportState: true,
-		ImportStateId: "space/master/article", ImportStatePersist: true,
-		ImportStateCheck: testAccImportAttributes(map[string]string{"controls.0.field_id": "title"}, "editors.#"),
-	}
-
-	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
+	testAccMockedResource(t, recorder, resource.TestCase{
 		Steps: []resource.TestStep{
-			releasedImport,
-			{ExternalProviders: released, Config: releasedConfig, PlanOnly: true},
 			{
-				ProtoV6ProviderFactories: candidate, Config: omitted, PlanOnly: true, ExpectNonEmptyPlan: true,
-				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
-					plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
-					plancheck.ExpectKnownValue(address, tfjsonpath.New("editors"), knownvalue.Null()),
-				}},
+				ConfigDirectory: config.StaticDirectory("testdata/editor-interface-state-upgrade"), PlanOnly: true, ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionNoop)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+						plancheck.ExpectKnownValue(address, tfjsonpath.New("editors"), knownvalue.Null()),
+					},
+				},
 			},
+			{Config: configure("lifecycle { ignore_changes = [editors] }\n sidebar = []")},
 			{
-				ProtoV6ProviderFactories: candidate, Config: prefix + configured + "\n}",
-				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				Config: configure(configured + "\n sidebar = []"), PlanOnly: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(address, plancheck.ResourceActionNoop),
 				}},
 			},
+			{Config: configure(configured)},
 		},
-	}))
+	})
 
-	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
-		Steps: []resource.TestStep{
-			releasedImport,
-			{ProtoV6ProviderFactories: candidate, Config: prefix + "lifecycle { ignore_changes = [editors] }\n sidebar = []\n}"},
-		},
-	}))
-
-	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
-		Steps: []resource.TestStep{
-			releasedImport,
-			{ProtoV6ProviderFactories: candidate, Config: prefix + configured + "\n}"},
-		},
-	}))
-
-	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{
-		ProtoV6ProviderFactories: candidate,
+	testAccMockedResource(t, recorder, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				Config: omitted, ResourceName: address, ImportState: true,
+				Config: configure(""), ResourceName: address, ImportState: true,
 				ImportStateId: "space/master/article", ImportStatePersist: true,
 				ImportStateCheck: testAccImportAttributes(map[string]string{
 					"editors.#": "2", "editors.0.widget_id": "default-editor", "editors.0.disabled": "true",
 					"editors.1.widget_namespace": "app", "editors.1.widget_id": "custom", "editors.1.settings": `{"title":"Article"}`,
 				}, "editors.1.disabled", "editors.0.settings"),
 			},
-			{Config: prefix + reordered + "\n}"},
-			{Config: prefix + reordered + "\n sidebar = []\n}"},
-			{Config: prefix + "sidebar = []\n}"},
+			{Config: configure(reordered)},
+			{Config: configure(reordered + "\n sidebar = []")},
+			{Config: configure("sidebar = []")},
 		},
-	}))
+	})
 
 	requests := recorder.matchingRequests(http.MethodPut, "/content_types/article/editor_interface")
 	require.Len(t, requests, 5)

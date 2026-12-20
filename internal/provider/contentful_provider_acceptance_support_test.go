@@ -13,7 +13,12 @@ import (
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
 
@@ -57,6 +62,43 @@ func skipWhenNotMocked(t *testing.T) {
 	// With TF_ACC unset, ordinary Go tests still validate acceptance cases.
 	if os.Getenv(resource.EnvTfAcc) != "" && os.Getenv("TF_ACC_MOCKED") == "" {
 		t.Skip("mock-only acceptance test requires TF_ACC_MOCKED")
+	}
+}
+
+// Each run starts from a fresh copy of the released state so a refresh
+// cannot repair the input to the unrefreshed upgrade.
+func testAccLegacyStateRefreshModes(t *testing.T, run func(*testing.T, bool)) {
+	t.Helper()
+	skipWhenNotMocked(t)
+
+	for name, noRefresh := range map[string]bool{"without refresh": true, "with refresh": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			run(t, noRefresh)
+		})
+	}
+}
+
+// Both fixtures predate published_version. Only a refresh can observe the
+// remote publication, and neither mode authorizes a write.
+func legacyPublicationStep(directory, address string, noRefresh bool) resource.TestStep {
+	publishedVersion := tfjsonpath.New("published_version")
+
+	var expected knownvalue.Check = knownvalue.Int64Exact(1)
+
+	if noRefresh {
+		expected = knownvalue.Null()
+	}
+
+	return resource.TestStep{
+		ConfigDirectory: config.StaticDirectory(directory),
+		ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+			plancheck.ExpectResourceAction(address, plancheck.ResourceActionNoop),
+			plancheck.ExpectKnownValue(address, publishedVersion, expected),
+		}},
+		ConfigStateChecks: []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(address, publishedVersion, expected),
+		},
 	}
 }
 

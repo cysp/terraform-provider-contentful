@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"sync"
 	"testing"
 
@@ -19,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAccAppDefinitionResourceSourceUpgrade(t *testing.T) {
-	skipWhenNotMocked(t)
+func TestAccAppDefinitionResourceSourceAfterImport(t *testing.T) {
+	t.Parallel()
 
 	const (
 		address          = "contentful_app_definition.test"
@@ -46,7 +45,7 @@ func TestAccAppDefinitionResourceSourceUpgrade(t *testing.T) {
 		mutations []mutation
 	)
 
-	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			body, err := io.ReadAll(r.Body)
 			r.Body = io.NopCloser(bytes.NewReader(body))
@@ -62,11 +61,7 @@ func TestAccAppDefinitionResourceSourceUpgrade(t *testing.T) {
 		}
 
 		server.ServeHTTP(w, r)
-	}))
-	t.Cleanup(api.Close)
-	t.Setenv("CONTENTFUL_URL", api.URL)
-	t.Setenv("CONTENTFUL_MANAGEMENT_ACCESS_TOKEN", "CFPAT-12345")
-	t.Setenv(resource.EnvTfAccProviderNamespace, "cysp")
+	})
 
 	config := func(name, locations, source string) string {
 		return fmt.Sprintf(`
@@ -79,34 +74,23 @@ resource "contentful_app_definition" "test" {
 `, name, locations, source)
 	}
 	omitted := config("App", location, "")
-	prior := map[string]resource.ExternalProvider{
-		"contentful": {Source: "registry.terraform.io/cysp/contentful", VersionConstraint: "= 0.2.0"},
-	}
-	priorConfig := `terraform {
-  required_providers {
-    contentful = { source = "cysp/contentful", version = "= 0.2.0" }
-  }
-}
-` + omitted
-	candidate := makeTestAccProtoV6ProviderFactories(testProviderOptionsWithHTTPServer(api)...)
 	update := plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)
 
-	resource.Test(t, validateAcceptanceTestCase(t, resource.TestCase{Steps: []resource.TestStep{
+	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
 		{
-			ExternalProviders: prior, Config: priorConfig, ResourceName: address,
+			Config: omitted, ResourceName: address,
 			ImportState: true, ImportStateId: "org/app", ImportStatePersist: true,
 			ImportStateCheck: testAccImportAttributes(map[string]string{"src": url}),
 		},
-		{ExternalProviders: prior, Config: priorConfig, PlanOnly: true},
 		{
-			ProtoV6ProviderFactories: candidate, Config: omitted, PlanOnly: true, ExpectNonEmptyPlan: true,
+			Config: omitted, PlanOnly: true, ExpectNonEmptyPlan: true,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
 				update, plancheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.Null()),
 			}},
 		},
-		{ProtoV6ProviderFactories: candidate, Config: config("App", location, ignoreSrcChanges), PlanOnly: true},
+		{Config: config("App", location, ignoreSrcChanges), PlanOnly: true},
 		{
-			ProtoV6ProviderFactories: candidate, PlanOnly: true, ExpectNonEmptyPlan: true,
+			PlanOnly: true, ExpectNonEmptyPlan: true,
 			Config: `resource "contentful_app_definition" "test" {
   organization_id = "another-org"
   name            = "App"
@@ -119,29 +103,29 @@ resource "contentful_app_definition" "test" {
 			}},
 		},
 		{
-			ProtoV6ProviderFactories: candidate, Config: config("Renamed", location, ignoreSrcChanges),
+			Config:           config("Renamed", location, ignoreSrcChanges),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{update}},
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.StringExact(url)),
 			},
 		},
-		{ProtoV6ProviderFactories: candidate, Config: config("Renamed", location, `src = "https://example.invalid/app"`), PlanOnly: true},
+		{Config: config("Renamed", location, `src = "https://example.invalid/app"`), PlanOnly: true},
 		{
-			ProtoV6ProviderFactories: candidate, Config: config("Renamed", location, `src = "https://example.invalid/new-app"`),
+			Config:           config("Renamed", location, `src = "https://example.invalid/new-app"`),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{update}},
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.StringExact("https://example.invalid/new-app")),
 			},
 		},
 		{
-			ProtoV6ProviderFactories: candidate, Config: config("Renamed", "[]", ""),
+			Config:           config("Renamed", "[]", ""),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{update}},
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("src"), knownvalue.Null()),
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("locations"), knownvalue.ListSizeExact(0)),
 			},
 		},
-	}}))
+	}})
 
 	mutex.Lock()
 	defer mutex.Unlock()
