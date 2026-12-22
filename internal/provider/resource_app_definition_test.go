@@ -143,7 +143,7 @@ func TestAccAppDefinitionResourceImport(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    config.StaticDirectory("testdata/app_definition_resource/import"),
 				ConfigVariables:    configVariables,
 				ResourceName:       "contentful_app_definition.test",
 				ImportState:        true,
@@ -156,7 +156,7 @@ func TestAccAppDefinitionResourceImport(t *testing.T) {
 			},
 			// Configured locations = [] intentionally updates the imported null list.
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/app_definition_resource/import"),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_app_definition.test", plancheck.ResourceActionUpdate)},
@@ -182,7 +182,7 @@ func TestAccAppDefinitionResourceImportNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/app_definition_resource/import"),
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_app_definition.test",
 				ImportState:     true,
