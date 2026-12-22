@@ -27,8 +27,9 @@ import (
 )
 
 const (
-	appEventResourceAddress = "contentful_app_event_subscription.test"
-	appEventResourcePath    = "/organizations/organization/app_definitions/app/event_subscription"
+	appEventTargetURLFixture = "testdata/app_event_subscription_resource/target_url.tf"
+	appEventResourceAddress  = "contentful_app_event_subscription.test"
+	appEventResourcePath     = "/organizations/organization/app_definitions/app/event_subscription"
 )
 
 var appEventHTTPBody = testJSON(map[string]any{
@@ -43,7 +44,7 @@ func TestAccAppEventSubscriptionResourceInvalidTarget(t *testing.T) {
 
 	handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { count.Add(1) })
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{{
-		ConfigFile:      config.TestNameFile("main.tf"),
+		ConfigFile:      config.StaticFile(appEventTargetURLFixture),
 		ConfigVariables: config.Variables{"target_url": config.StringVariable("http://example.invalid/events")},
 		ExpectError:     regexp.MustCompile("Invalid app event target URL"),
 	}}})
@@ -305,7 +306,7 @@ func TestAccAppEventSubscriptionResourceIgnoreChanges(t *testing.T) {
 func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {
 	t.Parallel()
 
-	configFile := config.StaticFile("testdata/" + t.Name() + "/main.tf")
+	configFile := config.StaticFile(appEventTargetURLFixture)
 
 	for _, importFirst := range []bool{false, true} {
 		t.Run(strconv.FormatBool(importFirst), func(t *testing.T) {
@@ -328,10 +329,37 @@ func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {
 
 			steps := []resource.TestStep{}
 			if importFirst {
-				steps = append(steps, resource.TestStep{ConfigFile: configFile, PlanOnly: true, ExpectNonEmptyPlan: true}, resource.TestStep{ConfigFile: configFile, ResourceName: appEventResourceAddress, ImportState: true, ImportStateId: "organization/app", ImportStatePersist: true, ImportStateCheck: testAccImportAttributes(map[string]string{"target_url": "https://example.invalid/previous"})})
+				steps = append(steps,
+					resource.TestStep{
+						ConfigFile:         configFile,
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					resource.TestStep{
+						ConfigFile:         configFile,
+						ResourceName:       appEventResourceAddress,
+						ImportState:        true,
+						ImportStateId:      "organization/app",
+						ImportStatePersist: true,
+						ImportStateCheck:   testAccImportAttributes(map[string]string{"target_url": "https://example.invalid/previous"}),
+					},
+				)
 			}
 
-			steps = append(steps, resource.TestStep{ConfigFile: configFile, ConfigStateChecks: []statecheck.StateCheck{statecheck.ExpectKnownValue(appEventResourceAddress, tfjsonpath.New("target_url"), knownvalue.StringExact("https://example.invalid/events")), statecheck.ExpectSensitiveValue(appEventResourceAddress, tfjsonpath.New("target_url"))}}, resource.TestStep{ConfigFile: configFile, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}})
+			steps = append(steps,
+				resource.TestStep{
+					ConfigFile: configFile,
+					ConfigStateChecks: []statecheck.StateCheck{
+						statecheck.ExpectKnownValue(appEventResourceAddress, tfjsonpath.New("target_url"), knownvalue.StringExact("https://example.invalid/events")),
+						statecheck.ExpectSensitiveValue(appEventResourceAddress, tfjsonpath.New("target_url")),
+					},
+				},
+				resource.TestStep{
+					ConfigFile:       configFile,
+					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				},
+			)
+
 			testAccMockedResource(t, handler, resource.TestCase{Steps: steps})
 			assert.EqualValues(t, 1, putCount.Load())
 		})
@@ -353,21 +381,40 @@ func TestAccAppEventSubscriptionResourceParentDisappears(t *testing.T) {
 
 		server.ServeHTTP(w, r)
 	})
+
+	configFile := config.StaticFile(appEventTargetURLFixture)
+
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigFile: config.TestNameFile("main.tf")},
-		{PreConfig: func() {
-			_, deleteErr := server.Handler().DeleteAppDefinition(t.Context(), cm.DeleteAppDefinitionParams{OrganizationID: "organization", AppDefinitionID: "app"})
-			require.NoError(t, deleteErr)
-		}, ConfigFile: config.TestNameFile("main.tf"), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate)}}, ExpectError: regexp.MustCompile(`Failed to upsert app event subscription`)},
-		{PreConfig: func() { server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "Restored app"}) }, ConfigFile: config.TestNameFile("main.tf"), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate)}}},
+		{ConfigFile: configFile},
+		{
+			PreConfig: func() {
+				_, deleteErr := server.Handler().DeleteAppDefinition(t.Context(), cm.DeleteAppDefinitionParams{OrganizationID: "organization", AppDefinitionID: "app"})
+				require.NoError(t, deleteErr)
+			},
+			ConfigFile: configFile,
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate),
+			}},
+			ExpectError: regexp.MustCompile(`Failed to upsert app event subscription`),
+		},
+		{
+			PreConfig: func() {
+				server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "Restored app"})
+			},
+			ConfigFile: configFile,
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate),
+			}},
+		},
 	}})
+
 	assert.EqualValues(t, 3, putCount.Load())
 }
 
 func TestAccAppEventSubscriptionResourceRecoveryState(t *testing.T) {
 	t.Parallel()
 
-	configFile := config.StaticFile("testdata/" + t.Name() + "/main.tf")
+	configFile := config.StaticFile(appEventTargetURLFixture)
 
 	for _, update := range []bool{false, true} {
 		t.Run(strconv.FormatBool(update), func(t *testing.T) {
