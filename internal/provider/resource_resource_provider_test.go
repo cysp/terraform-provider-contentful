@@ -1,7 +1,6 @@
 package provider_test
 
 import (
-	"maps"
 	"net/http"
 	"testing"
 
@@ -21,20 +20,9 @@ func TestAccResourceProviderResourceLifecycle(t *testing.T) {
 
 	server := newTestCMAServer(t)
 
-	configVariables := config.Variables{
-		"organization_id":   config.StringVariable("organization-id"),
-		"app_definition_id": config.StringVariable("app-definition-id"),
-	}
-
 	server.SetAppDefinition("organization-id", "app-definition-id", cm.AppDefinitionData{
 		Name: "Test App",
 	})
-
-	stepVariables1 := maps.Clone(configVariables)
-	stepVariables1["function_id"] = config.StringVariable("resourceProvider")
-
-	stepVariables2 := maps.Clone(configVariables)
-	stepVariables2["function_id"] = config.StringVariable("resourceProviderTwo")
 
 	testAccMockedResource(t, server, resource.TestCase{
 		CheckDestroy: func(_ *terraform.State) error {
@@ -49,16 +37,16 @@ func TestAccResourceProviderResourceLifecycle(t *testing.T) {
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: stepVariables1,
+				ConfigDirectory: config.StaticDirectory("testdata/resource_provider"),
+				ConfigVariables: resourceProviderConfigVariables("resourceProvider"),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id")),
 					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("function_id"), knownvalue.StringExact("resourceProvider")),
 				},
 			},
 			{
-				ConfigDirectory:  config.TestNameDirectory(),
-				ConfigVariables:  stepVariables2,
+				ConfigDirectory:  config.StaticDirectory("testdata/resource_provider"),
+				ConfigVariables:  resourceProviderConfigVariables("resourceProviderTwo"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_resource_provider.test", plancheck.ResourceActionUpdate)}},
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id")),
@@ -74,11 +62,6 @@ func TestAccResourceProviderResourceImport(t *testing.T) {
 
 	server := newTestCMAServer(t)
 
-	configVariables := config.Variables{
-		"organization_id":   config.StringVariable("organization-id"),
-		"app_definition_id": config.StringVariable("app-definition-id"),
-	}
-
 	server.SetAppDefinition("organization-id", "app-definition-id", cm.AppDefinitionData{
 		Name: "Test App",
 	})
@@ -92,19 +75,27 @@ func TestAccResourceProviderResourceImport(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables,
+				ConfigDirectory: config.StaticDirectory("testdata/resource_provider"),
+				ConfigVariables: resourceProviderConfigVariables("resourceProviderTwo"),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id")),
 				},
 			},
 			{
-				ConfigDirectory:   config.TestNameDirectory(),
-				ConfigVariables:   configVariables,
+				ConfigDirectory:   config.StaticDirectory("testdata/resource_provider"),
+				ConfigVariables:   resourceProviderConfigVariables("resourceProviderTwo"),
 				ImportState:       true,
 				ImportStateVerify: true,
 				ResourceName:      "contentful_resource_provider.test",
 			},
 		},
 	})
+}
+
+func resourceProviderConfigVariables(functionID string) config.Variables {
+	return config.Variables{
+		"organization_id":   config.StringVariable("organization-id"),
+		"app_definition_id": config.StringVariable("app-definition-id"),
+		"function_id":       config.StringVariable(functionID),
+	}
 }
