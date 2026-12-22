@@ -55,16 +55,18 @@ func TestAccEntryResourceImport(t *testing.T) {
 	errorSink := new(entryFixtureErrorSink)
 	recorder := newEntryMutationRecorder(server, errorSink)
 
+	importConfig := config.StaticDirectory("testdata/entry_resource/import")
+
 	testAccMockedResource(t, recorder, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    importConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_entry.test",
 				ImportState:     true,
@@ -72,7 +74,7 @@ func TestAccEntryResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_entry.test",
 				ImportState:     true,
@@ -80,7 +82,7 @@ func TestAccEntryResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_entry.test",
 				ImportState:     true,
@@ -88,7 +90,7 @@ func TestAccEntryResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    importConfig,
 				ConfigVariables:    configVariables,
 				ResourceName:       "contentful_entry.test",
 				ImportState:        true,
@@ -101,7 +103,7 @@ func TestAccEntryResourceImport(t *testing.T) {
 			},
 			{
 				PreConfig:       recorder.reset,
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
@@ -131,16 +133,18 @@ func TestAccEntryResourceImportNotFound(t *testing.T) {
 		"entry_id":       config.StringVariable("nonexistent"),
 	}
 
+	importConfig := config.StaticDirectory("testdata/entry_resource/import")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    importConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_entry.test",
 				ImportState:     true,
@@ -193,7 +197,7 @@ func TestAccEntryResourceUpdate(t *testing.T) {
 		"space_id":        config.StringVariable("0p38pssr0fi3"),
 		"environment_id":  config.StringVariable("test"),
 		"content_type_id": config.StringVariable("author"),
-		"fields": config.MapVariable(map[string]config.Variable{
+		"entry_fields": config.MapVariable(map[string]config.Variable{
 			"name":  config.StringVariable(testJSON(map[string]any{"en-AU": "name"})),
 			"blurb": config.StringVariable(testJSON(map[string]any{"en-AU": map[string]any{"nodeType": "document", "data": map[string]any{}, "content": []any{}}})),
 		}),
@@ -203,7 +207,7 @@ func TestAccEntryResourceUpdate(t *testing.T) {
 		"space_id":        config.StringVariable("0p38pssr0fi3"),
 		"environment_id":  config.StringVariable("test"),
 		"content_type_id": config.StringVariable("author"),
-		"fields": config.MapVariable(map[string]config.Variable{
+		"entry_fields": config.MapVariable(map[string]config.Variable{
 			"name":  config.StringVariable(testJSON(map[string]any{"en-AU": "name (updated)"})),
 			"blurb": config.StringVariable(testJSON(map[string]any{"en-AU": map[string]any{"nodeType": "document", "data": map[string]any{}, "content": []any{}}})),
 		}),
@@ -218,10 +222,12 @@ func TestAccEntryResourceUpdate(t *testing.T) {
 		}))
 	}
 
+	singleConfig := config.StaticDirectory("testdata/entry_resource/single")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables1,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -238,7 +244,7 @@ func TestAccEntryResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables2,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -283,9 +289,9 @@ resource "contentful_entry" "test" {
 func TestAccEntryResourceDeleted(t *testing.T) {
 	parallelWhenMocked(t)
 
-	singleConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/single")
-	duplicateConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/duplicate")
-	emptyConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/empty")
+	singleConfig := config.StaticDirectory("testdata/entry_resource/single")
+	duplicateConfig := config.StaticDirectory("testdata/entry_resource/import_duplicate")
+	emptyConfig := config.StaticDirectory("testdata/entry_resource/empty")
 
 	server := newTestCMAServer(t)
 
