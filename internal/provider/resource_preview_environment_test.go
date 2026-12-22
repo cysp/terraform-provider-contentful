@@ -144,6 +144,8 @@ func TestAccPreviewEnvironmentResourceLifecycle(t *testing.T) {
 	var cleanupIDs []string
 	registerLivePreviewEnvironmentCleanup(t, &cleanupIDs)
 
+	updatedConfig := config.StaticDirectory("testdata/TestAccPreviewEnvironmentResourceLifecycle/2")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -167,7 +169,7 @@ func TestAccPreviewEnvironmentResourceLifecycle(t *testing.T) {
 				Check: capturePreviewEnvironmentID(&cleanupIDs),
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: updatedConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -187,7 +189,7 @@ func TestAccPreviewEnvironmentResourceLifecycle(t *testing.T) {
 				Check: capturePreviewEnvironmentID(&cleanupIDs),
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: updatedConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{

@@ -262,16 +262,18 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 
 	server.SetEditorInterface("0p38pssr0fi3", "test", "author", cm.EditorInterfaceData{})
 
+	initialConfig := config.StaticDirectory("testdata/TestAccEditorInterfaceResourceUpdate/1")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestStepDirectory(),
+				ConfigDirectory:    initialConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory:    config.TestStepDirectory(),
+				ConfigDirectory:    initialConfig,
 				ConfigVariables:    configVariables,
 				ResourceName:       "contentful_editor_interface.test",
 				ImportState:        true,

@@ -205,10 +205,12 @@ func TestAccAppInstallationResourceDeleted(t *testing.T) {
 		"app_definition_id": config.StringVariable("1WkQ2J9LERPtbMTdUfSHka"),
 	}
 
+	singleConfig := config.StaticDirectory("testdata/TestAccAppInstallationResourceDeleted/1")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 			},
 			{
@@ -216,7 +218,7 @@ func TestAccAppInstallationResourceDeleted(t *testing.T) {
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:    config.TestStepDirectory(),
+				ConfigDirectory:    singleConfig,
 				ConfigVariables:    configVariables,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{

@@ -293,6 +293,8 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 		"test_content_type_id": config.StringVariable(contentTypeID),
 	}
 
+	updatedConfig := config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -306,7 +308,7 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: updatedConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -324,7 +326,7 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: updatedConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -852,10 +854,12 @@ func TestAccContentTypeResourceDeleted(t *testing.T) {
 		"test_content_type_id": config.StringVariable(contentTypeID),
 	}
 
+	singleConfig := config.StaticDirectory("testdata/TestAccContentTypeResourceDeleted/1")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 			},
 			{
@@ -863,7 +867,7 @@ func TestAccContentTypeResourceDeleted(t *testing.T) {
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:    config.TestStepDirectory(),
+				ConfigDirectory:    singleConfig,
 				ConfigVariables:    configVariables,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
