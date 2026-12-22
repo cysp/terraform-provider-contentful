@@ -37,10 +37,12 @@ func TestAccAppSigningSecretResourceLifecycle(t *testing.T) {
 		Name: "Test App",
 	})
 
+	secretConfig := config.StaticDirectory("testdata/app_signing_secret_resource")
+
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: secretConfig,
 				ConfigVariables: config.Variables{
 					"organization_id":      config.StringVariable("organization-id"),
 					"app_definition_id":    config.StringVariable("app-definition-id"),
@@ -55,7 +57,7 @@ func TestAccAppSigningSecretResourceLifecycle(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: secretConfig,
 				ConfigVariables: config.Variables{
 					"organization_id":      config.StringVariable("organization-id"),
 					"app_definition_id":    config.StringVariable("app-definition-id"),
@@ -75,7 +77,7 @@ func TestAccAppSigningSecretResourceLifecycle(t *testing.T) {
 						Value: testAppSigningSecretRemoteValue,
 					})
 				},
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: secretConfig,
 				ConfigVariables: config.Variables{
 					"organization_id":      config.StringVariable("organization-id"),
 					"app_definition_id":    config.StringVariable("app-definition-id"),
@@ -168,16 +170,18 @@ func TestAccAppSigningSecretResourceImport(t *testing.T) {
 		server.ServeHTTP(responseWriter, request)
 	})
 
+	secretConfig := config.StaticDirectory("testdata/app_signing_secret_resource")
+
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    secretConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    secretConfig,
 				ConfigVariables:    configVariables,
 				ImportState:        true,
 				ImportStateId:      "organization-id/app-definition-id",
@@ -187,7 +191,7 @@ func TestAccAppSigningSecretResourceImport(t *testing.T) {
 			},
 			{
 				PreConfig:       func() { putCount.Store(0) },
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: secretConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -202,7 +206,7 @@ func TestAccAppSigningSecretResourceImport(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: secretConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
