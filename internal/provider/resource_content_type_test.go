@@ -277,6 +277,12 @@ func TestAccContentTypeResourceCreate(t *testing.T) {
 	})
 }
 
+const (
+	contentTypeValidatedFieldsDir = "testdata/content_type_with_editor_interface/validated_fields"
+	contentTypeNameOnlyDir        = "testdata/content_type_with_editor_interface/name_only"
+	contentTypeWithSlugDir        = "testdata/content_type_with_editor_interface/with_slug"
+)
+
 //nolint:paralleltest
 func TestAccContentTypeResourceUpdate(t *testing.T) {
 	parallelWhenMocked(t)
@@ -293,12 +299,10 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 		"test_content_type_id": config.StringVariable(contentTypeID),
 	}
 
-	updatedConfig := config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2")
-
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -308,7 +312,7 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: updatedConfig,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -326,7 +330,7 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: updatedConfig,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -336,7 +340,7 @@ func TestAccContentTypeResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory(contentTypeValidatedFieldsDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -815,7 +819,7 @@ func TestAccContentTypeResourceUpdateResourceLinks(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -825,7 +829,7 @@ func TestAccContentTypeResourceUpdateResourceLinks(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/content_type_with_editor_interface/resource_links"),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
