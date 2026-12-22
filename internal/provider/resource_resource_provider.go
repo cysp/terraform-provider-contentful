@@ -1,4 +1,3 @@
-//nolint:dupl
 package provider
 
 import (
@@ -6,8 +5,10 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -51,7 +52,6 @@ func (r *appDefinitionResourceProviderResource) ImportState(ctx context.Context,
 	ImportStatePassthroughMultipartID(ctx, resourceProviderIdentityAttributeNames(), req, resp)
 }
 
-//nolint:dupl
 func (r *appDefinitionResourceProviderResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan ResourceProviderModel
 
@@ -70,46 +70,7 @@ func (r *appDefinitionResourceProviderResource) Create(ctx context.Context, req 
 
 	defer cancel()
 
-	params := cm.PutResourceProviderParams{
-		OrganizationID:  plan.OrganizationID.ValueString(),
-		AppDefinitionID: plan.AppDefinitionID.ValueString(),
-	}
-
-	request, requestDiags := plan.ToResourceProviderRequest(ctx, path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutResourceProvider(ctx, &request, params)
-
-	tflog.Info(ctx, "resource_provider.create", map[string]any{
-		"params":   params,
-		"request":  request,
-		"response": response,
-		"err":      err,
-	})
-
-	var data ResourceProviderModel
-
-	switch response := response.(type) {
-	case *cm.ResourceProviderStatusCode:
-		data = NewResourceProviderResourceModelFromResponse(response.Response)
-
-	default:
-		resp.Diagnostics.AddError("Failed to create resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	data.Timeouts = plan.Timeouts
-
-	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, resourceProviderIdentityAttributeNames(), &data, "resource provider", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID})
-	resp.Diagnostics.Append(stateDiags...)
-	resp.Diagnostics.Append(identityDiags...)
+	resp.Diagnostics.Append(r.put(ctx, plan, "create", resp.Identity, &resp.State)...)
 }
 
 //nolint:dupl
@@ -170,7 +131,6 @@ func (r *appDefinitionResourceProviderResource) Read(ctx context.Context, req re
 	resp.Diagnostics.Append(setResourceReadState(ctx, req.State, resp.Identity, &resp.State, resourceProviderIdentityAttributeNames(), &data)...)
 }
 
-//nolint:dupl
 func (r *appDefinitionResourceProviderResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	if saveTimeoutOnlyUpdate(ctx, req, resp, resourceProviderIdentityAttributeNames()) {
 		return
@@ -193,46 +153,7 @@ func (r *appDefinitionResourceProviderResource) Update(ctx context.Context, req 
 
 	defer cancel()
 
-	params := cm.PutResourceProviderParams{
-		OrganizationID:  plan.OrganizationID.ValueString(),
-		AppDefinitionID: plan.AppDefinitionID.ValueString(),
-	}
-
-	request, requestDiags := plan.ToResourceProviderRequest(ctx, path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutResourceProvider(ctx, &request, params)
-
-	tflog.Info(ctx, "resource_provider.update", map[string]any{
-		"params":   params,
-		"request":  request,
-		"response": response,
-		"err":      err,
-	})
-
-	var data ResourceProviderModel
-
-	switch response := response.(type) {
-	case *cm.ResourceProviderStatusCode:
-		data = NewResourceProviderResourceModelFromResponse(response.Response)
-
-	default:
-		resp.Diagnostics.AddError("Failed to update resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	data.Timeouts = plan.Timeouts
-
-	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, resourceProviderIdentityAttributeNames(), &data, "resource provider", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID})
-	resp.Diagnostics.Append(stateDiags...)
-	resp.Diagnostics.Append(identityDiags...)
+	resp.Diagnostics.Append(r.put(ctx, plan, "update", resp.Identity, &resp.State)...)
 }
 
 //nolint:dupl
@@ -279,4 +200,41 @@ func (r *appDefinitionResourceProviderResource) Delete(ctx context.Context, req 
 
 		resp.Diagnostics.AddError("Failed to delete resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
 	}
+}
+
+func (r *appDefinitionResourceProviderResource) put(ctx context.Context, plan ResourceProviderModel, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {
+	params := cm.PutResourceProviderParams{
+		OrganizationID:  plan.OrganizationID.ValueString(),
+		AppDefinitionID: plan.AppDefinitionID.ValueString(),
+	}
+
+	request, diags := plan.ToResourceProviderRequest(ctx, path.Empty())
+	if diags.HasError() {
+		return diags
+	}
+
+	response, err := r.providerData.client.PutResourceProvider(ctx, &request, params)
+
+	tflog.Info(ctx, "resource_provider."+operation, map[string]any{
+		"params":   params,
+		"request":  request,
+		"response": response,
+		"err":      err,
+	})
+
+	result, ok := response.(*cm.ResourceProviderStatusCode)
+	if !ok {
+		diags.AddError("Failed to "+operation+" resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
+
+		return diags
+	}
+
+	data := NewResourceProviderResourceModelFromResponse(result.Response)
+	data.Timeouts = plan.Timeouts
+
+	stateDiags, identityDiags := setResourceMutationState(ctx, identity, state, resourceProviderIdentityAttributeNames(), &data, "resource provider", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID})
+	diags.Append(stateDiags...)
+	diags.Append(identityDiags...)
+
+	return diags
 }
