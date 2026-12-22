@@ -27,7 +27,7 @@ func (d *environmentAliasesDataSource) Schema(ctx context.Context, _ datasource.
 }
 
 func (d *environmentAliasesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
-	resp.Diagnostics.Append(SetProviderDataFromDataSourceConfigureRequest(req, &d.providerData)...)
+	resp.Diagnostics.Append(setProviderData(req.ProviderData, &d.providerData)...)
 }
 
 func (d *environmentAliasesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {

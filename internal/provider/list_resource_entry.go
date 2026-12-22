@@ -37,7 +37,7 @@ func (r *entryListResource) ListResourceConfigSchema(ctx context.Context, _ list
 }
 
 func (r *entryListResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	resp.Diagnostics.Append(SetProviderDataFromResourceConfigureRequest(req, &r.providerData)...)
+	resp.Diagnostics.Append(setProviderData(req.ProviderData, &r.providerData)...)
 }
 
 func (r *entryListResource) List(ctx context.Context, req list.ListRequest, stream *list.ListResultsStream) {

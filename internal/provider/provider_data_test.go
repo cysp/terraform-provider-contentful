@@ -7,6 +7,7 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -60,12 +61,14 @@ func TestProviderDataConfiguration(t *testing.T) {
 				}
 			}
 
-			t.Run("helper", func(t *testing.T) {
+			t.Run("ephemeral resource", func(t *testing.T) {
 				t.Parallel()
 
-				got := prior
-				diagnostics := setProviderData(test.input, &got)
-				check(t, got, diagnostics)
+				implementation := appAccessTokenEphemeralResource{providerData: prior}
+
+				var response ephemeral.ConfigureResponse
+				implementation.Configure(t.Context(), ephemeral.ConfigureRequest{ProviderData: test.input}, &response)
+				check(t, implementation.providerData, response.Diagnostics)
 			})
 
 			t.Run("resource", func(t *testing.T) {
@@ -97,46 +100,6 @@ func TestProviderDataConfiguration(t *testing.T) {
 				implementation.Configure(t.Context(), resource.ConfigureRequest{ProviderData: test.input}, &response)
 				check(t, implementation.providerData, response.Diagnostics)
 			})
-		})
-	}
-}
-
-func TestProviderDataConfigureRequestsPreserveGenericType(t *testing.T) {
-	t.Parallel()
-
-	var nilString *string
-
-	for name, test := range map[string]struct {
-		input     any
-		want      string
-		wantError bool
-	}{
-		"nil leaves output unchanged":        {input: nil, want: "prior"},
-		"known string replaces output":       {input: "configured", want: "configured"},
-		"empty string replaces output":       {input: "", want: ""},
-		"other type leaves output unchanged": {input: 42, want: "prior", wantError: true},
-		"typed nil is a different type":      {input: nilString, want: "prior", wantError: true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			resourceData, dataSourceData := "prior", "prior"
-			resourceDiagnostics := SetProviderDataFromResourceConfigureRequest(resource.ConfigureRequest{ProviderData: test.input}, &resourceData)
-			dataSourceDiagnostics := SetProviderDataFromDataSourceConfigureRequest(datasource.ConfigureRequest{ProviderData: test.input}, &dataSourceData)
-
-			assert.Equal(t, test.want, resourceData)
-			assert.Equal(t, test.want, dataSourceData)
-
-			for _, diagnostics := range []diag.Diagnostics{resourceDiagnostics, dataSourceDiagnostics} {
-				if test.wantError {
-					require.Len(t, diagnostics, 1)
-					assert.Equal(t, diag.SeverityError, diagnostics[0].Severity())
-					assert.Equal(t, "Invalid provider data", diagnostics[0].Summary())
-					assert.Empty(t, diagnostics[0].Detail())
-				} else {
-					assert.Empty(t, diagnostics)
-				}
-			}
 		})
 	}
 }
