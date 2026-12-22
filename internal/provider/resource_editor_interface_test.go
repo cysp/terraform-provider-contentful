@@ -73,16 +73,18 @@ func TestAccEditorInterfaceResourceImport(t *testing.T) {
 
 	server.SetEditorInterface("0p38pssr0fi3", "test", "author", cm.EditorInterfaceData{})
 
+	minimalConfig := config.StaticDirectory("testdata/editor_interface_resource/minimal")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_editor_interface.test",
 				ImportState:     true,
@@ -90,7 +92,7 @@ func TestAccEditorInterfaceResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_editor_interface.test",
 				ImportState:     true,
@@ -98,7 +100,7 @@ func TestAccEditorInterfaceResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_editor_interface.test",
 				ImportState:     true,
@@ -106,7 +108,7 @@ func TestAccEditorInterfaceResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory:  config.TestNameDirectory(),
+				ConfigDirectory:  minimalConfig,
 				ConfigVariables:  configVariables,
 				ResourceName:     "contentful_editor_interface.test",
 				ImportState:      true,
@@ -129,16 +131,18 @@ func TestAccEditorInterfaceResourceImportNotFound(t *testing.T) {
 		"content_type_id": config.StringVariable("nonexistent"),
 	}
 
+	minimalConfig := config.StaticDirectory("testdata/editor_interface_resource/minimal")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_editor_interface.test",
 				ImportState:     true,
@@ -164,7 +168,7 @@ func TestAccEditorInterfaceResourceCreateNotFoundEnvironment(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/editor_interface_resource/minimal"),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to create editor interface`),
 			},
@@ -187,7 +191,7 @@ func TestAccEditorInterfaceResourceCreateNotFoundContentType(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/editor_interface_resource/minimal"),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to create editor interface`),
 			},
@@ -262,8 +266,8 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 
 	server.SetEditorInterface("0p38pssr0fi3", "test", "author", cm.EditorInterfaceData{})
 
-	initialConfig := config.StaticDirectory("testdata/TestAccEditorInterfaceResourceUpdate/1")
-	sidebarConfig := config.StaticDirectory("testdata/TestAccEditorInterfaceResourceUpdate/3")
+	minimalConfig := config.StaticDirectory("testdata/editor_interface_resource/minimal")
+	sidebarConfig := config.StaticDirectory("testdata/editor_interface_resource/sidebar_with_settings")
 
 	initialSettings := maps.Clone(configVariables)
 	initialSettings["sidebar_settings"] = config.MapVariable(map[string]config.Variable{"foo": config.StringVariable("bar")})
@@ -273,13 +277,13 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    initialConfig,
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory:    initialConfig,
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				ResourceName:       "contentful_editor_interface.test",
 				ImportState:        true,
@@ -300,7 +304,7 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/editor_interface_resource/sidebar_without_settings"),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -309,7 +313,7 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/editor_interface_resource/layout"),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
