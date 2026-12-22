@@ -2,14 +2,11 @@
 package provider
 
 import (
-	"net/http"
-	"net/http/httptest"
-	"sync/atomic"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -30,6 +27,7 @@ func TestTaxonomyConceptUpdateRequestConversionErrorStopsBeforeAPIRequest(t *tes
 	assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 		t,
 		model,
+		path.Root("alt_labels").AtMapKey("en-US"),
 		TaxonomyConceptResourceSchema(ctx),
 		func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
 			implementation := taxonomyConceptResource{providerData: ContentfulProviderData{client: client}}
@@ -42,23 +40,35 @@ func TestTaxonomyConceptSchemeUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	t.Parallel()
 
 	ctx := t.Context()
-	model := taxonomyConceptSchemeUpdatePlan()
-	model.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
+	resourceSchema := TaxonomyConceptSchemeResourceSchema(ctx)
+	update := func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
+		implementation := taxonomyConceptSchemeResource{providerData: ContentfulProviderData{client: client}}
+		implementation.Update(ctx, request, response)
+	}
 
-	assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
-		t,
-		model,
-		TaxonomyConceptSchemeResourceSchema(ctx),
-		func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-			implementation := taxonomyConceptSchemeResource{providerData: ContentfulProviderData{client: client}}
-			implementation.Update(ctx, request, response)
-		},
-	)
+	t.Run("unknown top concept ID", func(t *testing.T) {
+		t.Parallel()
+
+		model := taxonomyConceptSchemeUpdatePlan()
+		model.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
+
+		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, model, path.Root("top_concept_ids").AtListIndex(0), resourceSchema, update)
+	})
+
+	t.Run("unknown URI", func(t *testing.T) {
+		t.Parallel()
+
+		model := taxonomyConceptSchemeUpdatePlan()
+		model.URI = types.StringUnknown()
+
+		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, model, path.Root("uri"), resourceSchema, update)
+	})
 }
 
 func assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	t *testing.T,
 	model any,
+	wantPath path.Path,
 	resourceSchema schema.Schema,
 	update func(*cm.Client, resource.UpdateRequest, *resource.UpdateResponse),
 ) {
@@ -79,8 +89,8 @@ func assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	response := resource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema}}
 	update(client, resource.UpdateRequest{Config: config, Plan: plan, State: state}, &response)
 
-	require.True(t, response.Diagnostics.HasError())
 	assert.Zero(t, requestCount.Load())
+	assertTaxonomyDiagnosticPath(t, response.Diagnostics, wantPath)
 }
 
 func taxonomyConceptUpdatePlan() TaxonomyConceptModel {
@@ -121,61 +131,4 @@ func taxonomyConceptSchemeUpdatePlan() TaxonomyConceptSchemeModel {
 		TotalConcepts:   types.Int64Unknown(),
 		Timeouts:        TimeoutsNull(),
 	}
-}
-
-func TestTaxonomyConceptSchemeUpdateConversionErrorDoesNotPatch(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(1000))
-	require.NoError(t, err)
-
-	_, err = server.Handler().PutTaxonomyConceptScheme(ctx, &cm.TaxonomyConceptSchemeRequest{
-		PrefLabel: cm.LocalizedString{"en-US": "Scheme"},
-	}, cm.PutTaxonomyConceptSchemeParams{OrganizationID: "organization", TaxonomyConceptSchemeID: "scheme"})
-	require.NoError(t, err)
-
-	var patchCount atomic.Int64
-
-	testServer := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-		if request.Method == http.MethodPatch {
-			patchCount.Add(1)
-		}
-
-		server.ServeHTTP(responseWriter, request)
-	}))
-	t.Cleanup(testServer.Close)
-
-	client, err := cm.NewClient(testServer.URL, cm.NewAccessTokenSecuritySource(cmt.ValidAccessToken))
-	require.NoError(t, err)
-
-	model := TaxonomyConceptSchemeModel{
-		IDIdentityModel: NewIDIdentityModelFromMultipartID("organization", "scheme"),
-		OrganizationID:  types.StringValue("organization"),
-		ConceptSchemeID: types.StringValue("scheme"),
-		URI:             types.StringUnknown(),
-		PrefLabel:       types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Scheme")}),
-		Definition:      types.MapNull(types.StringType),
-		TopConceptIDs:   types.ListNull(types.StringType),
-		ConceptIDs:      types.ListNull(types.StringType),
-		TotalConcepts:   types.Int64Unknown(),
-		Timeouts:        TimeoutsNull(),
-	}
-
-	resourceSchema := TaxonomyConceptSchemeResourceSchema(ctx)
-	plan := tfsdk.Plan{Schema: resourceSchema}
-	require.False(t, plan.Set(ctx, &model).HasError())
-
-	state := tfsdk.State{Schema: resourceSchema}
-	require.False(t, state.Set(ctx, &model).HasError())
-
-	config := tfsdk.Config{Schema: resourceSchema}
-	config.Raw = plan.Raw
-
-	implementation := taxonomyConceptSchemeResource{providerData: ContentfulProviderData{client: client}}
-	response := resource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema}}
-	implementation.Update(ctx, resource.UpdateRequest{Config: config, Plan: plan, State: state}, &response)
-
-	require.True(t, response.Diagnostics.HasError())
-	assert.Zero(t, patchCount.Load())
 }
