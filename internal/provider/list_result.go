@@ -33,22 +33,16 @@ func newListResultFromResponse[T any](
 		}
 	}
 
-	stagedResult := req.NewListResult(ctx)
-	stagedResult.DisplayName = displayName
-	encodingDiags := stagedResult.Identity.Set(ctx, identity)
+	encodedIdentity, encodedResource := *result.Identity, *result.Resource
+	result.Diagnostics.Append(encodedIdentity.Set(ctx, identity)...)
 
-	if !encodingDiags.HasError() && req.IncludeResource {
-		encodingDiags.Append(stagedResult.Resource.Set(ctx, resourceModel)...)
+	if req.IncludeResource && !result.Diagnostics.HasError() {
+		result.Diagnostics.Append(encodedResource.Set(ctx, resourceModel)...)
 	}
 
-	if encodingDiags.HasError() {
-		result.Diagnostics.Append(encodingDiags...)
-
-		return result
+	if !result.Diagnostics.HasError() {
+		*result.Identity, *result.Resource = encodedIdentity, encodedResource
 	}
 
-	stagedResult.Diagnostics.Append(result.Diagnostics...)
-	stagedResult.Diagnostics.Append(encodingDiags...)
-
-	return stagedResult
+	return result
 }
