@@ -11,29 +11,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type taxonomyConceptConfiguredCollections struct {
-	altLabels    bool
-	hiddenLabels bool
-	notations    bool
-}
-
 type preparedTaxonomyConceptMutation struct {
-	plan       TaxonomyConceptModel
-	configured taxonomyConceptConfiguredCollections
+	plan TaxonomyConceptModel
 }
 
-// Only label maps and notations need configuration presence for PATCH.
-// Relationship lists use the effective plan after validation.
 func prepareTaxonomyConceptMutation(config, plan TaxonomyConceptModel) (preparedTaxonomyConceptMutation, diag.Diagnostics) {
-	prepared := preparedTaxonomyConceptMutation{plan: plan}
 	diags := diag.Diagnostics{}
-	prepared.configured.altLabels = validateTaxonomyCollection(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
-	prepared.configured.hiddenLabels = validateTaxonomyCollection(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
-	prepared.configured.notations = validateTaxonomyCollection(config.Notations, plan.Notations, path.Root("notations"), &diags)
+	validateTaxonomyCollection(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
+	validateTaxonomyCollection(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
+	validateTaxonomyCollection(config.Notations, plan.Notations, path.Root("notations"), &diags)
 	validateTaxonomyCollection(config.BroaderConceptIDs, plan.BroaderConceptIDs, path.Root("broader_concept_ids"), &diags)
 	validateTaxonomyCollection(config.RelatedConceptIDs, plan.RelatedConceptIDs, path.Root("related_concept_ids"), &diags)
 
-	return prepared, diags
+	return preparedTaxonomyConceptMutation{plan: plan}, diags
 }
 
 func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Context, state TaxonomyConceptModel) (cm.TaxonomyPatch, diag.Diagnostics) {
@@ -45,7 +35,7 @@ func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Conte
 		return nil, diags
 	}
 
-	current, currentDiags := prepared.stateRequest(ctx, state)
+	current, currentDiags := prepared.request(ctx, state)
 	diags.Append(currentDiags...)
 
 	if diags.HasError() {
@@ -53,17 +43,17 @@ func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Conte
 	}
 
 	// Adding empty lists for preferred locales can make different Terraform
-	// maps encode identically. Exclude a changed, configured map from the
+	// maps encode identically. Exclude a changed map from the
 	// comparison baseline so the patch includes its desired value. Equivalent
 	// maps still need the wire comparison when preferred locales change.
-	if prepared.configured.altLabels {
+	if taxonomyKnownPlanValue(prepared.plan.AltLabels) {
 		equal, _ := taxonomyLabelMapsEquivalentAt(prepared.plan.AltLabels, state.AltLabels, prepared.plan.PrefLabel, path.Root("alt_labels"))
 		if !equal {
 			current.AltLabels.Reset()
 		}
 	}
 
-	if prepared.configured.hiddenLabels {
+	if taxonomyKnownPlanValue(prepared.plan.HiddenLabels) {
 		equal, _ := taxonomyLabelMapsEquivalentAt(prepared.plan.HiddenLabels, state.HiddenLabels, prepared.plan.PrefLabel, path.Root("hidden_labels"))
 		if !equal {
 			current.HiddenLabels.Reset()
@@ -215,39 +205,22 @@ func (prepared preparedTaxonomyConceptMutation) ProjectResponse(ctx context.Cont
 }
 
 func (prepared preparedTaxonomyConceptMutation) planRequest(ctx context.Context) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
-	model := prepared.plan
-	if !prepared.configured.altLabels && !taxonomyKnownPlanValue(model.AltLabels) {
-		model.AltLabels = types.MapNull(types.ListType{ElemType: types.StringType})
-	}
-
-	if !prepared.configured.hiddenLabels && !taxonomyKnownPlanValue(model.HiddenLabels) {
-		model.HiddenLabels = types.MapNull(types.ListType{ElemType: types.StringType})
-	}
-
-	if !prepared.configured.notations && !taxonomyKnownPlanValue(model.Notations) {
-		model.Notations = types.ListNull(types.StringType)
-	}
-
-	return prepared.request(ctx, model)
-}
-
-func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context, state TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
-	if !prepared.configured.altLabels {
-		state.AltLabels = types.MapNull(types.ListType{ElemType: types.StringType})
-	}
-
-	if !prepared.configured.hiddenLabels {
-		state.HiddenLabels = types.MapNull(types.ListType{ElemType: types.StringType})
-	}
-
-	if !prepared.configured.notations {
-		state.Notations = types.ListNull(types.StringType)
-	}
-
-	return prepared.request(ctx, state)
+	return prepared.request(ctx, prepared.plan)
 }
 
 func (prepared preparedTaxonomyConceptMutation) request(ctx context.Context, model TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
+	if !taxonomyKnownPlanValue(prepared.plan.AltLabels) {
+		model.AltLabels = types.MapNull(types.ListType{ElemType: types.StringType})
+	}
+
+	if !taxonomyKnownPlanValue(prepared.plan.HiddenLabels) {
+		model.HiddenLabels = types.MapNull(types.ListType{ElemType: types.StringType})
+	}
+
+	if !taxonomyKnownPlanValue(prepared.plan.Notations) {
+		model.Notations = types.ListNull(types.StringType)
+	}
+
 	if !taxonomyKnownPlanValue(prepared.plan.BroaderConceptIDs) {
 		model.BroaderConceptIDs = types.ListNull(types.StringType)
 	}

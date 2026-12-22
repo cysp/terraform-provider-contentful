@@ -10,10 +10,92 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
+	"github.com/go-faster/jx"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func newTaxonomySavedPlanRuntime(t *testing.T, server *cmt.Server) (*terraformTestRuntime, *taxonomyRequestBodyRecorder) {
+	t.Helper()
+
+	runtime := newTerraformTestRuntime(t)
+	recorder := &taxonomyRequestBodyRecorder{next: server}
+	api := httptest.NewServer(recorder)
+	t.Cleanup(api.Close)
+	runtime.providerURL = api.URL
+
+	return runtime, recorder
+}
+
+func taxonomySavedPlanState(t *testing.T, runtime *terraformTestRuntime) *tfjson.StateResource {
+	t.Helper()
+
+	output, err := runtime.run(t.Context(), "show", "-json")
+	require.NoError(t, err, output)
+
+	var state tfjson.State
+	require.NoError(t, json.Unmarshal([]byte(output), &state))
+	require.NotNil(t, state.Values)
+	require.NotNil(t, state.Values.RootModule)
+	require.Len(t, state.Values.RootModule.Resources, 1)
+
+	return state.Values.RootModule.Resources[0]
+}
+
+func TestAccTaxonomyConceptTimeoutUpdateSkipsIgnoredCollections(t *testing.T) {
+	t.Parallel()
+
+	server := newTestCMAServer(t)
+	runtime, recorder := newTaxonomySavedPlanRuntime(t, server)
+	run := func(args ...string) {
+		t.Helper()
+
+		output, err := runtime.run(t.Context(), args...)
+		require.NoError(t, err, output)
+	}
+
+	runtime.writeConfig(t, taxonomyConceptConfiguredLabelMapsConfig("Chairs"))
+	run("apply", "-auto-approve", "-input=false", "-no-color")
+
+	const config = `resource "contentful_taxonomy_concept" "test" {
+  organization_id = "organization-id"
+  concept_id      = "furniture"
+  pref_label      = { "en-US" = %q }
+  timeouts        = { update = "3m" }
+  lifecycle { ignore_changes = [alt_labels, hidden_labels, notations] }
+}`
+	runtime.writeConfig(t, fmt.Sprintf(config, "Chairs"))
+	run("plan", "-out=timeout.tfplan", "-input=false", "-no-color")
+
+	// Advance the remote version after planning. A local timeout change needs no lock.
+	response, err := server.Handler().PatchTaxonomyConcept(t.Context(), cm.TaxonomyPatch{{
+		Op: cm.TaxonomyPatchItemOpAdd, Path: "/notations", Value: jx.Raw(testJSON([]string{"External"})),
+	}}, cm.PatchTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "furniture", XContentfulVersion: 1})
+	require.NoError(t, err)
+	require.IsType(t, &cm.TaxonomyConcept{}, response)
+	recorder.reset()
+	run("apply", "-input=false", "-no-color", "timeout.tfplan")
+	assert.Empty(t, recorder.matchingRequests(http.MethodGet, ""))
+	assert.Empty(t, recorder.matchingRequests(http.MethodPatch, ""))
+	assert.Equal(t, []any{}, taxonomySavedPlanState(t, runtime).AttributeValues["notations"])
+
+	// A fresh plan picks up the new version and retains the external notation.
+	run("plan", "-detailed-exitcode", "-input=false", "-no-color")
+	runtime.writeConfig(t, fmt.Sprintf(config, "Seats"))
+	run("plan", "-out=label.tfplan", "-input=false", "-no-color")
+	recorder.reset()
+	run("apply", "-input=false", "-no-color", "label.tfplan")
+	assert.Empty(t, recorder.matchingRequests(http.MethodGet, ""))
+	patches := recorder.matchingRequests(http.MethodPatch, "/taxonomy/concepts/furniture")
+	require.Len(t, patches, 1)
+	assert.Equal(t, "2", patches[0].version)
+	assert.JSONEq(t, testJSON([]map[string]any{
+		{"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": "Seats"}},
+	}), string(patches[0].body))
+	assert.Equal(t, []any{"External"}, taxonomySavedPlanState(t, runtime).AttributeValues["notations"])
+	run("destroy", "-refresh=false", "-auto-approve", "-input=false", "-no-color")
+}
 
 func TestAccTaxonomySavedPlanPreservesIgnoredRelationshipDeletion(t *testing.T) {
 	t.Parallel()
@@ -48,20 +130,14 @@ func TestAccTaxonomySavedPlanPreservesIgnoredRelationshipDeletion(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			runtime := newTerraformTestRuntime(t)
 			ctx := t.Context()
 			server := newTestCMAServer(t)
-			recorder := &taxonomyRequestBodyRecorder{next: server}
-			api := httptest.NewServer(recorder)
-			t.Cleanup(api.Close)
-			runtime.providerURL = api.URL
-			run := func(args ...string) string {
+			runtime, recorder := newTaxonomySavedPlanRuntime(t, server)
+			run := func(args ...string) {
 				t.Helper()
 
 				output, err := runtime.run(ctx, args...)
 				require.NoError(t, err, output)
-
-				return output
 			}
 
 			createTarget := func(label string) {
@@ -101,12 +177,7 @@ func TestAccTaxonomySavedPlanPreservesIgnoredRelationshipDeletion(t *testing.T) 
 			require.Error(t, err, output)
 
 			// Inspect the state saved with the diagnostic before a refresh can repair it.
-			var state tfjson.State
-			require.NoError(t, json.Unmarshal([]byte(run("show", "-json")), &state))
-			require.NotNil(t, state.Values)
-			require.NotNil(t, state.Values.RootModule)
-			require.Len(t, state.Values.RootModule.Resources, 1)
-			instance := state.Values.RootModule.Resources[0]
+			instance := taxonomySavedPlanState(t, runtime)
 			assert.False(t, instance.Tainted)
 			assert.Equal(t, map[string]any{"en-US": "New"}, instance.AttributeValues["pref_label"])
 
