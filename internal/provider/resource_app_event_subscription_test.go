@@ -327,16 +327,20 @@ func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {
 				server.ServeHTTP(w, r)
 			})
 
+			variables := config.Variables{"target_url": config.StringVariable("https://example.invalid/events")}
+
 			steps := []resource.TestStep{}
 			if importFirst {
 				steps = append(steps,
 					resource.TestStep{
 						ConfigFile:         configFile,
+						ConfigVariables:    variables,
 						PlanOnly:           true,
 						ExpectNonEmptyPlan: true,
 					},
 					resource.TestStep{
 						ConfigFile:         configFile,
+						ConfigVariables:    variables,
 						ResourceName:       appEventResourceAddress,
 						ImportState:        true,
 						ImportStateId:      "organization/app",
@@ -348,7 +352,8 @@ func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {
 
 			steps = append(steps,
 				resource.TestStep{
-					ConfigFile: configFile,
+					ConfigFile:      configFile,
+					ConfigVariables: variables,
 					ConfigStateChecks: []statecheck.StateCheck{
 						statecheck.ExpectKnownValue(appEventResourceAddress, tfjsonpath.New("target_url"), knownvalue.StringExact("https://example.invalid/events")),
 						statecheck.ExpectSensitiveValue(appEventResourceAddress, tfjsonpath.New("target_url")),
@@ -356,6 +361,7 @@ func TestAccAppEventSubscriptionResourceExistingSingleton(t *testing.T) {
 				},
 				resource.TestStep{
 					ConfigFile:       configFile,
+					ConfigVariables:  variables,
 					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				},
 			)
@@ -383,15 +389,17 @@ func TestAccAppEventSubscriptionResourceParentDisappears(t *testing.T) {
 	})
 
 	configFile := config.StaticFile(appEventTargetURLFixture)
+	variables := config.Variables{"target_url": config.StringVariable("https://example.invalid/events")}
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigFile: configFile},
+		{ConfigFile: configFile, ConfigVariables: variables},
 		{
 			PreConfig: func() {
 				_, deleteErr := server.Handler().DeleteAppDefinition(t.Context(), cm.DeleteAppDefinitionParams{OrganizationID: "organization", AppDefinitionID: "app"})
 				require.NoError(t, deleteErr)
 			},
-			ConfigFile: configFile,
+			ConfigFile:      configFile,
+			ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate),
 			}},
@@ -401,7 +409,8 @@ func TestAccAppEventSubscriptionResourceParentDisappears(t *testing.T) {
 			PreConfig: func() {
 				server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "Restored app"})
 			},
-			ConfigFile: configFile,
+			ConfigFile:      configFile,
+			ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate),
 			}},
