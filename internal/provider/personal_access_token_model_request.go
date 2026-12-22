@@ -38,9 +38,8 @@ func (model *PersonalAccessTokenModel) ToPersonalAccessTokenRequestData(_ contex
 			"Unexpected unknown integer",
 			"The integer value must be known before it can be sent to Contentful.",
 		)
-	case model.ExpiresIn.IsNull():
-	default:
-		expiresIn = cm.NewOptNilPointerInt64(model.ExpiresIn.ValueInt64Pointer())
+	case !model.ExpiresIn.IsNull():
+		expiresIn = cm.NewOptNilInt(int(model.ExpiresIn.ValueInt64()))
 	}
 
 	if diags.HasError() {

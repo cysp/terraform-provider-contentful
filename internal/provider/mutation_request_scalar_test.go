@@ -220,6 +220,44 @@ func TestPersonalAccessTokenRequestRejectsUnknownScalarsAndPreservesNullPolicy(t
 	assert.False(t, request.ExpiresIn.IsSet())
 }
 
+func TestPersonalAccessTokenRequestEncodesExpiry(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		expiry types.Int64
+		want   map[string]any
+	}{
+		"omitted": {
+			expiry: types.Int64Null(),
+			want:   map[string]any{"name": "token", "scopes": []string{"scope"}},
+		},
+		"zero": {
+			expiry: types.Int64Value(0),
+			want:   map[string]any{"name": "token", "scopes": []string{"scope"}, "expiresIn": 0},
+		},
+		"positive": {
+			expiry: types.Int64Value(300),
+			want:   map[string]any{"name": "token", "scopes": []string{"scope"}, "expiresIn": 300},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			model := PersonalAccessTokenModel{
+				Name:      types.StringValue("token"),
+				Scopes:    NewTypedList([]types.String{types.StringValue("scope")}),
+				ExpiresIn: test.expiry,
+			}
+			request, diags := model.ToPersonalAccessTokenRequestData(t.Context())
+			require.False(t, diags.HasError(), diags.Errors())
+
+			body, err := request.MarshalJSON()
+			require.NoError(t, err)
+			assert.JSONEq(t, testJSON(test.want), string(body))
+		})
+	}
+}
+
 func TestResourceTypeRequestRejectsUnresolvedNestedScalarsAtomically(t *testing.T) {
 	t.Parallel()
 
