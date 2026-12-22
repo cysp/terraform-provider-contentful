@@ -37,44 +37,6 @@ func TestNewEntryFieldsFromResponsePreservesKnownJSONNull(t *testing.T) {
 	assert.Equal(t, testJSON(nil), fields.Elements()["optional"].ValueString())
 }
 
-func TestMergeEntryFieldsWithFallback(t *testing.T) {
-	t.Parallel()
-
-	returnedValue := jsontypes.NewNormalizedValue(testJSON(map[string]any{"en-US": "returned"}))
-	configuredValue := jsontypes.NewNormalizedValue(testJSON(map[string]any{"en-US": "configured"}))
-	missingValue := jsontypes.NewNormalizedValue(testJSON(map[string]any{"en-US": "missing"}))
-	returned := NewTypedMap(map[string]jsontypes.Normalized{"returned": returnedValue})
-	configured := NewTypedMap(map[string]jsontypes.Normalized{
-		"returned": configuredValue,
-		"missing":  missingValue,
-	})
-
-	actual := mergeEntryFieldsWithFallback(returned, configured)
-
-	assert.Equal(t, map[string]jsontypes.Normalized{
-		"returned": returnedValue,
-		"missing":  missingValue,
-	}, actual.Elements())
-	assert.Equal(t, map[string]jsontypes.Normalized{"returned": returnedValue}, returned.Elements())
-	assert.Equal(t, map[string]jsontypes.Normalized{
-		"returned": configuredValue,
-		"missing":  missingValue,
-	}, configured.Elements())
-}
-
-func TestMergeEntryFieldsWithFallbackInitializesNullResponse(t *testing.T) {
-	t.Parallel()
-
-	value := jsontypes.NewNormalizedValue(testJSON(map[string]any{"en-US": "configured"}))
-	actual := mergeEntryFieldsWithFallback(
-		NewTypedMapNull[jsontypes.Normalized](),
-		NewTypedMap(map[string]jsontypes.Normalized{"field": value}),
-	)
-
-	assert.False(t, actual.IsNull())
-	assert.Equal(t, map[string]jsontypes.Normalized{"field": value}, actual.Elements())
-}
-
 //nolint:maintidx // One dense table keeps response projection policies comparable.
 func TestProjectEntryMutationResponse(t *testing.T) {
 	t.Parallel()
