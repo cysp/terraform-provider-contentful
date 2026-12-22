@@ -3,12 +3,12 @@
 page_title: "contentful_taxonomy_concept_scheme Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful taxonomy concept scheme in an organization. A scheme groups existing concepts and identifies its top concepts.
+  Manages a Contentful taxonomy concept scheme in an organization. A scheme groups existing concepts and identifies its top concepts. If a linked concept is deleted after planning, an update can succeed in Contentful while Terraform reports a relationship mismatch. Review a fresh plan before applying again.
 ---
 
 # contentful_taxonomy_concept_scheme (Resource)
 
-Manages a Contentful taxonomy concept scheme in an organization. A scheme groups existing concepts and identifies its top concepts.
+Manages a Contentful taxonomy concept scheme in an organization. A scheme groups existing concepts and identifies its top concepts. If a linked concept is deleted after planning, an update can succeed in Contentful while Terraform reports a relationship mismatch. Review a fresh plan before applying again.
 
 ## Example Usage
 
@@ -46,10 +46,10 @@ resource "contentful_taxonomy_concept_scheme" "products" {
 
 ### Optional
 
-- `concept_ids` (List of String) Ordered IDs of concepts in the scheme. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `concept_ids` (List of String) Ordered IDs of concepts in the scheme. Omit this argument to use the IDs from Contentful. An update replaces the entire list only when the planned IDs or their order differ from prior state. Use `[]` to clear it.
 - `definition` (Map of String) Definitions keyed by locale code.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `top_concept_ids` (List of String) Ordered IDs of top concepts. Every top concept must also occur in `concept_ids`. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `top_concept_ids` (List of String) Ordered IDs of top concepts. Every top concept must also occur in `concept_ids`. Omit this argument to use the IDs from Contentful. An update replaces the entire list only when the planned IDs or their order differ from prior state. Use `[]` to clear it.
 - `uri` (String) Nonempty URI identifying the concept scheme.
 
 ### Read-Only

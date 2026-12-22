@@ -155,11 +155,11 @@ func (prepared preparedTaxonomyConceptSchemeMutation) planRequest(ctx context.Co
 }
 
 func (prepared preparedTaxonomyConceptSchemeMutation) stateRequest(ctx context.Context, state TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
-	if !prepared.configured.topConceptIDs {
+	if !taxonomyKnownPlanValue(prepared.plan.TopConceptIDs) {
 		state.TopConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.configured.conceptIDs {
+	if !taxonomyKnownPlanValue(prepared.plan.ConceptIDs) {
 		state.ConceptIDs = types.ListNull(types.StringType)
 	}
 

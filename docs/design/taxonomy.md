@@ -4,26 +4,30 @@ Apply the [shared value and identity rules](terraform-value-semantics.md) when p
 
 ## Optional+Computed collections
 
-Configuration tells the provider which collections were supplied. The effective
-plan determines which values to send and check against the response.
+Use the effective plan for request values and response checks. Configured
+collections require a known, non-null plan. When configuration omits a
+collection and the plan is null or unknown, omit the request member. An
+unknown plan accepts the collection Contentful returns.
 
-- If configuration omits a collection and its planned value is null or unknown,
-  omit the request member. When the plan leaves the value unknown, use the
-  collection Contentful returns.
-- Send a known, non-null planned collection even when configuration omits it.
-  Check the response against the planned value using the rules below.
-- A configured collection requires a known, non-null planned value. An explicit
-  empty collection clears the values. For label maps, see the preferred-locale
-  rules below.
+Create sends every known, non-null collection. Update compares planned values
+with prior state when building the PATCH.
 
-For example, a concept scheme request sends `[]` for an explicitly empty
-`top_concept_ids` or `concept_ids`. The response schema requires both
-collections. In the recorded CMA observations, Contentful returned empty
-arrays even when the request omitted both members.
+- For `broader_concept_ids`, `related_concept_ids`, `concept_ids` and
+  `top_concept_ids`, compare each ordered list independently, even when
+  `ignore_changes` retains a value omitted from configuration. Skip unchanged
+  lists. Send the entire changed list, including `[]` to clear it.
+- For `alt_labels`, `hidden_labels` and `notations`, send a known, non-null
+  planned collection omitted from configuration even when it matches prior
+  state. The preferred-locale rules below also apply to label maps.
 
-The affected concept collections are `alt_labels`, `hidden_labels`,
-`notations`, `broader_concept_ids`, and `related_concept_ids`. The affected
-scheme collections are `top_concept_ids` and `concept_ids`.
+Check every known planned value against the response, including relationships
+omitted from the PATCH. If the response contradicts the plan, publish
+[recovery state](terraform-value-semantics.md#lifecycle-ownership-and-plan-consistency)
+and report the mismatch.
+
+The concept scheme response schema requires both `topConcepts` and `concepts`.
+In the recorded CMA observations, Contentful returned empty arrays even when
+the request omitted both members.
 
 ## Taxonomy response canonicalization
 
@@ -101,9 +105,9 @@ policy.
 
 Deleting a concept can remove references from other concepts and schemes
 without advancing those referencing resources' versions, so their version
-headers cannot detect that cascade. Field-scoped patches avoid rewriting
-unrelated cascaded fields; CMA and post-mutation response consistency checks
-still govern fields the provider explicitly changes.
+headers cannot detect that cascade. A label edit leaves the removed references
+alone. If a changed list still includes a deleted ID, the version check cannot
+distinguish a new concept using that ID from the original concept.
 
 The repository mock and direct CMA creation experiments returned an initial
 version of `1`; that observation is modeled for service fidelity but is not a

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPreparedTaxonomyConceptMutationSendsKnownPlanValuesWhenConfigOmitsCollections(t *testing.T) {
+func TestPreparedTaxonomyConceptMutationUsesKnownPlanValuesWhenConfigOmitsCollections(t *testing.T) {
 	t.Parallel()
 
 	listType := types.ListType{ElemType: types.StringType}
@@ -40,19 +40,19 @@ func TestPreparedTaxonomyConceptMutationSendsKnownPlanValuesWhenConfigOmitsColle
 	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("parent")}, request.Broader)
 	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("related")}, request.Related)
 
-	// Known planned collections omitted from configuration must be sent even when they match prior state.
+	// The create request includes every known list. An update skips unchanged relationships.
 	patch, patchDiags := prepared.PatchFromState(t.Context(), plan)
 	require.False(t, patchDiags.HasError(), patchDiags)
-	assert.Equal(t, []string{"/altLabels", "/broader", "/hiddenLabels", "/notations", "/related"}, taxonomyPatchPaths(patch))
+	assert.Equal(t, []string{"/altLabels", "/hiddenLabels", "/notations"}, taxonomyPatchPaths(patch))
 }
 
-func TestPreparedTaxonomyConceptSchemeMutationSendsKnownPlanValuesWhenConfigOmitsCollections(t *testing.T) {
+func TestPreparedTaxonomyConceptSchemeMutationUsesKnownPlanValuesWhenConfigOmitsCollections(t *testing.T) {
 	t.Parallel()
 
 	config := taxonomyConceptSchemeUpdatePlan()
 	plan := config
 	plan.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("top")})
-	plan.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("concept")})
+	plan.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("top"), types.StringValue("concept")})
 
 	prepared, diags := prepareTaxonomyConceptSchemeMutation(config, plan)
 	require.False(t, diags.HasError())
@@ -60,11 +60,11 @@ func TestPreparedTaxonomyConceptSchemeMutationSendsKnownPlanValuesWhenConfigOmit
 	request, requestDiags := prepared.planRequest(t.Context())
 	require.False(t, requestDiags.HasError(), requestDiags)
 	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("top")}, request.TopConcepts)
-	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("concept")}, request.Concepts)
+	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("top"), cm.NewTaxonomyConceptLink("concept")}, request.Concepts)
 
 	patch, patchDiags := prepared.PatchFromState(t.Context(), plan)
 	require.False(t, patchDiags.HasError(), patchDiags)
-	assert.Equal(t, []string{"/concepts", "/topConcepts"}, taxonomyPatchPaths(patch))
+	assert.Empty(t, patch)
 }
 
 func TestPreparedTaxonomyConceptMutationRejectsUnknownCollectionConfiguration(t *testing.T) {
