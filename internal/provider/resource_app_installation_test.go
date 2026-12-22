@@ -32,21 +32,23 @@ func TestAccAppInstallationResourceImport(t *testing.T) {
 		"app_definition_id": config.StringVariable("1WkQ2J9LERPtbMTdUfSHka"),
 	}
 
+	minimalConfig := config.StaticDirectory("testdata/app_installation_resource/minimal")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:   config.TestNameDirectory(),
+				ConfigDirectory:   minimalConfig,
 				ConfigVariables:   configVariables,
 				ResourceName:      "contentful_app_installation.test",
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_app_installation.test",
 				ImportState:     true,
@@ -54,7 +56,7 @@ func TestAccAppInstallationResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_app_installation.test",
 				ImportState:     true,
@@ -62,7 +64,7 @@ func TestAccAppInstallationResourceImport(t *testing.T) {
 				ExpectError:     regexp.MustCompile(`Invalid import ID`),
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_app_installation.test",
 				ImportState:     true,
@@ -88,7 +90,7 @@ func TestAccAppInstallationResourceImportNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/app_installation_resource/minimal"),
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_app_installation.test",
 				ImportState:     true,
@@ -114,7 +116,7 @@ func TestAccAppInstallationResourceCreateNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/app_installation_resource/minimal"),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to create app installation`),
 			},
@@ -205,20 +207,20 @@ func TestAccAppInstallationResourceDeleted(t *testing.T) {
 		"app_definition_id": config.StringVariable("1WkQ2J9LERPtbMTdUfSHka"),
 	}
 
-	singleConfig := config.StaticDirectory("testdata/TestAccAppInstallationResourceDeleted/1")
+	minimalConfig := config.StaticDirectory("testdata/app_installation_resource/minimal")
 
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: singleConfig,
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/app_installation_resource/import_duplicate"),
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:    singleConfig,
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
