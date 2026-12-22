@@ -119,28 +119,15 @@ func (r *editorInterfaceResource) Read(ctx context.Context, req resource.ReadReq
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.EditorInterface)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read editor interface")
 
-	var data EditorInterfaceModel
-
-	switch response := response.(type) {
-	case *cm.EditorInterface:
-		responseModel, responseModelDiags := NewEditorInterfaceResourceModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read editor interface", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read editor interface", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewEditorInterfaceResourceModelFromResponse(ctx, *result)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -154,7 +141,7 @@ func (r *editorInterfaceResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	resp.Diagnostics.Append(SetPrivateProviderData(ctx, resp.Private, "version", version)...)
+	resp.Diagnostics.Append(SetPrivateProviderData(ctx, resp.Private, "version", result.Sys.Version)...)
 
 	// A published Read supersedes the offset even if the private version write fails.
 	r.providerData.editorInterfaceVersionOffset.Reset(data.SpaceID.ValueString(), data.EnvironmentID.ValueString(), data.ContentTypeID.ValueString())

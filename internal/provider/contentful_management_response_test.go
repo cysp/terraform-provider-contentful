@@ -8,7 +8,10 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type testStatusCodeResponse int
@@ -79,6 +82,50 @@ func TestDeleteResponseDiagnostics(t *testing.T) {
 
 			got := deleteResponseDiagnostics(test.response, test.err, "Already deleted", "Delete failed")
 			assert.Equal(t, test.want, got)
+		})
+	}
+}
+
+func TestResourceReadFailureRetainsState(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		response any
+		err      error
+		detail   string
+	}{
+		"forbidden": {
+			response: &cm.ErrorStatusCode{
+				StatusCode: http.StatusForbidden,
+				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys("AccessDenied")}),
+			},
+			detail: "Error: AccessDenied",
+		},
+		"transport failure": {
+			err:    context.DeadlineExceeded,
+			detail: "context deadline exceeded",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+
+			var resp resource.ReadResponse
+
+			resp.State.Schema = TeamResourceSchema(ctx)
+			diags := resp.State.Set(ctx, &TeamModel{
+				ID: types.StringValue("org/team"), OrganizationID: types.StringValue("org"), TeamID: types.StringValue("team"),
+				Name: types.StringValue("Prior"), Description: types.StringNull(), Timeouts: TimeoutsNull(),
+			})
+			require.False(t, diags.HasError(), diags.Errors())
+
+			prior := resp.State.Raw
+
+			handleResourceReadFailure(ctx, &resp, test.response, test.err, "Failed to read team")
+
+			assert.Equal(t, diag.Diagnostics{diag.NewErrorDiagnostic("Failed to read team", test.detail)}, resp.Diagnostics)
+			assert.True(t, prior.Equal(resp.State.Raw))
 		})
 	}
 }

@@ -156,27 +156,14 @@ func (r *appKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
 		"err":    err,
 	})
 
-	var data AppKeyModel
-
-	switch response := response.(type) {
-	case *cm.AppKey:
-		data = NewAppKeyResourceModelFromResponse(*response)
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read app key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read app key", util.ErrorDetailFromContentfulManagementResponse(response, err))
+	result, ok := response.(*cm.AppKey)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read app key")
 
 		return
 	}
 
-	if resp.Diagnostics.HasError() {
-		return
-	}
+	data := NewAppKeyResourceModelFromResponse(*result)
 
 	data.Timeouts = state.Timeouts
 

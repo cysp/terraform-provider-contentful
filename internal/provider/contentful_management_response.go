@@ -1,11 +1,13 @@
 package provider
 
 import (
+	"context"
 	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func contentfulResponseIsNotFound(response any) bool {
@@ -25,4 +27,16 @@ func deleteResponseDiagnostics(response any, err error, alreadyDeletedSummary, f
 	}
 
 	return diag.Diagnostics{diag.NewErrorDiagnostic(failureSummary, detail)}
+}
+
+func handleResourceReadFailure(ctx context.Context, resp *resource.ReadResponse, response any, err error, summary string) {
+	detail := util.ErrorDetailFromContentfulManagementResponse(response, err)
+	if contentfulResponseIsNotFound(response) {
+		resp.Diagnostics.AddWarning(summary, detail)
+		removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
+
+		return
+	}
+
+	resp.Diagnostics.AddError(summary, detail)
 }

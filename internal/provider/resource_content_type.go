@@ -303,32 +303,15 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.ContentType)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read content type")
 
-	var (
-		data                     ContentTypeModel
-		observedPublishedVersion cm.OptInt
-	)
-
-	switch response := response.(type) {
-	case *cm.ContentType:
-		responseModel, responseModelDiags := NewContentTypeResourceModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Sys.Version
-		observedPublishedVersion = response.Sys.PublishedVersion
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewContentTypeResourceModelFromResponse(ctx, *result)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -360,12 +343,12 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	if pending && !pendingLifecycleDraftMatchesCheckpoint(
-		pendingVersion, version, observedPublishedVersion, state.PublishedVersion,
+		pendingVersion, result.Sys.Version, result.Sys.PublishedVersion, state.PublishedVersion,
 	) {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
 	}
 
-	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), encoded, version)...)
+	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, contentTypeIdentityAttributeNames(), encoded, result.Sys.Version)...)
 }
 
 func (r *contentTypeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

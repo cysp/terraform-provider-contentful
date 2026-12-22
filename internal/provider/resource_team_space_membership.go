@@ -145,26 +145,14 @@ func (r *teamSpaceMembershipResource) Read(ctx context.Context, req resource.Rea
 		"err":      err,
 	})
 
-	var data TeamSpaceMembershipModel
+	result, ok := response.(*cm.TeamSpaceMembership)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read team space membership")
 
-	switch response := response.(type) {
-	case *cm.TeamSpaceMembership:
-		data = NewTeamSpaceMembershipResourceModelFromResponse(*response)
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read team space membership", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read team space membership", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewTeamSpaceMembershipResourceModelFromResponse(*result)
 
 	data.Timeouts = state.Timeouts
 

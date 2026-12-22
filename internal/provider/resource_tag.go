@@ -132,33 +132,18 @@ func (r *tagResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.Tag)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read tag")
 
-	var data TagModel
-
-	switch response := response.(type) {
-	case *cm.Tag:
-		data = NewTagResourceModelFromResponse(*response)
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read tag", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read tag", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTagResourceModelFromResponse(*result)
+
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *tagResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

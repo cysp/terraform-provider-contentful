@@ -105,26 +105,14 @@ func (r *appDefinitionResourceProviderResource) Read(ctx context.Context, req re
 		"err":      err,
 	})
 
-	var data ResourceProviderModel
+	result, ok := response.(*cm.ResourceProvider)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read resource provider definition")
 
-	switch response := response.(type) {
-	case *cm.ResourceProvider:
-		data = NewResourceProviderResourceModelFromResponse(*response)
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewResourceProviderResourceModelFromResponse(*result)
 
 	data.Timeouts = state.Timeouts
 

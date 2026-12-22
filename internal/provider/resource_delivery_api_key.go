@@ -144,33 +144,18 @@ func (r *deliveryAPIKeyResource) Read(ctx context.Context, req resource.ReadRequ
 		"err": err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.ApiKey)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read delivery API key")
 
-	var data DeliveryAPIKeyModel
-
-	switch response := response.(type) {
-	case *cm.ApiKey:
-		data = NewDeliveryAPIKeyResourceModelFromResponse(*response)
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read delivery API key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read delivery API key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewDeliveryAPIKeyResourceModelFromResponse(*result)
+
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *deliveryAPIKeyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

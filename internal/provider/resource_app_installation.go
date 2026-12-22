@@ -137,25 +137,15 @@ func (r *appInstallationResource) Read(ctx context.Context, req resource.ReadReq
 		"err": err,
 	})
 
-	var data AppInstallationModel
+	result, ok := response.(*cm.AppInstallation)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read app installation")
 
-	switch response := response.(type) {
-	case *cm.AppInstallation:
-		responseModel, responseModelDiags := NewAppInstallationResourceModelFromResponse(*response, state)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewAppInstallationResourceModelFromResponse(*result, state)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
