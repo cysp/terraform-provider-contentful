@@ -111,6 +111,7 @@ func (r *environmentAliasResource) Create(ctx context.Context, req resource.Crea
 	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, version)...)
 }
 
+//nolint:dupl // Keep the typed CMA request and state projection local to each resource.
 func (r *environmentAliasResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state EnvironmentAliasModel
 
@@ -142,33 +143,18 @@ func (r *environmentAliasResource) Read(ctx context.Context, req resource.ReadRe
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.EnvironmentAlias)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read environment alias")
 
-	var data EnvironmentAliasModel
-
-	switch response := response.(type) {
-	case *cm.EnvironmentAlias:
-		data = NewEnvironmentAliasResourceModelFromResponse(*response)
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewEnvironmentAliasResourceModelFromResponse(*result)
+
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *environmentAliasResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

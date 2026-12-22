@@ -226,28 +226,15 @@ func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, 
 		"err": err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.Extension)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read extension")
 
-	var data ExtensionModel
-
-	switch response := response.(type) {
-	case *cm.Extension:
-		responseModel, responseModelDiags := NewExtensionModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read extension", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read extension", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewExtensionModelFromResponse(ctx, *result)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -255,7 +242,7 @@ func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *extensionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

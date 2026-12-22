@@ -105,26 +105,14 @@ func (r *appDefinitionResourceTypeResource) Read(ctx context.Context, req resour
 		"err":      err,
 	})
 
-	var data ResourceTypeModel
+	result, ok := response.(*cm.ResourceType)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read resource type definition")
 
-	switch response := response.(type) {
-	case *cm.ResourceType:
-		data = NewResourceTypeResourceModelFromResponse(*response)
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewResourceTypeResourceModelFromResponse(*result)
 
 	data.Timeouts = state.Timeouts
 

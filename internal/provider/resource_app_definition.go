@@ -156,25 +156,15 @@ func (r *appDefinitionResource) Read(ctx context.Context, req resource.ReadReque
 		"err":      err,
 	})
 
-	var data AppDefinitionResourceModel
+	result, ok := response.(*cm.AppDefinition)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read app definition")
 
-	switch response := response.(type) {
-	case *cm.AppDefinition:
-		responseModel, responseModelDiags := NewAppDefinitionResourceModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewAppDefinitionResourceModelFromResponse(ctx, *result)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return

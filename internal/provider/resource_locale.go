@@ -151,16 +151,9 @@ func (r *localeResource) Read(ctx context.Context, req resource.ReadRequest, res
 		"err":      err,
 	})
 
-	if contentfulResponseIsNotFound(response) {
-		resp.Diagnostics.AddWarning("Failed to read locale", util.ErrorDetailFromContentfulManagementResponse(response, err))
-		removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-		return
-	}
-
 	locale, ok := response.(*cm.Locale)
 	if !ok {
-		resp.Diagnostics.AddError("Failed to read locale", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read locale")
 
 		return
 	}

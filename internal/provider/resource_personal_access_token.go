@@ -132,26 +132,14 @@ func (r *personalAccessTokenResource) Read(ctx context.Context, req resource.Rea
 		"err": err,
 	})
 
-	var data PersonalAccessTokenModel
+	result, ok := response.(*cm.PersonalAccessToken)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read personal access token")
 
-	switch response := response.(type) {
-	case *cm.PersonalAccessToken:
-		data = NewPersonalAccessTokenResourceModelFromResponse(*response, state.Token, state.ExpiresIn)
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read personal access token", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read personal access token", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewPersonalAccessTokenResourceModelFromResponse(*result, state.Token, state.ExpiresIn)
 
 	data.Timeouts = state.Timeouts
 

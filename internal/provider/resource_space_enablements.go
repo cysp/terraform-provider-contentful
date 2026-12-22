@@ -142,33 +142,18 @@ func (r *spaceEnablementsResource) Read(ctx context.Context, req resource.ReadRe
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.SpaceEnablement)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read space enablements")
 
-	var data SpaceEnablementsModel
-
-	switch response := response.(type) {
-	case *cm.SpaceEnablement:
-		data = NewSpaceEnablementsResourceModelFromResponse(*response)
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewSpaceEnablementsResourceModelFromResponse(*result)
+
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *spaceEnablementsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

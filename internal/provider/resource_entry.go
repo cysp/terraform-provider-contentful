@@ -207,32 +207,15 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 
 	tflog.Info(ctx, "entry.read", entryOperationLogFields(getEntryParams, getEntryResponse, err))
 
-	version := 0
+	result, ok := getEntryResponse.(*cm.Entry)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, getEntryResponse, err, "Failed to read entry")
 
-	var (
-		data                     EntryModel
-		observedPublishedVersion cm.OptInt
-	)
-
-	switch response := getEntryResponse.(type) {
-	case *cm.Entry:
-		responseModel, responseModelDiags := NewEntryResourceModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Sys.Version
-		observedPublishedVersion = response.Sys.PublishedVersion
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return
 	}
+
+	data, responseModelDiags := NewEntryResourceModelFromResponse(ctx, *result)
+	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -264,12 +247,12 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	if pending && !pendingLifecycleDraftMatchesCheckpoint(
-		pendingVersion, version, observedPublishedVersion, state.PublishedVersion,
+		pendingVersion, result.Sys.Version, result.Sys.PublishedVersion, state.PublishedVersion,
 	) {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
 	}
 
-	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, entryIdentityAttributeNames(), encoded, version)...)
+	resp.Diagnostics.Append(setEncodedResourceStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, entryIdentityAttributeNames(), encoded, result.Sys.Version)...)
 }
 
 func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

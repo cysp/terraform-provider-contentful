@@ -141,31 +141,18 @@ func (r *teamResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		"err":      err,
 	})
 
-	var version int
+	result, ok := response.(*cm.Team)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read team")
 
-	var data TeamModel
-
-	if team, ok := response.(*cm.Team); ok {
-		data = NewTeamResourceModelFromResponse(*team)
-		version = team.Sys.Version
-	} else {
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read team", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read team", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTeamResourceModelFromResponse(*result)
+
 	data.Timeouts = state.Timeouts
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 //nolint:dupl

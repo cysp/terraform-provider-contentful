@@ -145,34 +145,19 @@ func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest
 		"err":      err,
 	})
 
-	version := 0
+	result, ok := response.(*cm.Environment)
+	if !ok {
+		handleResourceReadFailure(ctx, resp, response, err, "Failed to read environment")
 
-	var data EnvironmentModel
-
-	switch response := response.(type) {
-	case *cm.Environment:
-		data = NewEnvironmentResourceModelFromResponse(*response)
-		version = response.Sys.Version
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
-			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to read environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewEnvironmentResourceModelFromResponse(*result)
 
 	data.Timeouts = state.Timeouts
 	data.SourceEnvironmentID = state.SourceEnvironmentID
 
-	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, version)...)
+	resp.Diagnostics.Append(setResourceReadStateAndVersion(ctx, req.State, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, result.Sys.Version)...)
 }
 
 func (r *environmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
