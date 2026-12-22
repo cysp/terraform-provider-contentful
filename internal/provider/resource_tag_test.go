@@ -40,16 +40,18 @@ func TestAccTagResourceImport(t *testing.T) {
 		"visibility":     config.StringVariable("private"),
 	}
 
+	tagConfig := config.StaticDirectory("testdata/tag_resource")
+
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    tagConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory:  config.TestNameDirectory(),
+				ConfigDirectory:  tagConfig,
 				ConfigVariables:  configVariables,
 				ResourceName:     "contentful_tag.test",
 				ImportState:      true,
@@ -70,18 +72,21 @@ func TestAccTagResourceImportNotFound(t *testing.T) {
 		"space_id":       config.StringVariable("0p38pssr0fi3"),
 		"environment_id": config.StringVariable("test"),
 		"tag_id":         config.StringVariable("nonexistent"),
+		"name":           config.StringVariable("Missing"),
 	}
+
+	tagConfig := config.StaticDirectory("testdata/tag_resource")
 
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    tagConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: tagConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_tag.test",
 				ImportState:     true,
@@ -117,10 +122,12 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 	configVariables3 := maps.Clone(configVariables)
 	configVariables3["visibility"] = config.StringVariable("public")
 
+	tagConfig := config.StaticDirectory("testdata/tag_resource")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: tagConfig,
 				ConfigVariables: configVariables1,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID)),
@@ -133,7 +140,7 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: tagConfig,
 				ConfigVariables: configVariables2,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID+" (updated)")),
@@ -146,7 +153,7 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: tagConfig,
 				ConfigVariables: configVariables3,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID)),
