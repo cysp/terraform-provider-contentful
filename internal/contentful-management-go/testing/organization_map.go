@@ -4,24 +4,9 @@ type OrganizationMap[Value any] struct {
 	m map[string]map[string]Value
 }
 
-func NewOrganizationMap[Value any]() OrganizationMap[Value] {
-	return OrganizationMap[Value]{
-		m: make(map[string]map[string]Value),
-	}
-}
-
 //nolint:ireturn
 func (sm *OrganizationMap[Value]) Get(organizationID string, key string) Value {
-	organizationValues, exists := sm.m[organizationID]
-	if !exists {
-		var zeroValue Value
-
-		return zeroValue
-	}
-
-	value := organizationValues[key]
-
-	return value
+	return sm.m[organizationID][key]
 }
 
 func (sm *OrganizationMap[Value]) Set(organizationID string, key string, value Value) {
@@ -37,12 +22,7 @@ func (sm *OrganizationMap[Value]) Set(organizationID string, key string, value V
 }
 
 func (sm *OrganizationMap[Value]) Delete(organizationID string, key string) {
-	organizationValues, exists := sm.m[organizationID]
-	if !exists {
-		return
-	}
-
-	delete(organizationValues, key)
+	delete(sm.m[organizationID], key)
 }
 
 func (sm *OrganizationMap[Value]) Values(organizationID string) []Value {

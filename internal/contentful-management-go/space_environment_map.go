@@ -4,25 +4,10 @@ type SpaceEnvironmentMap[Value any] struct {
 	m map[string]map[string]map[string]Value
 }
 
-func NewSpaceEnvironmentMap[Value any]() SpaceEnvironmentMap[Value] {
-	return SpaceEnvironmentMap[Value]{
-		m: make(map[string]map[string]map[string]Value),
-	}
-}
-
 func (sm *SpaceEnvironmentMap[Value]) List(spaceID string, environmentID string) []Value {
-	spaceValues, exists := sm.m[spaceID]
-	if !exists {
-		var zeroValue []Value
-
-		return zeroValue
-	}
-
-	environmentValues, exists := spaceValues[environmentID]
-	if !exists {
-		var zeroValue []Value
-
-		return zeroValue
+	environmentValues := sm.m[spaceID][environmentID]
+	if environmentValues == nil {
+		return nil
 	}
 
 	value := make([]Value, 0, len(environmentValues))
@@ -35,23 +20,7 @@ func (sm *SpaceEnvironmentMap[Value]) List(spaceID string, environmentID string)
 
 //nolint:ireturn
 func (sm *SpaceEnvironmentMap[Value]) Get(spaceID string, environmentID string, key string) Value {
-	spaceValues, exists := sm.m[spaceID]
-	if !exists {
-		var zeroValue Value
-
-		return zeroValue
-	}
-
-	environmentValues, exists := spaceValues[environmentID]
-	if !exists {
-		var zeroValue Value
-
-		return zeroValue
-	}
-
-	value := environmentValues[key]
-
-	return value
+	return sm.m[spaceID][environmentID][key]
 }
 
 func (sm *SpaceEnvironmentMap[Value]) Set(spaceID string, environmentID string, key string, value Value) {
@@ -71,17 +40,7 @@ func (sm *SpaceEnvironmentMap[Value]) Set(spaceID string, environmentID string, 
 }
 
 func (sm *SpaceEnvironmentMap[Value]) Delete(spaceID string, environmentID string, key string) {
-	spaceValues, exists := sm.m[spaceID]
-	if !exists {
-		return
-	}
-
-	environmentValues, exists := spaceValues[environmentID]
-	if !exists {
-		return
-	}
-
-	delete(environmentValues, key)
+	delete(sm.m[spaceID][environmentID], key)
 }
 
 // DeleteEnvironment removes all values owned by this environment in the space.
