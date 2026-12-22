@@ -296,16 +296,5 @@ func (r *appDefinitionResource) Delete(ctx context.Context, req resource.DeleteR
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("App definition already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App definition already deleted", "Failed to delete app definition")...)
 }

@@ -264,16 +264,5 @@ func (r *tagResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Tag already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete tag", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Tag already deleted", "Failed to delete tag")...)
 }

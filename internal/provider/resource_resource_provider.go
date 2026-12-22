@@ -188,18 +188,7 @@ func (r *appDefinitionResourceProviderResource) Delete(ctx context.Context, req 
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Resource provider definition already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete resource provider definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Resource provider definition already deleted", "Failed to delete resource provider definition")...)
 }
 
 func (r *appDefinitionResourceProviderResource) put(ctx context.Context, plan ResourceProviderModel, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {

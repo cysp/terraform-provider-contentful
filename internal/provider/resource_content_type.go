@@ -511,18 +511,7 @@ func (r *contentTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 		"err":      err,
 	})
 
-	switch response := deleteContentTypeResponse.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Content type already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(deleteContentTypeResponse, err, "Content type already deleted", "Failed to delete content type")...)
 }
 
 func (r *contentTypeResource) recoverContentTypeActivation(

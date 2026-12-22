@@ -229,15 +229,5 @@ func (r *appKeyResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		"err":    err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("App key already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete app key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App key already deleted", "Failed to delete app key")...)
 }
