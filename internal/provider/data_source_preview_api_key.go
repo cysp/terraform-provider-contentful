@@ -32,7 +32,7 @@ func (d *previewAPIKeyDataSource) Schema(ctx context.Context, _ datasource.Schem
 }
 
 func (d *previewAPIKeyDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
-	resp.Diagnostics.Append(SetProviderDataFromDataSourceConfigureRequest(req, &d.providerData)...)
+	resp.Diagnostics.Append(setProviderData(req.ProviderData, &d.providerData)...)
 }
 
 func (d *previewAPIKeyDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {

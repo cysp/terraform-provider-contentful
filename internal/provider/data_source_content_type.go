@@ -28,7 +28,7 @@ func (d *contentTypeDataSource) Schema(ctx context.Context, _ datasource.SchemaR
 }
 
 func (d *contentTypeDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
-	resp.Diagnostics.Append(SetProviderDataFromDataSourceConfigureRequest(req, &d.providerData)...)
+	resp.Diagnostics.Append(setProviderData(req.ProviderData, &d.providerData)...)
 }
 
 func (d *contentTypeDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {

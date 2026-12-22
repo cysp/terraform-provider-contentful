@@ -27,7 +27,7 @@ func (d *spacesDataSource) Schema(ctx context.Context, _ datasource.SchemaReques
 }
 
 func (d *spacesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
-	resp.Diagnostics.Append(SetProviderDataFromDataSourceConfigureRequest(req, &d.providerData)...)
+	resp.Diagnostics.Append(setProviderData(req.ProviderData, &d.providerData)...)
 }
 
 func (d *spacesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
