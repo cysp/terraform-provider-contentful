@@ -42,10 +42,10 @@ func UpdateContentTypeFromRequestFields(contentType *cm.ContentType, contentType
 	contentType.Description = contentTypeFields.Description
 
 	contentType.Fields = convertSlice(contentTypeFields.Fields, func(field cm.ContentTypeRequestDataFieldsItem) cm.ContentTypeFieldsItem {
-		contentTypeFieldItems := cm.OptContentTypeFieldsItemItems{}
-		convertOptNil(&contentTypeFieldItems, &field.Items, func(fieldItems cm.ContentTypeRequestDataFieldsItemItems) cm.ContentTypeFieldsItemItems {
-			return cm.ContentTypeFieldsItemItems(fieldItems)
-		})
+		var contentTypeFieldItems cm.OptContentTypeFieldsItemItems
+		if items, ok := field.Items.Get(); ok {
+			contentTypeFieldItems.SetTo(cm.ContentTypeFieldsItemItems(items))
+		}
 
 		return cm.ContentTypeFieldsItem{
 			ID:               field.ID,
