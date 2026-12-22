@@ -610,18 +610,7 @@ func (r *entryResource) deleteEntry(ctx context.Context, entry EntryModel, diags
 
 	tflog.Info(ctx, "entry.delete", entryOperationLogFields(deleteEntryParams, deleteEntryResponse, err))
 
-	switch response := deleteEntryResponse.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			diags.AddWarning("Entry already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		diags.AddError("Failed to delete entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	diags.Append(deleteResponseDiagnostics(deleteEntryResponse, err, "Entry already deleted", "Failed to delete entry")...)
 }
 
 func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, diags *diag.Diagnostics) {

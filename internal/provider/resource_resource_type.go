@@ -189,18 +189,7 @@ func (r *appDefinitionResourceTypeResource) Delete(ctx context.Context, req reso
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Resource type definition already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Resource type definition already deleted", "Failed to delete resource type definition")...)
 }
 
 func (r *appDefinitionResourceTypeResource) put(ctx context.Context, plan ResourceTypeModel, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {

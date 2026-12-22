@@ -302,6 +302,7 @@ func (r *previewEnvironmentResource) Update(ctx context.Context, req resource.Up
 	resp.Diagnostics.Append(consistencyDiagnostics...)
 }
 
+//nolint:dupl // Keep the endpoint parameters and request logging local to this resource.
 func (r *previewEnvironmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state PreviewEnvironmentModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -332,16 +333,5 @@ func (r *previewEnvironmentResource) Delete(ctx context.Context, req resource.De
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-		return
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Content preview platform already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete content preview platform", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Content preview platform already deleted", "Failed to delete content preview platform")...)
 }

@@ -280,16 +280,5 @@ func (r *deliveryAPIKeyResource) Delete(ctx context.Context, req resource.Delete
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Delivery API key already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete delivery API key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Delivery API key already deleted", "Failed to delete delivery API key")...)
 }

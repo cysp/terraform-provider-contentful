@@ -274,16 +274,5 @@ func (r *environmentAliasResource) Delete(ctx context.Context, req resource.Dele
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.NoContent:
-
-	default:
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Environment alias already deleted", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			return
-		}
-
-		resp.Diagnostics.AddError("Failed to delete environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Environment alias already deleted", "Failed to delete environment alias")...)
 }
