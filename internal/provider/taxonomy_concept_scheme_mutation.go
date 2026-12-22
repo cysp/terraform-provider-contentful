@@ -151,7 +151,7 @@ func (prepared preparedTaxonomyConceptSchemeMutation) planRequest(ctx context.Co
 		model.ConceptIDs = types.ListNull(types.StringType)
 	}
 
-	return taxonomyConceptSchemeRequestFromModel(ctx, model)
+	return model.ToRequest(ctx)
 }
 
 func (prepared preparedTaxonomyConceptSchemeMutation) stateRequest(ctx context.Context, state TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
@@ -163,24 +163,7 @@ func (prepared preparedTaxonomyConceptSchemeMutation) stateRequest(ctx context.C
 		state.ConceptIDs = types.ListNull(types.StringType)
 	}
 
-	return taxonomyConceptSchemeRequestFromModel(ctx, state)
-}
-
-func taxonomyConceptSchemeRequestFromModel(ctx context.Context, model TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
-	request, diags := model.ToRequest(ctx)
-	if diags.HasError() {
-		return cm.TaxonomyConceptSchemeRequest{}, diags
-	}
-
-	if model.TopConceptIDs.IsNull() {
-		request.TopConcepts = nil
-	}
-
-	if model.ConceptIDs.IsNull() {
-		request.Concepts = nil
-	}
-
-	return request, nil
+	return state.ToRequest(ctx)
 }
 
 func newTaxonomyConceptSchemeRefreshState(ctx context.Context, prior TaxonomyConceptSchemeModel, response cm.TaxonomyConceptScheme) (TaxonomyConceptSchemeModel, diag.Diagnostics) {

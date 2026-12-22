@@ -41,6 +41,10 @@ func localizedStringValue(ctx context.Context, value cm.OptNilNullableLocalizedS
 }
 
 func conceptLinks(ids []string) []cm.TaxonomyConceptLink {
+	if ids == nil {
+		return nil
+	}
+
 	result := make([]cm.TaxonomyConceptLink, 0, len(ids))
 	for _, id := range ids {
 		result = append(result, cm.NewTaxonomyConceptLink(id))
@@ -58,17 +62,14 @@ func conceptLinkIDs(links []cm.TaxonomyConceptLink) []string {
 	return result
 }
 
-// optionalComputedStringListValue converts null to an empty intermediate slice
-// and rejects unknown values. Prepared mutations omit the request member
-// when the collection is null after planning and validation.
+// A nil slice omits the member. A non-nil empty slice explicitly clears it.
 func optionalComputedStringListValue(value types.List, valuePath path.Path) ([]string, diag.Diagnostics) {
-	result := []string{}
 	if value.IsNull() {
-		return result, nil
+		return nil, nil
 	}
 
 	if value.IsUnknown() {
-		return result, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Unexpected unknown value", "The taxonomy collection must be known before it can be sent to Contentful.")}
+		return nil, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Unexpected unknown value", "The taxonomy collection must be known before it can be sent to Contentful.")}
 	}
 
 	return RequireKnownStringList(value, valuePath)

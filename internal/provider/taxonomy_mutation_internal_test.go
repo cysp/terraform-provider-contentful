@@ -334,6 +334,36 @@ func TestPreparedTaxonomyConceptPatchDistinguishesOmittedAndEmptyCollections(t *
 	})
 }
 
+func TestPreparedTaxonomyConceptPatchDistinguishesExplicitAndResponseAddedLabels(t *testing.T) {
+	t.Parallel()
+
+	listType := types.ListType{ElemType: types.StringType}
+	empty := types.MapValueMust(listType, map[string]attr.Value{})
+	preferred := types.MapValueMust(listType, map[string]attr.Value{
+		"en-US": types.ListValueMust(types.StringType, []attr.Value{}),
+	})
+
+	state := taxonomyConceptUpdatePlan()
+	state.AltLabels = preferred
+	state.HiddenLabels = empty
+
+	plan := state
+	plan.AltLabels = empty
+	plan.HiddenLabels = preferred
+	plan.Notations = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("CHAIR")})
+
+	prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
+	require.False(t, diags.HasError(), diags)
+	patch, patchDiags := prepared.PatchFromState(t.Context(), state)
+	require.False(t, patchDiags.HasError(), patchDiags)
+
+	require.Equal(t, []string{"/hiddenLabels", "/notations"}, taxonomyPatchPaths(patch))
+	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[0].Op)
+	assert.JSONEq(t, testJSON(map[string][]string{"en-US": {}}), string(patch[0].Value))
+	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[1].Op)
+	assert.JSONEq(t, testJSON([]string{"CHAIR"}), string(patch[1].Value))
+}
+
 func TestPreparedTaxonomyConceptSchemePatchDistinguishesOmittedAndEmptyCollections(t *testing.T) {
 	t.Parallel()
 

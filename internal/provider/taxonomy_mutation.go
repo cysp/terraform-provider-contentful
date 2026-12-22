@@ -101,23 +101,12 @@ func taxonomyMutationDifferencePath(valuePath path.Path, planned, remote attr.Va
 
 	remoteMap, remoteIsMap := remote.(types.Map)
 	if plannedIsMap && remoteIsMap && !plannedMap.IsNull() && !plannedMap.IsUnknown() && !remoteMap.IsNull() && !remoteMap.IsUnknown() {
-		keys := make([]string, 0, len(plannedMap.Elements())+len(remoteMap.Elements()))
-		for key := range plannedMap.Elements() {
-			keys = append(keys, key)
-		}
+		plannedElements, remoteElements := plannedMap.Elements(), remoteMap.Elements()
 
-		for key := range remoteMap.Elements() {
-			if _, ok := plannedMap.Elements()[key]; !ok {
-				keys = append(keys, key)
-			}
-		}
+		for _, key := range taxonomyMapKeys(plannedElements, remoteElements) {
+			plannedValue, plannedExists := plannedElements[key]
 
-		sort.Strings(keys)
-
-		for _, key := range keys {
-			plannedValue, plannedExists := plannedMap.Elements()[key]
-
-			remoteValue, remoteExists := remoteMap.Elements()[key]
+			remoteValue, remoteExists := remoteElements[key]
 			if !plannedExists || !remoteExists || !plannedValue.Equal(remoteValue) {
 				return valuePath.AtMapKey(key)
 			}
@@ -125,6 +114,24 @@ func taxonomyMutationDifferencePath(valuePath path.Path, planned, remote attr.Va
 	}
 
 	return valuePath
+}
+
+// Compare the union in a stable order so the first difference has a deterministic path.
+func taxonomyMapKeys(planned, remote map[string]attr.Value) []string {
+	keys := make([]string, 0, len(planned)+len(remote))
+	for key := range planned {
+		keys = append(keys, key)
+	}
+
+	for key := range remote {
+		if _, ok := planned[key]; !ok {
+			keys = append(keys, key)
+		}
+	}
+
+	sort.Strings(keys)
+
+	return keys
 }
 
 func taxonomyListDifferencePath(valuePath path.Path, planned, remote types.List) path.Path {
