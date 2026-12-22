@@ -12,11 +12,9 @@ import (
 )
 
 type taxonomyConceptConfiguredCollections struct {
-	altLabels         bool
-	hiddenLabels      bool
-	notations         bool
-	broaderConceptIDs bool
-	relatedConceptIDs bool
+	altLabels    bool
+	hiddenLabels bool
+	notations    bool
 }
 
 type preparedTaxonomyConceptMutation struct {
@@ -24,16 +22,16 @@ type preparedTaxonomyConceptMutation struct {
 	configured taxonomyConceptConfiguredCollections
 }
 
-// Record which collections were configured separately from their planned values.
-// A collection omitted from configuration can still have a known planned value.
+// Only label maps and notations need configuration presence for PATCH.
+// Relationship lists use the effective plan after validation.
 func prepareTaxonomyConceptMutation(config, plan TaxonomyConceptModel) (preparedTaxonomyConceptMutation, diag.Diagnostics) {
 	prepared := preparedTaxonomyConceptMutation{plan: plan}
 	diags := diag.Diagnostics{}
-	prepared.configured.altLabels = taxonomyCollectionConfigured(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
-	prepared.configured.hiddenLabels = taxonomyCollectionConfigured(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
-	prepared.configured.notations = taxonomyCollectionConfigured(config.Notations, plan.Notations, path.Root("notations"), &diags)
-	prepared.configured.broaderConceptIDs = taxonomyCollectionConfigured(config.BroaderConceptIDs, plan.BroaderConceptIDs, path.Root("broader_concept_ids"), &diags)
-	prepared.configured.relatedConceptIDs = taxonomyCollectionConfigured(config.RelatedConceptIDs, plan.RelatedConceptIDs, path.Root("related_concept_ids"), &diags)
+	prepared.configured.altLabels = validateTaxonomyCollection(config.AltLabels, plan.AltLabels, path.Root("alt_labels"), &diags)
+	prepared.configured.hiddenLabels = validateTaxonomyCollection(config.HiddenLabels, plan.HiddenLabels, path.Root("hidden_labels"), &diags)
+	prepared.configured.notations = validateTaxonomyCollection(config.Notations, plan.Notations, path.Root("notations"), &diags)
+	validateTaxonomyCollection(config.BroaderConceptIDs, plan.BroaderConceptIDs, path.Root("broader_concept_ids"), &diags)
+	validateTaxonomyCollection(config.RelatedConceptIDs, plan.RelatedConceptIDs, path.Root("related_concept_ids"), &diags)
 
 	return prepared, diags
 }
@@ -230,15 +228,7 @@ func (prepared preparedTaxonomyConceptMutation) planRequest(ctx context.Context)
 		model.Notations = types.ListNull(types.StringType)
 	}
 
-	if !prepared.configured.broaderConceptIDs && !taxonomyKnownPlanValue(model.BroaderConceptIDs) {
-		model.BroaderConceptIDs = types.ListNull(types.StringType)
-	}
-
-	if !prepared.configured.relatedConceptIDs && !taxonomyKnownPlanValue(model.RelatedConceptIDs) {
-		model.RelatedConceptIDs = types.ListNull(types.StringType)
-	}
-
-	return model.ToRequest(ctx)
+	return prepared.request(ctx, model)
 }
 
 func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context, state TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
@@ -254,15 +244,19 @@ func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context
 		state.Notations = types.ListNull(types.StringType)
 	}
 
+	return prepared.request(ctx, state)
+}
+
+func (prepared preparedTaxonomyConceptMutation) request(ctx context.Context, model TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
 	if !taxonomyKnownPlanValue(prepared.plan.BroaderConceptIDs) {
-		state.BroaderConceptIDs = types.ListNull(types.StringType)
+		model.BroaderConceptIDs = types.ListNull(types.StringType)
 	}
 
 	if !taxonomyKnownPlanValue(prepared.plan.RelatedConceptIDs) {
-		state.RelatedConceptIDs = types.ListNull(types.StringType)
+		model.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 
-	return state.ToRequest(ctx)
+	return model.ToRequest(ctx)
 }
 
 func newTaxonomyConceptRefreshState(ctx context.Context, prior TaxonomyConceptModel, response cm.TaxonomyConcept) (TaxonomyConceptModel, diag.Diagnostics) {
