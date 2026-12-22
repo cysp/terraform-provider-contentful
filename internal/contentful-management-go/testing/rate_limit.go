@@ -43,15 +43,6 @@ func newSecondRateLimiter(limit int, now func() time.Time) *secondRateLimiter {
 }
 
 func (l *secondRateLimiter) currentRateLimitState() rateLimitState {
-	if l == nil {
-		return rateLimitState{
-			allowed:   true,
-			limit:     0,
-			remaining: 0,
-			reset:     0,
-		}
-	}
-
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -78,8 +69,4 @@ func (l *secondRateLimiter) currentRateLimitState() rateLimitState {
 		remaining: l.limit - l.usedInWindow,
 		reset:     0,
 	}
-}
-
-func (s *Server) currentRateLimitState() rateLimitState {
-	return s.rateLimiter.currentRateLimitState()
 }
