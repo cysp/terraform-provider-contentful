@@ -102,6 +102,13 @@ func TestEntryListResourceListSendsFiltersAndOwnsPagination(t *testing.T) {
 	assert.Equal(t, "entry-1", results[0].DisplayName)
 	assert.Equal(t, int64(1), requestCount.Load())
 
+	var identity EntryIdentityModel
+	require.Empty(t, results[0].Identity.Get(ctx, &identity))
+	assert.Equal(t, "space", identity.SpaceID.ValueString())
+	assert.Equal(t, "environment", identity.EnvironmentID.ValueString())
+	assert.Equal(t, "entry-1", identity.EntryID.ValueString())
+	assert.True(t, results[0].Resource.Raw.IsNull())
+
 	logEntries, err := tflogtest.MultilineJSONDecode(bytes.NewReader(logOutput.Bytes()))
 	require.NoError(t, err)
 	require.Len(t, logEntries, 1)
