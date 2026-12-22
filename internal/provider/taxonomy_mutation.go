@@ -10,7 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func taxonomyCollectionConfigured[T attr.Value](config, plan T, valuePath path.Path, diags *diag.Diagnostics) bool {
+// validateTaxonomyCollection reports whether the collection was configured.
+// Callers must check diags before using the plan.
+func validateTaxonomyCollection[T attr.Value](config, plan T, valuePath path.Path, diags *diag.Diagnostics) bool {
 	if config.IsUnknown() {
 		diags.AddAttributeError(valuePath, "Unknown configuration value", "The provider cannot determine whether this taxonomy collection was configured. Resolve the value before updating Contentful.")
 
@@ -22,21 +24,12 @@ func taxonomyCollectionConfigured[T attr.Value](config, plan T, valuePath path.P
 	}
 
 	diags.Append(rejectUnknownPlanForConfiguredAttribute(plan, config, valuePath)...)
-	taxonomyRejectNullConfiguredCollection(plan, valuePath, diags)
 
-	return true
-}
-
-func taxonomyRejectNullConfiguredCollection(value interface {
-	IsNull() bool
-	IsUnknown() bool
-}, valuePath path.Path, diags *diag.Diagnostics,
-) {
-	if !value.IsNull() {
-		return
+	if plan.IsNull() {
+		diags.AddAttributeError(valuePath, "Unavailable planned value", "The planned value for a configured taxonomy collection cannot be null.")
 	}
 
-	diags.AddAttributeError(valuePath, "Unavailable planned value", "The planned value for a configured taxonomy collection cannot be null.")
+	return true
 }
 
 func taxonomyKnownPlanValue(value interface {

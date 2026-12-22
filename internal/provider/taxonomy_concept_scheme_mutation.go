@@ -10,23 +10,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type taxonomyConceptSchemeConfiguredCollections struct {
-	topConceptIDs bool
-	conceptIDs    bool
-}
-
 type preparedTaxonomyConceptSchemeMutation struct {
-	plan       TaxonomyConceptSchemeModel
-	configured taxonomyConceptSchemeConfiguredCollections
+	plan TaxonomyConceptSchemeModel
 }
 
 func prepareTaxonomyConceptSchemeMutation(config, plan TaxonomyConceptSchemeModel) (preparedTaxonomyConceptSchemeMutation, diag.Diagnostics) {
-	prepared := preparedTaxonomyConceptSchemeMutation{plan: plan}
 	diags := diag.Diagnostics{}
-	prepared.configured.topConceptIDs = taxonomyCollectionConfigured(config.TopConceptIDs, plan.TopConceptIDs, path.Root("top_concept_ids"), &diags)
-	prepared.configured.conceptIDs = taxonomyCollectionConfigured(config.ConceptIDs, plan.ConceptIDs, path.Root("concept_ids"), &diags)
+	validateTaxonomyCollection(config.TopConceptIDs, plan.TopConceptIDs, path.Root("top_concept_ids"), &diags)
+	validateTaxonomyCollection(config.ConceptIDs, plan.ConceptIDs, path.Root("concept_ids"), &diags)
 
-	return prepared, diags
+	return preparedTaxonomyConceptSchemeMutation{plan: plan}, diags
 }
 
 func (prepared preparedTaxonomyConceptSchemeMutation) PatchFromState(ctx context.Context, state TaxonomyConceptSchemeModel) (cm.TaxonomyPatch, diag.Diagnostics) {
@@ -38,7 +31,7 @@ func (prepared preparedTaxonomyConceptSchemeMutation) PatchFromState(ctx context
 		return nil, diags
 	}
 
-	current, currentDiags := prepared.stateRequest(ctx, state)
+	current, currentDiags := prepared.request(ctx, state)
 	diags.Append(currentDiags...)
 
 	if diags.HasError() {
@@ -142,28 +135,19 @@ func (prepared preparedTaxonomyConceptSchemeMutation) ProjectResponse(ctx contex
 }
 
 func (prepared preparedTaxonomyConceptSchemeMutation) planRequest(ctx context.Context) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
-	model := prepared.plan
-	if !prepared.configured.topConceptIDs && !taxonomyKnownPlanValue(model.TopConceptIDs) {
+	return prepared.request(ctx, prepared.plan)
+}
+
+func (prepared preparedTaxonomyConceptSchemeMutation) request(ctx context.Context, model TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
+	if !taxonomyKnownPlanValue(prepared.plan.TopConceptIDs) {
 		model.TopConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.configured.conceptIDs && !taxonomyKnownPlanValue(model.ConceptIDs) {
+	if !taxonomyKnownPlanValue(prepared.plan.ConceptIDs) {
 		model.ConceptIDs = types.ListNull(types.StringType)
 	}
 
 	return model.ToRequest(ctx)
-}
-
-func (prepared preparedTaxonomyConceptSchemeMutation) stateRequest(ctx context.Context, state TaxonomyConceptSchemeModel) (cm.TaxonomyConceptSchemeRequest, diag.Diagnostics) {
-	if !taxonomyKnownPlanValue(prepared.plan.TopConceptIDs) {
-		state.TopConceptIDs = types.ListNull(types.StringType)
-	}
-
-	if !taxonomyKnownPlanValue(prepared.plan.ConceptIDs) {
-		state.ConceptIDs = types.ListNull(types.StringType)
-	}
-
-	return state.ToRequest(ctx)
 }
 
 func newTaxonomyConceptSchemeRefreshState(ctx context.Context, prior TaxonomyConceptSchemeModel, response cm.TaxonomyConceptScheme) (TaxonomyConceptSchemeModel, diag.Diagnostics) {
