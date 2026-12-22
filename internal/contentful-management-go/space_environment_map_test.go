@@ -15,7 +15,7 @@ func TestSpaceEnvironmentMapZeroValue(t *testing.T) {
 	var store cm.SpaceEnvironmentMap[int]
 
 	assert.Zero(t, store.Get("missing-space", "missing-environment", "missing-object"))
-	assert.Empty(t, store.List("missing-space", "missing-environment"))
+	assert.Nil(t, store.List("missing-space", "missing-environment"))
 	assert.NotPanics(t, func() {
 		store.Delete("missing-space", "missing-environment", "missing-object")
 	})
@@ -24,6 +24,12 @@ func TestSpaceEnvironmentMapZeroValue(t *testing.T) {
 
 	assert.Equal(t, 42, store.Get("space", "environment", "object"))
 	assert.Equal(t, []int{42}, store.List("space", "environment"))
+
+	store.Delete("space", "environment", "object")
+	assert.Equal(t, []int{}, store.List("space", "environment"))
+
+	store.DeleteEnvironment("space", "environment")
+	assert.Nil(t, store.List("space", "environment"))
 }
 
 func TestSpaceEnvironmentMapScopesValues(t *testing.T) {
