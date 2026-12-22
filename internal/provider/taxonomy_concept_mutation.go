@@ -254,11 +254,11 @@ func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context
 		state.Notations = types.ListNull(types.StringType)
 	}
 
-	if !prepared.configured.broaderConceptIDs {
+	if !taxonomyKnownPlanValue(prepared.plan.BroaderConceptIDs) {
 		state.BroaderConceptIDs = types.ListNull(types.StringType)
 	}
 
-	if !prepared.configured.relatedConceptIDs {
+	if !taxonomyKnownPlanValue(prepared.plan.RelatedConceptIDs) {
 		state.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 

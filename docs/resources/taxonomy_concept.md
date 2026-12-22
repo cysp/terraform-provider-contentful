@@ -3,12 +3,12 @@
 page_title: "contentful_taxonomy_concept Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful taxonomy concept in an organization, including its labels, notes, and relationships to other concepts. Assign concepts to Entries through their metadata.concepts attribute.
+  Manages a Contentful taxonomy concept in an organization, including its labels, notes, and relationships to other concepts. Assign concepts to Entries through their metadata.concepts attribute. If a linked concept is deleted after planning, an update can succeed in Contentful while Terraform reports a relationship mismatch. Review a fresh plan before applying again.
 ---
 
 # contentful_taxonomy_concept (Resource)
 
-Manages a Contentful taxonomy concept in an organization, including its labels, notes, and relationships to other concepts. Assign concepts to Entries through their `metadata.concepts` attribute.
+Manages a Contentful taxonomy concept in an organization, including its labels, notes, and relationships to other concepts. Assign concepts to Entries through their `metadata.concepts` attribute. If a linked concept is deleted after planning, an update can succeed in Contentful while Terraform reports a relationship mismatch. Review a fresh plan before applying again.
 
 ## Example Usage
 
@@ -40,17 +40,17 @@ resource "contentful_taxonomy_concept" "furniture" {
 
 ### Optional
 
-- `alt_labels` (Map of List of String) Alternative labels keyed by locale code, with a list of labels for each locale. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
-- `broader_concept_ids` (List of String) Ordered IDs of broader concepts. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `alt_labels` (Map of List of String) Alternative labels keyed by locale code, with a list of labels for each locale. Omit this argument to use the value from Contentful. The provider still sends this collection if the plan retains it. A planned empty collection clears existing values.
+- `broader_concept_ids` (List of String) Ordered IDs of broader concepts. Omit this argument to use the IDs from Contentful. An update replaces the entire list only when the planned IDs or their order differ from prior state. Use `[]` to clear it.
 - `change_note` (Map of String) Change notes keyed by locale code.
 - `definition` (Map of String) Definitions keyed by locale code.
 - `editorial_note` (Map of String) Editorial notes keyed by locale code.
 - `example` (Map of String) Examples keyed by locale code.
-- `hidden_labels` (Map of List of String) Hidden labels keyed by locale code, with a list of labels for each locale. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `hidden_labels` (Map of List of String) Hidden labels keyed by locale code, with a list of labels for each locale. Omit this argument to use the value from Contentful. The provider still sends this collection if the plan retains it. A planned empty collection clears existing values.
 - `history_note` (Map of String) History notes keyed by locale code.
-- `notations` (List of String) Ordered notation values. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `notations` (List of String) Ordered notation values. Omit this argument to use the value from Contentful. The provider still sends this collection if the plan retains it. A planned empty collection clears existing values.
 - `note` (Map of String) Notes keyed by locale code.
-- `related_concept_ids` (List of String) Ordered IDs of related concepts. Omit this argument to use the value from Contentful. The provider still sends any collection retained in the plan. A planned empty collection clears existing values.
+- `related_concept_ids` (List of String) Ordered IDs of related concepts. Omit this argument to use the IDs from Contentful. An update replaces the entire list only when the planned IDs or their order differ from prior state. Use `[]` to clear it.
 - `scope_note` (Map of String) Scope notes keyed by locale code.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `uri` (String) Nonempty URI identifying the concept.
