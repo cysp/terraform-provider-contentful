@@ -1,8 +1,6 @@
 package provider
 
 import (
-	"sort"
-
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -19,28 +17,14 @@ func taxonomyLabelMapsEquivalentAt(planned, remote, prefLabel types.Map, valuePa
 
 	plannedElements := planned.Elements()
 	remoteElements := remote.Elements()
-	keys := make([]string, 0, len(plannedElements)+len(remoteElements))
+	preferred := prefLabel.Elements()
 
-	seen := make(map[string]struct{}, len(plannedElements)+len(remoteElements))
-	for locale := range plannedElements {
-		seen[locale] = struct{}{}
-		keys = append(keys, locale)
-	}
-
-	for locale := range remoteElements {
-		if _, ok := seen[locale]; !ok {
-			keys = append(keys, locale)
-		}
-	}
-
-	sort.Strings(keys)
-
-	for _, locale := range keys {
+	for _, locale := range taxonomyMapKeys(plannedElements, remoteElements) {
 		plannedValue, plannedExists := plannedElements[locale]
 
 		remoteValue, remoteExists := remoteElements[locale]
 		if !plannedExists {
-			if preferredLocale(prefLabel, locale) && taxonomyLabelListIsKnownEmpty(remoteValue) {
+			if _, ok := preferred[locale]; ok && taxonomyLabelListIsKnownEmpty(remoteValue) {
 				continue
 			}
 
@@ -53,16 +37,6 @@ func taxonomyLabelMapsEquivalentAt(planned, remote, prefLabel types.Map, valuePa
 	}
 
 	return true, valuePath
-}
-
-func preferredLocale(prefLabel types.Map, locale string) bool {
-	if prefLabel.IsNull() || prefLabel.IsUnknown() {
-		return false
-	}
-
-	_, ok := prefLabel.Elements()[locale]
-
-	return ok
 }
 
 func taxonomyLabelValueDifferencePath(localePath path.Path, planned, remote attr.Value) path.Path {
@@ -90,14 +64,16 @@ func taxonomyLabelMapAfterRefresh(prior, remote, prefLabel types.Map) types.Map 
 		return remote
 	}
 
-	projected := make(map[string]attr.Value, len(remote.Elements()))
-	for locale, value := range remote.Elements() {
-		projected[locale] = value
-		if _, priorExists := prior.Elements()[locale]; priorExists {
+	priorElements := prior.Elements()
+	preferred := prefLabel.Elements()
+	projected := remote.Elements()
+
+	for locale, value := range projected {
+		if _, priorExists := priorElements[locale]; priorExists {
 			continue
 		}
 
-		if preferredLocale(prefLabel, locale) && taxonomyLabelListIsKnownEmpty(value) {
+		if _, ok := preferred[locale]; ok && taxonomyLabelListIsKnownEmpty(value) {
 			delete(projected, locale)
 		}
 	}

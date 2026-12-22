@@ -106,8 +106,10 @@ func convertRequiredKnownMap[T any](
 		return nil, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Unexpected null map", "The map cannot be null.")}
 	}
 
-	keys := make([]string, 0, len(value.Elements()))
-	for key := range value.Elements() {
+	elements := value.Elements()
+
+	keys := make([]string, 0, len(elements))
+	for key := range elements {
 		keys = append(keys, key)
 	}
 
@@ -117,7 +119,7 @@ func convertRequiredKnownMap[T any](
 	diags := diag.Diagnostics{}
 
 	for _, key := range keys {
-		element := value.Elements()[key]
+		element := elements[key]
 		converted, valueDiags := convert(element, valuePath.AtMapKey(key))
 		diags.Append(valueDiags...)
 

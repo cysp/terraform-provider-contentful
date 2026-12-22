@@ -2,19 +2,14 @@ package provider
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"sort"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
-
-var errTaxonomyRequestFieldMissing = errors.New("taxonomy request field is missing")
 
 type taxonomyConceptConfiguredCollections struct {
 	altLabels         bool
@@ -59,97 +54,30 @@ func (prepared preparedTaxonomyConceptMutation) PatchFromState(ctx context.Conte
 		return nil, diags
 	}
 
+	// Adding empty lists for preferred locales can make different Terraform
+	// maps encode identically. Exclude a changed, configured map from the
+	// comparison baseline so the patch includes its desired value. Equivalent
+	// maps still need the wire comparison when preferred locales change.
+	if prepared.configured.altLabels {
+		equal, _ := taxonomyLabelMapsEquivalentAt(prepared.plan.AltLabels, state.AltLabels, prepared.plan.PrefLabel, path.Root("alt_labels"))
+		if !equal {
+			current.AltLabels.Reset()
+		}
+	}
+
+	if prepared.configured.hiddenLabels {
+		equal, _ := taxonomyLabelMapsEquivalentAt(prepared.plan.HiddenLabels, state.HiddenLabels, prepared.plan.PrefLabel, path.Root("hidden_labels"))
+		if !equal {
+			current.HiddenLabels.Reset()
+		}
+	}
+
 	patch, err := taxonomyPatch(&current, &desired)
 	if err != nil {
 		diags.Append(taxonomyPatchErrorDiagnostics("taxonomy concept", err)...)
-
-		return nil, diags
 	}
-	// Wire conversion adds preferred locales to configured label maps. Reconcile the
-	// Terraform representation with the canonical wire maps: an equivalent
-	// logical value may suppress a patch only when the wire maps also match.
-	for _, field := range []struct {
-		configured bool
-		path       string
-		valuePath  path.Path
-		state      types.Map
-		plan       types.Map
-	}{
-		{prepared.configured.altLabels, "/altLabels", path.Root("alt_labels"), state.AltLabels, prepared.plan.AltLabels},
-		{prepared.configured.hiddenLabels, "/hiddenLabels", path.Root("hidden_labels"), state.HiddenLabels, prepared.plan.HiddenLabels},
-	} {
-		if !field.configured {
-			continue
-		}
-
-		var reconcileErr error
-
-		patch, reconcileErr = reconcileConfiguredTaxonomyLabelPatch(patch, &current, &desired, field.path, field.valuePath, field.state, field.plan, prepared.plan.PrefLabel)
-		if reconcileErr != nil {
-			diags.Append(taxonomyPatchErrorDiagnostics("taxonomy concept", reconcileErr)...)
-
-			return nil, diags
-		}
-	}
-
-	sort.Slice(patch, func(i, j int) bool { return patch[i].Path < patch[j].Path })
 
 	return patch, diags
-}
-
-func reconcileConfiguredTaxonomyLabelPatch(patch cm.TaxonomyPatch, current, desired *cm.TaxonomyConceptRequest, fieldPath string, valuePath path.Path, state, plan, prefLabel types.Map) (cm.TaxonomyPatch, error) {
-	equal, _ := taxonomyLabelMapsEquivalentAt(plan, state, prefLabel, valuePath)
-	if !equal {
-		if taxonomyPatchHasPath(patch, fieldPath) {
-			return patch, nil
-		}
-
-		value, err := taxonomyRequestField(desired, fieldPath[1:])
-		if err != nil {
-			return nil, err
-		}
-
-		return append(patch, cm.TaxonomyPatchItem{Op: cm.TaxonomyPatchItemOpAdd, Path: fieldPath, Value: value}), nil
-	}
-
-	if !taxonomyPatchHasPath(patch, fieldPath) {
-		return patch, nil
-	}
-
-	currentValue, err := taxonomyRequestField(current, fieldPath[1:])
-	if err != nil {
-		return nil, err
-	}
-
-	desiredValue, err := taxonomyRequestField(desired, fieldPath[1:])
-	if err != nil {
-		return nil, err
-	}
-
-	wireEqual, err := taxonomyJSONEqual(currentValue, desiredValue)
-	if err != nil {
-		return nil, err
-	}
-
-	if wireEqual {
-		return taxonomyPatchWithoutPath(patch, fieldPath), nil
-	}
-
-	return patch, nil
-}
-
-func taxonomyRequestField(request *cm.TaxonomyConceptRequest, key string) (jx.Raw, error) {
-	fields, err := taxonomyRequestFields(request, "provided")
-	if err != nil {
-		return nil, err
-	}
-
-	value, ok := fields[key]
-	if !ok {
-		return nil, fmt.Errorf("%w: %q", errTaxonomyRequestFieldMissing, key)
-	}
-
-	return jx.Raw(value), nil
 }
 
 func (prepared preparedTaxonomyConceptMutation) NoopState(state TaxonomyConceptModel) TaxonomyConceptModel {
@@ -310,7 +238,7 @@ func (prepared preparedTaxonomyConceptMutation) planRequest(ctx context.Context)
 		model.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 
-	return taxonomyConceptRequestFromModel(ctx, model)
+	return model.ToRequest(ctx)
 }
 
 func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context, state TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
@@ -334,36 +262,7 @@ func (prepared preparedTaxonomyConceptMutation) stateRequest(ctx context.Context
 		state.RelatedConceptIDs = types.ListNull(types.StringType)
 	}
 
-	return taxonomyConceptRequestFromModel(ctx, state)
-}
-
-func taxonomyConceptRequestFromModel(ctx context.Context, model TaxonomyConceptModel) (cm.TaxonomyConceptRequest, diag.Diagnostics) {
-	request, diags := model.ToRequest(ctx)
-	if diags.HasError() {
-		return cm.TaxonomyConceptRequest{}, diags
-	}
-
-	if model.AltLabels.IsNull() {
-		request.AltLabels.Reset()
-	}
-
-	if model.HiddenLabels.IsNull() {
-		request.HiddenLabels.Reset()
-	}
-
-	if model.Notations.IsNull() {
-		request.Notations = nil
-	}
-
-	if model.BroaderConceptIDs.IsNull() {
-		request.Broader = nil
-	}
-
-	if model.RelatedConceptIDs.IsNull() {
-		request.Related = nil
-	}
-
-	return request, nil
+	return state.ToRequest(ctx)
 }
 
 func newTaxonomyConceptRefreshState(ctx context.Context, prior TaxonomyConceptModel, response cm.TaxonomyConcept) (TaxonomyConceptModel, diag.Diagnostics) {
@@ -384,27 +283,6 @@ func newTaxonomyConceptRefreshState(ctx context.Context, prior TaxonomyConceptMo
 	data.Timeouts = prior.Timeouts
 
 	return data, diags
-}
-
-func taxonomyPatchHasPath(patch cm.TaxonomyPatch, target string) bool {
-	for _, item := range patch {
-		if item.Path == target {
-			return true
-		}
-	}
-
-	return false
-}
-
-func taxonomyPatchWithoutPath(patch cm.TaxonomyPatch, target string) cm.TaxonomyPatch {
-	result := patch[:0]
-	for _, item := range patch {
-		if item.Path != target {
-			result = append(result, item)
-		}
-	}
-
-	return result
 }
 
 func compareTaxonomyLabelMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote, prefLabel types.Map, diags *diag.Diagnostics) bool {
