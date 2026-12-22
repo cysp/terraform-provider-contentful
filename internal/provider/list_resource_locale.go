@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -78,15 +79,17 @@ func (r *localeResource) List(ctx context.Context, req list.ListRequest, stream 
 			}
 		},
 		func(item cm.Locale) list.ListResult {
-			model := NewLocaleResourceModelFromResponse(item)
-
 			return newListResultFromResponse(
 				ctx,
 				req,
 				item.Name,
-				model.LocaleIdentityModel,
+				LocaleIdentityModel{
+					SpaceID:       types.StringValue(item.Sys.Space.Sys.ID),
+					EnvironmentID: types.StringValue(item.Sys.Environment.Sys.ID),
+					LocaleID:      types.StringValue(item.Sys.ID),
+				},
 				func() (LocaleModel, diag.Diagnostics) {
-					return model, nil
+					return NewLocaleResourceModelFromResponse(item), nil
 				},
 			)
 		},
