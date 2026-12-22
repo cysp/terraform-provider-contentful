@@ -180,26 +180,30 @@ func TestTaxonomyMutationsRejectUnavailablePlansForConfiguredRelationships(t *te
 	scheme := taxonomyConceptSchemeUpdatePlan()
 	scheme.TopConceptIDs, scheme.ConceptIDs = empty, empty
 
-	for _, test := range []struct {
+	for name, test := range map[string]struct {
 		plan    types.List
 		summary string
 	}{
-		{types.ListUnknown(types.StringType), "Unknown planned value for configured attribute"},
-		{types.ListNull(types.StringType), "Unavailable planned value"},
+		"unknown": {types.ListUnknown(types.StringType), "Unknown planned value for configured attribute"},
+		"null":    {types.ListNull(types.StringType), "Unavailable planned value"},
 	} {
-		conceptPlan, schemePlan := concept, scheme
-		conceptPlan.BroaderConceptIDs, conceptPlan.RelatedConceptIDs = test.plan, test.plan
-		schemePlan.TopConceptIDs, schemePlan.ConceptIDs = test.plan, test.plan
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-		_, conceptDiags := prepareTaxonomyConceptMutation(concept, conceptPlan)
-		_, schemeDiags := prepareTaxonomyConceptSchemeMutation(scheme, schemePlan)
+			conceptPlan, schemePlan := concept, scheme
+			conceptPlan.BroaderConceptIDs, conceptPlan.RelatedConceptIDs = test.plan, test.plan
+			schemePlan.TopConceptIDs, schemePlan.ConceptIDs = test.plan, test.plan
 
-		assert.Equal(t, []string{"broader_concept_ids", "related_concept_ids"}, attributeDiagnosticPaths(t, conceptDiags))
-		assert.Equal(t, []string{"top_concept_ids", "concept_ids"}, attributeDiagnosticPaths(t, schemeDiags))
+			_, conceptDiags := prepareTaxonomyConceptMutation(concept, conceptPlan)
+			_, schemeDiags := prepareTaxonomyConceptSchemeMutation(scheme, schemePlan)
 
-		for _, diagnostic := range append(conceptDiags.Errors(), schemeDiags.Errors()...) {
-			assert.Equal(t, test.summary, diagnostic.Summary())
-		}
+			assert.Equal(t, []string{"broader_concept_ids", "related_concept_ids"}, attributeDiagnosticPaths(t, conceptDiags))
+			assert.Equal(t, []string{"top_concept_ids", "concept_ids"}, attributeDiagnosticPaths(t, schemeDiags))
+
+			for _, diagnostic := range append(conceptDiags.Errors(), schemeDiags.Errors()...) {
+				assert.Equal(t, test.summary, diagnostic.Summary())
+			}
+		})
 	}
 }
 
