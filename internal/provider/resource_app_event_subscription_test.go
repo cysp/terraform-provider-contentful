@@ -462,7 +462,10 @@ func TestAccAppEventSubscriptionResourceRecoveryState(t *testing.T) {
 
 			steps := []resource.TestStep{}
 			if update {
-				steps = append(steps, resource.TestStep{ConfigFile: configFile})
+				steps = append(steps, resource.TestStep{
+					ConfigFile:      configFile,
+					ConfigVariables: config.Variables{"target_url": config.StringVariable("https://example.invalid/events")},
+				})
 			}
 
 			planned := config.Variables{"target_url": config.StringVariable("https://example.invalid/planned")}

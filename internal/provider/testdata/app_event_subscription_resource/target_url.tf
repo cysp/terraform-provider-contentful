@@ -1,6 +1,5 @@
 variable "target_url" {
-  type    = string
-  default = "https://example.invalid/events"
+  type = string
 }
 
 resource "contentful_app_event_subscription" "test" {
