@@ -28,7 +28,7 @@ func TestAccTeamSpaceMembershipResourceLifecycle(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/team_space_membership_resource"),
 				ConfigVariables: teamSpaceMembershipConfigVariables("space-id", "team-id", true),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -42,7 +42,7 @@ func TestAccTeamSpaceMembershipResourceLifecycle(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/team_space_membership_resource"),
 				ConfigVariables: teamSpaceMembershipConfigVariables("space-id", "team-id", false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -146,7 +146,7 @@ func TestAccTeamSpaceMembershipResourceImport(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/team_space_membership_resource"),
 				ResourceName:    "contentful_team_space_membership.test",
 				ImportState:     true,
 				ImportStateId:   "space-id/team-space-membership-id",
