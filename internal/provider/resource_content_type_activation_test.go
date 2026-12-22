@@ -94,10 +94,10 @@ func TestAccContentTypeResourceUpdateUsesExactArbitraryPositiveReturnedVersion(t
 	variables := contentTypeActivationConfigVariables("update-arbitrary-positive-version")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
 			PreConfig:       handler.resetRequestHistory,
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(43)),
 			},
@@ -112,7 +112,7 @@ func TestAccContentTypeResourceUpdateUsesExactArbitraryPositiveReturnedVersion(t
 		},
 		{
 			PreConfig:       handler.resetRequestHistory,
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 			}},
@@ -133,13 +133,13 @@ func TestAccContentTypeResourceHigherPostActivationVersionIsAccepted(t *testing.
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					higher.shot.arm()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(3)),
 				},
@@ -147,7 +147,7 @@ func TestAccContentTypeResourceHigherPostActivationVersionIsAccepted(t *testing.
 			},
 			{
 				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/4"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeValidatedFieldsDir), ConfigVariables: variables,
 				Check: func(*terraform.State) error {
 					require.Equal(t, []contentTypeEvent{
 						{Operation: contentTypeOperationPut, Method: http.MethodPut, Path: "/spaces/space/environments/environment/content_types/higher-post-activation-version", Version: 6, VersionPresent: true},
@@ -159,7 +159,7 @@ func TestAccContentTypeResourceHigherPostActivationVersionIsAccepted(t *testing.
 			},
 			{
 				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/4"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeValidatedFieldsDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -180,13 +180,13 @@ func TestAccContentTypeResourceInitialActivationVersionMismatchRevokesAuthority(
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.activationVersionMismatch.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
 			},
 			{
@@ -197,7 +197,7 @@ func TestAccContentTypeResourceInitialActivationVersionMismatchRevokesAuthority(
 					}, handler.eventHistory())
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -220,7 +220,7 @@ func TestAccContentTypeResourceDoesNotActivateContradictoryDraftPutResponse(t *t
 		expectError      string
 	}{
 		"name": {
-			"testdata/TestAccContentTypeResourceUpdate/1", "testdata/TestAccContentTypeResourceUpdate/2",
+			contentTypeNameOnlyDir, contentTypeWithSlugDir,
 			func(response map[string]any) { response["name"] = "Contradictory" },
 			`Unexpected Contentful content type response`,
 		},
@@ -320,13 +320,13 @@ func TestAccContentTypeResourceRejectsContradictoryPutUpdateActivationPublicatio
 	variables := contentTypeActivationConfigVariables("contradictory-put-update-activation-publication")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
 			PreConfig: func() {
 				handler.resetRequestHistory()
 				handler.mutateActivationResponse = contentTypeResponseMutator(t, removeContentTypePublishedVersion)
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ExpectError: regexp.MustCompile(`Unexpected Contentful content type activation response`),
 		},
 		{
@@ -337,7 +337,7 @@ func TestAccContentTypeResourceRejectsContradictoryPutUpdateActivationPublicatio
 				}, handler.eventHistory())
 				handler.resetRequestHistory()
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 			}},
@@ -357,7 +357,7 @@ func TestAccContentTypeResourceNonAdvancingActivationResponseRevokesAuthority(t 
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
@@ -367,12 +367,12 @@ func TestAccContentTypeResourceNonAdvancingActivationResponseRevokesAuthority(t 
 						sys["publishedVersion"] = 3
 					})
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`current version must be greater than the published version`),
 			},
 			{
 				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},

@@ -32,7 +32,7 @@ func TestAccContentTypeResourceDraftRateLimitRetriesSameRequestBeforeActivation(
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: variables,
 			},
 			{
@@ -40,7 +40,7 @@ func TestAccContentTypeResourceDraftRateLimitRetriesSameRequestBeforeActivation(
 					handler.resetRequestHistory()
 					handler.rateLimitPut.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				Check: func(state *terraform.State) error {
 					raw := handler.rawRequestHistory()
@@ -57,7 +57,7 @@ func TestAccContentTypeResourceDraftRateLimitRetriesSameRequestBeforeActivation(
 			},
 			{
 				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -85,7 +85,7 @@ func TestAccContentTypeResourceActivationRateLimitRetriesSameVersion(t *testing.
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: variables,
 			},
 			{
@@ -93,7 +93,7 @@ func TestAccContentTypeResourceActivationRateLimitRetriesSameVersion(t *testing.
 					handler.resetRequestHistory()
 					handler.rateLimitActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				Check: func(state *terraform.State) error {
 					raw := handler.rawRequestHistory()
@@ -110,7 +110,7 @@ func TestAccContentTypeResourceActivationRateLimitRetriesSameVersion(t *testing.
 			},
 			{
 				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -134,7 +134,7 @@ func TestAccContentTypeResourceDraftPutRaceDoesNotRetryAgainstNewerVersion(t *te
 	tracedRace := make(chan error, 1)
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
 			PreConfig: func() {
 				handler.resetRequestHistory()
@@ -142,7 +142,7 @@ func TestAccContentTypeResourceDraftPutRaceDoesNotRetryAgainstNewerVersion(t *te
 					tracedRace <- putExternalContentTypeDraft(request, server, "draft-put-race", "External racing draft", "Must not be overwritten or activated")
 				}
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ExpectError: regexp.MustCompile(`Failed to update content type`),
 		},
 		{
@@ -173,7 +173,7 @@ func TestAccContentTypeResourceDraftPutRaceDoesNotRetryAgainstNewerVersion(t *te
 				handler.beforePut = nil
 				handler.resetRequestHistory()
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			Check: contentTypeActivationRequestAndVersionsCheck(handler, 1, 1, []int64{4}),
 		},
 	}})
@@ -192,13 +192,13 @@ func TestAccContentTypeResourceChangedDraftVersionMismatchRevokesPendingAuthorit
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.failActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`Failed to activate content type`),
 			},
 			{
@@ -211,7 +211,7 @@ func TestAccContentTypeResourceChangedDraftVersionMismatchRevokesPendingAuthorit
 						)
 					}
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`VersionMismatch`),
 			},
 			{
@@ -228,7 +228,7 @@ func TestAccContentTypeResourceChangedDraftVersionMismatchRevokesPendingAuthorit
 					handler.beforePut = nil
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -251,7 +251,7 @@ func TestAccContentTypeResourceActivationRaceDoesNotPublishInterveningDraft(t *t
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: configVariables,
 			},
 			{
@@ -260,7 +260,7 @@ func TestAccContentTypeResourceActivationRaceDoesNotPublishInterveningDraft(t *t
 						raceSetupResult <- putExternalContentTypeDraft(request, server, "activation-race", "Racing external draft", "Must not be activated")
 					}
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to activate content type`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -284,7 +284,7 @@ func TestAccContentTypeResourceActivationRaceDoesNotPublishInterveningDraft(t *t
 					handler.beforeActivation = nil
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -343,7 +343,7 @@ func TestAccContentTypeResourceCreateRetriesRateLimit(t *testing.T) {
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: contentTypeActivationConfigVariables("create-rate-limit"),
 				Check: func(state *terraform.State) error {
 					raw := handler.rawRequestHistory()
@@ -377,7 +377,7 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: variables,
 			},
 			{
@@ -387,7 +387,7 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 					handler.activationVersionMismatch.Store(true)
 					handler.activationFailureReturned.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				ExpectError:     regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
 			},
@@ -402,7 +402,7 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 					require.Equal(t, raw[1], raw[2])
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{

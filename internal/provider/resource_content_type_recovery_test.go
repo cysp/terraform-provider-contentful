@@ -174,7 +174,7 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftWithoutRe
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(
@@ -189,7 +189,7 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftWithoutRe
 					handler.resetRequestHistory()
 					handler.failActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to activate content type`),
 			},
@@ -241,7 +241,7 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftWithoutRe
 					handler.failActivation.Store(false)
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -285,13 +285,13 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftAfterRefr
 	variables := contentTypeActivationConfigVariables("update-activation-refresh-recovery")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
 			PreConfig: func() {
 				handler.resetRequestHistory()
 				handler.failActivation.Store(true)
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ExpectError: regexp.MustCompile(`Failed to activate content type`),
 		},
 		{
@@ -301,7 +301,7 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftAfterRefr
 				handler.failActivation.Store(false)
 				handler.resetRequestHistory()
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
 				plancheck.ExpectUnknownValue("contentful_content_type.test", tfjsonpath.New("published_version")),
@@ -312,7 +312,7 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftAfterRefr
 			Check: contentTypeActivationRequestAndVersionsCheck(handler, 0, 1, []int64{3}),
 		},
 		{
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 			}},
@@ -330,13 +330,13 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationAfterRefre
 	variables := contentTypeActivationConfigVariables("activation-external-advance-refresh")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
-		{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
 			PreConfig: func() {
 				handler.resetRequestHistory()
 				handler.failActivation.Store(true)
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ExpectError: regexp.MustCompile(`Failed to activate content type`),
 		},
 		{
@@ -345,7 +345,7 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationAfterRefre
 				putIdenticalExternalContentTypeDraft(t, server, "activation-external-advance-refresh", 3)
 				handler.resetRequestHistory()
 			},
-			ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 			}},
@@ -366,13 +366,13 @@ func TestAccContentTypeResourcePublicationTupleChangeAtMarkedVersionRevokesAutho
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: cliOptions,
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.failActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`Failed to activate content type`),
 			},
 			{
@@ -381,7 +381,7 @@ func TestAccContentTypeResourcePublicationTupleChangeAtMarkedVersionRevokesAutho
 					handler.mutateReadResponse = contentTypeResponseMutator(t, removeContentTypePublishedVersion)
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -396,7 +396,7 @@ func TestAccContentTypeResourcePublicationTupleChangeAtMarkedVersionRevokesAutho
 
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -418,13 +418,13 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationWithoutRef
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.failActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`Failed to activate content type`),
 			},
 			{
@@ -433,7 +433,7 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationWithoutRef
 					putIdenticalExternalContentTypeDraft(t, server, "activation-external-advance-no-refresh", 3)
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
 				}},
@@ -445,7 +445,7 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationWithoutRef
 					require.Equal(t, []int64{3}, handler.activationVersionHistory())
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -468,13 +468,13 @@ func TestAccContentTypeResourceExternalActivationOfMarkedDraftClearsRecovery(t *
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: additionalCLIOptions,
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.failActivation.Store(true)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`Failed to activate content type`),
 			},
 			{
@@ -489,7 +489,7 @@ func TestAccContentTypeResourceExternalActivationOfMarkedDraftClearsRecovery(t *
 
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -504,7 +504,7 @@ func TestAccContentTypeResourceExternalActivationOfMarkedDraftClearsRecovery(t *
 
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
@@ -526,7 +526,7 @@ func TestAccContentTypeResourceAmbiguousUpdateActivationReconcilesByRead(t *test
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"),
+				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(
@@ -542,7 +542,7 @@ func TestAccContentTypeResourceAmbiguousUpdateActivationReconcilesByRead(t *test
 					handler.resetRequestHistory()
 					handler.activationFailureAfterSuccessStatus.Store(http.StatusBadGateway)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to activate content type`),
 			},
@@ -554,7 +554,7 @@ func TestAccContentTypeResourceAmbiguousUpdateActivationReconcilesByRead(t *test
 
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -576,7 +576,7 @@ func TestAccContentTypeResourceAmbiguousUpdateActivationReconcilesByRead(t *test
 				Check: contentTypeActivationRequestAndVersionsCheck(handler, 0, 0, nil),
 			},
 			{
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"),
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -601,13 +601,13 @@ func TestAccContentTypeResourceRefreshDisabledRecoveryAfterCommittedActivationDo
 	testAccMockedResource(t, handler, resource.TestCase{
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 		Steps: []resource.TestStep{
-			{ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/1"), ConfigVariables: variables},
+			{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.activationFailureAfterSuccessStatus.Store(http.StatusBadGateway)
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`Failed to activate content type`),
 			},
 			{
@@ -616,7 +616,7 @@ func TestAccContentTypeResourceRefreshDisabledRecoveryAfterCommittedActivationDo
 					require.Equal(t, []int64{3}, handler.activationVersionHistory())
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
 				}},
@@ -633,7 +633,7 @@ func TestAccContentTypeResourceRefreshDisabledRecoveryAfterCommittedActivationDo
 					}}, handler.eventHistory(), "recovery must use the marked version exactly once and never repeat the draft PUT")
 					handler.resetRequestHistory()
 				},
-				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdate/2"), ConfigVariables: variables,
+				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 				}},
