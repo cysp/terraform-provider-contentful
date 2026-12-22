@@ -20,25 +20,18 @@ func (m *SpaceEnablementsModel) ToSpaceEnablementData(_ context.Context, config 
 		return cm.SpaceEnablementData{}, diags
 	}
 
-	fields := cm.SpaceEnablementData{}
-
-	setOptSpaceEnablementFieldFromBoolValue(&fields.CrossSpaceLinks, m.CrossSpaceLinks)
-	setOptSpaceEnablementFieldFromBoolValue(&fields.SpaceTemplates, m.SpaceTemplates)
-	setOptSpaceEnablementFieldFromBoolValue(&fields.StudioExperiences, m.StudioExperiences)
-	setOptSpaceEnablementFieldFromBoolValue(&fields.SuggestConcepts, m.SuggestConcepts)
-
-	return fields, diags
+	return cm.SpaceEnablementData{
+		CrossSpaceLinks:   optSpaceEnablementFieldFromBoolValue(m.CrossSpaceLinks),
+		SpaceTemplates:    optSpaceEnablementFieldFromBoolValue(m.SpaceTemplates),
+		StudioExperiences: optSpaceEnablementFieldFromBoolValue(m.StudioExperiences),
+		SuggestConcepts:   optSpaceEnablementFieldFromBoolValue(m.SuggestConcepts),
+	}, diags
 }
 
-func setOptSpaceEnablementFieldFromBoolValue(field *cm.OptSpaceEnablementField, value types.Bool) {
-	switch {
-	case !value.IsUnknown() && !value.IsNull():
-		field.SetTo(cm.SpaceEnablementField{
-			Enabled: value.ValueBool(),
-		})
-	default:
-		// Omit null and unknown values. Configured attributes with unknown
-		// planned values were rejected before conversion.
-		field.Reset()
+func optSpaceEnablementFieldFromBoolValue(value types.Bool) cm.OptSpaceEnablementField {
+	if value.IsNull() || value.IsUnknown() {
+		return cm.OptSpaceEnablementField{}
 	}
+
+	return cm.NewOptSpaceEnablementField(cm.SpaceEnablementField{Enabled: value.ValueBool()})
 }
