@@ -73,6 +73,7 @@ func TestAccTagResourceImportNotFound(t *testing.T) {
 		"environment_id": config.StringVariable("test"),
 		"tag_id":         config.StringVariable("nonexistent"),
 		"name":           config.StringVariable("Missing"),
+		"visibility":     config.StringVariable("private"),
 	}
 
 	tagConfig := config.StaticDirectory("testdata/tag_resource")
