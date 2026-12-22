@@ -263,6 +263,12 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 	server.SetEditorInterface("0p38pssr0fi3", "test", "author", cm.EditorInterfaceData{})
 
 	initialConfig := config.StaticDirectory("testdata/TestAccEditorInterfaceResourceUpdate/1")
+	sidebarConfig := config.StaticDirectory("testdata/TestAccEditorInterfaceResourceUpdate/3")
+
+	initialSettings := maps.Clone(configVariables)
+	initialSettings["sidebar_settings"] = config.MapVariable(map[string]config.Variable{"foo": config.StringVariable("bar")})
+	updatedSettings := maps.Clone(configVariables)
+	updatedSettings["sidebar_settings"] = config.MapVariable(map[string]config.Variable{"bar": config.StringVariable("baz")})
 
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
@@ -281,12 +287,12 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 				ImportStatePersist: true,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
-				ConfigVariables: configVariables,
+				ConfigDirectory: sidebarConfig,
+				ConfigVariables: initialSettings,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
-				ConfigVariables: configVariables,
+				ConfigDirectory: sidebarConfig,
+				ConfigVariables: updatedSettings,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),

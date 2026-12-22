@@ -10,3 +10,7 @@ variable "environment_id" {
 variable "content_type_id" {
   type = string
 }
+
+variable "sidebar_settings" {
+  type = map(string)
+}
