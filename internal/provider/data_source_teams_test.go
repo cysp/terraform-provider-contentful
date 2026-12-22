@@ -46,7 +46,7 @@ func TestAccTeamsDataSourceRead(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/teams_data_source"),
 				ConfigVariables: config.Variables{
 					"organization_id": config.StringVariable(organizationID),
 				},
@@ -73,7 +73,7 @@ func TestAccTeamsDataSourceEmpty(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/teams_data_source"),
 				ConfigVariables: config.Variables{
 					"organization_id": config.StringVariable(organizationID),
 				},
@@ -148,7 +148,7 @@ func TestAccTeamsDataSourcePagination(t *testing.T) {
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/teams_data_source"),
 				ConfigVariables: config.Variables{
 					"organization_id": config.StringVariable(organizationID),
 				},
@@ -190,7 +190,7 @@ func TestAccTeamsDataSourceAPIError(t *testing.T) {
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/teams_data_source"),
 				ConfigVariables: config.Variables{
 					"organization_id": config.StringVariable("2zuSjSO4A0e6GKBrhJRe2m"),
 				},
@@ -234,7 +234,7 @@ func TestAccTeamsDataSourcePaginationWithoutTotal(t *testing.T) {
 	testAccMockedResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/teams_data_source"),
 				ConfigVariables: config.Variables{
 					"organization_id": config.StringVariable("organization-id"),
 				},

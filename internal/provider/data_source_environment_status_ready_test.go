@@ -84,7 +84,7 @@ func TestAccEnvironmentStatusReadyDataSourceRead(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/environment_status_ready_data_source"),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.contentful_environment_status_ready.test", tfjsonpath.New("id"), knownvalue.StringExact("0p38pssr0fi3/master")),
@@ -114,7 +114,7 @@ func TestAccEnvironmentStatusReadyDataSourcePolling(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/environment_status_ready_data_source"),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.contentful_environment_status_ready.test", tfjsonpath.New("id"), knownvalue.StringExact("space-id/environment-id")),
@@ -135,6 +135,17 @@ func TestAccEnvironmentStatusReadyDataSourcePolling(t *testing.T) {
 	}
 }
 
+const environmentStatusReadyShortTimeoutConfig = `
+data "contentful_environment_status_ready" "test" {
+  space_id       = "space-id"
+  environment_id = "environment-id"
+
+  timeouts = {
+    read = "100ms"
+  }
+}
+`
+
 func TestAccEnvironmentStatusReadyDataSourceFailedStopsImmediately(t *testing.T) {
 	t.Parallel()
 
@@ -147,16 +158,7 @@ func TestAccEnvironmentStatusReadyDataSourceFailedStopsImmediately(t *testing.T)
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				Config: `
-data "contentful_environment_status_ready" "test" {
-  space_id       = "space-id"
-  environment_id = "environment-id"
-
-  timeouts = {
-    read = "100ms"
-  }
-}
-`,
+				Config:      environmentStatusReadyShortTimeoutConfig,
 				ExpectError: regexp.MustCompile(`Contentful environment failed to become ready`),
 			},
 		},
@@ -177,16 +179,7 @@ func TestAccEnvironmentStatusReadyDataSourceInProgressTimesOut(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				Config: `
-data "contentful_environment_status_ready" "test" {
-  space_id       = "space-id"
-  environment_id = "environment-id"
-
-  timeouts = {
-    read = "100ms"
-  }
-}
-`,
+				Config:      environmentStatusReadyShortTimeoutConfig,
 				ExpectError: regexp.MustCompile(`Timed out waiting for environment to become ready`),
 			},
 		},
@@ -209,7 +202,7 @@ func TestAccEnvironmentStatusReadyDataSourceNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/environment_status_ready_data_source"),
 				ConfigVariables: configVariables,
 				ExpectError:     regexp.MustCompile(`Failed to read environment`),
 			},
