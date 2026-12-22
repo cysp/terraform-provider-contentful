@@ -125,13 +125,13 @@ func TestAccWebhookResourceImport(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    config.StaticDirectory("testdata/webhook_resource/import"),
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory:  config.TestNameDirectory(),
+				ConfigDirectory:  config.StaticDirectory("testdata/webhook_resource/import"),
 				ConfigVariables:  configVariables,
 				ResourceName:     "contentful_webhook.test",
 				ImportState:      true,
@@ -458,13 +458,13 @@ func TestAccWebhookResourceImportNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    config.StaticDirectory("testdata/webhook_resource/import"),
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/webhook_resource/import"),
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_webhook.test",
 				ImportState:     true,
