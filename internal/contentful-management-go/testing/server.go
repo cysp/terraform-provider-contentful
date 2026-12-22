@@ -37,15 +37,10 @@ func NewContentfulManagementServer(opts ...ServerOption) (*Server, error) {
 		return nil, fmt.Errorf("%w", err)
 	}
 
-	var rateLimiter *secondRateLimiter
-	if cfg.rateLimitPerSecond > 0 {
-		rateLimiter = newSecondRateLimiter(cfg.rateLimitPerSecond, cfg.rateLimitNow)
-	}
-
 	return &Server{
 		server:      server,
 		h:           handler,
-		rateLimiter: rateLimiter,
+		rateLimiter: newSecondRateLimiter(cfg.rateLimitPerSecond, cfg.rateLimitNow),
 	}, nil
 }
 
@@ -54,7 +49,7 @@ func (s *Server) Handler() *Handler {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	limitState := s.currentRateLimitState()
+	limitState := s.rateLimiter.currentRateLimitState()
 	limitState.writeHeaders(w.Header())
 
 	if !limitState.allowed {
