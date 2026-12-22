@@ -24,8 +24,6 @@ resource "contentful_editor_interface" "test" {
   sidebar = [{
     widget_namespace = "app"
     widget_id        = "1WkQ2J9LERPtbMTdUfSHka"
-    settings = jsonencode({
-      foo = "bar"
-    })
+    settings         = jsonencode(var.sidebar_settings)
   }]
 }
