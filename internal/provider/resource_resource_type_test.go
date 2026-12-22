@@ -49,7 +49,7 @@ func TestAccResourceTypeResourceLifecycle(t *testing.T) {
 		},
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/resource_type/title_only"),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_resource_type.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id/resource-provider:test")),
@@ -57,7 +57,7 @@ func TestAccResourceTypeResourceLifecycle(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory:  config.TestStepDirectory(),
+				ConfigDirectory:  config.StaticDirectory("testdata/resource_type/expanded_mapping"),
 				ConfigVariables:  configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_resource_type.test", plancheck.ResourceActionUpdate)}},
 				ConfigStateChecks: []statecheck.StateCheck{
@@ -96,14 +96,14 @@ func TestAccResourceTypeResourceImport(t *testing.T) {
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/resource_type/title_only"),
 				ConfigVariables: configVariables,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_resource_type.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id/resource-provider:test")),
 				},
 			},
 			{
-				ConfigDirectory:   config.TestNameDirectory(),
+				ConfigDirectory:   config.StaticDirectory("testdata/resource_type/title_only"),
 				ConfigVariables:   configVariables,
 				ImportState:       true,
 				ImportStateVerify: true,
