@@ -49,7 +49,7 @@ func TestAccSpaceEnablementsResourceImport(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:  config.TestNameDirectory(),
+				ConfigDirectory:  config.StaticDirectory("testdata/space_enablements_resource/minimal"),
 				ConfigVariables:  configVariables,
 				ResourceName:     "contentful_space_enablements.test",
 				ImportState:      true,
@@ -341,7 +341,7 @@ func TestAccSpaceEnablementsResourceImportNotFound(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/space_enablements_resource/minimal"),
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_space_enablements.test",
 				ImportState:     true,
