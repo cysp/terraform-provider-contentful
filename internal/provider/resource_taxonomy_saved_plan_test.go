@@ -116,6 +116,15 @@ func TestAccTaxonomySavedPlanPreservesIgnoredRelationshipDeletion(t *testing.T) 
 			}
 
 			run("plan", "-detailed-exitcode", "-input=false", "-no-color")
+
+			// Disable refresh so neither it nor a fallback GET can hide a lost recovery version.
+			recorder.reset()
+			run("destroy", "-refresh=false", "-auto-approve", "-input=false", "-no-color")
+			assert.Empty(t, recorder.matchingRequests(http.MethodGet, ""))
+
+			deletes := recorder.matchingRequests(http.MethodDelete, test.path)
+			require.Len(t, deletes, 1)
+			assert.Equal(t, "3", deletes[0].version)
 		})
 	}
 }
