@@ -283,6 +283,10 @@ resource "contentful_entry" "test" {
 func TestAccEntryResourceDeleted(t *testing.T) {
 	parallelWhenMocked(t)
 
+	singleConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/single")
+	duplicateConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/duplicate")
+	emptyConfig := config.StaticDirectory("testdata/TestAccEntryResourceDeleted/empty")
+
 	server := newTestCMAServer(t)
 
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
@@ -299,15 +303,15 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: duplicateConfig,
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: emptyConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -317,7 +321,7 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -326,7 +330,7 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: duplicateConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -336,7 +340,7 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -353,7 +357,7 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -368,7 +372,7 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: emptyConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
