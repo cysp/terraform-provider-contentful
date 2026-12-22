@@ -88,27 +88,18 @@ func (r *environmentAliasResource) Create(ctx context.Context, req resource.Crea
 		"err":      err,
 	})
 
-	var (
-		data    EnvironmentAliasModel
-		version int
-	)
-
-	switch response := response.(type) {
-	case *cm.EnvironmentAliasStatusCode:
-		data = NewEnvironmentAliasResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.EnvironmentAliasStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewEnvironmentAliasResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl // Keep the typed CMA request and state projection local to each resource.
@@ -208,24 +199,18 @@ func (r *environmentAliasResource) Update(ctx context.Context, req resource.Upda
 		"err":      err,
 	})
 
-	var data EnvironmentAliasModel
-
-	switch response := response.(type) {
-	case *cm.EnvironmentAliasStatusCode:
-		data = NewEnvironmentAliasResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.EnvironmentAliasStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewEnvironmentAliasResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl

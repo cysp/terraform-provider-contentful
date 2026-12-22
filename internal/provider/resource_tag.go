@@ -82,26 +82,18 @@ func (r *tagResource) Create(ctx context.Context, req resource.CreateRequest, re
 		"err":      err,
 	})
 
-	version := 1
-
-	var data TagModel
-
-	switch response := response.(type) {
-	case *cm.TagStatusCode:
-		data = NewTagResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.TagStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create tag", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTagResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, "tag", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "tag_id": params.TagID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, "tag", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "tag_id": params.TagID}, result.Response.Sys.Version)...)
 }
 
 func (r *tagResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -193,24 +185,18 @@ func (r *tagResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		"err":      err,
 	})
 
-	var data TagModel
-
-	switch response := response.(type) {
-	case *cm.TagStatusCode:
-		data = NewTagResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.TagStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update tag", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTagResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, "tag", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "tag_id": params.TagID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, tagIdentityAttributeNames(), &data, "tag", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "tag_id": params.TagID}, result.Response.Sys.Version)...)
 }
 
 func (r *tagResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

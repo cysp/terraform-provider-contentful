@@ -87,26 +87,18 @@ func (r *teamResource) Create(ctx context.Context, req resource.CreateRequest, r
 		"err":      err,
 	})
 
-	var version int
-
-	var data TeamModel
-
-	switch response := response.(type) {
-	case *cm.TeamStatusCode:
-		data = NewTeamResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.TeamStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create team", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTeamResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, "team", map[string]string{"organization_id": params.OrganizationID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, "team", map[string]string{"organization_id": params.OrganizationID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl
@@ -207,24 +199,18 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		"err":      err,
 	})
 
-	var data TeamModel
-
-	switch response := response.(type) {
-	case *cm.TeamStatusCode:
-		data = NewTeamResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.TeamStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update team", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewTeamResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, "team", map[string]string{"organization_id": params.OrganizationID, "team_id": params.TeamID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, teamIdentityAttributeNames(), &data, "team", map[string]string{"organization_id": params.OrganizationID, "team_id": params.TeamID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl
