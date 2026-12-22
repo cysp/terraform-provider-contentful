@@ -40,10 +40,10 @@ func TestPreparedTaxonomyConceptMutationUsesKnownPlanValuesWhenConfigOmitsCollec
 	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("parent")}, request.Broader)
 	assert.Equal(t, []cm.TaxonomyConceptLink{cm.NewTaxonomyConceptLink("related")}, request.Related)
 
-	// The create request includes every known list. An update skips unchanged relationships.
+	// Create sends every known collection. Update skips unchanged collections.
 	patch, patchDiags := prepared.PatchFromState(t.Context(), plan)
 	require.False(t, patchDiags.HasError(), patchDiags)
-	assert.Equal(t, []string{"/altLabels", "/hiddenLabels", "/notations"}, taxonomyPatchPaths(patch))
+	assert.Empty(t, patch)
 }
 
 func TestPreparedTaxonomyConceptSchemeMutationUsesKnownPlanValuesWhenConfigOmitsCollections(t *testing.T) {

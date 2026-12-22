@@ -47,7 +47,7 @@ func localizedStringAttribute(description string, required bool) schema.MapAttri
 	}
 }
 
-const taxonomyOptionalComputedCollectionDescription = "Omit this argument to use the value from Contentful. The provider still sends this collection if the plan retains it. A planned empty collection clears existing values."
+const taxonomyLabelMapDescription = "Omit this argument to use the labels from Contentful. An update replaces the whole map when its labels, their order, or the required locale entries change. Use `{}` to clear the labels."
 
 const taxonomyRelationshipDescription = "Omit this argument to use the IDs from Contentful. An update replaces the entire list only when the planned IDs or their order differ from prior state. Use `[]` to clear it."
 
@@ -71,7 +71,7 @@ func TaxonomyConceptResourceSchema(ctx context.Context) schema.Schema {
 	attributes["uri"] = schema.StringAttribute{Description: "Nonempty URI identifying the concept.", Optional: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}}
 	attributes["pref_label"] = localizedStringAttribute("Preferred labels keyed by locale code, for example `{ \"en-US\" = \"Furniture\" }`.", true)
 	attributes["alt_labels"] = schema.MapAttribute{
-		Description: "Alternative labels keyed by locale code, with a list of labels for each locale. " + taxonomyOptionalComputedCollectionDescription,
+		Description: "Alternative labels keyed by locale code, with a list of labels for each locale. " + taxonomyLabelMapDescription,
 		Optional:    true,
 		Computed:    true,
 		ElementType: types.ListType{ElemType: types.StringType},
@@ -81,7 +81,7 @@ func TaxonomyConceptResourceSchema(ctx context.Context) schema.Schema {
 		},
 	}
 	attributes["hidden_labels"] = schema.MapAttribute{
-		Description: "Hidden labels keyed by locale code, with a list of labels for each locale. " + taxonomyOptionalComputedCollectionDescription,
+		Description: "Hidden labels keyed by locale code, with a list of labels for each locale. " + taxonomyLabelMapDescription,
 		Optional:    true,
 		Computed:    true,
 		ElementType: types.ListType{ElemType: types.StringType},
@@ -91,7 +91,7 @@ func TaxonomyConceptResourceSchema(ctx context.Context) schema.Schema {
 		},
 	}
 
-	attributes["notations"] = optionalComputedStringList("Ordered notation values. " + taxonomyOptionalComputedCollectionDescription)
+	attributes["notations"] = optionalComputedStringList("Ordered notation values. Omit this argument to use the notations from Contentful. An update replaces the entire list only when the planned values or their order differ from prior state. Use `[]` to clear it.")
 	for name, description := range map[string]string{
 		"note": "Notes keyed by locale code.", "change_note": "Change notes keyed by locale code.", "definition": "Definitions keyed by locale code.",
 		"editorial_note": "Editorial notes keyed by locale code.", "example": "Examples keyed by locale code.", "history_note": "History notes keyed by locale code.", "scope_note": "Scope notes keyed by locale code.",

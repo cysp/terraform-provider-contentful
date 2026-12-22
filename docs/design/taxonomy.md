@@ -9,18 +9,18 @@ collections require a known, non-null plan. When configuration omits a
 collection and the plan is null or unknown, omit the request member. An
 unknown plan accepts the collection Contentful returns.
 
-Create sends every known, non-null collection. Update compares planned values
-with prior state when building the PATCH.
+Create sends every known, non-null collection. Update compares each planned
+collection with prior state, even when `ignore_changes` retains a value omitted
+from configuration. Skip unchanged collections. Send the entire changed list
+or map, preserving list order. Use `[]` or `{}` to clear existing values.
 
-- For `broader_concept_ids`, `related_concept_ids`, `concept_ids` and
-  `top_concept_ids`, compare each ordered list independently, even when
-  `ignore_changes` retains a value omitted from configuration. Skip unchanged
-  lists. Send the entire changed list, including `[]` to clear it.
-- For `alt_labels`, `hidden_labels` and `notations`, send a known, non-null
-  planned collection omitted from configuration even when it matches prior
-  state. The preferred-locale rules below also apply to label maps.
+For `alt_labels` and `hidden_labels`, compare both the Terraform maps under the
+preferred-locale rules below and their encoded request values. Adding an
+explicit empty list can change the Terraform map while encoding identically.
+Changing `pref_label` locales can change the encoded map even when the
+Terraform map stays empty.
 
-Check every known planned value against the response, including relationships
+Check every known planned value against the response, including collections
 omitted from the PATCH. If the response contradicts the plan, publish
 [recovery state](terraform-value-semantics.md#lifecycle-ownership-and-plan-consistency)
 and report the mismatch.
@@ -69,8 +69,10 @@ validation.
 ## Taxonomy optimistic version locking
 
 Taxonomy resources record Contentful `sys.version` in provider-private state,
-matching the provider's other versioned resources. Update sends the prior
-private-state value supplied at apply. Delete also sends that value when it is
+matching the provider's other versioned resources. An empty patch saves local
+changes such as timeouts without a request or version check. It retains the
+prior version until refresh. PATCH sends the prior private-state value
+supplied at apply. Delete also sends that value when it is
 present. A remote change for which CMA advances the resource's `sys.version` is
 therefore rejected instead of being overwritten. Create, Read, and Update store
 the integer version returned for a confirmed endpoint, including alongside
