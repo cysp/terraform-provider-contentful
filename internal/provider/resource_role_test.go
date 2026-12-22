@@ -70,16 +70,18 @@ func TestAccRoleResourceImportNotFound(t *testing.T) {
 		"space_id": config.StringVariable("0p38pssr0fi3"),
 	}
 
+	minimalConfig := config.StaticDirectory("testdata/role_resource/minimal")
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    config.TestNameDirectory(),
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_role.test",
 				ImportState:     true,
@@ -280,20 +282,20 @@ func TestAccRoleResourceDeleted(t *testing.T) {
 		"space_id": config.StringVariable("0p38pssr0fi3"),
 	}
 
-	singleConfig := config.StaticDirectory("testdata/TestAccRoleResourceDeleted/1")
+	minimalConfig := config.StaticDirectory("testdata/role_resource/minimal")
 
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: singleConfig,
+				ConfigDirectory: minimalConfig,
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: config.StaticDirectory("testdata/role_resource/import_duplicate"),
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:    singleConfig,
+				ConfigDirectory:    minimalConfig,
 				ConfigVariables:    configVariables,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
