@@ -280,10 +280,12 @@ func TestAccRoleResourceDeleted(t *testing.T) {
 		"space_id": config.StringVariable("0p38pssr0fi3"),
 	}
 
+	singleConfig := config.StaticDirectory("testdata/TestAccRoleResourceDeleted/1")
+
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
+				ConfigDirectory: singleConfig,
 				ConfigVariables: configVariables,
 			},
 			{
@@ -291,7 +293,7 @@ func TestAccRoleResourceDeleted(t *testing.T) {
 				ConfigVariables: configVariables,
 			},
 			{
-				ConfigDirectory:    config.TestStepDirectory(),
+				ConfigDirectory:    singleConfig,
 				ConfigVariables:    configVariables,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
