@@ -80,20 +80,35 @@ func TestAccTaxonomyConceptTimeoutUpdateSkipsIgnoredCollections(t *testing.T) {
 	assert.Empty(t, recorder.matchingRequests(http.MethodPatch, ""))
 	assert.Equal(t, []any{}, taxonomySavedPlanState(t, runtime).AttributeValues["notations"])
 
-	// A fresh plan picks up the new version and retains the external notation.
-	run("plan", "-detailed-exitcode", "-input=false", "-no-color")
+	assertLabelPatch := func(version string) {
+		t.Helper()
+
+		assert.Empty(t, recorder.matchingRequests(http.MethodGet, ""))
+		patches := recorder.matchingRequests(http.MethodPatch, "/taxonomy/concepts/furniture")
+		require.Len(t, patches, 1)
+		assert.Equal(t, version, patches[0].version)
+		assert.JSONEq(t, testJSON([]map[string]any{
+			{"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": "Seats"}},
+		}), string(patches[0].body))
+	}
+
+	// Skip refresh so it cannot restore a version lost during the timeout update.
+	run("plan", "-refresh=false", "-detailed-exitcode", "-input=false", "-no-color")
 	runtime.writeConfig(t, fmt.Sprintf(config, "Seats"))
+	recorder.reset()
+	run("plan", "-refresh=false", "-out=stale.tfplan", "-input=false", "-no-color")
+	output, err := runtime.run(t.Context(), "apply", "-input=false", "-no-color", "stale.tfplan")
+	require.Error(t, err, output)
+	assert.Contains(t, output, "VersionMismatch")
+	assertLabelPatch("1")
+
+	// A fresh plan picks up the new version and retains the external notation.
 	run("plan", "-out=label.tfplan", "-input=false", "-no-color")
 	recorder.reset()
 	run("apply", "-input=false", "-no-color", "label.tfplan")
-	assert.Empty(t, recorder.matchingRequests(http.MethodGet, ""))
-	patches := recorder.matchingRequests(http.MethodPatch, "/taxonomy/concepts/furniture")
-	require.Len(t, patches, 1)
-	assert.Equal(t, "2", patches[0].version)
-	assert.JSONEq(t, testJSON([]map[string]any{
-		{"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": "Seats"}},
-	}), string(patches[0].body))
+	assertLabelPatch("2")
 	assert.Equal(t, []any{"External"}, taxonomySavedPlanState(t, runtime).AttributeValues["notations"])
+	run("plan", "-detailed-exitcode", "-input=false", "-no-color")
 	run("destroy", "-refresh=false", "-auto-approve", "-input=false", "-no-color")
 }
 
