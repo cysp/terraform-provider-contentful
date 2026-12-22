@@ -5,8 +5,10 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -68,47 +70,7 @@ func (r *appDefinitionResourceTypeResource) Create(ctx context.Context, req reso
 
 	defer cancel()
 
-	params := cm.PutResourceTypeParams{
-		OrganizationID:  plan.OrganizationID.ValueString(),
-		AppDefinitionID: plan.AppDefinitionID.ValueString(),
-		ResourceTypeID:  plan.ResourceTypeID.ValueString(),
-	}
-
-	request, requestDiags := plan.ToResourceTypeData(ctx, path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutResourceType(ctx, &request, params)
-
-	tflog.Info(ctx, "resource_type.create", map[string]any{
-		"params":   params,
-		"request":  request,
-		"response": response,
-		"err":      err,
-	})
-
-	var data ResourceTypeModel
-
-	switch response := response.(type) {
-	case *cm.ResourceTypeStatusCode:
-		data = NewResourceTypeResourceModelFromResponse(response.Response)
-
-	default:
-		resp.Diagnostics.AddError("Failed to create resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	data.Timeouts = plan.Timeouts
-
-	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, resourceTypeIdentityAttributeNames(), &data, "resource type", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID, "resource_type_id": params.ResourceTypeID})
-	resp.Diagnostics.Append(stateDiags...)
-	resp.Diagnostics.Append(identityDiags...)
+	resp.Diagnostics.Append(r.put(ctx, plan, "create", resp.Identity, &resp.State)...)
 }
 
 func (r *appDefinitionResourceTypeResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -191,47 +153,7 @@ func (r *appDefinitionResourceTypeResource) Update(ctx context.Context, req reso
 
 	defer cancel()
 
-	params := cm.PutResourceTypeParams{
-		OrganizationID:  plan.OrganizationID.ValueString(),
-		AppDefinitionID: plan.AppDefinitionID.ValueString(),
-		ResourceTypeID:  plan.ResourceTypeID.ValueString(),
-	}
-
-	request, requestDiags := plan.ToResourceTypeData(ctx, path.Empty())
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutResourceType(ctx, &request, params)
-
-	tflog.Info(ctx, "resource_type.update", map[string]any{
-		"params":   params,
-		"request":  request,
-		"response": response,
-		"err":      err,
-	})
-
-	var data ResourceTypeModel
-
-	switch response := response.(type) {
-	case *cm.ResourceTypeStatusCode:
-		data = NewResourceTypeResourceModelFromResponse(response.Response)
-
-	default:
-		resp.Diagnostics.AddError("Failed to update resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	data.Timeouts = plan.Timeouts
-
-	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, resourceTypeIdentityAttributeNames(), &data, "resource type", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID, "resource_type_id": params.ResourceTypeID})
-	resp.Diagnostics.Append(stateDiags...)
-	resp.Diagnostics.Append(identityDiags...)
+	resp.Diagnostics.Append(r.put(ctx, plan, "update", resp.Identity, &resp.State)...)
 }
 
 //nolint:dupl
@@ -279,4 +201,42 @@ func (r *appDefinitionResourceTypeResource) Delete(ctx context.Context, req reso
 
 		resp.Diagnostics.AddError("Failed to delete resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
 	}
+}
+
+func (r *appDefinitionResourceTypeResource) put(ctx context.Context, plan ResourceTypeModel, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {
+	params := cm.PutResourceTypeParams{
+		OrganizationID:  plan.OrganizationID.ValueString(),
+		AppDefinitionID: plan.AppDefinitionID.ValueString(),
+		ResourceTypeID:  plan.ResourceTypeID.ValueString(),
+	}
+
+	request, diags := plan.ToResourceTypeData(ctx, path.Empty())
+	if diags.HasError() {
+		return diags
+	}
+
+	response, err := r.providerData.client.PutResourceType(ctx, &request, params)
+
+	tflog.Info(ctx, "resource_type."+operation, map[string]any{
+		"params":   params,
+		"request":  request,
+		"response": response,
+		"err":      err,
+	})
+
+	result, ok := response.(*cm.ResourceTypeStatusCode)
+	if !ok {
+		diags.AddError("Failed to "+operation+" resource type definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
+
+		return diags
+	}
+
+	data := NewResourceTypeResourceModelFromResponse(result.Response)
+	data.Timeouts = plan.Timeouts
+
+	stateDiags, identityDiags := setResourceMutationState(ctx, identity, state, resourceTypeIdentityAttributeNames(), &data, "resource type", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID, "resource_type_id": params.ResourceTypeID})
+	diags.Append(stateDiags...)
+	diags.Append(identityDiags...)
+
+	return diags
 }
