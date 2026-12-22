@@ -1,19 +1,5 @@
 package cmtesting
 
-type ConstraintOptNil[T any] interface {
-	Get() (T, bool)
-	SetTo(value T)
-	Reset()
-}
-
-func convertOptNil[I any, O any](o ConstraintOptNil[O], i ConstraintOptNil[I], convert func(I) O) {
-	if value, ok := i.Get(); ok {
-		o.SetTo(convert(value))
-	} else {
-		o.Reset()
-	}
-}
-
 func convertSlice[I any, O any](i []I, convert func(I) O) []O {
 	if i == nil {
 		return nil
