@@ -18,21 +18,12 @@ func paginateContentfulCollectionItemsAsListResults[Item any](
 	buildResult func(item Item) list.ListResult,
 ) iter.Seq[list.ListResult] {
 	return func(yield func(list.ListResult) bool) {
-		var (
-			emitted int64
-			skip    int64
-		)
+		var skip int64
 
 		for {
 			limit := defaultPageLimit
-
 			if req.Limit > 0 {
-				remaining := req.Limit - emitted
-				if remaining <= 0 {
-					return
-				}
-
-				limit = min(limit, remaining)
+				limit = min(limit, req.Limit-skip)
 			}
 
 			collection, diagnostics := fetchPage(ctx, skip, limit)
@@ -48,16 +39,13 @@ func paginateContentfulCollectionItemsAsListResults[Item any](
 					return
 				}
 
-				emitted++
+				skip++
+				if req.Limit > 0 && skip >= req.Limit {
+					return
+				}
 			}
 
-			itemCount := int64(len(items))
-			if itemCount == 0 {
-				return
-			}
-
-			skip += itemCount
-			if total, ok := collection.GetTotal().Get(); ok && skip >= int64(total) {
+			if total, ok := collection.GetTotal().Get(); len(items) == 0 || (ok && skip >= int64(total)) {
 				return
 			}
 		}

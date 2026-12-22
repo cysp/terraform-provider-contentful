@@ -117,6 +117,43 @@ func TestPaginateContentfulCollectionItemsAsListResultsHonorsTerraformLimit(t *t
 	assert.Equal(t, []string{"1", "2"}, results)
 }
 
+func TestPaginateContentfulCollectionItemsAsListResultsStopsWithinOversizedPage(t *testing.T) {
+	t.Parallel()
+
+	var (
+		requests []testListParams
+		built    []int
+	)
+
+	results := collectTestListResults(t, paginateContentfulCollectionItemsAsListResults(
+		t.Context(),
+		list.ListRequest{Limit: 3},
+		func(_ context.Context, skip, limit int64) (contentfulCollection[int], diag.Diagnostics) {
+			requests = append(requests, testListParams{skip: skip, limit: limit})
+
+			switch skip {
+			case 0:
+				return testListCollection{items: []int{1, 2}}, nil
+			case 2:
+				return testListCollection{items: []int{3, 4}}, nil
+			default:
+				t.Fatalf("unexpected skip %d", skip)
+
+				return testListCollection{}, nil
+			}
+		},
+		func(item int) list.ListResult {
+			built = append(built, item)
+
+			return testListResult(item)
+		},
+	))
+
+	assert.Equal(t, []testListParams{{skip: 0, limit: 3}, {skip: 2, limit: 1}}, requests)
+	assert.Equal(t, []int{1, 2, 3}, built)
+	assert.Equal(t, []string{"1", "2", "3"}, results)
+}
+
 func TestPaginateContentfulCollectionItemsAsListResultsReturnsFetchDiagnostics(t *testing.T) {
 	t.Parallel()
 
