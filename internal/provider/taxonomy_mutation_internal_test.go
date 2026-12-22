@@ -171,6 +171,38 @@ func TestPreparedTaxonomyConceptSchemeMutationRejectsUnknownCollectionConfigurat
 	}
 }
 
+func TestTaxonomyMutationsRejectUnavailablePlansForConfiguredRelationships(t *testing.T) {
+	t.Parallel()
+
+	empty := types.ListValueMust(types.StringType, []attr.Value{})
+	concept := taxonomyConceptUpdatePlan()
+	concept.BroaderConceptIDs, concept.RelatedConceptIDs = empty, empty
+	scheme := taxonomyConceptSchemeUpdatePlan()
+	scheme.TopConceptIDs, scheme.ConceptIDs = empty, empty
+
+	for _, test := range []struct {
+		plan    types.List
+		summary string
+	}{
+		{types.ListUnknown(types.StringType), "Unknown planned value for configured attribute"},
+		{types.ListNull(types.StringType), "Unavailable planned value"},
+	} {
+		conceptPlan, schemePlan := concept, scheme
+		conceptPlan.BroaderConceptIDs, conceptPlan.RelatedConceptIDs = test.plan, test.plan
+		schemePlan.TopConceptIDs, schemePlan.ConceptIDs = test.plan, test.plan
+
+		_, conceptDiags := prepareTaxonomyConceptMutation(concept, conceptPlan)
+		_, schemeDiags := prepareTaxonomyConceptSchemeMutation(scheme, schemePlan)
+
+		assert.Equal(t, []string{"broader_concept_ids", "related_concept_ids"}, attributeDiagnosticPaths(t, conceptDiags))
+		assert.Equal(t, []string{"top_concept_ids", "concept_ids"}, attributeDiagnosticPaths(t, schemeDiags))
+
+		for _, diagnostic := range append(conceptDiags.Errors(), schemeDiags.Errors()...) {
+			assert.Equal(t, test.summary, diagnostic.Summary())
+		}
+	}
+}
+
 func TestPreparedTaxonomyConceptMutationAllowsUnknownComputedPlanWhenConfigOmitted(t *testing.T) {
 	t.Parallel()
 
