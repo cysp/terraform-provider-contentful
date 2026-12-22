@@ -39,15 +39,3 @@ func jsonValue(depth int) *rapid.Generator[any] {
 		rapid.Map(rapid.MapOfN(rapid.StringN(0, 8, 24), child, 0, 3), func(value map[string]any) any { return value }),
 	)
 }
-
-func NormalizedJSONStringValue() *rapid.Generator[jsontypes.Normalized] {
-	return rapid.Map(
-		rapid.Map(
-			rapid.String(),
-			func(value string) string {
-				bytes, _ := json.Marshal(value)
-				return string(bytes)
-			}),
-		jsontypes.NewNormalizedValue,
-	)
-}
