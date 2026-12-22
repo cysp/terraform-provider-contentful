@@ -77,8 +77,6 @@ func (r *deliveryAPIKeyResource) Create(ctx context.Context, req resource.Create
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.CreateDeliveryAPIKeyParams{
 		SpaceID: plan.SpaceID.ValueString(),
 	}
@@ -92,24 +90,18 @@ func (r *deliveryAPIKeyResource) Create(ctx context.Context, req resource.Create
 		"err": err,
 	})
 
-	var data DeliveryAPIKeyModel
-
-	switch response := response.(type) {
-	case *cm.ApiKeyStatusCode:
-		data = NewDeliveryAPIKeyResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.ApiKeyStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create delivery API key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewDeliveryAPIKeyResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, "delivery API key", map[string]string{"space_id": params.SpaceID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, "delivery API key", map[string]string{"space_id": params.SpaceID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl
@@ -228,24 +220,18 @@ func (r *deliveryAPIKeyResource) Update(ctx context.Context, req resource.Update
 		"err": err,
 	})
 
-	var data DeliveryAPIKeyModel
-
-	switch response := response.(type) {
-	case *cm.ApiKeyStatusCode:
-		data = NewDeliveryAPIKeyResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.ApiKeyStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update delivery API key", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewDeliveryAPIKeyResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, "delivery API key", map[string]string{"space_id": params.SpaceID, "api_key_id": params.APIKeyID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, deliveryAPIKeyIdentityAttributeNames(), &data, "delivery API key", map[string]string{"space_id": params.SpaceID, "api_key_id": params.APIKeyID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl

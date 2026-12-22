@@ -65,8 +65,6 @@ func (r *environmentResource) Create(ctx context.Context, req resource.CreateReq
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.CreateOrUpdateEnvironmentParams{
 		SpaceID:       plan.SpaceID.ValueString(),
 		EnvironmentID: plan.EnvironmentID.ValueString(),
@@ -93,25 +91,19 @@ func (r *environmentResource) Create(ctx context.Context, req resource.CreateReq
 		"err":      err,
 	})
 
-	var data EnvironmentModel
-
-	switch response := response.(type) {
-	case *cm.EnvironmentStatusCode:
-		data = NewEnvironmentResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.EnvironmentStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewEnvironmentResourceModelFromResponse(result.Response)
 
 	data.Timeouts = plan.Timeouts
 	data.SourceEnvironmentID = plan.SourceEnvironmentID
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, "environment", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, "environment", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID}, result.Response.Sys.Version)...)
 }
 
 func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -226,25 +218,19 @@ func (r *environmentResource) Update(ctx context.Context, req resource.UpdateReq
 		"err":      err,
 	})
 
-	var data EnvironmentModel
-
-	switch response := response.(type) {
-	case *cm.EnvironmentStatusCode:
-		data = NewEnvironmentResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.EnvironmentStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	data := NewEnvironmentResourceModelFromResponse(result.Response)
 
 	data.Timeouts = plan.Timeouts
 	data.SourceEnvironmentID = plan.SourceEnvironmentID
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, "environment", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentIdentityAttributeNames(), &data, "environment", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID}, result.Response.Sys.Version)...)
 }
 
 //nolint:dupl

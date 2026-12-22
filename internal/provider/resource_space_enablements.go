@@ -76,11 +76,9 @@ func (r *spaceEnablementsResource) Create(ctx context.Context, req resource.Crea
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.PutSpaceEnablementsParams{
 		SpaceID:            plan.SpaceID.ValueString(),
-		XContentfulVersion: version,
+		XContentfulVersion: 1,
 	}
 
 	response, err := r.providerData.client.PutSpaceEnablements(ctx, &request, params)
@@ -92,24 +90,18 @@ func (r *spaceEnablementsResource) Create(ctx context.Context, req resource.Crea
 		"err":      err,
 	})
 
-	var data SpaceEnablementsModel
-
-	switch response := response.(type) {
-	case *cm.SpaceEnablementStatusCode:
-		data = NewSpaceEnablementsResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.SpaceEnablementStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewSpaceEnablementsResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, "space enablements", map[string]string{"space_id": params.SpaceID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, "space enablements", map[string]string{"space_id": params.SpaceID}, result.Response.Sys.Version)...)
 }
 
 func (r *spaceEnablementsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -225,24 +217,18 @@ func (r *spaceEnablementsResource) Update(ctx context.Context, req resource.Upda
 		"err":      err,
 	})
 
-	var data SpaceEnablementsModel
-
-	switch response := response.(type) {
-	case *cm.SpaceEnablementStatusCode:
-		data = NewSpaceEnablementsResourceModelFromResponse(response.Response)
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.SpaceEnablementStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewSpaceEnablementsResourceModelFromResponse(result.Response)
+
 	data.Timeouts = plan.Timeouts
 
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, "space enablements", map[string]string{"space_id": params.SpaceID}, version)...)
+	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, spaceEnablementsIdentityAttributeNames(), &data, "space enablements", map[string]string{"space_id": params.SpaceID}, result.Response.Sys.Version)...)
 }
 
 func (r *spaceEnablementsResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
