@@ -73,15 +73,13 @@ func (model AppDefinitionParameter) ToAppDefinitionParameter(parameterPath path.
 		parameter.Default = jx.Raw(model.Default.ValueString())
 	}
 
-	options, optionsSet, optionsDiags := appDefinitionParameterOptionsToRequest(
+	options, optionsDiags := appDefinitionParameterOptionsToRequest(
 		parameterPath.AtName("options"),
 		model.Options,
 	)
 	diags.Append(optionsDiags...)
 
-	if optionsSet {
-		parameter.Options = options
-	}
+	parameter.Options = options
 
 	if model.Labels != nil {
 		parameter.Labels.SetTo(cm.AppDefinitionParameterLabels{
@@ -98,7 +96,7 @@ func (model AppDefinitionParameter) ToAppDefinitionParameter(parameterPath path.
 	return parameter, diags
 }
 
-func appDefinitionParameterOptionsToRequest(valuePath path.Path, value TypedList[jsontypes.Normalized]) ([]jx.Raw, bool, diag.Diagnostics) {
+func appDefinitionParameterOptionsToRequest(valuePath path.Path, value TypedList[jsontypes.Normalized]) ([]jx.Raw, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	switch {
@@ -109,9 +107,9 @@ func appDefinitionParameterOptionsToRequest(valuePath path.Path, value TypedList
 			"Parameter options must be known before they can be sent to Contentful.",
 		)
 
-		return nil, false, diags
+		return nil, diags
 	case value.IsNull():
-		return nil, false, diags
+		return nil, diags
 	}
 
 	options := make([]jx.Raw, 0, len(value.Elements()))
@@ -138,8 +136,8 @@ func appDefinitionParameterOptionsToRequest(valuePath path.Path, value TypedList
 	}
 
 	if diags.HasError() {
-		return nil, false, diags
+		return nil, diags
 	}
 
-	return options, true, diags
+	return options, diags
 }
