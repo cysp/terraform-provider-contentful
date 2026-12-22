@@ -15,7 +15,7 @@ type Handler struct {
 	spaces  map[string]*cm.Space
 	locales cm.SpaceEnvironmentMap[*cm.Locale]
 
-	teams OrganizationMap[*cm.Team]
+	teams cm.OrganizationMap[*cm.Team]
 
 	teamSpaceMemberships cm.SpaceMap[*cm.TeamSpaceMembership]
 
@@ -56,8 +56,8 @@ type Handler struct {
 
 	tags cm.SpaceEnvironmentMap[*cm.Tag]
 
-	taxonomyConcepts       OrganizationMap[*cm.TaxonomyConcept]
-	taxonomyConceptSchemes OrganizationMap[*cm.TaxonomyConceptScheme]
+	taxonomyConcepts       cm.OrganizationMap[*cm.TaxonomyConcept]
+	taxonomyConceptSchemes cm.OrganizationMap[*cm.TaxonomyConceptScheme]
 
 	webhookDefinitions    cm.SpaceMap[*cm.WebhookDefinition]
 	webhookSigningSecrets map[string]cm.WebhookSigningSecret

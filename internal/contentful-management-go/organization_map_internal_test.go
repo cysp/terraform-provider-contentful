@@ -1,4 +1,4 @@
-package cmtesting
+package contentfulmanagement
 
 import (
 	"testing"

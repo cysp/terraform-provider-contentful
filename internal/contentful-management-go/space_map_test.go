@@ -13,6 +13,7 @@ func TestSpaceMapZeroValue(t *testing.T) {
 	var store cm.SpaceMap[int]
 
 	assert.Zero(t, store.Get("missing-space", "missing-object"))
+	assert.Equal(t, []int{}, store.List("missing-space"))
 	assert.NotPanics(t, func() {
 		store.Delete("missing-space", "missing-object")
 	})
@@ -30,6 +31,7 @@ func TestSpaceMapScopesValues(t *testing.T) {
 	store.Set("space-one", "second", "two")
 	store.Set("space-two", "first", "three")
 
+	assert.ElementsMatch(t, []string{"one", "two"}, store.List("space-one"))
 	assert.Equal(t, "one", store.Get("space-one", "first"))
 	assert.Equal(t, "two", store.Get("space-one", "second"))
 	assert.Equal(t, "three", store.Get("space-two", "first"))

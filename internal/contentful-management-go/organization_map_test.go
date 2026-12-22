@@ -1,19 +1,19 @@
-package cmtesting_test
+package contentfulmanagement_test
 
 import (
 	"testing"
 
-	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
+	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestOrganizationMapZeroValue(t *testing.T) {
 	t.Parallel()
 
-	var store cmt.OrganizationMap[int]
+	var store cm.OrganizationMap[int]
 
 	assert.Zero(t, store.Get("missing-organization", "missing-object"))
-	assert.Empty(t, store.Values("missing-organization"))
+	assert.Equal(t, []int{}, store.Values("missing-organization"))
 	assert.NotPanics(t, func() {
 		store.Delete("missing-organization", "missing-object")
 	})
@@ -27,7 +27,7 @@ func TestOrganizationMapZeroValue(t *testing.T) {
 func TestOrganizationMapScopesValues(t *testing.T) {
 	t.Parallel()
 
-	var store cmt.OrganizationMap[string]
+	var store cm.OrganizationMap[string]
 	store.Set("organization-one", "first", "one")
 	store.Set("organization-one", "second", "two")
 	store.Set("organization-two", "first", "three")
