@@ -15,6 +15,5 @@ variable "name" {
 }
 
 variable "visibility" {
-  type    = string
-  default = "private"
+  type = string
 }

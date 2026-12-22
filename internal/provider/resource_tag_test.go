@@ -108,20 +108,19 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 
 	tagID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
 
-	configVariables := config.Variables{
+	initial := config.Variables{
 		"space_id":       config.StringVariable("0p38pssr0fi3"),
 		"environment_id": config.StringVariable("test"),
 		"tag_id":         config.StringVariable(tagID),
 		"name":           config.StringVariable(tagID),
+		"visibility":     config.StringVariable("private"),
 	}
 
-	configVariables1 := maps.Clone(configVariables)
+	renamed := maps.Clone(initial)
+	renamed["name"] = config.StringVariable(tagID + " (updated)")
 
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["name"] = config.StringVariable(tagID + " (updated)")
-
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["visibility"] = config.StringVariable("public")
+	publicTag := maps.Clone(initial)
+	publicTag["visibility"] = config.StringVariable("public")
 
 	tagConfig := config.StaticDirectory("testdata/tag_resource")
 
@@ -129,7 +128,7 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				ConfigDirectory: tagConfig,
-				ConfigVariables: configVariables1,
+				ConfigVariables: initial,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID)),
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("visibility"), knownvalue.StringExact("private")),
@@ -142,7 +141,7 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 			},
 			{
 				ConfigDirectory: tagConfig,
-				ConfigVariables: configVariables2,
+				ConfigVariables: renamed,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID+" (updated)")),
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("visibility"), knownvalue.StringExact("private")),
@@ -155,7 +154,7 @@ func TestAccTagResourceCreateUpdate(t *testing.T) {
 			},
 			{
 				ConfigDirectory: tagConfig,
-				ConfigVariables: configVariables3,
+				ConfigVariables: publicTag,
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("name"), knownvalue.StringExact(tagID)),
 					statecheck.ExpectKnownValue("contentful_tag.test", tfjsonpath.New("visibility"), knownvalue.StringExact("public")),
