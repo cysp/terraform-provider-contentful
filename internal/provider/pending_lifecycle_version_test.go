@@ -12,6 +12,51 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestReconcilePendingDraftForPlan(t *testing.T) {
+	t.Parallel()
+
+	const key = "pending_publication_version"
+
+	for name, test := range map[string]struct {
+		marker, version string
+		published       types.Int64
+		pending         bool
+		errorSummary    string
+	}{
+		"same draft":         {marker: "3", version: "3", published: types.Int64Value(1), pending: true},
+		"no marker":          {version: `"invalid"`},
+		"missing version":    {marker: "3"},
+		"superseded draft":   {marker: "3", version: "4"},
+		"already published":  {marker: "3", version: "3", published: types.Int64Value(3)},
+		"unreadable version": {marker: "3", version: `"invalid"`, errorSummary: "Failed to unmarshal value"},
+		"unreadable marker":  {marker: `"invalid"`, version: "3", errorSummary: "Failed to decode pending Entry publication"},
+		"nonpositive marker": {marker: "0", version: "0", errorSummary: "Invalid pending Entry publication"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			private := &testPrivateData{data: map[string][]byte{key: []byte(test.marker), "version": []byte(test.version)}}
+			pending, diags := reconcilePendingDraftForPlan(t.Context(), private, key, "Entry publication", test.published)
+
+			if test.errorSummary == "" {
+				require.Empty(t, diags)
+			} else {
+				require.Len(t, diags.Errors(), 1)
+				assert.Equal(t, test.errorSummary, diags.Errors()[0].Summary())
+			}
+
+			assert.Equal(t, test.pending, pending)
+			assert.Equal(t, test.version, string(private.data["version"]))
+
+			if test.pending {
+				assert.Equal(t, test.marker, string(private.data[key]))
+			} else {
+				assert.Empty(t, private.data[key])
+			}
+		})
+	}
+}
+
 func TestPendingLifecycleDraftMatchesCheckpoint(t *testing.T) {
 	t.Parallel()
 

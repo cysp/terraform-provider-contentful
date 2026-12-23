@@ -103,6 +103,32 @@ func clearPendingVersionUnlessRetryable(
 	return providerData.SetKey(ctx, key, nil)
 }
 
+// The Framework prepopulates ModifyPlanResponse.Private from the request.
+// Keep publication or activation pending only if the marker matches the
+// saved version and the prior published_version is consistent with that draft.
+func reconcilePendingDraftForPlan(
+	ctx context.Context,
+	private PrivateProviderData,
+	key, lifecycle string,
+	publishedVersion types.Int64,
+) (bool, diag.Diagnostics) {
+	version, pending, diags := optionalPendingLifecycleVersion(ctx, private, key, lifecycle)
+	if !pending {
+		return false, diags
+	}
+
+	pending, checkpointDiags := reconcilePendingLifecycleAuthorityCheckpoint(ctx, private, key, version)
+	diags.Append(checkpointDiags...)
+
+	if pending && !pendingLifecycleDraftIsValid(version, publishedVersion) {
+		diags.Append(private.SetKey(ctx, key, nil)...)
+
+		return false, diags
+	}
+
+	return pending, diags
+}
+
 func reconcilePendingLifecycleAuthorityCheckpoint(
 	ctx context.Context,
 	providerData PrivateProviderData,
