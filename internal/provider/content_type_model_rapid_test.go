@@ -53,7 +53,7 @@ func TestContentTypeModelRoundTrip(t *testing.T) {
 
 		contentType := cmt.NewContentTypeFromRequestFields(spaceID, environmentID, contentTypeID, request)
 
-		result, diags := NewContentTypeResourceModelFromResponse(ctx, contentType)
+		result, diags := NewContentTypeResourceModelFromResponse(contentType)
 		require.Empty(t, diags)
 
 		canonicalizeValidations := func(validations []jsontypes.Normalized) {

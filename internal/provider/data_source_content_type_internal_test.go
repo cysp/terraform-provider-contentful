@@ -312,7 +312,7 @@ func TestContentTypesDataSourceWarningPathUsesResponseOrder(t *testing.T) {
 			return &cm.ContentTypeCollection{Total: cm.NewOptInt(2), Items: []cm.ContentType{alpha}}, nil
 		},
 		func(index int, entity cm.ContentType) (ContentTypeDataSourceItemModel, diag.Diagnostics) {
-			return newContentTypeDataSourceItem(t.Context(), path.Root("content_types").AtListIndex(index), entity, "space", "master")
+			return newContentTypeDataSourceItem(path.Root("content_types").AtListIndex(index), entity, "space", "master")
 		},
 	)
 	assert.False(t, diagnostics.HasError())

@@ -81,7 +81,7 @@ func (d *contentTypeDataSource) Read(ctx context.Context, req datasource.ReadReq
 		return
 	}
 
-	item, diagnostics := newContentTypeDataSourceItem(ctx, path.Empty(), *entity, data.SpaceID.ValueString(), data.EnvironmentID.ValueString())
+	item, diagnostics := newContentTypeDataSourceItem(path.Empty(), *entity, data.SpaceID.ValueString(), data.EnvironmentID.ValueString())
 	resp.Diagnostics.Append(diagnostics...)
 
 	if resp.Diagnostics.HasError() {

@@ -33,7 +33,7 @@ func TestContentTypeResponseProjectionIncludesPublicationState(t *testing.T) {
 				contentType.Sys.PublishedVersion.SetTo(*test.publishedVersion)
 			}
 
-			model, diagnostics := NewContentTypeResourceModelFromResponse(t.Context(), contentType)
+			model, diagnostics := NewContentTypeResourceModelFromResponse(contentType)
 			require.False(t, diagnostics.HasError())
 			assert.Equal(t, test.expected, model.PublishedVersion)
 		})

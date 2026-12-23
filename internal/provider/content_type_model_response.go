@@ -1,8 +1,6 @@
 package provider
 
 import (
-	"context"
-
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -11,11 +9,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewContentTypeResourceModelFromResponse(ctx context.Context, contentType cm.ContentType) (ContentTypeModel, diag.Diagnostics) {
-	return newContentTypeResourceModelFromResponseAt(ctx, path.Empty(), contentType)
+func NewContentTypeResourceModelFromResponse(contentType cm.ContentType) (ContentTypeModel, diag.Diagnostics) {
+	return newContentTypeResourceModelFromResponseAt(path.Empty(), contentType)
 }
 
-func newContentTypeResourceModelFromResponseAt(ctx context.Context, root path.Path, contentType cm.ContentType) (ContentTypeModel, diag.Diagnostics) {
+func newContentTypeResourceModelFromResponseAt(root path.Path, contentType cm.ContentType) (ContentTypeModel, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	spaceID := contentType.Sys.Space.Sys.ID
@@ -39,10 +37,7 @@ func newContentTypeResourceModelFromResponseAt(ctx context.Context, root path.Pa
 		model.PublishedVersion = types.Int64Null()
 	}
 
-	fieldsList, fieldsListDiags := NewFieldsListFromResponse(ctx, root.AtName("fields"), contentType.Fields)
-	diags.Append(fieldsListDiags...)
-
-	model.Fields = fieldsList
+	model.Fields = NewFieldsListFromResponse(contentType.Fields)
 
 	metadata, metadataDiags := NewContentTypeMetadataFromResponse(root.AtName("metadata"), contentType.Metadata)
 	diags.Append(metadataDiags...)
@@ -58,8 +53,8 @@ func newContentTypeResourceModelFromResponseAt(ctx context.Context, root path.Pa
 // proven equivalent; this prevents a successful but contradictory CMA response
 // being hidden in Terraform state. A known effective Plan constrains taxonomy
 // even when configuration omitted it and planning preserved the prior value.
-func ProjectContentTypeMutationResponse(ctx context.Context, contentType cm.ContentType, plan ContentTypeModel) (ContentTypeModel, diag.Diagnostics, diag.Diagnostics, bool) {
-	data, responseDiags := NewContentTypeResourceModelFromResponse(ctx, contentType)
+func ProjectContentTypeMutationResponse(contentType cm.ContentType, plan ContentTypeModel) (ContentTypeModel, diag.Diagnostics, diag.Diagnostics, bool) {
+	data, responseDiags := NewContentTypeResourceModelFromResponse(contentType)
 
 	data.Timeouts = plan.Timeouts
 	if responseDiags.HasError() {
