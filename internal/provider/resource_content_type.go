@@ -142,23 +142,10 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 		return
 	}
 
-	pendingVersion, pending, pendingDiags := optionalPendingLifecycleVersion(
-		ctx, req.Private, contentTypePendingActivationVersionPrivateKey, "Content Type activation",
+	pending, pendingDiags := reconcilePendingDraftForPlan(
+		ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, "Content Type activation", state.PublishedVersion,
 	)
 	resp.Diagnostics.Append(pendingDiags...)
-
-	if pending {
-		pending, pendingDiags = reconcilePendingLifecycleAuthorityCheckpoint(
-			ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, pendingVersion,
-		)
-		resp.Diagnostics.Append(pendingDiags...)
-	}
-
-	if pending && !pendingLifecycleDraftIsValid(pendingVersion, state.PublishedVersion) {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
-
-		pending = false
-	}
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -167,18 +154,12 @@ func (r *contentTypeResource) ModifyPlan(ctx context.Context, req resource.Modif
 	plannedPublishedVersion := state.PublishedVersion
 
 	draftMutation := contentTypeDraftMutationRequired(configMetadata, plan, state)
-	if draftMutation || pending {
-		version, versionDiags := requiredPrivateVersion(ctx, req.Private)
+	if draftMutation && !pending {
+		_, versionDiags := requiredPrivateVersion(ctx, req.Private)
 		resp.Diagnostics.Append(versionDiags...)
 
 		if resp.Diagnostics.HasError() {
 			return
-		}
-
-		if pending && version != pendingVersion {
-			resp.Diagnostics.Append(resp.Private.SetKey(ctx, contentTypePendingActivationVersionPrivateKey, nil)...)
-
-			pending = false
 		}
 	}
 

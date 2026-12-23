@@ -74,23 +74,10 @@ func (r *entryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	draftMutation, draftMutationDiags := entryDraftMutationRequired(ctx, plan, state)
 	resp.Diagnostics.Append(draftMutationDiags...)
 
-	pendingVersion, pending, pendingDiags := optionalPendingLifecycleVersion(
-		ctx, req.Private, entryPendingPublicationVersionPrivateKey, "Entry publication",
+	pending, pendingDiags := reconcilePendingDraftForPlan(
+		ctx, resp.Private, entryPendingPublicationVersionPrivateKey, "Entry publication", state.PublishedVersion,
 	)
 	resp.Diagnostics.Append(pendingDiags...)
-
-	if pending {
-		pending, pendingDiags = reconcilePendingLifecycleAuthorityCheckpoint(
-			ctx, resp.Private, entryPendingPublicationVersionPrivateKey, pendingVersion,
-		)
-		resp.Diagnostics.Append(pendingDiags...)
-	}
-
-	if pending && validateEntryDraftResponse(pendingVersion, state.PublishedVersion).HasError() {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
-
-		pending = false
-	}
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -100,15 +87,9 @@ func (r *entryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 
-	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
-	resp.Diagnostics.Append(versionDiags...)
-
-	if pending && version != pendingVersion {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
-
-		if !draftMutation {
-			return
-		}
+	if !pending {
+		_, versionDiags := requiredPrivateVersion(ctx, req.Private)
+		resp.Diagnostics.Append(versionDiags...)
 	}
 
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("published_version"), types.Int64Unknown())...)
