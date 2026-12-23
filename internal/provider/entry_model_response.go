@@ -9,13 +9,10 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewEntryResourceModelFromResponse(ctx context.Context, entry cm.Entry) (EntryModel, diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewEntryResourceModelFromResponse(entry cm.Entry) EntryModel {
 	spaceID := entry.Sys.Space.Sys.ID
 	environmentID := entry.Sys.Environment.Sys.ID
 	contentTypeID := entry.Sys.ContentType.Sys.ID
@@ -31,22 +28,16 @@ func NewEntryResourceModelFromResponse(ctx context.Context, entry cm.Entry) (Ent
 		model.PublishedVersion = types.Int64Value(int64(publishedVersion))
 	}
 
-	fields, fieldsDiags := NewEntryFieldsFromResponse(ctx, path.Root("fields"), entry.Fields)
-	diags.Append(fieldsDiags...)
-
-	model.Fields = fields
-
+	model.Fields = NewEntryFieldsFromResponse(entry.Fields)
 	model.Metadata = NewEntryMetadataFromResponse(entry.Metadata)
 	model.Timeouts = TimeoutsNull()
 
-	return model, diags
+	return model
 }
 
-func NewEntryFieldsFromResponse(_ context.Context, _ path.Path, fields cm.OptEntryFields) (TypedMap[jsontypes.Normalized], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewEntryFieldsFromResponse(fields cm.OptEntryFields) TypedMap[jsontypes.Normalized] {
 	if !fields.IsSet() {
-		return NewTypedMapNull[jsontypes.Normalized](), diags
+		return NewTypedMapNull[jsontypes.Normalized]()
 	}
 
 	elements := map[string]jsontypes.Normalized{}
@@ -54,7 +45,7 @@ func NewEntryFieldsFromResponse(_ context.Context, _ path.Path, fields cm.OptEnt
 		elements[k] = NewNormalizedJSONValue(v)
 	}
 
-	return NewTypedMap(elements), diags
+	return NewTypedMap(elements)
 }
 
 func entryDraftMutationRequired(ctx context.Context, plan, state EntryModel) (bool, diag.Diagnostics) {

@@ -6,7 +6,6 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,9 +14,8 @@ import (
 func TestNewEntryFieldsFromResponsePreservesOmissionAsNull(t *testing.T) {
 	t.Parallel()
 
-	fields, diags := NewEntryFieldsFromResponse(t.Context(), path.Root("fields"), cm.OptEntryFields{})
+	fields := NewEntryFieldsFromResponse(cm.OptEntryFields{})
 
-	require.False(t, diags.HasError(), diags.Errors())
 	assert.True(t, fields.IsNull())
 	assert.False(t, fields.IsUnknown())
 	assert.Empty(t, fields.Elements())
@@ -26,11 +24,10 @@ func TestNewEntryFieldsFromResponsePreservesOmissionAsNull(t *testing.T) {
 func TestNewEntryFieldsFromResponsePreservesKnownJSONNull(t *testing.T) {
 	t.Parallel()
 
-	fields, diags := NewEntryFieldsFromResponse(t.Context(), path.Root("fields"), cm.NewOptEntryFields(cm.EntryFields{
+	fields := NewEntryFieldsFromResponse(cm.NewOptEntryFields(cm.EntryFields{
 		"optional": jx.Raw(testJSON(nil)),
 	}))
 
-	require.False(t, diags.HasError(), diags.Errors())
 	require.False(t, fields.IsNull())
 	require.Contains(t, fields.Elements(), "optional")
 	assert.False(t, fields.Elements()["optional"].IsNull())

@@ -214,13 +214,7 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 
-	data, responseModelDiags := NewEntryResourceModelFromResponse(ctx, *result)
-	resp.Diagnostics.Append(responseModelDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
+	data := NewEntryResourceModelFromResponse(*result)
 	data.Timeouts = state.Timeouts
 	data.Fields = mergeEntryResponseFieldsWithOmissionFallback(data.Fields, state.Fields)
 
@@ -409,21 +403,14 @@ func (r *entryResource) createEntry(ctx context.Context, entry EntryModel, diags
 
 	tflog.Info(ctx, "entry.create", entryOperationLogFields(createEntryParams, createEntryResponse, err))
 
-	version := 0
+	result, ok := createEntryResponse.(*cm.EntryStatusCode)
+	if !ok {
+		diags.AddError("Failed to create entry", util.ErrorDetailFromContentfulManagementResponse(createEntryResponse, err))
 
-	switch response := createEntryResponse.(type) {
-	case *cm.EntryStatusCode:
-		responseModel, responseModelDiags := NewEntryResourceModelFromResponse(ctx, response.Response)
-		diags.Append(responseModelDiags...)
-
-		entry = responseModel
-		version = response.Response.Sys.Version
-
-	default:
-		diags.AddError("Failed to create entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return entry, 0
 	}
 
-	return entry, version
+	return NewEntryResourceModelFromResponse(result.Response), result.Response.Sys.Version
 }
 
 func (r *entryResource) createEntryWithID(ctx context.Context, entry EntryModel, diags *diag.Diagnostics) (EntryModel, int) {
@@ -447,21 +434,14 @@ func (r *entryResource) createEntryWithID(ctx context.Context, entry EntryModel,
 
 	tflog.Info(ctx, "entry.create", entryOperationLogFields(putEntryParams, putEntryResponse, err))
 
-	version := 0
+	result, ok := putEntryResponse.(*cm.EntryStatusCode)
+	if !ok {
+		diags.AddError("Failed to create entry", util.ErrorDetailFromContentfulManagementResponse(putEntryResponse, err))
 
-	switch response := putEntryResponse.(type) {
-	case *cm.EntryStatusCode:
-		responseModel, responseModelDiags := NewEntryResourceModelFromResponse(ctx, response.Response)
-		diags.Append(responseModelDiags...)
-
-		entry = responseModel
-		version = response.Response.Sys.Version
-
-	default:
-		diags.AddError("Failed to create entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		return entry, 0
 	}
 
-	return entry, version
+	return NewEntryResourceModelFromResponse(result.Response), result.Response.Sys.Version
 }
 
 func (r *entryResource) updateEntry(
@@ -490,21 +470,14 @@ func (r *entryResource) updateEntry(
 
 	tflog.Info(ctx, "entry.update", entryOperationLogFields(putEntryParams, putEntryResponse, err))
 
-	switch response := putEntryResponse.(type) {
-	case *cm.EntryStatusCode:
-		responseModel, responseModelDiags := NewEntryResourceModelFromResponse(ctx, response.Response)
-		diags.Append(responseModelDiags...)
+	result, ok := putEntryResponse.(*cm.EntryStatusCode)
+	if !ok {
+		diags.AddError("Failed to update entry", util.ErrorDetailFromContentfulManagementResponse(putEntryResponse, err))
 
-		entry = responseModel
-		version = response.Response.Sys.Version
-
-	default:
-		diags.AddError("Failed to update entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return entry, version, contentfulResponseIsVersionMismatch(response)
+		return entry, version, contentfulResponseIsVersionMismatch(putEntryResponse)
 	}
 
-	return entry, version, false
+	return NewEntryResourceModelFromResponse(result.Response), result.Response.Sys.Version, false
 }
 
 func (r *entryResource) publishAndCheckpointEntry(
@@ -550,13 +523,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 		}
 	}
 
-	responseModel, responseDiags := NewEntryResourceModelFromResponse(ctx, response.Response)
-	diags.Append(responseDiags...)
-
-	if responseDiags.HasError() {
-		return pendingLifecycleAuthorityRevoked, nil
-	}
-
+	responseModel := NewEntryResourceModelFromResponse(response.Response)
 	responseVersion := response.Response.Sys.Version
 
 	responseModel, consistencyDiags, identityConfirmed := projectEntryMutationResponse(ctx, entry, responseModel, fieldPolicy)
