@@ -459,72 +459,72 @@ func TestPreparedTaxonomyConceptNoopStatePreservesComputedValues(t *testing.T) {
 
 	listType := types.ListType{ElemType: types.StringType}
 	state := taxonomyConceptUpdatePlan()
-	state.URI = types.StringValue("https://example.com/remote")
 	state.AltLabels = types.MapValueMust(listType, map[string]attr.Value{
-		"fr-FR": types.ListValueMust(types.StringType, []attr.Value{types.StringValue("Chaise")}),
+		"en-US": types.ListValueMust(types.StringType, []attr.Value{}),
 	})
 	state.HiddenLabels = types.MapValueMust(listType, map[string]attr.Value{
-		"fr-FR": types.ListValueMust(types.StringType, []attr.Value{types.StringValue("Siege")}),
+		"en-US": types.ListValueMust(types.StringType, []attr.Value{types.StringValue("Seat")}),
 	})
 	state.Notations = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("REMOTE")})
 	state.BroaderConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("parent")})
 	state.RelatedConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("related")})
 	state.ConceptSchemeIDs = types.SetValueMust(types.StringType, []attr.Value{types.StringValue("scheme")})
 
-	plan := state
-	plan.URI = types.StringValue("https://example.com/planned")
-	plan.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Planned")})
-	config := plan
-	config.AltLabels = types.MapNull(listType)
-	config.HiddenLabels = types.MapNull(listType)
-	config.Notations = types.ListNull(types.StringType)
-	config.BroaderConceptIDs = types.ListNull(types.StringType)
-	config.RelatedConceptIDs = types.ListNull(types.StringType)
+	// Contentful adds an empty list for the preferred locale. Terraform
+	// should retain the configured empty map without sending a PATCH.
+	config := taxonomyConceptUpdatePlan()
+	config.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
+	config.ConceptSchemeIDs = types.SetNull(types.StringType)
+
+	plan := config
+	plan.HiddenLabels = types.MapUnknown(listType)
+	plan.Notations = types.ListUnknown(types.StringType)
+	plan.BroaderConceptIDs = types.ListUnknown(types.StringType)
+	plan.RelatedConceptIDs = types.ListUnknown(types.StringType)
+	plan.ConceptSchemeIDs = types.SetUnknown(types.StringType)
 
 	prepared, diags := prepareTaxonomyConceptMutation(config, plan)
-	require.False(t, diags.HasError())
+	require.Empty(t, diags)
+	patch, patchDiags := prepared.PatchFromState(t.Context(), state)
+	require.Empty(t, patchDiags)
+	require.Empty(t, patch)
 
-	actual := prepared.NoopState(state)
-
-	assert.Equal(t, plan.URI, actual.URI)
-	assert.Equal(t, plan.PrefLabel, actual.PrefLabel)
-	assert.Equal(t, state.AltLabels, actual.AltLabels)
-	assert.Equal(t, state.HiddenLabels, actual.HiddenLabels)
-	assert.Equal(t, state.Notations, actual.Notations)
-	assert.Equal(t, state.BroaderConceptIDs, actual.BroaderConceptIDs)
-	assert.Equal(t, state.RelatedConceptIDs, actual.RelatedConceptIDs)
-	assert.Equal(t, state.ConceptSchemeIDs, actual.ConceptSchemeIDs)
-	assert.False(t, actual.AltLabels.IsUnknown() || actual.HiddenLabels.IsUnknown() || actual.Notations.IsUnknown())
-	assert.False(t, actual.BroaderConceptIDs.IsUnknown() || actual.RelatedConceptIDs.IsUnknown() || actual.ConceptSchemeIDs.IsUnknown())
+	want := state
+	want.AltLabels = config.AltLabels
+	assert.Equal(t, want, prepared.NoopState(state))
 }
 
 func TestPreparedTaxonomyConceptSchemeNoopStatePreservesComputedValues(t *testing.T) {
 	t.Parallel()
 
 	state := taxonomyConceptSchemeUpdatePlan()
-	state.URI = types.StringValue("https://example.com/remote")
-	state.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("remote-top")})
-	state.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("remote-member")})
-	state.TotalConcepts = types.Int64Value(1)
+	state.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("top")})
+	state.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("top"), types.StringValue("member")})
+	state.TotalConcepts = types.Int64Value(2)
 
-	plan := state
-	plan.URI = types.StringValue("https://example.com/planned")
-	plan.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Planned")})
-	config := plan
-	config.TopConceptIDs = types.ListNull(types.StringType)
-	config.ConceptIDs = types.ListNull(types.StringType)
+	config := taxonomyConceptSchemeUpdatePlan()
+	config.TotalConcepts = types.Int64Null()
+	config.Timeouts.Object = types.ObjectValueMust(state.Timeouts.AttributeTypes(t.Context()), map[string]attr.Value{
+		"create": types.StringNull(),
+		"read":   types.StringNull(),
+		"update": types.StringValue("3m"),
+		"delete": types.StringNull(),
+	})
+
+	plan := config
+	plan.TopConceptIDs = types.ListUnknown(types.StringType)
+	plan.ConceptIDs = types.ListUnknown(types.StringType)
+	plan.TotalConcepts = types.Int64Unknown()
 
 	prepared, diags := prepareTaxonomyConceptSchemeMutation(config, plan)
-	require.False(t, diags.HasError())
+	require.Empty(t, diags)
+	patch, patchDiags := prepared.PatchFromState(t.Context(), state)
+	require.Empty(t, patchDiags)
+	require.Empty(t, patch)
 
-	actual := prepared.NoopState(state)
-
-	assert.Equal(t, plan.URI, actual.URI)
-	assert.Equal(t, plan.PrefLabel, actual.PrefLabel)
-	assert.Equal(t, state.TopConceptIDs, actual.TopConceptIDs)
-	assert.Equal(t, state.ConceptIDs, actual.ConceptIDs)
-	assert.Equal(t, state.TotalConcepts, actual.TotalConcepts)
-	assert.False(t, actual.TopConceptIDs.IsUnknown() || actual.ConceptIDs.IsUnknown() || actual.TotalConcepts.IsUnknown())
+	want := state
+	want.Timeouts = config.Timeouts
+	assert.Equal(t, want, prepared.NoopState(state))
 }
 
 func taxonomyPatchPaths(patch cm.TaxonomyPatch) []string {
@@ -691,9 +691,10 @@ func TestPreparedTaxonomyConceptMismatchKeepsCompleteRemoteState(t *testing.T) {
 
 	prepared, prepareDiags := prepareTaxonomyConceptMutation(plan, plan)
 	require.False(t, prepareDiags.HasError())
-	actual, responseDiags, consistencyDiags, _ := prepared.ProjectResponse(t.Context(), remote)
+	actual, responseDiags, consistencyDiags, identityConfirmed := prepared.ProjectResponse(t.Context(), remote)
 	require.False(t, responseDiags.HasError())
 	require.True(t, consistencyDiags.HasError())
+	assert.True(t, identityConfirmed)
 	require.Len(t, consistencyDiags.Errors(), 1)
 	assertTaxonomyDiagnosticPath(t, consistencyDiags, path.Root("hidden_labels").AtMapKey("en-US").AtListIndex(0))
 	assert.Equal(t, remoteModel, actual)
@@ -712,9 +713,10 @@ func TestPreparedTaxonomyConceptResponseIdentityMismatchKeepsRequestedIdentity(t
 	remote.Sys.Organization.Sys.ID, remote.Sys.ID, remote.Sys.Version = "other", "other", 9
 	prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 	require.False(t, diags.HasError())
-	state, responseDiags, consistencyDiags, _ := prepared.ProjectResponse(t.Context(), remote)
+	state, responseDiags, consistencyDiags, identityConfirmed := prepared.ProjectResponse(t.Context(), remote)
 	require.False(t, responseDiags.HasError())
 	require.True(t, consistencyDiags.HasError())
+	assert.False(t, identityConfirmed)
 	assertTaxonomyDiagnosticPath(t, consistencyDiags, path.Root("organization_id"))
 	assertTaxonomyDiagnosticPath(t, consistencyDiags, path.Root("concept_id"))
 	assert.Equal(t, plan.OrganizationID, state.OrganizationID)
@@ -745,9 +747,10 @@ func TestPreparedTaxonomyConceptSchemeResponseIdentityMismatchKeepsRequestedIden
 	remote.Sys.Organization.Sys.ID, remote.Sys.ID, remote.Sys.Version = "other", "other", 9
 	prepared, diags := prepareTaxonomyConceptSchemeMutation(config, plan)
 	require.False(t, diags.HasError())
-	state, responseDiags, consistencyDiags, _ := prepared.ProjectResponse(t.Context(), remote)
+	state, responseDiags, consistencyDiags, identityConfirmed := prepared.ProjectResponse(t.Context(), remote)
 	require.False(t, responseDiags.HasError())
 	require.True(t, consistencyDiags.HasError())
+	assert.False(t, identityConfirmed)
 	assertTaxonomyDiagnosticPath(t, consistencyDiags, path.Root("organization_id"))
 	assertTaxonomyDiagnosticPath(t, consistencyDiags, path.Root("concept_scheme_id"))
 	assert.Equal(t, plan.OrganizationID, state.OrganizationID)
