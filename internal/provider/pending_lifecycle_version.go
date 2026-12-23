@@ -12,20 +12,10 @@ import (
 )
 
 type pendingLifecycleFailure struct {
-	summary string
-	detail  string
+	summary              string
+	detail               string
+	retainPendingVersion bool
 }
-
-// pendingLifecycleAuthorityOutcome records whether the provider can retry
-// publication or activation of the recorded draft. Only a retained outcome
-// keeps the pending version in private state.
-type pendingLifecycleAuthorityOutcome uint8
-
-const (
-	pendingLifecycleAuthorityRevoked pendingLifecycleAuthorityOutcome = iota
-	pendingLifecycleAuthorityRetained
-	pendingLifecycleAuthorityConfirmed
-)
 
 func pendingLifecycleFailureFromDiagnostics(summary, context string, diagnostics diag.Diagnostics) *pendingLifecycleFailure {
 	details := []string{context}
@@ -98,13 +88,15 @@ func pendingLifecycleDraftMatchesCheckpoint(
 		publishedVersionMatchesCheckpoint(publishedVersion, checkpointedPublishedVersion)
 }
 
-func applyPendingLifecycleAuthorityOutcome(
+// Only an unconfirmed request without a version conflict permits retrying
+// the recorded draft. A returned Entry or Content Type ends recovery even if inconsistent.
+func clearPendingVersionUnlessRetryable(
 	ctx context.Context,
 	providerData PrivateProviderData,
 	key string,
-	outcome pendingLifecycleAuthorityOutcome,
+	failure *pendingLifecycleFailure,
 ) diag.Diagnostics {
-	if outcome == pendingLifecycleAuthorityRetained {
+	if failure != nil && failure.retainPendingVersion {
 		return nil
 	}
 

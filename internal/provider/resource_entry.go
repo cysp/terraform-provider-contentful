@@ -157,12 +157,12 @@ func (r *entryResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 
-	outcome, failure := r.publishAndCheckpointEntry(
+	failure := r.publishAndCheckpointEntry(
 		ctx, responseModel, version, entryResponseFieldsCreationDefaults,
 		resp.Identity, &resp.State, resp.Private, &resp.Diagnostics,
 	)
-	resp.Diagnostics.Append(applyPendingLifecycleAuthorityOutcome(
-		ctx, resp.Private, entryPendingPublicationVersionPrivateKey, outcome,
+	resp.Diagnostics.Append(clearPendingVersionUnlessRetryable(
+		ctx, resp.Private, entryPendingPublicationVersionPrivateKey, failure,
 	)...)
 
 	if failure != nil {
@@ -307,48 +307,40 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 	defer cancel()
 
-	if !draftMutation {
-		outcome, failure := r.publishAndCheckpointEntry(
-			ctx, plan, pendingVersion, entryResponseFieldsExact,
-			resp.Identity, &resp.State, resp.Private, &resp.Diagnostics,
-		)
-		resp.Diagnostics.Append(applyPendingLifecycleAuthorityOutcome(
-			ctx, resp.Private, entryPendingPublicationVersionPrivateKey, outcome,
-		)...)
+	// Recovery publishes the checkpointed draft without writing a new one.
+	draft, draftVersion := plan, pendingVersion
 
-		if failure != nil {
-			resp.Diagnostics.AddError(failure.summary, failure.detail)
+	if draftMutation {
+		var versionMismatch bool
+
+		draft, draftVersion, versionMismatch = r.updateEntry(ctx, plan, version, &resp.Diagnostics)
+		if versionMismatch {
+			resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
 		}
 
-		return
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		var checkpointDiags diag.Diagnostics
+
+		draft, checkpointDiags = checkpointEntryDraft(
+			ctx, plan, draft, draftVersion, entryResponseFieldsExact,
+			resp.Identity, &resp.State, resp.Private,
+		)
+		resp.Diagnostics.Append(checkpointDiags...)
+
+		if resp.Diagnostics.HasError() {
+			return
+		}
 	}
 
-	responseModel, version, versionMismatch := r.updateEntry(ctx, plan, version, &resp.Diagnostics)
-
-	if versionMismatch {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, entryPendingPublicationVersionPrivateKey, nil)...)
-	}
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	responseModel, checkpointDiags := checkpointEntryDraft(
-		ctx, plan, responseModel, version, entryResponseFieldsExact,
-		resp.Identity, &resp.State, resp.Private,
-	)
-	resp.Diagnostics.Append(checkpointDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	outcome, failure := r.publishAndCheckpointEntry(
-		ctx, responseModel, version, entryResponseFieldsExact,
+	failure := r.publishAndCheckpointEntry(
+		ctx, draft, draftVersion, entryResponseFieldsExact,
 		resp.Identity, &resp.State, resp.Private, &resp.Diagnostics,
 	)
-	resp.Diagnostics.Append(applyPendingLifecycleAuthorityOutcome(
-		ctx, resp.Private, entryPendingPublicationVersionPrivateKey, outcome,
+	resp.Diagnostics.Append(clearPendingVersionUnlessRetryable(
+		ctx, resp.Private, entryPendingPublicationVersionPrivateKey, failure,
 	)...)
 
 	if failure != nil {
@@ -489,7 +481,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 	state *tfsdk.State,
 	private PrivateProviderData,
 	diags *diag.Diagnostics,
-) (pendingLifecycleAuthorityOutcome, *pendingLifecycleFailure) {
+) *pendingLifecycleFailure {
 	publishEntryParams := cm.PublishEntryParams{
 		SpaceID: entry.SpaceID.ValueString(), EnvironmentID: entry.EnvironmentID.ValueString(), EntryID: entry.EntryID.ValueString(), XContentfulVersion: version,
 	}
@@ -505,21 +497,18 @@ func (r *entryResource) publishAndCheckpointEntry(
 			version,
 		)
 
-		if contentfulResponseIsVersionMismatch(publishEntryResponse) {
+		versionMismatch := contentfulResponseIsVersionMismatch(publishEntryResponse)
+		if versionMismatch {
 			recoveryDetail = fmt.Sprintf(
 				"Contentful rejected publication of Entry draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or publish a newer version to recover this draft.",
 				version,
 			)
-
-			return pendingLifecycleAuthorityRevoked, &pendingLifecycleFailure{
-				summary: "Failed to publish entry",
-				detail:  fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(publishEntryResponse, err), recoveryDetail),
-			}
 		}
 
-		return pendingLifecycleAuthorityRetained, &pendingLifecycleFailure{
-			summary: "Failed to publish entry",
-			detail:  fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(publishEntryResponse, err), recoveryDetail),
+		return &pendingLifecycleFailure{
+			retainPendingVersion: !versionMismatch,
+			summary:              "Failed to publish entry",
+			detail:               fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(publishEntryResponse, err), recoveryDetail),
 		}
 	}
 
@@ -535,18 +524,18 @@ func (r *entryResource) publishAndCheckpointEntry(
 	appendNonErrorDiagnostics(diags, publicationDiags)
 
 	if checkpointDiags.HasError() || consistencyDiags.HasError() {
-		return pendingLifecycleAuthorityRevoked, nil
+		return nil
 	}
 
 	if publicationDiags.HasError() {
-		return pendingLifecycleAuthorityRevoked, pendingLifecycleFailureFromDiagnostics(
+		return pendingLifecycleFailureFromDiagnostics(
 			"Unexpected entry publication response",
 			fmt.Sprintf("Contentful did not return a consistent confirmation for publication of Entry draft version %d. Terraform saved the returned state and will not retry publication of this draft.", version),
 			publicationDiags,
 		)
 	}
 
-	return pendingLifecycleAuthorityConfirmed, nil
+	return nil
 }
 
 func (r *entryResource) deleteEntry(ctx context.Context, entry EntryModel, diags *diag.Diagnostics) {

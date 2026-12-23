@@ -42,7 +42,6 @@ type contentTypeMutationResult struct {
 	state             ContentTypeModel
 	version           int
 	identityConfirmed bool
-	authorityOutcome  pendingLifecycleAuthorityOutcome
 	consistencyDiags  diag.Diagnostics
 	activationDiags   diag.Diagnostics
 }
@@ -236,8 +235,8 @@ func (r *contentTypeResource) Create(ctx context.Context, req resource.CreateReq
 		ctx, plan, draft.version,
 	)
 	resp.Diagnostics.Append(activationDiagnostics...)
-	resp.Diagnostics.Append(applyPendingLifecycleAuthorityOutcome(
-		ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, activated.authorityOutcome,
+	resp.Diagnostics.Append(clearPendingVersionUnlessRetryable(
+		ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, failure,
 	)...)
 
 	if failure != nil {
@@ -574,8 +573,8 @@ func (r *contentTypeResource) applyContentTypeActivationTransition(
 	resp *resource.UpdateResponse,
 ) {
 	resp.Diagnostics.Append(activationDiagnostics...)
-	resp.Diagnostics.Append(applyPendingLifecycleAuthorityOutcome(
-		ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, activated.authorityOutcome,
+	resp.Diagnostics.Append(clearPendingVersionUnlessRetryable(
+		ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, failure,
 	)...)
 
 	if failure != nil {
@@ -732,21 +731,18 @@ func (r *contentTypeResource) activateContentType(
 			expectedVersion,
 		)
 
-		if contentfulResponseIsVersionMismatch(response) {
+		versionMismatch := contentfulResponseIsVersionMismatch(response)
+		if versionMismatch {
 			recoveryDetail = fmt.Sprintf(
 				"Contentful rejected activation of Content Type draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or activate a newer version to recover this draft.",
 				expectedVersion,
 			)
-
-			return contentTypeMutationResult{authorityOutcome: pendingLifecycleAuthorityRevoked}, &pendingLifecycleFailure{
-				summary: "Failed to activate content type",
-				detail:  fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(response, err), recoveryDetail),
-			}, diagnostics
 		}
 
-		return contentTypeMutationResult{authorityOutcome: pendingLifecycleAuthorityRetained}, &pendingLifecycleFailure{
-			summary: "Failed to activate content type",
-			detail:  fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(response, err), recoveryDetail),
+		return contentTypeMutationResult{}, &pendingLifecycleFailure{
+			retainPendingVersion: !versionMismatch,
+			summary:              "Failed to activate content type",
+			detail:               fmt.Sprintf("%s\n\n%s", util.ErrorDetailFromContentfulManagementResponse(response, err), recoveryDetail),
 		}, diagnostics
 	}
 
@@ -754,17 +750,10 @@ func (r *contentTypeResource) activateContentType(
 	diagnostics.Append(mutationStateDiagnostics...)
 
 	activationDiags := validateContentTypeActivationResponse(expectedVersion, responseContentType.Response)
-	outcome := pendingLifecycleAuthorityRevoked
-
-	if !mutationStateDiagnostics.HasError() && !consistencyDiags.HasError() {
-		if !activationDiags.HasError() {
-			outcome = pendingLifecycleAuthorityConfirmed
-		}
-	}
 
 	return contentTypeMutationResult{
 		state: mutationState, version: responseContentType.Response.Sys.Version, identityConfirmed: identityConfirmed,
-		authorityOutcome: outcome, consistencyDiags: consistencyDiags, activationDiags: activationDiags,
+		consistencyDiags: consistencyDiags, activationDiags: activationDiags,
 	}, nil, diagnostics
 }
 
