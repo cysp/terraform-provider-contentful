@@ -25,7 +25,7 @@ func TestContentTypeMutationStateRetainsCompleteResponseOnAnyOwnedMismatch(t *te
 	plan.Metadata = NewTypedObjectNull[ContentTypeMetadataValue]()
 
 	mutationResponse := contentTypeMutationStateTestResponse()
-	mutationState, mutationStateDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(t.Context(), mutationResponse, plan)
+	mutationState, mutationStateDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(mutationResponse, plan)
 	require.False(t, mutationStateDiags.HasError())
 	assert.True(t, consistencyDiags.HasError())
 	assert.False(t, confirmed)
@@ -47,7 +47,7 @@ func TestContentTypeMutationStateRejectsOwnedContradictions(t *testing.T) {
 	check := func(t *testing.T, plan ContentTypeModel, response cm.ContentType, wantPath string) ContentTypeModel {
 		t.Helper()
 
-		state, responseDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(t.Context(), response, plan)
+		state, responseDiags, consistencyDiags, confirmed := ProjectContentTypeMutationResponse(response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, wantPath)
 		assert.True(t, confirmed)
@@ -156,7 +156,7 @@ func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testin
 		Taxonomy:    NewTypedListNull[TypedObject[ContentTypeMetadataTaxonomyItemValue]](),
 	})
 
-	_, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, plan)
+	_, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(response, plan)
 	require.False(t, mutationDiags.HasError())
 	assert.False(t, consistencyDiags.HasError())
 
@@ -165,7 +165,7 @@ func TestContentTypeMutationStateMissingMetadataUsesNullChildSemantics(t *testin
 		Annotations: jsontypes.NewNormalizedValue(testJSON(map[string]any{"configured": true})),
 		Taxonomy:    NewTypedListNull[TypedObject[ContentTypeMetadataTaxonomyItemValue]](),
 	})
-	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(t.Context(), response, configured)
+	state, mutationDiags, consistencyDiags, _ := ProjectContentTypeMutationResponse(response, configured)
 	require.False(t, mutationDiags.HasError())
 	requireReconciliationPaths(t, consistencyDiags, "metadata.annotations")
 	assert.True(t, state.Metadata.IsNull())

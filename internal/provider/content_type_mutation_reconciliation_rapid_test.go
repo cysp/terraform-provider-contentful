@@ -18,7 +18,6 @@ import (
 func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
 	rapid.Check(t, func(t *rapid.T) {
 		count := rapid.IntRange(2, 5).Draw(t, "field count")
 		plannedFields := make([]TypedObject[ContentTypeFieldValue], count)
@@ -93,7 +92,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		expectedEquivalent := plan
 		expectedEquivalent.PublishedVersion = published
 		expectedEquivalent.Metadata = NewTypedObject(ContentTypeMetadataValue{Annotations: jsontypes.NewNormalizedValue(plannedJSON), Taxonomy: taxonomy})
-		state, responseDiags, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags)
 		require.True(t, identityConfirmed)
@@ -185,7 +184,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			Timeouts:                 plan.Timeouts,
 		}
 
-		state, responseDiags, consistencyDiags, identityConfirmed = ProjectContentTypeMutationResponse(ctx, response, plan)
+		state, responseDiags, consistencyDiags, identityConfirmed = ProjectContentTypeMutationResponse(response, plan)
 		require.Empty(t, responseDiags)
 		requireReconciliationPaths(t, consistencyDiags, expectedPath)
 		assert.Equal(t, wantIdentityConfirmed, identityConfirmed, "response version ownership after %s mismatch", expectedPath)

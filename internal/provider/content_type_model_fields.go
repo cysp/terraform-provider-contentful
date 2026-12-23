@@ -1,39 +1,24 @@
 package provider
 
 import (
-	"context"
-
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/go-faster/jx"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewFieldsListFromResponse(ctx context.Context, path path.Path, items []cm.ContentTypeFieldsItem) (TypedList[TypedObject[ContentTypeFieldValue]], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewFieldsListFromResponse(items []cm.ContentTypeFieldsItem) TypedList[TypedObject[ContentTypeFieldValue]] {
 	listElementValues := make([]TypedObject[ContentTypeFieldValue], len(items))
 
 	for index, item := range items {
-		path := path.AtListIndex(index)
-
-		listElementValue, listElementValueDiags := NewFieldsValueFromResponse(ctx, path, item)
-		diags.Append(listElementValueDiags...)
-
-		listElementValues[index] = listElementValue
+		listElementValues[index] = NewFieldsValueFromResponse(item)
 	}
 
-	list := NewTypedList(listElementValues)
-
-	return list, diags
+	return NewTypedList(listElementValues)
 }
 
-func NewFieldsValueFromResponse(ctx context.Context, path path.Path, item cm.ContentTypeFieldsItem) (TypedObject[ContentTypeFieldValue], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewFieldsValueFromResponse(item cm.ContentTypeFieldsItem) TypedObject[ContentTypeFieldValue] {
 	defaultValueValue := jsontypes.NewNormalizedNull()
 	if item.DefaultValue != nil {
 		defaultValueValue = NewNormalizedJSONValue(item.DefaultValue)
@@ -49,63 +34,41 @@ func NewFieldsValueFromResponse(ctx context.Context, path path.Path, item cm.Con
 		Disabled:         util.OptBoolToBoolValue(item.Disabled),
 		Omitted:          util.OptBoolToBoolValue(item.Omitted),
 		Required:         util.OptBoolToBoolValue(item.Required),
-		Validations:      NewTypedListNull[jsontypes.Normalized](),
+		Items:            NewItemsValueFromResponse(item.Items),
+		Validations:      NewValidationsListFromResponse(item.Validations),
 		AllowedResources: NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
 	}
-
-	itemsValue, itemsValueDiags := NewItemsValueFromResponse(ctx, path.AtName("items"), item.Items)
-	diags.Append(itemsValueDiags...)
-
-	value.Items = itemsValue
-
-	validationsList, validationsListDiags := NewValidationsListFromResponse(ctx, path.AtName("validations"), item.Validations)
-	diags.Append(validationsListDiags...)
-
-	value.Validations = validationsList
 
 	if allowedResources, ok := item.GetAllowedResources().Get(); ok {
 		value.AllowedResources = NewContentTypeFieldAllowedResourcesListFromResponse(allowedResources)
 	}
 
-	return NewTypedObject(value), diags
+	return NewTypedObject(value)
 }
 
-func NewItemsValueFromResponse(ctx context.Context, path path.Path, item cm.OptContentTypeFieldsItemItems) (TypedObject[ContentTypeFieldItemsValue], diag.Diagnostics) {
+func NewItemsValueFromResponse(item cm.OptContentTypeFieldsItemItems) TypedObject[ContentTypeFieldItemsValue] {
 	itemItems, itemItemsOk := item.Get()
 	if !itemItemsOk {
-		return NewTypedObjectNull[ContentTypeFieldItemsValue](), nil
+		return NewTypedObjectNull[ContentTypeFieldItemsValue]()
 	}
-
-	diags := diag.Diagnostics{}
 
 	value := ContentTypeFieldItemsValue{
 		ItemsType:   util.OptStringToStringValue(itemItems.Type),
 		LinkType:    util.OptStringToStringValue(itemItems.LinkType),
-		Validations: NewTypedListNull[jsontypes.Normalized](),
+		Validations: NewValidationsListFromResponse(itemItems.Validations),
 	}
 
-	validationsList, validationsListDiags := NewValidationsListFromResponse(ctx, path.AtName("validations"), itemItems.Validations)
-	diags.Append(validationsListDiags...)
-
-	value.Validations = validationsList
-
-	return NewTypedObject(value), diags
+	return NewTypedObject(value)
 }
 
-func NewValidationsListFromResponse(_ context.Context, _ path.Path, validations []jx.Raw) (TypedList[jsontypes.Normalized], diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewValidationsListFromResponse(validations []jx.Raw) TypedList[jsontypes.Normalized] {
 	validationElements := make([]jsontypes.Normalized, len(validations))
 
 	for i, validation := range validations {
-		encoder := jx.Encoder{}
-		encoder.Raw(validation)
-		validationElements[i] = NewNormalizedJSONValue(encoder.Bytes())
+		validationElements[i] = NewNormalizedJSONValue(validation)
 	}
 
-	list := NewTypedList(validationElements)
-
-	return list, diags
+	return NewTypedList(validationElements)
 }
 
 func NewContentTypeFieldAllowedResourcesListFromResponse(resourceLinks []cm.ResourceLink) TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]] {

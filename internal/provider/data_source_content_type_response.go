@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func newContentTypeDataSourceItem(ctx context.Context, root path.Path, entity cm.ContentType, spaceID, environmentID string) (ContentTypeDataSourceItemModel, diag.Diagnostics) {
+func newContentTypeDataSourceItem(root path.Path, entity cm.ContentType, spaceID, environmentID string) (ContentTypeDataSourceItemModel, diag.Diagnostics) {
 	var item ContentTypeDataSourceItemModel
 
 	if entity.Sys.Space.Sys.ID != spaceID {
@@ -21,7 +21,7 @@ func newContentTypeDataSourceItem(ctx context.Context, root path.Path, entity cm
 		return item, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(root.AtName("content_type_id"), "Unsupported Content Type response identity", "Content Type "+entity.Sys.ID+" returned an environment link that does not echo the requested addressing context. This response cannot establish alias routing.")}
 	}
 
-	converted, diagnostics := newContentTypeResourceModelFromResponseAt(ctx, root, entity)
+	converted, diagnostics := newContentTypeResourceModelFromResponseAt(root, entity)
 	if diagnostics.HasError() {
 		return item, diagnostics
 	}
@@ -62,7 +62,7 @@ func readContentTypes(ctx context.Context, client *cm.Client, spaceID, environme
 			}
 		},
 		func(index int, entity cm.ContentType) (ContentTypeDataSourceItemModel, diag.Diagnostics) {
-			return newContentTypeDataSourceItem(ctx, path.Root("content_types").AtListIndex(index), entity, spaceID, environmentID)
+			return newContentTypeDataSourceItem(path.Root("content_types").AtListIndex(index), entity, spaceID, environmentID)
 		},
 	)
 }

@@ -310,7 +310,7 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	data, responseModelDiags := NewContentTypeResourceModelFromResponse(ctx, *result)
+	data, responseModelDiags := NewContentTypeResourceModelFromResponse(*result)
 	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
@@ -626,7 +626,7 @@ func (r *contentTypeResource) createContentTypeWithID(
 	})
 
 	if response, ok := response.(*cm.ContentTypeStatusCode); ok {
-		return projectContentTypeDraftMutationResponse(ctx, appliedPlan, response.Response)
+		return projectContentTypeDraftMutationResponse(appliedPlan, response.Response)
 	}
 
 	var diagnostics diag.Diagnostics
@@ -660,7 +660,7 @@ func (r *contentTypeResource) updateContentType(
 	})
 
 	if response, ok := response.(*cm.ContentTypeStatusCode); ok {
-		result, diagnostics := projectContentTypeDraftMutationResponse(ctx, appliedPlan, response.Response)
+		result, diagnostics := projectContentTypeDraftMutationResponse(appliedPlan, response.Response)
 
 		return result, diagnostics, false
 	}
@@ -672,11 +672,10 @@ func (r *contentTypeResource) updateContentType(
 }
 
 func projectContentTypeDraftMutationResponse(
-	ctx context.Context,
 	appliedPlan ContentTypeModel,
 	response cm.ContentType,
 ) (contentTypeMutationResult, diag.Diagnostics) {
-	mutationState, diagnostics, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(ctx, response, appliedPlan)
+	mutationState, diagnostics, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(response, appliedPlan)
 	consistencyDiags.Append(validateContentTypeDraftResponse(response)...)
 
 	return contentTypeMutationResult{
@@ -751,7 +750,7 @@ func (r *contentTypeResource) activateContentType(
 		}, diagnostics
 	}
 
-	mutationState, mutationStateDiagnostics, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(ctx, responseContentType.Response, appliedPlan)
+	mutationState, mutationStateDiagnostics, consistencyDiags, identityConfirmed := ProjectContentTypeMutationResponse(responseContentType.Response, appliedPlan)
 	diagnostics.Append(mutationStateDiagnostics...)
 
 	activationDiags := validateContentTypeActivationResponse(expectedVersion, responseContentType.Response)

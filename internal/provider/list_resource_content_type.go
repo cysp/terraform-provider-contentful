@@ -93,7 +93,7 @@ func (r *contentTypeListResource) List(ctx context.Context, req list.ListRequest
 					ContentTypeID: types.StringValue(item.Sys.ID),
 				},
 				func() (ContentTypeModel, diag.Diagnostics) {
-					return NewContentTypeResourceModelFromResponse(ctx, item)
+					return NewContentTypeResourceModelFromResponse(item)
 				},
 			)
 		},
