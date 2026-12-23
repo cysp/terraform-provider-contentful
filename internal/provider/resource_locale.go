@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -100,23 +101,7 @@ func (r *localeResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	data, consistencyDiagnostics, identityConfirmed := ReconcileLocaleMutationResponse(locale.Response, plan, types.StringNull())
-
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, localeIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if identityConfirmed {
-		resp.Diagnostics.Append(setLocalePrivateVersion(ctx, resp.Private, locale.Response.Sys.Version)...)
-	} else {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, "version", nil)...)
-	}
-
-	resp.Diagnostics.Append(consistencyDiagnostics...)
+	resp.Diagnostics.Append(setLocaleMutationState(ctx, resp.Identity, &resp.State, resp.Private, locale.Response, plan, types.StringNull())...)
 }
 
 func (r *localeResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -239,23 +224,7 @@ func (r *localeResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
-	data, consistencyDiagnostics, identityConfirmed := ReconcileLocaleMutationResponse(locale.Response, plan, plan.LocaleID)
-
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, localeIdentityAttributeNames(), &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if identityConfirmed {
-		resp.Diagnostics.Append(setLocalePrivateVersion(ctx, resp.Private, locale.Response.Sys.Version)...)
-	} else {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, "version", nil)...)
-	}
-
-	resp.Diagnostics.Append(consistencyDiagnostics...)
+	resp.Diagnostics.Append(setLocaleMutationState(ctx, resp.Identity, &resp.State, resp.Private, locale.Response, plan, plan.LocaleID)...)
 }
 
 func (r *localeResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -295,6 +264,34 @@ func (r *localeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 
 	resp.Diagnostics.AddError("Failed to delete locale", util.ErrorDetailFromContentfulManagementResponse(response, err))
+}
+
+func setLocaleMutationState(
+	ctx context.Context,
+	identity *tfsdk.ResourceIdentity,
+	state *tfsdk.State,
+	private PrivateProviderData,
+	locale cm.Locale,
+	plan LocaleModel,
+	endpointID types.String,
+) diag.Diagnostics {
+	data, consistencyDiags, identityConfirmed := ReconcileLocaleMutationResponse(locale, plan, endpointID)
+	data.Timeouts = plan.Timeouts
+
+	diags := setResourceIdentityAndState(ctx, identity, state, localeIdentityAttributeNames(), &data)
+	if diags.HasError() {
+		return diags
+	}
+
+	if identityConfirmed {
+		diags.Append(setLocalePrivateVersion(ctx, private, locale.Sys.Version)...)
+	} else {
+		diags.Append(private.SetKey(ctx, "version", nil)...)
+	}
+
+	diags.Append(consistencyDiags...)
+
+	return diags
 }
 
 func setLocalePrivateVersion(ctx context.Context, private PrivateProviderData, version cm.OptInt) diag.Diagnostics {
