@@ -175,7 +175,7 @@ func (r *extensionResource) Create(ctx context.Context, req resource.CreateReque
 
 	switch response := response.(type) {
 	case *cm.ExtensionStatusCode:
-		responseModel, responseModelDiags := NewExtensionModelFromResponse(ctx, response.Response)
+		responseModel, responseModelDiags := NewExtensionModelFromResponse(response.Response)
 		resp.Diagnostics.Append(responseModelDiags...)
 
 		data = responseModel
@@ -233,7 +233,7 @@ func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 
-	data, responseModelDiags := NewExtensionModelFromResponse(ctx, *result)
+	data, responseModelDiags := NewExtensionModelFromResponse(*result)
 	resp.Diagnostics.Append(responseModelDiags...)
 
 	if resp.Diagnostics.HasError() {
@@ -311,7 +311,7 @@ func (r *extensionResource) Update(ctx context.Context, req resource.UpdateReque
 
 	switch response := response.(type) {
 	case *cm.ExtensionStatusCode:
-		responseModel, responseModelDiags := NewExtensionModelFromResponse(ctx, response.Response)
+		responseModel, responseModelDiags := NewExtensionModelFromResponse(response.Response)
 		resp.Diagnostics.Append(responseModelDiags...)
 
 		data = responseModel

@@ -23,7 +23,7 @@ func TestResponseJSONNormalization(t *testing.T) {
 			name: "extension",
 			path: path.Root("parameters"),
 			project: func(raw []byte) (jsontypes.Normalized, diag.Diagnostics) {
-				model, diags := NewExtensionModelFromResponse(t.Context(), cm.Extension{Parameters: raw})
+				model, diags := NewExtensionModelFromResponse(cm.Extension{Parameters: raw})
 
 				return model.Parameters, diags
 			},

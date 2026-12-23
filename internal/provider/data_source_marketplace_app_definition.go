@@ -66,26 +66,21 @@ func (d *marketplaceAppDefinitionDataSource) Read(ctx context.Context, req datas
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.GetMarketplaceAppDefinitionsOK:
-		if len(response.Items) == 0 {
-			resp.Diagnostics.AddError("No app definitions found", "No app definitions were found for the given ID")
-
-			return
-		}
-
-		responseModel, responseModelDiags := NewAppDefinitionDataSourceModelFromResponse(ctx, response.Items[0])
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		responseModel.Timeouts = data.Timeouts
-		data = responseModel
-	default:
+	result, ok := response.(*cm.GetMarketplaceAppDefinitionsOK)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to read app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if len(result.Items) == 0 {
+		resp.Diagnostics.AddError("No app definitions found", "No app definitions were found for the given ID")
+
+		return
+	}
+
+	model := NewAppDefinitionDataSourceModelFromResponse(result.Items[0])
+	model.Timeouts = data.Timeouts
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }

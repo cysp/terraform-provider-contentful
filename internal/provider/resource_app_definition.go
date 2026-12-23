@@ -100,23 +100,14 @@ func (r *appDefinitionResource) Create(ctx context.Context, req resource.CreateR
 		"err":      err,
 	})
 
-	var data AppDefinitionResourceModel
-
-	switch response := response.(type) {
-	case *cm.AppDefinitionStatusCode:
-		responseModel, responseModelDiags := NewAppDefinitionResourceModelFromResponse(ctx, response.Response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-
-	default:
+	result, ok := response.(*cm.AppDefinitionStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewAppDefinitionResourceModelFromResponse(result.Response)
 	data.Timeouts = plan.Timeouts
 
 	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, appDefinitionIdentityAttributeNames(), &data, "app definition", map[string]string{"organization_id": params.OrganizationID})
@@ -163,13 +154,7 @@ func (r *appDefinitionResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	data, responseModelDiags := NewAppDefinitionResourceModelFromResponse(ctx, *result)
-	resp.Diagnostics.Append(responseModelDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
+	data := NewAppDefinitionResourceModelFromResponse(*result)
 	data.Timeouts = state.Timeouts
 
 	resp.Diagnostics.Append(setResourceReadState(ctx, req.State, resp.Identity, &resp.State, appDefinitionIdentityAttributeNames(), &data)...)
@@ -230,23 +215,14 @@ func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateR
 		"err":      err,
 	})
 
-	var data AppDefinitionResourceModel
-
-	switch response := response.(type) {
-	case *cm.AppDefinitionStatusCode:
-		responseModel, responseModelDiags := NewAppDefinitionResourceModelFromResponse(ctx, response.Response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-
-	default:
+	result, ok := response.(*cm.AppDefinitionStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
+	data := NewAppDefinitionResourceModelFromResponse(result.Response)
 	data.Timeouts = plan.Timeouts
 
 	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, appDefinitionIdentityAttributeNames(), &data, "app definition", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID})

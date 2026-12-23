@@ -67,20 +67,15 @@ func (d *appDefinitionDataSource) Read(ctx context.Context, req datasource.ReadR
 		"err":      err,
 	})
 
-	switch response := response.(type) {
-	case *cm.AppDefinition:
-		responseModel, responseModelDiags := NewAppDefinitionDataSourceModelFromResponse(ctx, *response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		responseModel.Timeouts = data.Timeouts
-		data = responseModel
-	default:
+	result, ok := response.(*cm.AppDefinition)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to read app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	model := NewAppDefinitionDataSourceModelFromResponse(*result)
+	model.Timeouts = data.Timeouts
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
