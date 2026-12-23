@@ -36,46 +36,29 @@ func taxonomyKnownPlanValue(value interface {
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-func compareTaxonomyMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote attr.Value, diags *diag.Diagnostics) bool {
+func compareTaxonomyMutationValue(resourceName, attributeName string, planned, remote attr.Value, diags *diag.Diagnostics) {
+	valuePath := path.Root(attributeName)
 	if planned.IsUnknown() {
 		diags.AddAttributeError(valuePath, "Unexpected unknown value", "The planned taxonomy value must be known before the provider can compare it with the Contentful response.")
 
-		return false
+		return
 	}
 
-	if planned.Equal(remote) {
-		return true
+	if !planned.Equal(remote) {
+		diags.AddAttributeError(taxonomyMutationDifferencePath(valuePath, planned, remote), "Unexpected Contentful "+resourceName+" response", fmt.Sprintf("The %s response differed meaningfully from the Terraform plan.", attributeName))
 	}
-
-	diags.AddAttributeError(taxonomyMutationDifferencePath(valuePath, planned, remote), "Unexpected Contentful "+resourceName+" response", fmt.Sprintf("The %s response differed meaningfully from the Terraform plan.", attributeName))
-
-	return false
 }
 
-func compareTaxonomyNullableLocalizedStringMutationValue(resourceName, attributeName string, valuePath path.Path, planned, remote types.Map, diags *diag.Diagnostics) bool {
-	if planned.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unexpected unknown value", "The planned taxonomy value must be known before the provider can compare it with the Contentful response.")
-
-		return false
+func compareTaxonomyNullableLocalizedStringMutationValue(resourceName, attributeName string, planned, remote types.Map, diags *diag.Diagnostics) {
+	if !taxonomyNullableLocalizedStringEquivalentAfterMutation(planned, remote) {
+		compareTaxonomyMutationValue(resourceName, attributeName, planned, remote, diags)
 	}
-
-	if taxonomyNullableLocalizedStringEquivalentAfterMutation(planned, remote) {
-		return true
-	}
-
-	diags.AddAttributeError(taxonomyMutationDifferencePath(valuePath, planned, remote), "Unexpected Contentful "+resourceName+" response", fmt.Sprintf("The %s response differed meaningfully from the Terraform plan.", attributeName))
-
-	return false
 }
 
-func taxonomyMutationIdentityConsistency(resourceName string, valuePath path.Path, planned, remote types.String, diags *diag.Diagnostics) bool {
-	if !planned.IsNull() && !planned.IsUnknown() && !planned.Equal(remote) {
+func checkTaxonomyMutationIdentity(resourceName string, valuePath path.Path, planned, remote types.String, diags *diag.Diagnostics) {
+	if taxonomyKnownPlanValue(planned) && !planned.Equal(remote) {
 		diags.AddAttributeError(valuePath, "Unexpected Contentful "+resourceName+" response", "The response identity differed from the requested taxonomy endpoint.")
-
-		return true
 	}
-
-	return false
 }
 
 func taxonomyMutationDifferencePath(valuePath path.Path, planned, remote attr.Value) path.Path {
