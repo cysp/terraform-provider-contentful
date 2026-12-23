@@ -50,9 +50,6 @@ func readLocales(ctx context.Context, client *cm.Client, spaceID, environmentID 
 			return newLocaleDataSourceItem(entity, spaceID, environmentID)
 		},
 	)
-	if diagnostics.HasError() {
-		return nil, diagnostics
-	}
 
 	slices.SortFunc(items, func(a, b LocaleDataSourceItemModel) int {
 		return cmp.Compare(a.LocaleID.ValueString(), b.LocaleID.ValueString())

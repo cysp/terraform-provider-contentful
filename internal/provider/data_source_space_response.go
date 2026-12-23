@@ -41,9 +41,6 @@ func readSpaces(ctx context.Context, client *cm.Client, organizationID types.Str
 			return newSpaceDataSourceItem(entity), nil
 		},
 	)
-	if diagnostics.HasError() {
-		return nil, diagnostics
-	}
 
 	slices.SortFunc(items, func(a, b SpaceDataSourceItemModel) int {
 		return cmp.Compare(a.SpaceID.ValueString(), b.SpaceID.ValueString())

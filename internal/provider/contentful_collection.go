@@ -32,6 +32,7 @@ func contentfulListNonCollectionResponseDetail(response any) string {
 	return fmt.Sprintf("Unexpected response type %T while listing Contentful resources.", response)
 }
 
+// readContentfulCollection returns nil on error, never a partial collection.
 func readContentfulCollection[Item, Model any](
 	ctx context.Context,
 	errorTitle string,

@@ -101,9 +101,6 @@ func readTeams(ctx context.Context, client *cm.Client, organizationID string) ([
 			}, nil
 		},
 	)
-	if diagnostics.HasError() {
-		return nil, diagnostics
-	}
 
 	// Contentful does not define collection order; canonicalize Terraform's ordered list.
 	slices.SortFunc(teams, func(a, b TeamsDataSourceTeamModel) int {

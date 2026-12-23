@@ -41,9 +41,6 @@ func readEnvironmentAliases(ctx context.Context, client *cm.Client, spaceID stri
 			return newEnvironmentAliasDataSourceItem(entity, spaceID)
 		},
 	)
-	if diagnostics.HasError() {
-		return nil, diagnostics
-	}
 
 	slices.SortFunc(items, func(a, b EnvironmentAliasDataSourceItemModel) int {
 		return cmp.Compare(a.EnvironmentAliasID.ValueString(), b.EnvironmentAliasID.ValueString())

@@ -46,9 +46,6 @@ func readEnvironments(ctx context.Context, client *cm.Client, spaceID string) ([
 			return newEnvironmentDataSourceItem(entity, spaceID)
 		},
 	)
-	if diagnostics.HasError() {
-		return nil, diagnostics
-	}
 
 	slices.SortFunc(items, func(a, b EnvironmentDataSourceItemModel) int {
 		return cmp.Compare(a.EnvironmentID.ValueString(), b.EnvironmentID.ValueString())
