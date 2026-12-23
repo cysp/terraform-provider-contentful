@@ -4,7 +4,6 @@ import (
 	"context"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -50,16 +49,12 @@ func readContentTypes(ctx context.Context, client *cm.Client, spaceID, environme
 				Skip:          cm.NewOptInt64(skip),
 				Limit:         cm.NewOptInt64(defaultPageLimit),
 			})
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+
+			if collection, ok := response.(*cm.ContentTypeCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.ContentTypeCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(index int, entity cm.ContentType) (ContentTypeDataSourceItemModel, diag.Diagnostics) {
 			return newContentTypeDataSourceItem(path.Root("content_types").AtListIndex(index), entity, spaceID, environmentID)

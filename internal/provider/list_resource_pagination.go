@@ -2,11 +2,8 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"iter"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 )
@@ -49,22 +46,5 @@ func paginateContentfulCollectionItemsAsListResults[Item any](
 				return
 			}
 		}
-	}
-}
-
-func contentfulListNonCollectionResponseDetail(response any) string {
-	if detail, ok := contentfulListErrorResponseDetail(response); ok {
-		return detail
-	}
-
-	return fmt.Sprintf("Unexpected response type %T while listing Contentful resources.", response)
-}
-
-func contentfulListErrorResponseDetail(response any) (string, bool) {
-	switch response.(type) {
-	case cm.ErrorStatusCodeResponse, cm.ErrorResponse:
-		return util.ErrorDetailFromContentfulManagementResponse(response, nil), true
-	default:
-		return "", false
 	}
 }

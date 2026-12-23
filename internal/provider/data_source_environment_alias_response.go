@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -31,16 +30,12 @@ func readEnvironmentAliases(ctx context.Context, client *cm.Client, spaceID stri
 	items, diagnostics := readContentfulCollection(ctx, errorTitle,
 		func(ctx context.Context, skip int64) (contentfulCollection[cm.EnvironmentAlias], diag.Diagnostics) {
 			response, err := client.GetEnvironmentAliases(ctx, cm.GetEnvironmentAliasesParams{SpaceID: spaceID, Skip: cm.NewOptInt64(skip), Limit: cm.NewOptInt64(defaultPageLimit)})
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+
+			if collection, ok := response.(*cm.EnvironmentAliasCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.EnvironmentAliasCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(_ int, entity cm.EnvironmentAlias) (EnvironmentAliasDataSourceItemModel, diag.Diagnostics) {
 			return newEnvironmentAliasDataSourceItem(entity, spaceID)

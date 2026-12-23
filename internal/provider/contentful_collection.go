@@ -2,8 +2,10 @@ package provider
 
 import (
 	"context"
+	"fmt"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
@@ -12,6 +14,22 @@ const defaultPageLimit int64 = 100
 type contentfulCollection[Item any] interface {
 	GetTotal() cm.OptInt
 	GetItems() []Item
+}
+
+func collectionFetchErrorDiagnostics(response any, err error, summary string) diag.Diagnostics {
+	if err != nil {
+		return diag.Diagnostics{diag.NewErrorDiagnostic(summary, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+	}
+
+	return diag.Diagnostics{diag.NewErrorDiagnostic(summary, contentfulListNonCollectionResponseDetail(response))}
+}
+
+func contentfulListNonCollectionResponseDetail(response any) string {
+	if _, ok := response.(cm.ErrorResponse); ok {
+		return util.ErrorDetailFromContentfulManagementResponse(response, nil)
+	}
+
+	return fmt.Sprintf("Unexpected response type %T while listing Contentful resources.", response)
 }
 
 func readContentfulCollection[Item, Model any](
