@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -88,16 +87,11 @@ func readTeams(ctx context.Context, client *cm.Client, organizationID string) ([
 				"err":      err,
 			})
 
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+			if collection, ok := response.(*cm.TeamCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.TeamCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(_ int, team cm.TeamListItem) (TeamsDataSourceTeamModel, diag.Diagnostics) {
 			return TeamsDataSourceTeamModel{

@@ -4,7 +4,6 @@ import (
 	"context"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -67,16 +66,11 @@ func (r *localeResource) List(ctx context.Context, req list.ListRequest, stream 
 				"err":      err,
 			})
 
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+			if collection, ok := response.(*cm.LocaleCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.LocaleCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(item cm.Locale) list.ListResult {
 			return newListResultFromResponse(

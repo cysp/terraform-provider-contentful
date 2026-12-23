@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -40,16 +39,12 @@ func readLocales(ctx context.Context, client *cm.Client, spaceID, environmentID 
 	items, diagnostics := readContentfulCollection(ctx, errorTitle,
 		func(ctx context.Context, skip int64) (contentfulCollection[cm.Locale], diag.Diagnostics) {
 			response, err := client.GetLocales(ctx, cm.GetLocalesParams{SpaceID: spaceID, EnvironmentID: environmentID, Skip: cm.NewOptInt64(skip), Limit: cm.NewOptInt64(defaultPageLimit)})
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+
+			if collection, ok := response.(*cm.LocaleCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.LocaleCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(_ int, entity cm.Locale) (LocaleDataSourceItemModel, diag.Diagnostics) {
 			return newLocaleDataSourceItem(entity, spaceID, environmentID)

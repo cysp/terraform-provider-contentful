@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -27,16 +26,12 @@ func readSpaces(ctx context.Context, client *cm.Client, organizationID types.Str
 	items, diagnostics := readContentfulCollection(ctx, errorTitle,
 		func(ctx context.Context, skip int64) (contentfulCollection[cm.Space], diag.Diagnostics) {
 			response, err := client.GetSpaces(ctx, cm.GetSpacesParams{XContentfulOrganization: cm.OptString{Value: organizationID.ValueString(), Set: !organizationID.IsNull()}, Skip: cm.NewOptInt64(skip), Limit: cm.NewOptInt64(defaultPageLimit)})
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+
+			if collection, ok := response.(*cm.SpaceCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.SpaceCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(_ int, entity cm.Space) (SpaceDataSourceItemModel, diag.Diagnostics) {
 			if !organizationID.IsNull() && entity.Sys.Organization.Sys.ID != organizationID.ValueString() {
