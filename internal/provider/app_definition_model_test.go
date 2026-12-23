@@ -121,11 +121,10 @@ func TestAppDefinitionModelRoundTrip(t *testing.T) {
 	})
 }
 
-func checkAppDefinitionRoundTrip(ctx context.Context, t rapid.TB, input cm.AppDefinition) {
+func checkAppDefinitionRoundTrip(_ context.Context, t rapid.TB, input cm.AppDefinition) {
 	t.Helper()
 
-	model, diags := NewAppDefinitionResourceModelFromResponse(ctx, input)
-	require.Empty(t, diags)
+	model := NewAppDefinitionResourceModelFromResponse(input)
 	require.Equal(t, types.StringValue(input.Sys.Organization.Sys.ID), model.OrganizationID)
 	require.Equal(t, types.StringValue(input.Sys.ID), model.AppDefinitionID)
 	require.Equal(t, types.StringValue(input.Sys.Organization.Sys.ID+"/"+input.Sys.ID), model.ID)

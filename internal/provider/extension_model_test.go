@@ -111,10 +111,10 @@ func TestExtensionModelRoundTrip(t *testing.T) {
 	})
 }
 
-func checkExtensionRoundTrip(ctx context.Context, t rapid.TB, input cm.Extension) {
+func checkExtensionRoundTrip(_ context.Context, t rapid.TB, input cm.Extension) {
 	t.Helper()
 
-	model, diags := NewExtensionModelFromResponse(ctx, input)
+	model, diags := NewExtensionModelFromResponse(input)
 	require.Empty(t, diags)
 	require.Equal(t, types.StringValue(input.Sys.Space.Sys.ID), model.SpaceID)
 	require.Equal(t, types.StringValue(input.Sys.Environment.Sys.ID), model.EnvironmentID)

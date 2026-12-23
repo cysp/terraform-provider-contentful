@@ -1,8 +1,6 @@
 package provider
 
 import (
-	"context"
-
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -10,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewExtensionModelFromResponse(ctx context.Context, response cm.Extension) (ExtensionModel, diag.Diagnostics) {
+func NewExtensionModelFromResponse(response cm.Extension) (ExtensionModel, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	spaceID := response.Sys.Space.Sys.ID
@@ -24,9 +22,7 @@ func NewExtensionModelFromResponse(ctx context.Context, response cm.Extension) (
 		ExtensionID:     types.StringValue(extensionID),
 	}
 
-	extensionConfiguration, extensionConfigurationDiags := NewExtensionConfigurationFromResponse(ctx, response.Extension)
-	diags.Append(extensionConfigurationDiags...)
-
+	extensionConfiguration := NewExtensionConfigurationFromResponse(response.Extension)
 	model.Extension = &extensionConfiguration
 
 	if response.Parameters != nil {
@@ -43,9 +39,7 @@ func NewExtensionModelFromResponse(ctx context.Context, response cm.Extension) (
 	return model, diags
 }
 
-func NewExtensionConfigurationFromResponse(ctx context.Context, response cm.ExtensionExtension) (ExtensionConfiguration, diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewExtensionConfigurationFromResponse(response cm.ExtensionExtension) ExtensionConfiguration {
 	model := ExtensionConfiguration{
 		Name:    types.StringValue(response.Name),
 		Src:     types.StringNull(),
@@ -83,36 +77,7 @@ func NewExtensionConfigurationFromResponse(ctx context.Context, response cm.Exte
 		model.FieldTypes = fieldTypes
 	}
 
-	if parameters, ok := response.Parameters.Get(); ok {
-		var installationParameters, instanceParameters []AppDefinitionParameter
+	model.Parameters = appDefinitionParametersFromResponse(response.Parameters)
 
-		if parameters.Installation != nil {
-			installationParameters = make([]AppDefinitionParameter, 0, len(parameters.Installation))
-
-			for _, element := range parameters.Installation {
-				parameter, parameterDiags := NewAppDefinitionParameterFromResponse(ctx, element)
-				diags.Append(parameterDiags...)
-
-				installationParameters = append(installationParameters, parameter)
-			}
-		}
-
-		if parameters.Instance != nil {
-			instanceParameters = make([]AppDefinitionParameter, 0, len(parameters.Instance))
-
-			for _, element := range parameters.Instance {
-				parameter, parameterDiags := NewAppDefinitionParameterFromResponse(ctx, element)
-				diags.Append(parameterDiags...)
-
-				instanceParameters = append(instanceParameters, parameter)
-			}
-		}
-
-		model.Parameters = &AppDefinitionParameters{
-			Installation: installationParameters,
-			Instance:     instanceParameters,
-		}
-	}
-
-	return model, diags
+	return model
 }

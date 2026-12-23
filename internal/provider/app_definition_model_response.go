@@ -1,37 +1,20 @@
 package provider
 
 import (
-	"context"
-
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewAppDefinitionResourceModelFromResponse(ctx context.Context, response cm.AppDefinition) (AppDefinitionResourceModel, diag.Diagnostics) {
-	baseModel, diags := NewAppDefinitionBaseModelFromResponse(ctx, response)
-
-	model := AppDefinitionResourceModel{
-		AppDefinitionBaseModel: baseModel,
-	}
-
-	return model, diags
+func NewAppDefinitionResourceModelFromResponse(response cm.AppDefinition) AppDefinitionResourceModel {
+	return AppDefinitionResourceModel{AppDefinitionBaseModel: NewAppDefinitionBaseModelFromResponse(response)}
 }
 
-func NewAppDefinitionDataSourceModelFromResponse(ctx context.Context, response cm.AppDefinition) (AppDefinitionDataSourceModel, diag.Diagnostics) {
-	baseModel, diags := NewAppDefinitionBaseModelFromResponse(ctx, response)
-
-	model := AppDefinitionDataSourceModel{
-		AppDefinitionBaseModel: baseModel,
-	}
-
-	return model, diags
+func NewAppDefinitionDataSourceModelFromResponse(response cm.AppDefinition) AppDefinitionDataSourceModel {
+	return AppDefinitionDataSourceModel{AppDefinitionBaseModel: NewAppDefinitionBaseModelFromResponse(response)}
 }
 
-func NewAppDefinitionBaseModelFromResponse(ctx context.Context, response cm.AppDefinition) (AppDefinitionBaseModel, diag.Diagnostics) {
-	diags := diag.Diagnostics{}
-
+func NewAppDefinitionBaseModelFromResponse(response cm.AppDefinition) AppDefinitionBaseModel {
 	organizationID := response.Sys.Organization.Sys.ID
 	appDefinitionID := response.Sys.ID
 
@@ -50,39 +33,9 @@ func NewAppDefinitionBaseModelFromResponse(ctx context.Context, response cm.AppD
 	}
 
 	model.Locations = NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(response.Locations)
+	model.Parameters = appDefinitionParametersFromResponse(response.Parameters)
 
-	if parameters, ok := response.Parameters.Get(); ok {
-		var installationParameters, instanceParameters []AppDefinitionParameter
-
-		if parameters.Installation != nil {
-			installationParameters = make([]AppDefinitionParameter, 0, len(parameters.Installation))
-
-			for _, element := range parameters.Installation {
-				parameter, parameterDiags := NewAppDefinitionParameterFromResponse(ctx, element)
-				diags.Append(parameterDiags...)
-
-				installationParameters = append(installationParameters, parameter)
-			}
-		}
-
-		if parameters.Instance != nil {
-			instanceParameters = make([]AppDefinitionParameter, 0, len(parameters.Instance))
-
-			for _, element := range parameters.Instance {
-				parameter, parameterDiags := NewAppDefinitionParameterFromResponse(ctx, element)
-				diags.Append(parameterDiags...)
-
-				instanceParameters = append(instanceParameters, parameter)
-			}
-		}
-
-		model.Parameters = &AppDefinitionParameters{
-			Installation: installationParameters,
-			Instance:     instanceParameters,
-		}
-	}
-
-	return model, diags
+	return model
 }
 
 func NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(locations []cm.AppDefinitionLocationsItem) []AppDefinitionLocationsItem {
@@ -144,9 +97,32 @@ func NewAppDefinitionLocationFieldTypeItemsItemSliceFromItems(items cm.AppDefini
 	return item
 }
 
-func NewAppDefinitionParameterFromResponse(_ context.Context, parameter cm.AppDefinitionParameter) (AppDefinitionParameter, diag.Diagnostics) {
-	diags := diag.Diagnostics{}
+func appDefinitionParametersFromResponse(value cm.OptAppDefinitionParameters) *AppDefinitionParameters {
+	parameters, ok := value.Get()
+	if !ok {
+		return nil
+	}
 
+	return &AppDefinitionParameters{
+		Installation: appDefinitionParameterListFromResponse(parameters.Installation),
+		Instance:     appDefinitionParameterListFromResponse(parameters.Instance),
+	}
+}
+
+func appDefinitionParameterListFromResponse(parameters []cm.AppDefinitionParameter) []AppDefinitionParameter {
+	if parameters == nil {
+		return nil
+	}
+
+	result := make([]AppDefinitionParameter, len(parameters))
+	for i, parameter := range parameters {
+		result[i] = NewAppDefinitionParameterFromResponse(parameter)
+	}
+
+	return result
+}
+
+func NewAppDefinitionParameterFromResponse(parameter cm.AppDefinitionParameter) AppDefinitionParameter {
 	model := AppDefinitionParameter{
 		Name:        parameter.Name,
 		ID:          parameter.ID,
@@ -179,5 +155,5 @@ func NewAppDefinitionParameterFromResponse(_ context.Context, parameter cm.AppDe
 		}
 	}
 
-	return model, diags
+	return model
 }
