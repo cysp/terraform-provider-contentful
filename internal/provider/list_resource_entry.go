@@ -105,12 +105,12 @@ func (r *entryListResource) List(ctx context.Context, req list.ListRequest, stre
 				item.Sys.ID,
 				NewEntryIdentityModel(item.Sys.Space.Sys.ID, item.Sys.Environment.Sys.ID, item.Sys.ID),
 				func() (*EntryModel, diag.Diagnostics) {
-					responseModel, responseDiags := NewEntryResourceModelFromResponse(ctx, item)
+					responseModel := NewEntryResourceModelFromResponse(item)
 					if responseModel.Fields.IsNull() {
 						responseModel.Fields = NewTypedMap(map[string]jsontypes.Normalized{})
 					}
 
-					return &responseModel, responseDiags
+					return &responseModel, nil
 				},
 			)
 		},
