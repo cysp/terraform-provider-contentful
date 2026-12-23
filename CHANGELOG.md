@@ -5,9 +5,15 @@
 
 ### Bug fixes
 
-* **provider:** enforce Terraform list limits within each page ([1c5c796](https://github.com/cysp/terraform-provider-contentful/commit/1c5c796e5dca47e7d5404f6e482f3b28d03e9ea3))
-* **provider:** skip unchanged taxonomy concept labels and notations ([11af780](https://github.com/cysp/terraform-provider-contentful/commit/11af7803314dc39004706fbb82c1d2dd0182dacc))
-* **provider:** skip unchanged taxonomy relationships in updates ([24b3625](https://github.com/cysp/terraform-provider-contentful/commit/24b36250b454e34e524226b055123d2fd2f9430d))
+Upgrading from v0.4.0 requires no configuration changes or state migration.
+
+* **Taxonomy** — Updates to [`contentful_taxonomy_concept`](https://github.com/cysp/terraform-provider-contentful/blob/ee5106a5db7c66ac397002101c61f0069f78a860/docs/resources/taxonomy_concept.md) and [`contentful_taxonomy_concept_scheme`](https://github.com/cysp/terraform-provider-contentful/blob/ee5106a5db7c66ac397002101c61f0069f78a860/docs/resources/taxonomy_concept_scheme.md) now omit unchanged relationship lists. Concept updates also omit unchanged `alt_labels`, `hidden_labels` and `notations`. This prevents unrelated edits from restoring links that Contentful removed after planning. ([24b3625](https://github.com/cysp/terraform-provider-contentful/commit/24b36250b454e34e524226b055123d2fd2f9430d), [11af780](https://github.com/cysp/terraform-provider-contentful/commit/11af7803314dc39004706fbb82c1d2dd0182dacc))
+
+  Changing a list or its order replaces the whole list. A change to labels, their order or the required locales replaces the whole label map. Use `[]` to clear a list and `{}` to clear a label map.
+
+  If someone deletes a linked concept after planning, Contentful can accept your other changes while Terraform reports a relationship mismatch. Review a fresh plan before applying again.
+
+* **Resource discovery** — [Terraform list queries](https://github.com/cysp/terraform-provider-contentful/blob/ee5106a5db7c66ac397002101c61f0069f78a860/docs/guides/resource-discovery.md) for `contentful_entry`, `contentful_content_type` and `contentful_locale` now stop at the requested positive `limit` even when Contentful returns extra items in a page. Increase the list limit if you need more results for import. ([1c5c796](https://github.com/cysp/terraform-provider-contentful/commit/1c5c796e5dca47e7d5404f6e482f3b28d03e9ea3))
 
 
 ### Documentation
