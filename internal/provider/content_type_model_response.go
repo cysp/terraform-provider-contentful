@@ -62,7 +62,6 @@ func ProjectContentTypeMutationResponse(contentType cm.ContentType, plan Content
 	}
 
 	consistencyDiags := diag.Diagnostics{}
-	mismatch := false
 
 	for _, identity := range []struct {
 		valuePath       path.Path
@@ -74,60 +73,42 @@ func ProjectContentTypeMutationResponse(contentType cm.ContentType, plan Content
 	} {
 		if !identity.planned.IsNull() && !identity.planned.IsUnknown() && !identity.planned.Equal(identity.remote) {
 			consistencyDiags.AddAttributeError(identity.valuePath, "Unexpected Contentful content type response", "The response identity differed from the requested Contentful endpoint.")
-
-			mismatch = true
 		}
 	}
 
-	identityConfirmed := !mismatch
+	identityConfirmed := !consistencyDiags.HasError()
+
 	// The endpoint, rather than an accidental response body identity, is the
 	// identity Terraform mutated and must remain usable for recovery.
-	data.SpaceID, data.EnvironmentID, data.ContentTypeID = plan.SpaceID, plan.EnvironmentID, plan.ContentTypeID
+	data.ContentTypeIdentityModel = plan.ContentTypeIdentityModel
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(plan.SpaceID.ValueString(), plan.EnvironmentID.ValueString(), plan.ContentTypeID.ValueString())
 
-	candidate := data
-
-	compare := func(name string, valuePath path.Path, planned, remote types.String) bool {
-		if contentTypeMutationValueEquivalent(name, valuePath, planned, remote, &consistencyDiags) {
-			return true
+	for _, field := range []struct {
+		name            string
+		planned, remote types.String
+	}{
+		{"name", plan.Name, data.Name},
+		{"description", plan.Description, data.Description},
+		{"display_field", plan.DisplayField, data.DisplayField},
+	} {
+		if field.planned.IsUnknown() {
+			consistencyDiags.AddAttributeError(path.Root(field.name), "Unexpected unknown value", "A Terraform-owned content type value must be known before Contentful can be changed.")
+		} else if !field.planned.Equal(field.remote) {
+			consistencyDiags.AddAttributeError(path.Root(field.name), "Unexpected Contentful content type response", "The "+field.name+" response differed meaningfully from the Terraform plan.")
 		}
-
-		mismatch = true
-
-		return false
-	}
-
-	if compare("name", path.Root("name"), plan.Name, data.Name) {
-		candidate.Name = plan.Name
-	}
-
-	if compare("description", path.Root("description"), plan.Description, data.Description) {
-		candidate.Description = plan.Description
-	}
-
-	if compare("display_field", path.Root("display_field"), plan.DisplayField, data.DisplayField) {
-		candidate.DisplayField = plan.DisplayField
 	}
 
 	fieldsPath := path.Root("fields")
 	if plan.Fields.IsUnknown() {
 		consistencyDiags.AddAttributeError(fieldsPath, "Unexpected unknown value", "Terraform-owned content type fields must be known before Contentful can be changed.")
-
-		mismatch = true
-	} else if differencePath, equivalent := contentTypeFieldsEquivalentAt(fieldsPath, plan.Fields, data.Fields); equivalent {
-		candidate.Fields = plan.Fields
-	} else {
+	} else if differencePath, equivalent := contentTypeFieldsEquivalentAt(fieldsPath, plan.Fields, data.Fields); !equivalent {
 		consistencyDiags.AddAttributeError(differencePath, "Unexpected Contentful content type response", "The fields response differed meaningfully from the Terraform plan.")
-
-		mismatch = true
 	}
 
-	metadata, metadataMismatch := reconcileContentTypeMetadata(plan.Metadata, data.Metadata, &consistencyDiags)
-	candidate.Metadata = metadata
-	mismatch = mismatch || metadataMismatch
-
-	if !mismatch {
-		data = candidate
+	metadata := reconcileContentTypeMetadata(plan.Metadata, data.Metadata, &consistencyDiags)
+	if !consistencyDiags.HasError() {
+		data.Fields = plan.Fields
+		data.Metadata = metadata
 	}
 
 	return data, responseDiags, consistencyDiags, identityConfirmed
@@ -135,10 +116,10 @@ func ProjectContentTypeMutationResponse(contentType cm.ContentType, plan Content
 
 // reconcileContentTypeMetadata returns a candidate; the caller adopts it only
 // after all resource reconciliation checks succeed.
-func reconcileContentTypeMetadata(plan, response TypedObject[ContentTypeMetadataValue], diags *diag.Diagnostics) (TypedObject[ContentTypeMetadataValue], bool) {
+func reconcileContentTypeMetadata(plan, response TypedObject[ContentTypeMetadataValue], diags *diag.Diagnostics) TypedObject[ContentTypeMetadataValue] {
 	planMetadata, planKnown := plan.GetValue()
 	if !planKnown {
-		return response, false
+		return response
 	}
 
 	dataMetadata, dataKnown := response.GetValue()
@@ -157,19 +138,16 @@ func reconcileContentTypeMetadata(plan, response TypedObject[ContentTypeMetadata
 			diags.AddAttributeError(taxonomyPath, "Unexpected Contentful content type response", "The metadata taxonomy response was missing from Contentful.")
 		}
 
-		return response, !annotationsEquivalent || !taxonomyEquivalent
+		return response
 	}
 
 	candidate := dataMetadata
-	mismatch := false
 
 	if !planMetadata.Annotations.IsUnknown() {
 		if contentTypeNormalizedJSONEquivalent(planMetadata.Annotations, dataMetadata.Annotations) {
 			candidate.Annotations = planMetadata.Annotations
 		} else {
 			diags.AddAttributeError(annotationsPath, "Unexpected Contentful content type response", "The metadata annotations response differed meaningfully from the Terraform plan.")
-
-			mismatch = true
 		}
 	}
 
@@ -178,28 +156,10 @@ func reconcileContentTypeMetadata(plan, response TypedObject[ContentTypeMetadata
 			candidate.Taxonomy = planMetadata.Taxonomy
 		} else {
 			diags.AddAttributeError(taxonomyPath, "Unexpected Contentful content type response", "The metadata taxonomy response differed meaningfully from the Terraform plan.")
-
-			mismatch = true
 		}
 	}
 
-	return NewTypedObject(candidate), mismatch
-}
-
-func contentTypeMutationValueEquivalent(name string, valuePath path.Path, planned, remote types.String, diags *diag.Diagnostics) bool {
-	if planned.IsUnknown() {
-		diags.AddAttributeError(valuePath, "Unexpected unknown value", "A Terraform-owned content type value must be known before Contentful can be changed.")
-
-		return false
-	}
-
-	if planned.Equal(remote) {
-		return true
-	}
-
-	diags.AddAttributeError(valuePath, "Unexpected Contentful content type response", "The "+name+" response differed meaningfully from the Terraform plan.")
-
-	return false
+	return NewTypedObject(candidate)
 }
 
 func contentTypeNormalizedJSONEquivalent(planned, remote jsontypes.Normalized) bool {
