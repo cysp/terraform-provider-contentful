@@ -70,11 +70,5 @@ func (d *spacesDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		data.ID = types.StringValue("organizations/" + data.OrganizationID.ValueString() + "/spaces")
 	}
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read spaces", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read spaces")
 }

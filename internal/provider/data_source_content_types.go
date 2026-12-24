@@ -65,11 +65,5 @@ func (d *contentTypesDataSource) Read(ctx context.Context, req datasource.ReadRe
 	data.ContentTypes = items
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.SpaceID.ValueString(), data.EnvironmentID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read content types", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read content types")
 }

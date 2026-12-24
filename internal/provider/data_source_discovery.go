@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -56,4 +57,17 @@ func validateDiscoverySpace(returned, requested string) diag.Diagnostics {
 	}
 
 	return nil
+}
+
+// A read can be cancelled after the final response, when no further request
+// will check the context.
+func setDiscoveryStateUnlessCancelled(ctx context.Context, resp *datasource.ReadResponse, model any, cancellationSummary string) {
+	err := ctx.Err()
+	if err != nil {
+		resp.Diagnostics.AddError(cancellationSummary, err.Error())
+
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }

@@ -76,11 +76,5 @@ func (d *appActionDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	data.AppActionBaseModel = base
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read app action", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read app action")
 }

@@ -78,11 +78,5 @@ func (d *spaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	data.SpaceDataSourceItemModel = newSpaceDataSourceItem(*entity)
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.SpaceID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read space", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read space")
 }

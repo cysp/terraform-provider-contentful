@@ -317,42 +317,22 @@ func TestDiscoveryDataSourcesCancellationAfterResponsePublishesNothing(t *testin
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
-		for _, plural := range []bool{false, true} {
-			t.Run(family.name+"/"+strconv.FormatBool(plural), func(t *testing.T) {
-				t.Parallel()
+		item := discoveryFixture(t, family.name)
 
-				factory := family.singular
-				inputs := maps.Clone(family.scopes)
-				inputs[family.id] = "item-b"
-				body := discoveryFixture(t, family.name)
+		t.Run(family.name+"/singular", func(t *testing.T) {
+			t.Parallel()
 
-				name := strings.ReplaceAll(family.name, "_", " ")
-				if plural {
-					factory = family.plural
-					inputs = family.scopes
-					body = discoveryPage(0, 100, 1, body)
-					name = strings.ReplaceAll(family.collection, "_", " ")
-				}
+			inputs := maps.Clone(family.scopes)
+			inputs[family.id] = "item-b"
+			name := strings.ReplaceAll(family.name, "_", " ")
+			checkCancelledDiscoveryRead(t, family.singular, inputs, item, "Failed to read "+name)
+		})
+		t.Run(family.name+"/final page", func(t *testing.T) {
+			t.Parallel()
 
-				ctx, cancel := context.WithCancel(t.Context())
-				defer cancel()
-
-				count := 0
-				response := discoveryReadTest(ctx, t, factory, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-					count++
-
-					cancel()
-
-					return discoveryHTTPResponse(request, http.StatusOK, body), nil
-				}))
-				require.Len(t, response.Diagnostics, 1)
-				assert.Equal(t, "Failed to read "+name, response.Diagnostics[0].Summary())
-				assert.Equal(t, context.Canceled.Error(), response.Diagnostics[0].Detail())
-				assert.True(t, response.Diagnostics.HasError())
-				assert.True(t, response.State.Raw.IsNull())
-				assert.Equal(t, 1, count)
-			})
-		}
+			name := strings.ReplaceAll(family.collection, "_", " ")
+			checkCancelledDiscoveryRead(t, family.plural, family.scopes, discoveryPage(0, 100, 1, item), "Failed to read "+name)
+		})
 	}
 }
 

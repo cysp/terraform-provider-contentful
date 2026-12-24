@@ -87,11 +87,5 @@ func (d *environmentDataSource) Read(ctx context.Context, req datasource.ReadReq
 	data.EnvironmentDataSourceItemModel = item
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.SpaceID.ValueString(), data.EnvironmentID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read environment", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read environment")
 }

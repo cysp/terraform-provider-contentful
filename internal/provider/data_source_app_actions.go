@@ -88,11 +88,5 @@ func (d *appActionsDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	data.AppActions = items
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.OrganizationID.ValueString(), data.AppDefinitionID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError(title, ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, title)
 }

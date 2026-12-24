@@ -87,11 +87,5 @@ func (d *environmentAliasDataSource) Read(ctx context.Context, req datasource.Re
 	data.EnvironmentAliasDataSourceItemModel = item
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.SpaceID.ValueString(), data.EnvironmentAliasID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read environment alias", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read environment alias")
 }
