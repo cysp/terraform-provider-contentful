@@ -1,12 +1,10 @@
 package provider
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -81,37 +79,23 @@ func TestAppActionDiscoveryEmptyAndNotFound(t *testing.T) {
 func TestAppActionDiscoveryCancellation(t *testing.T) {
 	t.Parallel()
 
-	for _, test := range []struct {
-		name    string
-		factory func() datasource.DataSource
-		inputs  map[string]any
-		body    string
-	}{
-		{"singular", NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": "action"}, actionDiscoveryFixture},
-		{"final page", NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, discoveryPage(0, 1, 1, actionDiscoveryFixture)},
-		{"between pages", NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, discoveryPage(0, 1, 2, actionDiscoveryFixture)},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
+	item := actionDiscoveryFixture
+	scope := map[string]any{"organization_id": "org", "app_definition_id": "app"}
 
-			ctx, cancel := context.WithCancel(t.Context())
-			defer cancel()
+	t.Run("singular", func(t *testing.T) {
+		t.Parallel()
 
-			calls := 0
-			response := discoveryReadTest(ctx, t, test.factory, test.inputs, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
-				calls++
-
-				cancel()
-
-				return discoveryHTTPResponse(req, http.StatusOK, test.body), nil
-			}))
-			require.Len(t, response.Diagnostics, 1)
-			require.True(t, response.Diagnostics.HasError())
-			assert.Equal(t, context.Canceled.Error(), response.Diagnostics[0].Detail())
-			assert.Equal(t, 1, calls)
-			assert.True(t, response.State.Raw.IsNull())
-		})
-	}
+		inputs := map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": "action"}
+		checkCancelledDiscoveryRead(t, NewAppActionDataSource, inputs, item, "Failed to read app action")
+	})
+	t.Run("final page", func(t *testing.T) {
+		t.Parallel()
+		checkCancelledDiscoveryRead(t, NewAppActionsDataSource, scope, discoveryPage(0, 1, 1, item), "Failed to read app actions")
+	})
+	t.Run("between pages", func(t *testing.T) {
+		t.Parallel()
+		checkCancelledDiscoveryRead(t, NewAppActionsDataSource, scope, discoveryPage(0, 1, 2, item), "Failed to read app actions")
+	})
 }
 
 //nolint:forcetypeassert // Fixture mutations target independently defined object shapes.

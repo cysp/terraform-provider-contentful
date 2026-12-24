@@ -105,6 +105,28 @@ func discoveryReadTest(ctx context.Context, t *testing.T, factory func() datasou
 	return response
 }
 
+func checkCancelledDiscoveryRead(t *testing.T, factory func() datasource.DataSource, inputs map[string]any, body, summary string) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	count := 0
+	response := discoveryReadTest(ctx, t, factory, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		count++
+
+		cancel()
+
+		return discoveryHTTPResponse(request, http.StatusOK, body), nil
+	}))
+	assert.Equal(t, 1, count)
+	assert.True(t, response.State.Raw.IsNull())
+	require.Len(t, response.Diagnostics, 1)
+	assert.Equal(t, summary, response.Diagnostics[0].Summary())
+	assert.Equal(t, context.Canceled.Error(), response.Diagnostics[0].Detail())
+	assert.True(t, response.Diagnostics.HasError())
+}
+
 func discoveryHTTPResponse(request *http.Request, status int, body string) *http.Response {
 	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: request}
 }

@@ -92,11 +92,5 @@ func (d *roleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	data.RoleDataSourceItemModel = item
 	data.IDIdentityModel = NewIDIdentityModelFromMultipartID(data.SpaceID.ValueString(), data.RoleID.ValueString())
 
-	if ctx.Err() != nil {
-		resp.Diagnostics.AddError("Failed to read role", ctx.Err().Error())
-
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	setDiscoveryStateUnlessCancelled(ctx, resp, &data, "Failed to read role")
 }

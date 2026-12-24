@@ -326,16 +326,24 @@ func TestContentTypesDataSourceWarningPathUsesResponseOrder(t *testing.T) {
 	assert.False(t, items[1].Metadata.Value().Taxonomy.Elements()[0].IsNull())
 }
 
-func TestContentTypeDataSourceCancelledReadPublishesNothing(t *testing.T) {
+func TestContentTypeDiscoveryCancellation(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithCancel(t.Context())
-	response := discoveryReadTest(ctx, t, NewContentTypeDataSource, contentTypeDiscoveryInputs(), roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		cancel()
 
-		return discoveryHTTPResponse(request, 200, discoveryFixture(t, "content_type")), nil
-	}))
-	require.True(t, response.Diagnostics.HasError())
-	assert.True(t, response.State.Raw.IsNull())
+	item := discoveryFixture(t, "content_type")
+	scope := map[string]any{"space_id": "space", "environment_id": "master"}
+
+	t.Run("singular", func(t *testing.T) {
+		t.Parallel()
+		checkCancelledDiscoveryRead(t, NewContentTypeDataSource, contentTypeDiscoveryInputs(), item, "Failed to read content type")
+	})
+	t.Run("final page", func(t *testing.T) {
+		t.Parallel()
+		checkCancelledDiscoveryRead(t, NewContentTypesDataSource, scope, discoveryPage(0, 1, 1, item), "Failed to read content types")
+	})
+	t.Run("between pages", func(t *testing.T) {
+		t.Parallel()
+		checkCancelledDiscoveryRead(t, NewContentTypesDataSource, scope, discoveryPage(0, 1, 2, item), "Failed to read content types")
+	})
 }
 
 func TestContentTypesDataSourceScopeAndEmpty(t *testing.T) {
@@ -387,38 +395,6 @@ func TestContentTypesDataSourceScopeAndEmpty(t *testing.T) {
 	require.False(t, computed.State.Get(t.Context(), &model).HasError())
 	require.Len(t, model.ContentTypes, 1)
 	assert.Equal(t, "a/b", model.ContentTypes[0].ContentTypeID.ValueString())
-}
-
-func TestContentTypesDataSourceCancellationAfterFirstPagePublishesNothing(t *testing.T) {
-	t.Parallel()
-
-	first := testJSON(map[string]any{
-		"sys": map[string]any{
-			"type":        "ContentType",
-			"id":          "article",
-			"version":     1,
-			"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-			"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-		},
-		"name":         "Draft",
-		"displayField": nil,
-		"fields":       []any{},
-	})
-
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-
-	reads := 0
-	response := discoveryReadTest(ctx, t, NewContentTypesDataSource, map[string]any{"space_id": "space", "environment_id": "master"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		reads++
-
-		cancel()
-
-		return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 2, first)), nil
-	}))
-	require.True(t, response.Diagnostics.HasError())
-	assert.True(t, response.State.Raw.IsNull())
-	assert.Equal(t, 1, reads)
 }
 
 func TestContentTypeDataSourcesRejectUnresolvedInputsAndMissingEntities(t *testing.T) {
