@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"regexp"
 	"testing"
@@ -227,21 +228,40 @@ func TestAccContentTypeResourceCreateNotFoundEnvironment(t *testing.T) {
 	parallelWhenMocked(t)
 
 	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
+	handler := &contentTypeActivationTestHandler{delegate: server}
 
-	configVariables := config.Variables{
-		"space_id":       config.StringVariable("0p38pssr0fi3"),
-		"environment_id": config.StringVariable("nonexistent"),
+	contentTypeID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
+	expectError := regexp.MustCompile(`Failed to create content type`)
+
+	mocked := os.Getenv("TF_ACC_MOCKED") != ""
+	if mocked {
+		expectError = regexp.MustCompile(`(?s)Failed to create content type.*Error: NotFound: Environment not found`)
 	}
 
-	testAccMockableResource(t, server, resource.TestCase{
+	testAccMockableResource(t, handler, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestStepDirectory(),
-				ConfigVariables: configVariables,
-				ExpectError:     regexp.MustCompile(`Failed to create content type`),
+				ConfigDirectory: config.StaticDirectory("testdata/content_type_draft"),
+				ConfigVariables: config.Variables{
+					"space_id":             config.StringVariable("0p38pssr0fi3"),
+					"environment_id":       config.StringVariable("nonexistent"),
+					"test_content_type_id": config.StringVariable(contentTypeID),
+				},
+				ExpectError: expectError,
 			},
 		},
 	})
+
+	if mocked {
+		require.Equal(t, []contentTypeEvent{{
+			Operation: contentTypeOperationPut,
+			Method:    http.MethodPut,
+			Path:      "/spaces/0p38pssr0fi3/environments/nonexistent/content_types/" + contentTypeID,
+			Version:   -1,
+		}}, handler.eventHistory())
+		require.JSONEq(t, expectedContentTypeDraftJSON(contentTypeID), string(handler.lastPutBody()))
+	}
 }
 
 //nolint:paralleltest
