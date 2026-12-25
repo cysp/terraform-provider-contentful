@@ -51,9 +51,7 @@ var _ attr.Value = (*TypedObject[any])(nil)
 
 //nolint:ireturn
 func (v TypedObject[T]) Type(ctx context.Context) attr.Type {
-	attributeTypes := tpfr.AttributeTypesFor[T](ctx)
-
-	return TypedObjectType[T]{attributeTypes: attributeTypes}
+	return v.CustomType(ctx)
 }
 
 func (v TypedObject[T]) CustomType(ctx context.Context) TypedObjectType[T] {

@@ -39,9 +39,7 @@ var _ attr.Value = (*TypedMap[attr.Value])(nil)
 
 //nolint:ireturn
 func (v TypedMap[T]) Type(ctx context.Context) attr.Type {
-	var t T
-
-	return TypedMapType[T]{elementType: t.Type(ctx)}
+	return v.CustomType(ctx)
 }
 
 func (v TypedMap[T]) CustomType(ctx context.Context) TypedMapType[T] {

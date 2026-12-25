@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"context"
+	"maps"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -28,26 +29,13 @@ func GenerateInvalidValueFromAttributesTestcases(t *testing.T, attributes map[st
 	}
 
 	for name := range attributes {
-		testcaseAbsent := make(map[string]attr.Value)
+		absent := maps.Clone(attributes)
+		delete(absent, name)
+		testcases[name+"/absent"] = absent
 
-		for key, value := range attributes {
-			if key != name {
-				testcaseAbsent[key] = value
-			}
-		}
-
-		testcases[name+"/absent"] = testcaseAbsent
-
-		testcaseInvalid := make(map[string]attr.Value)
-
-		for key, value := range attributes {
-			testcaseInvalid[key] = value
-			if key == name {
-				testcaseInvalid[key] = InvalidAttrValue{}
-			}
-		}
-
-		testcases[name+"/invalid"] = testcaseInvalid
+		invalid := maps.Clone(attributes)
+		invalid[name] = InvalidAttrValue{}
+		testcases[name+"/invalid"] = invalid
 	}
 
 	return testcases
