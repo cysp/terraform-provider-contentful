@@ -1,6 +1,8 @@
 package provider_test
 
 import (
+	"net/http"
+	"sync/atomic"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -8,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,8 +42,10 @@ func TestAccEntryResourceImportedPendingDraftIsNotPublished(t *testing.T) {
 	require.NoError(t, putErr)
 	require.IsType(t, &cm.EntryStatusCode{}, putResponse)
 
-	errorSink := new(entryFixtureErrorSink)
-	recorder := newEntryMutationRecorder(server, errorSink)
+	version := getTestEntry(t, server).Sys.Version
+	require.Positive(t, version)
+
+	counter := &entryImportMutationCounter{handler: server}
 	additionalCLIOptions := &resource.AdditionalCLIOptions{}
 	config := `
 resource "contentful_entry" "test" {
@@ -52,7 +57,7 @@ resource "contentful_entry" "test" {
 }
 `
 
-	testAccMockedResource(t, recorder, resource.TestCase{AdditionalCLIOptions: additionalCLIOptions, Steps: []resource.TestStep{
+	testAccMockedResource(t, counter, resource.TestCase{AdditionalCLIOptions: additionalCLIOptions, Steps: []resource.TestStep{
 		{
 			Config:             config,
 			ResourceName:       "contentful_entry.test",
@@ -61,14 +66,14 @@ resource "contentful_entry" "test" {
 			ImportStatePersist: true,
 		},
 		{
-			PreConfig: recorder.reset,
-			Config:    config,
+			Config: config,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 			}},
 			Check: func(*terraform.State) error {
-				requireNoEntryMutations(t, recorder)
+				assert.Zero(t, counter.mutations.Load(), "import and refresh must only read the Entry")
 				entry := getTestEntry(t, server)
+				require.Equal(t, version, entry.Sys.Version)
 				require.True(t, entry.Sys.PublishedVersion.IsSet())
 				require.Less(t, entry.Sys.PublishedVersion.Or(0), entry.Sys.Version)
 
@@ -78,18 +83,30 @@ resource "contentful_entry" "test" {
 		{
 			PreConfig: func() {
 				additionalCLIOptions.Plan.NoRefresh = true
-
-				recorder.reset()
 			},
 			Config: config,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 			}},
 			Check: func(*terraform.State) error {
-				requireNoEntryMutations(t, recorder, "import and Read must not serialize publication authority")
+				assert.Zero(t, counter.mutations.Load(), "import and Read must not serialize publication authority")
+				require.Equal(t, version, getTestEntry(t, server).Sys.Version)
 
 				return nil
 			},
 		},
 	}})
+}
+
+type entryImportMutationCounter struct {
+	handler   http.Handler
+	mutations atomic.Int64
+}
+
+func (c *entryImportMutationCounter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		c.mutations.Add(1)
+	}
+
+	c.handler.ServeHTTP(w, r)
 }

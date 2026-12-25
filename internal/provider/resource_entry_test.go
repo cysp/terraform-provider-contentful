@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,12 +53,14 @@ func TestAccEntryResourceImport(t *testing.T) {
 		}),
 	})
 
-	errorSink := new(entryFixtureErrorSink)
-	recorder := newEntryMutationRecorder(server, errorSink)
+	version := getTestEntryForIDs(t, server, spaceID, targetID, "entry").Sys.Version
+	require.Positive(t, version)
+
+	counter := &entryImportMutationCounter{handler: server}
 
 	importConfig := config.StaticDirectory("testdata/entry_resource/import")
 
-	testAccMockedResource(t, recorder, resource.TestCase{
+	testAccMockedResource(t, counter, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
 				ConfigDirectory:    importConfig,
@@ -102,16 +105,15 @@ func TestAccEntryResourceImport(t *testing.T) {
 				}),
 			},
 			{
-				PreConfig:       recorder.reset,
 				ConfigDirectory: importConfig,
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 				}},
 				Check: func(*terraform.State) error {
-					requireNoEntryMutations(t, recorder)
+					assert.Zero(t, counter.mutations.Load(), "import and refresh must only read the Entry")
 					entry := getTestEntryForIDs(t, server, spaceID, targetID, "entry")
-					require.Positive(t, entry.Sys.Version)
+					require.Equal(t, version, entry.Sys.Version)
 					require.False(t, entry.Sys.PublishedVersion.IsSet())
 
 					return nil
