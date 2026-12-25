@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
 
-func SetAttributeValues(ctx context.Context, value any, attributes map[string]attr.Value) diag.Diagnostics {
+func SetAttributeValues(_ context.Context, value any, attributes map[string]attr.Value) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	typ := reflect.TypeOf(value)
@@ -40,29 +40,21 @@ func SetAttributeValues(ctx context.Context, value any, attributes map[string]at
 
 		delete(attributeKeysRemaining, tag)
 
-		fieldValueInterface := reflect.New(field.Type).Interface()
-
-		fieldAttrValue, fieldAttrValueOk := fieldValueInterface.(attr.Value)
-		if !fieldAttrValueOk {
-			diags.AddAttributeError(path.Root(tag), "invalid data", fmt.Sprintf("expected field of type %s, got %s", "attr.Value", fieldValueInterface))
+		if !reflect.PointerTo(field.Type).Implements(reflect.TypeFor[attr.Value]()) {
+			diags.AddAttributeError(path.Root(tag), "invalid data", fmt.Sprintf("expected field of type attr.Value, got %s", field.Type))
 
 			continue
 		}
 
-		attributeValue, attributeValueFound := attributes[tag]
-		if !attributeValueFound || attributeValue == nil {
+		fieldValue := reflect.Indirect(reflect.ValueOf(attributes[tag]))
+		if !fieldValue.IsValid() {
 			diags.AddAttributeError(path.Root(tag), "invalid data", "attribute missing: "+tag)
 
 			continue
 		}
 
-		fieldValue := reflect.ValueOf(attributeValue)
-		if fieldValue.Kind() == reflect.Pointer {
-			fieldValue = fieldValue.Elem()
-		}
-
-		if !fieldValue.CanConvert(field.Type) {
-			diags.AddAttributeError(path.Root(tag), "invalid data", fmt.Sprintf("expected object of type %s, got %s", fieldAttrValue.Type(ctx), attributeValue.Type(ctx)))
+		if !fieldValue.Type().AssignableTo(field.Type) {
+			diags.AddAttributeError(path.Root(tag), "invalid data", fmt.Sprintf("expected object of type %s, got %s", field.Type, fieldValue.Type()))
 
 			continue
 		}

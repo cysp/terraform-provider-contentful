@@ -39,6 +39,19 @@ func TestNewTypedObjectFromAttributes(t *testing.T) {
 		assert.True(t, object.Value().String.IsNull())
 	})
 
+	t.Run("non-attribute field", func(t *testing.T) {
+		t.Parallel()
+
+		type model struct {
+			Name string `tfsdk:"name"`
+		}
+
+		_, diags := NewTypedObjectFromAttributes[model](t.Context(), map[string]attr.Value{"name": types.StringValue("test")})
+		expected := diag.Diagnostics{}
+		expected.AddAttributeError(path.Root("name"), "invalid data", "expected field of type attr.Value, got string")
+		assert.Equal(t, expected, diags)
+	})
+
 	t.Run("excess attributes", func(t *testing.T) {
 		t.Parallel()
 
@@ -77,6 +90,50 @@ func TestNewTypedObjectFromAttributes(t *testing.T) {
 		assert.False(t, object.Value().NestedObject.IsUnknown())
 		assert.Equal(t, "nested test", object.Value().NestedObject.Value().String.ValueString())
 	})
+}
+
+func TestNewTypedObjectFromAttributesRejectsUnassignableValues(t *testing.T) {
+	t.Parallel()
+
+	type (
+		embeddedString = types.String
+		targetString   struct{ embeddedString }
+		otherString    struct{ embeddedString }
+		model          struct {
+			Name  targetString `tfsdk:"name"`
+			Other types.String `tfsdk:"other"`
+		}
+	)
+
+	for name, test := range map[string]struct {
+		input  attr.Value
+		detail string
+	}{
+		"convertible but not assignable": {
+			input:  otherString{types.StringValue("unexpected")},
+			detail: "expected object of type provider_test.targetString, got provider_test.otherString",
+		},
+		"nil pointer": {
+			input:  (*targetString)(nil),
+			detail: "attribute missing: name",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			other := types.StringValue("retained")
+			object, diags := NewTypedObjectFromAttributes[model](t.Context(), map[string]attr.Value{
+				"name":  test.input,
+				"other": &other,
+			})
+
+			expected := diag.Diagnostics{}
+			expected.AddAttributeError(path.Root("name"), "invalid data", test.detail)
+			assert.Equal(t, expected, diags)
+			assert.True(t, object.Value().Name.IsNull())
+			assert.Equal(t, other, object.Value().Other)
+		})
+	}
 }
 
 func TestTypedObjectEqual(t *testing.T) {
