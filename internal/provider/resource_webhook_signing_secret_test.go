@@ -18,13 +18,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 const (
+	testWebhookSigningSecretPath         = "/spaces/space/webhook_settings/signing_secret"
 	testWebhookSigningSecretValue        = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"
 	testWebhookSigningSecretUpdatedValue = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbZy87-/=_+"
 )
@@ -60,14 +60,16 @@ func (r *webhookSigningSecretRecorder) ServeHTTP(w http.ResponseWriter, req *htt
 	r.handler.ServeHTTP(w, req)
 }
 
-func (r *webhookSigningSecretRecorder) requireMutations(t *testing.T, paths, bodies []string, deletes int) {
+type webhookSigningSecretMutation struct {
+	method, path, value string
+}
+
+func (r *webhookSigningSecretRecorder) requireMutations(t *testing.T, want []webhookSigningSecretMutation) {
 	t.Helper()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	var puts []webhookSigningSecretRequest
-
-	deleteCount := 0
+	var mutations []webhookSigningSecretRequest
 
 	for _, req := range r.requests {
 		assert.Empty(t, req.query)
@@ -78,28 +80,42 @@ func (r *webhookSigningSecretRecorder) requireMutations(t *testing.T, paths, bod
 
 		if req.method == http.MethodGet {
 			assert.Empty(t, req.body)
+
+			continue
 		}
 
-		if req.method == http.MethodPut {
+		mutations = append(mutations, req)
+	}
+
+	require.Len(t, mutations, len(want))
+
+	for i, expected := range want {
+		req := mutations[i]
+		assert.Equal(t, expected.method, req.method, "mutation %d", i)
+		assert.Equal(t, expected.path, req.path, "mutation %d", i)
+
+		if expected.method == http.MethodPut {
 			assert.Equal(t, "application/vnd.contentful.management.v1+json", req.header.Get("Content-Type"))
-			puts = append(puts, req)
-		}
-
-		if req.method == http.MethodDelete {
-			deleteCount++
-
+			assert.JSONEq(t, testJSON(map[string]any{"value": expected.value}), req.body)
+		} else {
 			assert.Empty(t, req.body)
 		}
 	}
+}
 
-	require.Len(t, puts, len(bodies))
+func requireWebhookSigningSecretAbsent(t *testing.T, server *cmt.Server, spaceID string) {
+	t.Helper()
 
-	for i, body := range bodies {
-		assert.Equal(t, paths[i], puts[i].path)
-		assert.JSONEq(t, body, puts[i].body)
-	}
+	response, err := server.Handler().GetWebhookSigningSecret(t.Context(), cm.GetWebhookSigningSecretParams{SpaceID: spaceID})
+	require.NoError(t, err)
 
-	assert.Equal(t, deletes, deleteCount)
+	failure, ok := response.(*cm.ErrorStatusCode)
+	require.True(t, ok, "expected absence in Space %q, got %T", spaceID, response)
+	require.Equal(t, http.StatusNotFound, failure.StatusCode)
+
+	detail, ok := failure.GetError()
+	require.True(t, ok)
+	require.Equal(t, cm.ErrorSysIDNotFound, detail.Sys.ID)
 }
 
 func webhookSigningSecretConfig(spaceID, value, extra string) string {
@@ -165,17 +181,13 @@ lifecycle { ignore_changes = [value] }`),
 		ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testWebhookSigningSecretAddress, plancheck.ResourceActionUpdate)}},
 		ConfigStateChecks: webhookSigningSecretStateChecks(knownvalue.StringExact(testWebhookSigningSecretUpdatedValue)),
 	})
-	testAccMockedResource(t, recorder, resource.TestCase{Steps: steps, CheckDestroy: func(_ *terraform.State) error {
-		response, getErr := server.Handler().GetWebhookSigningSecret(t.Context(), cm.GetWebhookSigningSecretParams{SpaceID: "space"})
-		require.NoError(t, getErr)
-		require.IsType(t, &cm.ErrorStatusCode{}, response)
-
-		return nil
-	}})
-	recorder.requireMutations(t, []string{"/spaces/space/webhook_settings/signing_secret", "/spaces/space/webhook_settings/signing_secret"}, []string{
-		testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}),
-		testJSON(map[string]any{"value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbZy87-/=_+"}),
-	}, 1)
+	testAccMockedResource(t, recorder, resource.TestCase{Steps: steps})
+	requireWebhookSigningSecretAbsent(t, server, "space")
+	recorder.requireMutations(t, []webhookSigningSecretMutation{
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretValue},
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretUpdatedValue},
+		{http.MethodDelete, testWebhookSigningSecretPath, ""},
+	})
 }
 
 func TestAccWebhookSigningSecretResourceImport(t *testing.T) {
@@ -221,13 +233,13 @@ func TestAccWebhookSigningSecretResourceImport(t *testing.T) {
 				})
 				testAccMockedResource(t, recorder, resource.TestCase{Steps: steps})
 
-				var paths, bodies []string
+				var want []webhookSigningSecretMutation
 				if !ignore {
-					paths = []string{"/spaces/space/webhook_settings/signing_secret"}
-					bodies = []string{testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"})}
+					want = append(want, webhookSigningSecretMutation{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretValue})
 				}
 
-				recorder.requireMutations(t, paths, bodies, 1)
+				want = append(want, webhookSigningSecretMutation{http.MethodDelete, testWebhookSigningSecretPath, ""})
+				recorder.requireMutations(t, want)
 			})
 		}
 	}
@@ -250,11 +262,18 @@ func TestAccWebhookSigningSecretResourceDisappearsAndReplacesScope(t *testing.T)
 		}, Config: initial, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testWebhookSigningSecretAddress, plancheck.ResourceActionCreate)}}},
 		{Config: webhookSigningSecretConfig("other", testWebhookSigningSecretValue, ""), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testWebhookSigningSecretAddress, plancheck.ResourceActionDestroyBeforeCreate)}}, ConfigStateChecks: []statecheck.StateCheck{statecheck.ExpectKnownValue(testWebhookSigningSecretAddress, tfjsonpath.New("id"), knownvalue.StringExact("other"))}},
 	}})
-	recorder.requireMutations(t, []string{"/spaces/space/webhook_settings/signing_secret", "/spaces/space/webhook_settings/signing_secret", "/spaces/other/webhook_settings/signing_secret"}, []string{
-		testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}),
-		testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}),
-		testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}),
-	}, 2)
+
+	const otherPath = "/spaces/other/webhook_settings/signing_secret"
+
+	recorder.requireMutations(t, []webhookSigningSecretMutation{
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretValue},
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretValue},
+		{http.MethodDelete, testWebhookSigningSecretPath, ""},
+		{http.MethodPut, otherPath, testWebhookSigningSecretValue},
+		{http.MethodDelete, otherPath, ""},
+	})
+	requireWebhookSigningSecretAbsent(t, server, "space")
+	requireWebhookSigningSecretAbsent(t, server, "other")
 }
 
 func TestAccWebhookSigningSecretResourceAmbiguousUpdate(t *testing.T) {
@@ -312,8 +331,9 @@ func TestAccWebhookSigningSecretResourceAmbiguousUpdate(t *testing.T) {
 			{RefreshState: true, Check: resource.TestCheckResourceAttr(testWebhookSigningSecretAddress, "value", testWebhookSigningSecretValue)},
 		},
 	})
-	recorder.requireMutations(t, []string{"/spaces/space/webhook_settings/signing_secret", "/spaces/space/webhook_settings/signing_secret"}, []string{
-		testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}),
-		testJSON(map[string]any{"value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbZy87-/=_+"}),
-	}, 1)
+	recorder.requireMutations(t, []webhookSigningSecretMutation{
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretValue},
+		{http.MethodPut, testWebhookSigningSecretPath, testWebhookSigningSecretUpdatedValue},
+		{http.MethodDelete, testWebhookSigningSecretPath, ""},
+	})
 }

@@ -132,17 +132,21 @@ func TestWebhookSigningSecretSuccessLogsRedactValues(t *testing.T) {
 func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.T) {
 	t.Parallel()
 
+	const recovery = " The operation may have reached Contentful. Reads cannot verify the complete secret. " +
+		"Coordinate with all webhook receivers before retrying; a later apply can overwrite or delete intervening changes."
+
 	errorsByName := map[string]struct {
-		status int
-		body   func(string) string
+		status     int
+		body       func(string) string
+		wantDetail map[string]string
 	}{
-		"bad request": {400, func(_ string) string {
+		"bad request": {status: 400, body: func(_ string) string {
 			return testJSON(map[string]any{
 				"sys":     map[string]any{"type": "Error", "id": "BadRequest"},
 				"message": "Invalid request payload JSON format",
 			})
 		}},
-		"validation echo": {422, func(sentinel string) string {
+		"validation echo": {status: 422, body: func(sentinel string) string {
 			return testJSON(map[string]any{
 				"sys":     map[string]any{"type": "Error", "id": "ValidationFailed"},
 				"message": "Validation error",
@@ -151,43 +155,52 @@ func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.
 				},
 			})
 		}},
-		"auth": {401, func(sentinel string) string {
-			return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessDenied"}, "message": sentinel})
-		}},
-		"forbidden": {403, func(sentinel string) string {
+		"auth": {
+			status: 401,
+			body: func(sentinel string) string {
+				return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessDenied"}, "message": sentinel})
+			},
+			wantDetail: map[string]string{
+				"create": "Error: AccessDenied: ***; upstream detail" + recovery,
+				"update": "Error: AccessDenied: *** / ***; upstream detail" + recovery,
+				"delete": "Error: AccessDenied: ***; upstream detail" + recovery,
+				"read":   "Error: AccessDenied: ***; upstream detail",
+			},
+		},
+		"forbidden": {status: 403, body: func(sentinel string) string {
 			return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": sentinel}})
 		}},
-		"other typed 404": {404, func(sentinel string) string {
+		"other typed 404": {status: 404, body: func(sentinel string) string {
 			return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": sentinel}})
 		}},
-		"plain 404": {404, func(sentinel string) string { return sentinel }},
-		"rate limit beyond deadline": {429, func(sentinel string) string {
+		"plain 404": {status: 404, body: func(sentinel string) string { return sentinel }},
+		"rate limit beyond deadline": {status: 429, body: func(sentinel string) string {
 			return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "RateLimitExceeded"}, "message": sentinel})
 		}},
-		"server failure": {500, func(sentinel string) string {
+		"server failure": {status: 500, body: func(sentinel string) string {
 			return testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "ServerError"}, "message": sentinel})
 		}},
-		"malformed success": {200, func(sentinel string) string { return sentinel }},
-		"wrong space": {200, func(sentinel string) string {
+		"malformed success": {status: 200, body: func(sentinel string) string { return sentinel }},
+		"wrong space": {status: 200, body: func(sentinel string) string {
 			return mutateTestJSON(webhookSigningSecretTestResponse, func(document map[string]any) {
 				document["sys"].(map[string]any)["space"].(map[string]any)["sys"].(map[string]any)["id"] = sentinel
 			})
 		}},
-		"empty space": {200, func(_ string) string {
+		"empty space": {status: 200, body: func(_ string) string {
 			return mutateTestJSON(webhookSigningSecretTestResponse, func(document map[string]any) {
 				document["sys"].(map[string]any)["space"].(map[string]any)["sys"].(map[string]any)["id"] = ""
 			})
 		}},
-		"missing sys": {200, func(sentinel string) string { return testJSON(map[string]any{"redactedValue": sentinel}) }},
-		"wrong type": {200, func(sentinel string) string {
+		"missing sys": {status: 200, body: func(sentinel string) string { return testJSON(map[string]any{"redactedValue": sentinel}) }},
+		"wrong type": {status: 200, body: func(sentinel string) string {
 			return mutateTestJSON(webhookSigningSecretTestResponse, func(document map[string]any) { document["sys"].(map[string]any)["type"] = sentinel })
 		}},
-		"wrong link": {200, func(sentinel string) string {
+		"wrong link": {status: 200, body: func(sentinel string) string {
 			return mutateTestJSON(webhookSigningSecretTestResponse, func(document map[string]any) {
 				document["sys"].(map[string]any)["space"].(map[string]any)["sys"].(map[string]any)["linkType"] = sentinel
 			})
 		}},
-		"missing redaction": {200, func(_ string) string {
+		"missing redaction": {status: 200, body: func(_ string) string {
 			return testJSON(map[string]any{
 				"sys": map[string]any{
 					"type":  "WebhookSigningSecret",
@@ -195,10 +208,10 @@ func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.
 				},
 			})
 		}},
-		"null redaction": {200, func(_ string) string {
+		"null redaction": {status: 200, body: func(_ string) string {
 			return mutateTestJSON(webhookSigningSecretTestResponse, func(document map[string]any) { document["redactedValue"] = nil })
 		}},
-		"unexpected status": {202, func(_ string) string { return webhookSigningSecretTestResponse }},
+		"unexpected status": {status: 202, body: func(_ string) string { return webhookSigningSecretTestResponse }},
 	}
 	for name, test := range errorsByName {
 		for _, operation := range []string{"create", "update", "delete", "read"} {
@@ -211,14 +224,13 @@ func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.
 			t.Run(name+"/"+operation, func(t *testing.T) {
 				t.Parallel()
 
-				echo, redactedEcho := webhookSigningSecretTestValue, "***"
+				echo := webhookSigningSecretTestValue
 
 				switch operation {
 				case "create":
 					echo = webhookSigningSecretTestUpdatedValue
 				case "update":
 					echo += " / " + webhookSigningSecretTestUpdatedValue
-					redactedEcho += " / ***"
 				}
 
 				body := test.body(echo + "; upstream detail")
@@ -284,13 +296,8 @@ func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.
 					assert.NotContains(t, diagnostic.Detail(), webhookSigningSecretTestUpdatedValue)
 				}
 
-				if name == "auth" {
-					want := "Error: AccessDenied: " + redactedEcho + "; upstream detail"
-					if operation != "read" {
-						want += webhookSigningSecretMutationRecovery
-					}
-
-					assert.Equal(t, want, diagnostics[0].Detail())
+				if test.wantDetail != nil {
+					assert.Equal(t, test.wantDetail[operation], diagnostics[0].Detail())
 				}
 			})
 		}
@@ -355,9 +362,7 @@ func TestWebhookSigningSecretValueValidationAndRequestBoundary(t *testing.T) {
 
 			if !test.requestError {
 				assert.Equal(t, webhookSigningSecretTestValue, request.Value)
-			}
 
-			if !test.requestError {
 				return
 			}
 			// Direct lifecycle invocation bypasses configuration validation.
