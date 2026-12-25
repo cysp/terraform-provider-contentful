@@ -134,19 +134,41 @@ func TestAppKeyCreateAcceptsNonCanonicalBase64PaddingBits(t *testing.T) {
 	require.Equal(t, jwk.X5c[0], read.Jwk.X5c[0])
 }
 
-func TestAppKeyCreateRejectsBase64LineBreaks(t *testing.T) {
+func TestAppKeyCreateRejectsInvalidMaterial(t *testing.T) {
 	t.Parallel()
 
-	handler := newAppKeyTestHandler(t)
-	request := appKeyRequestFromDER(bytes.Repeat([]byte{0}, 550))
+	for name, invalidate := range map[string]func(*cm.AppKeyJWK){
+		"missing x5c": func(jwk *cm.AppKeyJWK) { jwk.X5c = nil },
+		"empty x5c":   func(jwk *cm.AppKeyJWK) { jwk.X5c = []string{} },
+		"extra x5c":   func(jwk *cm.AppKeyJWK) { jwk.X5c = append(jwk.X5c, jwk.X5c[0]) },
+		"wrong kid":   func(jwk *cm.AppKeyJWK) { jwk.Kid = strings.Repeat("x", len(jwk.Kid)) },
+		"line break": func(jwk *cm.AppKeyJWK) {
+			jwk.X5c[0] = jwk.X5c[0][:4] + "\n" + jwk.X5c[0][4:]
+		},
+		"invalid encoding with empty fingerprints": func(jwk *cm.AppKeyJWK) {
+			jwk.X5c[0] = strings.Repeat("!", len(jwk.X5c[0]))
+			jwk.Kid, jwk.X5t = "", ""
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	jwk := request.Jwk
-	jwk.X5c[0] = jwk.X5c[0][:4] + "\n" + jwk.X5c[0][4:]
-	request.Jwk = jwk
+			handler := newAppKeyTestHandler(t)
+			request := appKeyRequestFromDER(bytes.Repeat([]byte{0}, 550))
+			invalidate(&request.Jwk)
 
-	response, err := handler.CreateAppKey(t.Context(), request, appKeyCreateParams())
-	require.NoError(t, err)
-	requireContentfulError(t, response, http.StatusUnprocessableEntity, "ValidationFailed", "Validation error")
+			response, err := handler.CreateAppKey(t.Context(), request, appKeyCreateParams())
+			require.NoError(t, err)
+			requireContentfulError(t, response, http.StatusUnprocessableEntity, "ValidationFailed", "Validation error")
+
+			list, err := handler.GetAppKeys(t.Context(), cm.GetAppKeysParams{OrganizationID: "organization", AppDefinitionID: "app-definition"})
+			require.NoError(t, err)
+
+			collection, ok := list.(*cm.AppKeyCollection)
+			require.True(t, ok)
+			assert.Empty(t, collection.Items)
+		})
+	}
 }
 
 func TestAppKeyCreateEnforcesX5CEncodedLength(t *testing.T) {
