@@ -1,28 +1,20 @@
 package cmtesting
 
-import (
-	"errors"
-	"time"
-)
+import "errors"
 
 const defaultRateLimitPerSecond = 5
 
-var (
-	errRateLimitPerSecondMustBePositive = errors.New("rate limit per second must be greater than zero")
-	errRateLimitNowMustNotBeNil         = errors.New("rate limit clock must not be nil")
-)
+var errRateLimitPerSecondMustBePositive = errors.New("rate limit per second must be greater than zero")
 
 type ServerOption func(*serverConfig) error
 
 type serverConfig struct {
 	omitEntryMutationResponseFields bool
-	rateLimitNow                    func() time.Time
 	rateLimitPerSecond              int
 }
 
 func buildServerConfig(opts ...ServerOption) (serverConfig, error) {
 	cfg := serverConfig{
-		rateLimitNow:       time.Now,
 		rateLimitPerSecond: defaultRateLimitPerSecond,
 	}
 
@@ -45,18 +37,6 @@ func buildServerConfig(opts ...ServerOption) (serverConfig, error) {
 func WithOmittedEntryMutationResponseFields() ServerOption {
 	return func(cfg *serverConfig) error {
 		cfg.omitEntryMutationResponseFields = true
-
-		return nil
-	}
-}
-
-func WithRateLimitNow(now func() time.Time) ServerOption {
-	return func(cfg *serverConfig) error {
-		if now == nil {
-			return errRateLimitNowMustNotBeNil
-		}
-
-		cfg.rateLimitNow = now
 
 		return nil
 	}
