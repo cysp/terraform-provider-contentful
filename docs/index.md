@@ -48,4 +48,4 @@ The provider uses JSON escapes to preserve text and keep keys such as `"é"` and
 ### Optional
 
 - `access_token` (String, Sensitive) Content Management API access token. Defaults to `CONTENTFUL_MANAGEMENT_ACCESS_TOKEN` when omitted or null. A supplied token must be known and nonempty. If neither is set, the provider reports a missing token on the first request that requires one.
-- `url` (String) Content Management API base URL. Defaults to `CONTENTFUL_URL` when omitted or null. An empty resolved URL selects the public Contentful Management API at `https://api.contentful.com`. Use the final endpoint directly because the provider rejects redirects on writes.
+- `url` (String) Content Management API base URL. Defaults to `CONTENTFUL_URL` when omitted or null. An empty resolved URL selects the public Contentful Management API at `https://api.contentful.com`. The provider keeps the base path and ignores query parameters in this URL. Use the final endpoint directly because the provider rejects redirects on writes.
