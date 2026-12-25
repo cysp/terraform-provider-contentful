@@ -34,9 +34,9 @@ type Handler struct {
 	appDefinitions                 map[string]*cm.AppDefinition
 	appKeys                        appKeyStore
 	appActions                     map[[3]string]*cm.AppAction
-	appDefinitionResourceProviders map[string]*cm.ResourceProvider
+	appDefinitionResourceProviders cm.OrganizationMap[*cm.ResourceProvider]
 	appDefinitionResourceTypes     map[resourceTypeIdentity]*cm.ResourceType
-	appSigningSecrets              map[string]*cm.AppSigningSecret
+	appSigningSecrets              cm.OrganizationMap[*cm.AppSigningSecret]
 	appEventSubscriptions          map[[2]string]*cm.AppEventSubscription
 
 	appInstallations cm.SpaceEnvironmentMap[*cm.AppInstallation]
@@ -71,19 +71,17 @@ func NewHandler() *Handler {
 	return &Handler{
 		mu: sync.Mutex{},
 
-		spaces:                         make(map[string]*cm.Space),
-		personalAccessTokens:           make(map[string]*cm.PersonalAccessToken),
-		enablements:                    make(map[string]*cm.SpaceEnablement),
-		marketplaceAppDefinitions:      make(map[string]*cm.AppDefinition),
-		appDefinitions:                 make(map[string]*cm.AppDefinition),
-		appKeys:                        appKeyStore{},
-		appActions:                     make(map[[3]string]*cm.AppAction),
-		appDefinitionResourceProviders: make(map[string]*cm.ResourceProvider),
-		appDefinitionResourceTypes:     make(map[resourceTypeIdentity]*cm.ResourceType),
-		appSigningSecrets:              make(map[string]*cm.AppSigningSecret),
-		appEventSubscriptions:          make(map[[2]string]*cm.AppEventSubscription),
-		appAccessTokens:                make(map[string]issuedAppAccessToken),
-		webhookSigningSecrets:          make(map[string]cm.WebhookSigningSecret),
+		spaces:                     make(map[string]*cm.Space),
+		personalAccessTokens:       make(map[string]*cm.PersonalAccessToken),
+		enablements:                make(map[string]*cm.SpaceEnablement),
+		marketplaceAppDefinitions:  make(map[string]*cm.AppDefinition),
+		appDefinitions:             make(map[string]*cm.AppDefinition),
+		appKeys:                    appKeyStore{},
+		appActions:                 make(map[[3]string]*cm.AppAction),
+		appDefinitionResourceTypes: make(map[resourceTypeIdentity]*cm.ResourceType),
+		appEventSubscriptions:      make(map[[2]string]*cm.AppEventSubscription),
+		appAccessTokens:            make(map[string]issuedAppAccessToken),
+		webhookSigningSecrets:      make(map[string]cm.WebhookSigningSecret),
 	}
 }
 

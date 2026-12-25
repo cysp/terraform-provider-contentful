@@ -55,6 +55,12 @@ func (s *appKeyStore) Delete(organizationID, appDefinitionID, keyKID string) {
 	}
 }
 
+func (s *appKeyStore) DeleteForAppDefinition(organizationID, appDefinitionID string) {
+	s.records = slices.DeleteFunc(s.records, func(record appKeyRecord) bool {
+		return record.organizationID == organizationID && record.appDefinitionID == appDefinitionID
+	})
+}
+
 func (s *appKeyStore) List(organizationID, appDefinitionID string) []cm.AppKey {
 	appKeys := make([]cm.AppKey, 0, len(s.records))
 

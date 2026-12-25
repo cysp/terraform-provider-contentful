@@ -88,6 +88,15 @@ func (ts *Handler) DeleteAppDefinition(_ context.Context, params cm.DeleteAppDef
 		}
 	}
 
+	for key := range ts.appDefinitionResourceTypes {
+		if key.organizationID == params.OrganizationID && key.appDefinitionID == params.AppDefinitionID {
+			delete(ts.appDefinitionResourceTypes, key)
+		}
+	}
+
+	ts.appDefinitionResourceProviders.Delete(params.OrganizationID, params.AppDefinitionID)
+	ts.appSigningSecrets.Delete(params.OrganizationID, params.AppDefinitionID)
+	ts.appKeys.DeleteForAppDefinition(params.OrganizationID, params.AppDefinitionID)
 	delete(ts.appDefinitions, params.AppDefinitionID)
 	delete(ts.appEventSubscriptions, [2]string{params.OrganizationID, params.AppDefinitionID})
 

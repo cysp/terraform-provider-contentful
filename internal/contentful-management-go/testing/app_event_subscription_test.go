@@ -60,14 +60,21 @@ func TestAppEventSubscriptionParentAndValidation(t *testing.T) {
 	deleted, err := handler.DeleteAppEventSubscription(t.Context(), cm.DeleteAppEventSubscriptionParams(wrong))
 	require.NoError(t, err)
 	appEventAssertNotFound(t, deleted)
-	_, err = handler.DeleteAppDefinition(t.Context(), cm.DeleteAppDefinitionParams{OrganizationID: "organization", AppDefinitionID: "app"})
+	parentDeleted, err := handler.DeleteAppDefinition(t.Context(), cm.DeleteAppDefinitionParams{OrganizationID: "organization", AppDefinitionID: "app"})
 	require.NoError(t, err)
+	require.IsType(t, &cm.NoContent{}, parentDeleted)
 	read, err = handler.GetAppEventSubscription(t.Context(), cm.GetAppEventSubscriptionParams(params))
 	require.NoError(t, err)
 	appEventAssertNotFound(t, read)
 	deleted, err = handler.DeleteAppEventSubscription(t.Context(), cm.DeleteAppEventSubscriptionParams(params))
 	require.NoError(t, err)
 	appEventAssertNotFound(t, deleted)
+
+	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "Recreated"})
+
+	read, err = handler.GetAppEventSubscription(t.Context(), cm.GetAppEventSubscriptionParams(params))
+	require.NoError(t, err)
+	appEventAssertNotFound(t, read)
 }
 
 func appEventAssertNotFound(t *testing.T, result any) {

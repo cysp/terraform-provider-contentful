@@ -8,6 +8,6 @@ func (s *Server) SetResourceProvider(organizationID, appDefinitionID string, fie
 	s.h.mu.Lock()
 	defer s.h.mu.Unlock()
 
-	appDefinition := NewResourceProviderFromRequest(organizationID, appDefinitionID, fields)
-	s.h.appDefinitionResourceProviders[appDefinitionID] = &appDefinition
+	provider := NewResourceProviderFromRequest(organizationID, appDefinitionID, fields)
+	s.h.appDefinitionResourceProviders.Set(organizationID, appDefinitionID, &provider)
 }

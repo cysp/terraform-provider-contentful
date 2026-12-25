@@ -12,7 +12,7 @@ func (ts *Handler) GetAppSigningSecret(_ context.Context, params cm.GetAppSignin
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
 
-	appSigningSecret := ts.appSigningSecrets[params.AppDefinitionID]
+	appSigningSecret := ts.appSigningSecrets.Get(params.OrganizationID, params.AppDefinitionID)
 	if ts.appDefinition(params.OrganizationID, params.AppDefinitionID) == nil || appSigningSecret == nil {
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("AppSigningSecret not found"), nil)), nil
 	}
@@ -30,11 +30,11 @@ func (ts *Handler) PutAppSigningSecret(_ context.Context, req *cm.AppSigningSecr
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("AppDefinition not found"), nil)), nil
 	}
 
-	appSigningSecret := ts.appSigningSecrets[params.AppDefinitionID]
+	appSigningSecret := ts.appSigningSecrets.Get(params.OrganizationID, params.AppDefinitionID)
 	if appSigningSecret == nil {
 		appSigningSecret := NewAppSigningSecretFromRequest(params.OrganizationID, params.AppDefinitionID, *req)
 
-		ts.appSigningSecrets[params.AppDefinitionID] = &appSigningSecret
+		ts.appSigningSecrets.Set(params.OrganizationID, params.AppDefinitionID, &appSigningSecret)
 
 		return snapshotResponse(&cm.AppSigningSecretStatusCode{
 			StatusCode: http.StatusCreated,
@@ -55,12 +55,12 @@ func (ts *Handler) DeleteAppSigningSecret(_ context.Context, params cm.DeleteApp
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
 
-	appSigningSecret := ts.appSigningSecrets[params.AppDefinitionID]
+	appSigningSecret := ts.appSigningSecrets.Get(params.OrganizationID, params.AppDefinitionID)
 	if ts.appDefinition(params.OrganizationID, params.AppDefinitionID) == nil || appSigningSecret == nil {
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("AppSigningSecret not found"), nil)), nil
 	}
 
-	delete(ts.appSigningSecrets, params.AppDefinitionID)
+	ts.appSigningSecrets.Delete(params.OrganizationID, params.AppDefinitionID)
 
 	return snapshotResponse(&cm.NoContent{}), nil
 }
