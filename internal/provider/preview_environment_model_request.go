@@ -11,33 +11,7 @@ import (
 )
 
 func (model *PreviewEnvironmentModel) ToPreviewEnvironmentData(_ context.Context, modelPath path.Path) (cm.PreviewEnvironmentData, diag.Diagnostics) {
-	configurations, diagnostics := previewEnvironmentContentTypeConfigurationValues(model, modelPath)
-	name, nameDiagnostics := requestRequiredString(model.Name, modelPath.AtName("name"))
-	diagnostics.Append(nameDiagnostics...)
-
-	description, descriptionDiagnostics := requestRequiredString(model.Description, modelPath.AtName("description"))
-	diagnostics.Append(descriptionDiagnostics...)
-
-	if diagnostics.HasError() {
-		return cm.PreviewEnvironmentData{}, diagnostics
-	}
-
-	keys := slices.Sorted(maps.Keys(configurations))
-
-	requestConfigurations := make([]cm.PreviewEnvironmentConfigurationData, 0, len(keys))
-	for _, contentTypeID := range keys {
-		requestConfigurations = append(requestConfigurations, newPreviewEnvironmentConfigurationData(
-			contentTypeID,
-			configurations[contentTypeID].URL.ValueString(),
-			true,
-		))
-	}
-
-	return cm.PreviewEnvironmentData{
-		Name:           name,
-		Description:    description,
-		Configurations: requestConfigurations,
-	}, diagnostics
+	return model.previewEnvironmentData(modelPath, nil, diag.Diagnostics{})
 }
 
 func (model *PreviewEnvironmentModel) ToPreviewEnvironmentUpdateData(
@@ -47,6 +21,14 @@ func (model *PreviewEnvironmentModel) ToPreviewEnvironmentUpdateData(
 ) (cm.PreviewEnvironmentData, diag.Diagnostics) {
 	stateConfigurations, diagnostics := previewEnvironmentContentTypeConfigurationValues(state, modelPath)
 
+	return model.previewEnvironmentData(modelPath, stateConfigurations, diagnostics)
+}
+
+func (model *PreviewEnvironmentModel) previewEnvironmentData(
+	modelPath path.Path,
+	stateConfigurations map[string]PreviewEnvironmentContentTypeConfigurationValue,
+	diagnostics diag.Diagnostics,
+) (cm.PreviewEnvironmentData, diag.Diagnostics) {
 	planConfigurations, planDiagnostics := previewEnvironmentContentTypeConfigurationValues(model, modelPath)
 	diagnostics.Append(planDiagnostics...)
 
