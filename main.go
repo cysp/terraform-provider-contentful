@@ -13,9 +13,6 @@ import (
 
 // Root generation requires Terraform on PATH; see DEVELOPMENT.md.
 //go:generate terraform fmt -recursive ./examples/
-
-// Run the docs generation tool, check its repository for more information on how it works and how docs
-// can be customized.
 //go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs --provider-name=terraform-provider-contentful
 
 // set by goreleaser.
