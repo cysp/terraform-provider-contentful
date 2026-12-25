@@ -57,6 +57,13 @@ func TestAccResourceTypeResourceLifecycle(t *testing.T) {
 				},
 			},
 			{
+				ConfigDirectory:   config.StaticDirectory("testdata/resource_type/title_only"),
+				ConfigVariables:   configVariables,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ResourceName:      "contentful_resource_type.test",
+			},
+			{
 				ConfigDirectory:  config.StaticDirectory("testdata/resource_type/expanded_mapping"),
 				ConfigVariables:  configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_resource_type.test", plancheck.ResourceActionUpdate)}},
@@ -67,47 +74,6 @@ func TestAccResourceTypeResourceLifecycle(t *testing.T) {
 					statecheck.ExpectKnownValue("contentful_resource_type.test", tfjsonpath.New("default_field_mapping").AtMapKey("image").AtMapKey("url"), knownvalue.StringExact("{ /image }")),
 					statecheck.ExpectKnownValue("contentful_resource_type.test", tfjsonpath.New("default_field_mapping").AtMapKey("badge").AtMapKey("label"), knownvalue.StringExact("beta")),
 				},
-			},
-		},
-	})
-}
-
-func TestAccResourceTypeResourceImport(t *testing.T) {
-	t.Parallel()
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"organization_id":   config.StringVariable("organization-id"),
-		"app_definition_id": config.StringVariable("app-definition-id"),
-		"resource_type_id":  config.StringVariable("resource-provider:test"),
-	}
-
-	server.SetAppDefinition("organization-id", "app-definition-id", cm.AppDefinitionData{
-		Name: "Test App",
-	})
-
-	server.SetResourceProvider("organization-id", "app-definition-id", cm.ResourceProviderRequest{
-		Sys:      cm.NewResourceProviderRequestSys("resource-provider"),
-		Type:     cm.ResourceProviderRequestTypeFunction,
-		Function: cm.NewFunctionLink("function-id"),
-	})
-
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory("testdata/resource_type/title_only"),
-				ConfigVariables: configVariables,
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("contentful_resource_type.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id/resource-provider:test")),
-				},
-			},
-			{
-				ConfigDirectory:   config.StaticDirectory("testdata/resource_type/title_only"),
-				ConfigVariables:   configVariables,
-				ImportState:       true,
-				ImportStateVerify: true,
-				ResourceName:      "contentful_resource_type.test",
 			},
 		},
 	})
