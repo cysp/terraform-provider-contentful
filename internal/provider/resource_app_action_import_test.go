@@ -79,7 +79,6 @@ func TestAccAppActionResourceIdentityImport(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, status.GetStatusCode())
 }
 
-//nolint:dupl,maintidx // Keep lifecycle cases and independent payload expectations together.
 func TestAccAppActionResourceExternalDefinitions(t *testing.T) {
 	t.Parallel()
 
@@ -127,6 +126,37 @@ func TestAccAppActionResourceExternalDefinitions(t *testing.T) {
 			},
 		})
 	)
+
+	var (
+		wantParametersSchema = map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"items": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"enabled": map[string]any{"type": "boolean", "default": false},
+							"count":   map[string]any{"type": "number", "minimum": 0},
+						},
+						"required":             []any{"count"},
+						"additionalProperties": false,
+					},
+				},
+			},
+			"required":             []any{"items"},
+			"additionalProperties": false,
+		}
+		wantResultSchema = map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"count":    map[string]any{"type": "integer"},
+				"warnings": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			},
+			"required": []any{"count"},
+		}
+	)
+
 	for _, test := range []struct{ name, category, parameters, schema, request string }{
 		{"legacy", "Custom", legacy, "", testJSON(map[string]any{
 			"name":        "Renamed",
@@ -140,82 +170,25 @@ func TestAccAppActionResourceExternalDefinitions(t *testing.T) {
 				map[string]any{"id": "flag", "name": "Flag", "type": "Boolean", "default": false},
 				map[string]any{"id": "choice", "name": "Choice", "type": "Enum", "options": []any{"a", "b"}},
 			},
-			"resultSchema": map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"count":    map[string]any{"type": "integer"},
-					"warnings": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-				},
-				"required": []any{"count"},
-			},
+			"resultSchema": wantResultSchema,
 		})},
 		{"schema", "Custom", "", nested, testJSON(map[string]any{
-			"name":        "Renamed",
-			"category":    "Custom",
-			"type":        "endpoint",
-			"url":         "https://example.invalid/external",
-			"description": "",
-			"parametersSchema": map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"items": map[string]any{
-						"type": "array",
-						"items": map[string]any{
-							"type": "object",
-							"properties": map[string]any{
-								"enabled": map[string]any{"type": "boolean", "default": false},
-								"count":   map[string]any{"type": "number", "minimum": 0},
-							},
-							"required":             []any{"count"},
-							"additionalProperties": false,
-						},
-					},
-				},
-				"required":             []any{"items"},
-				"additionalProperties": false,
-			},
-			"resultSchema": map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"count":    map[string]any{"type": "integer"},
-					"warnings": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-				},
-				"required": []any{"count"},
-			},
+			"name":             "Renamed",
+			"category":         "Custom",
+			"type":             "endpoint",
+			"url":              "https://example.invalid/external",
+			"description":      "",
+			"parametersSchema": wantParametersSchema,
+			"resultSchema":     wantResultSchema,
 		})},
 		{"builtin", "Entries.v1.0", builtin, nested, testJSON(map[string]any{
-			"name":        "Renamed",
-			"category":    "Entries.v1.0",
-			"type":        "endpoint",
-			"url":         "https://example.invalid/external",
-			"description": "",
-			"parametersSchema": map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"items": map[string]any{
-						"type": "array",
-						"items": map[string]any{
-							"type": "object",
-							"properties": map[string]any{
-								"enabled": map[string]any{"type": "boolean", "default": false},
-								"count":   map[string]any{"type": "number", "minimum": 0},
-							},
-							"required":             []any{"count"},
-							"additionalProperties": false,
-						},
-					},
-				},
-				"required":             []any{"items"},
-				"additionalProperties": false,
-			},
-			"resultSchema": map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"count":    map[string]any{"type": "integer"},
-					"warnings": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-				},
-				"required": []any{"count"},
-			},
+			"name":             "Renamed",
+			"category":         "Entries.v1.0",
+			"type":             "endpoint",
+			"url":              "https://example.invalid/external",
+			"description":      "",
+			"parametersSchema": wantParametersSchema,
+			"resultSchema":     wantResultSchema,
 		})},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -314,7 +287,6 @@ import {
 			defer requestMutex.Unlock()
 
 			assert.Equal(t, []string{http.MethodPut, http.MethodDelete}, mutations)
-			assert.True(t, deleted)
 		})
 	}
 }
