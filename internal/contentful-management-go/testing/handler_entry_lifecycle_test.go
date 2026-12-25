@@ -56,74 +56,6 @@ func TestPublishEntryRequiresExactVersion(t *testing.T) {
 	assert.Equal(t, 1, publishedStatus.Response.Sys.PublishedVersion.Or(0))
 }
 
-func TestUnpublishEntryAdvancesVersionAndReturnsEntry(t *testing.T) {
-	t.Parallel()
-
-	server, err := cmt.NewContentfulManagementServer()
-	require.NoError(t, err)
-	server.RegisterSpaceEnvironment("space", "environment")
-	handler := server.Handler()
-
-	createdResponse, err := handler.PutEntry(t.Context(), &cm.EntryRequest{}, cm.PutEntryParams{
-		SpaceID:                "space",
-		EnvironmentID:          "environment",
-		EntryID:                "entry",
-		XContentfulContentType: cm.NewOptString("article"),
-	})
-	require.NoError(t, err)
-	created := requireEntryStatusCode(t, createdResponse)
-
-	publishedResponse, err := handler.PublishEntry(t.Context(), cm.PublishEntryParams{
-		SpaceID:            "space",
-		EnvironmentID:      "environment",
-		EntryID:            "entry",
-		XContentfulVersion: created.Response.Sys.Version,
-	})
-	require.NoError(t, err)
-	published := requireEntryStatusCode(t, publishedResponse)
-
-	draftResponse, err := handler.PutEntry(t.Context(), &cm.EntryRequest{}, cm.PutEntryParams{
-		SpaceID:            "space",
-		EnvironmentID:      "environment",
-		EntryID:            "entry",
-		XContentfulVersion: cm.NewOptInt(published.Response.Sys.Version),
-	})
-	require.NoError(t, err)
-	draft := requireEntryStatusCode(t, draftResponse)
-
-	testServer := httptest.NewServer(server)
-	t.Cleanup(testServer.Close)
-
-	request, err := http.NewRequestWithContext(
-		t.Context(),
-		http.MethodDelete,
-		testServer.URL+"/spaces/space/environments/environment/entries/entry/published",
-		nil,
-	)
-	require.NoError(t, err)
-	request.Header.Set("Authorization", "Bearer "+cmt.ValidAccessToken)
-
-	unpublishResponse, err := testServer.Client().Do(request)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, unpublishResponse.Body.Close()) })
-	require.Equal(t, http.StatusOK, unpublishResponse.StatusCode)
-
-	var unpublished cm.Entry
-	require.NoError(t, json.NewDecoder(unpublishResponse.Body).Decode(&unpublished))
-	assert.Equal(t, draft.Response.Sys.Version+1, unpublished.Sys.Version)
-	assert.False(t, unpublished.Sys.PublishedVersion.IsSet())
-
-	getResponse, err := handler.GetEntry(t.Context(), cm.GetEntryParams{
-		SpaceID: "space", EnvironmentID: "environment", EntryID: "entry",
-	})
-	require.NoError(t, err)
-
-	got, ok := getResponse.(*cm.Entry)
-	require.True(t, ok)
-	assert.Equal(t, unpublished.Sys.Version, got.Sys.Version)
-	assert.False(t, got.Sys.PublishedVersion.IsSet())
-}
-
 func TestDeletePublishedEntryReturnsBadRequestAndPreservesEntry(t *testing.T) {
 	t.Parallel()
 
@@ -247,14 +179,17 @@ func TestMissingEntryDestroyResponsesMatchCMA(t *testing.T) {
 func TestEntryUnpublishIgnoresVersionHeader(t *testing.T) {
 	t.Parallel()
 
+	article := cm.NewOptString("article")
 	tests := map[string]struct {
-		version *string
-		ifMatch *string
+		draftContentType cm.OptString
+		version          *string
+		ifMatch          *string
 	}{
-		"omitted":       {},
-		"stale version": {version: new("2")},
-		"stale ETag":    {ifMatch: new(`"stale-etag"`)},
-		"zero":          {version: new("0")},
+		"omitted without draft content type": {},
+		"omitted":                            {draftContentType: article},
+		"stale version":                      {draftContentType: article, version: new("2")},
+		"stale ETag":                         {draftContentType: article, ifMatch: new(`"stale-etag"`)},
+		"zero":                               {draftContentType: article, version: new("0")},
 	}
 
 	for name, headers := range tests {
@@ -270,7 +205,7 @@ func TestEntryUnpublishIgnoresVersionHeader(t *testing.T) {
 				SpaceID:                "space",
 				EnvironmentID:          "environment",
 				EntryID:                "entry",
-				XContentfulContentType: cm.NewOptString("article"),
+				XContentfulContentType: article,
 			})
 			require.NoError(t, err)
 			created := requireEntryStatusCode(t, createdResponse)
@@ -289,7 +224,7 @@ func TestEntryUnpublishIgnoresVersionHeader(t *testing.T) {
 				EnvironmentID:          "environment",
 				EntryID:                "entry",
 				XContentfulVersion:     cm.NewOptInt(published.Response.Sys.Version),
-				XContentfulContentType: cm.NewOptString("article"),
+				XContentfulContentType: headers.draftContentType,
 			})
 			require.NoError(t, err)
 			draft := requireEntryStatusCode(t, draftResponse)
@@ -300,7 +235,22 @@ func TestEntryUnpublishIgnoresVersionHeader(t *testing.T) {
 
 			unpublished := deleteRawEntry(t, testServer, "/published", headers.version, headers.ifMatch)
 			require.Equal(t, http.StatusOK, unpublished.status)
-			require.Equal(t, 4, unpublished.entry.Sys.Version)
+			assert.Equal(t, 4, unpublished.entry.Sys.Version)
+
+			var entry cm.Entry
+			require.NoError(t, json.Unmarshal(unpublished.body, &entry))
+			assert.Equal(t, 4, entry.Sys.Version)
+			assert.False(t, entry.Sys.PublishedVersion.IsSet())
+
+			getResponse, err := handler.GetEntry(t.Context(), cm.GetEntryParams{
+				SpaceID: "space", EnvironmentID: "environment", EntryID: "entry",
+			})
+			require.NoError(t, err)
+
+			got, ok := getResponse.(*cm.Entry)
+			require.True(t, ok)
+			assert.Equal(t, 4, got.Sys.Version)
+			assert.False(t, got.Sys.PublishedVersion.IsSet())
 		})
 	}
 }
