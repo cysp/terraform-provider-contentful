@@ -98,9 +98,10 @@ type protocolResponses struct {
 }
 
 type protocolRequest struct {
-	method, path, version string
-	body                  []byte
-	readErr, writeErr     error
+	method, path      string
+	versions          []string
+	body              []byte
+	readErr, writeErr error
 }
 
 func (api *protocolResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +111,7 @@ func (api *protocolResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	defer api.mu.Unlock()
 
 	api.requests = append(api.requests, protocolRequest{
-		method: r.Method, path: r.URL.RequestURI(), version: r.Header.Get("X-Contentful-Version"), body: body, readErr: err,
+		method: r.Method, path: r.URL.RequestURI(), versions: r.Header.Values("X-Contentful-Version"), body: body, readErr: err,
 	})
 	if len(api.bodies) == 0 {
 		w.WriteHeader(http.StatusBadRequest)
@@ -149,7 +150,12 @@ func (api *protocolResponses) requireRequest(t *testing.T, method, endpoint, ver
 	require.NoError(t, request.writeErr)
 	assert.Equal(t, method, request.method)
 	assert.Equal(t, endpoint, request.path)
-	assert.Equal(t, version, request.version)
+
+	if version == "" {
+		assert.Empty(t, request.versions)
+	} else {
+		assert.Equal(t, []string{version}, request.versions)
+	}
 
 	return request.body
 }

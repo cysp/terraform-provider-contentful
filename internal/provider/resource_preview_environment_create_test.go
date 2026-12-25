@@ -1,17 +1,14 @@
 package provider_test
 
 import (
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,11 +17,12 @@ func TestPreviewEnvironmentCreateEndpointFollowsConfiguredIDOwnership(t *testing
 	t.Parallel()
 
 	tests := map[string]struct {
-		configID       types.String
-		planID         types.String
-		expectedMethod string
-		expectedPath   string
-		expectedNoIO   bool
+		configID        types.String
+		planID          types.String
+		expectedMethod  string
+		expectedPath    string
+		expectedVersion string
+		expectedNoIO    bool
 	}{
 		"omitted ID with unknown plan uses generated-ID endpoint": {
 			configID:       types.StringNull(),
@@ -39,10 +37,11 @@ func TestPreviewEnvironmentCreateEndpointFollowsConfiguredIDOwnership(t *testing
 			expectedPath:   "/spaces/space/preview_environments",
 		},
 		"configured known ID uses selected-ID endpoint": {
-			configID:       types.StringValue("selected-id"),
-			planID:         types.StringValue("selected-id"),
-			expectedMethod: http.MethodPut,
-			expectedPath:   "/spaces/space/preview_environments/selected-id",
+			configID:        types.StringValue("selected-id"),
+			planID:          types.StringValue("selected-id"),
+			expectedMethod:  http.MethodPut,
+			expectedVersion: "0",
+			expectedPath:    "/spaces/space/preview_environments/selected-id",
 		},
 		"configured known ID with unknown plan fails closed": {
 			configID:     types.StringValue("selected-id"),
@@ -60,58 +59,27 @@ func TestPreviewEnvironmentCreateEndpointFollowsConfiguredIDOwnership(t *testing
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var requests []struct {
-				method string
-				path   string
-				body   []byte
-			}
-
-			testServer := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-				body, err := io.ReadAll(request.Body)
-				if err != nil {
-					http.Error(response, "failed to read request", http.StatusInternalServerError)
-
-					return
-				}
-
-				requests = append(requests, struct {
-					method string
-					path   string
-					body   []byte
-				}{method: request.Method, path: request.URL.Path, body: body})
-
-				response.WriteHeader(http.StatusInternalServerError)
-			}))
-			t.Cleanup(testServer.Close)
-
-			client, err := cm.NewClient(
-				testServer.URL,
-				cm.NewAccessTokenSecuritySource("access-token"),
-				cm.WithClient(testServer.Client()),
-			)
+			api := &protocolResponses{}
+			server := configuredProtocolServer(t, api)
+			resourceSchema := PreviewEnvironmentResourceSchema(t.Context())
+			prior := nullResourceDynamicValue(t, resourceSchema)
+			plan := previewEnvironmentCreateTestPlan(t, resourceSchema, test.planID)
+			config := previewEnvironmentCreateTestPlan(t, resourceSchema, test.configID)
+			response, err := server.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+				TypeName: "contentful_preview_environment", PriorState: &prior, PlannedState: &plan, Config: &config,
+			})
 			require.NoError(t, err)
 
-			ctx := t.Context()
-			resourceSchema := PreviewEnvironmentResourceSchema(ctx)
-			plan := previewEnvironmentCreateTestPlan(t, resourceSchema, test.planID)
-			configPlan := previewEnvironmentCreateTestPlan(t, resourceSchema, test.configID)
-			config := tfsdk.Config{Raw: configPlan.Raw, Schema: resourceSchema}
-
-			implementation := NewPreviewEnvironmentResourceWithClient(client)
-			response := resource.CreateResponse{State: tfsdk.State{Schema: resourceSchema}}
-			implementation.Create(ctx, resource.CreateRequest{Config: config, Plan: plan}, &response)
-
 			if test.expectedNoIO {
-				require.True(t, response.Diagnostics.HasError())
-				assert.Contains(t, attributeDiagnosticPaths(t, response.Diagnostics), "preview_environment_id")
-				assert.Empty(t, requests)
+				api.requireNoRequests(t)
+				require.Len(t, response.Diagnostics, 1)
+				assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+				assert.Equal(t, tftypes.NewAttributePath().WithAttributeName("preview_environment_id"), response.Diagnostics[0].Attribute)
 
 				return
 			}
 
-			require.Len(t, requests, 1)
-			assert.Equal(t, test.expectedMethod, requests[0].method)
-			assert.Equal(t, test.expectedPath, requests[0].path)
+			body := api.requireRequest(t, test.expectedMethod, test.expectedPath, test.expectedVersion)
 			require.JSONEq(t, testJSON(map[string]any{
 				"name":        "Preview",
 				"description": "",
@@ -123,7 +91,7 @@ func TestPreviewEnvironmentCreateEndpointFollowsConfiguredIDOwnership(t *testing
 						"enabled":    true,
 					},
 				},
-			}), string(requests[0].body))
+			}), string(body))
 		})
 	}
 }
@@ -132,7 +100,7 @@ func previewEnvironmentCreateTestPlan(
 	t *testing.T,
 	resourceSchema schema.Schema,
 	previewEnvironmentID types.String,
-) tfsdk.Plan {
+) tfprotov6.DynamicValue {
 	t.Helper()
 
 	model := PreviewEnvironmentModel{
@@ -149,9 +117,5 @@ func previewEnvironmentCreateTestPlan(
 		Timeouts: TimeoutsNull(),
 	}
 
-	plan := tfsdk.Plan{Schema: resourceSchema}
-	diagnostics := plan.Set(t.Context(), &model)
-	require.False(t, diagnostics.HasError(), diagnostics.Errors())
-
-	return plan
+	return resourceModelDynamicValue(t, resourceSchema, model)
 }
