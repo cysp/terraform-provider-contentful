@@ -144,7 +144,7 @@ Required:
 
 Required:
 
-- `type` (String) The type of external resource.
+- `type` (String) The external resource type. For `Contentful:Entry`, configure `contentful_entry` instead of `external`.
 
 
 

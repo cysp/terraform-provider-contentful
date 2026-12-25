@@ -112,8 +112,11 @@ func (v ContentTypeFieldAllowedResourceItemContentfulEntryValue) SchemaAttribute
 func (v ContentTypeFieldAllowedResourceItemExternalValue) SchemaAttributes(_ context.Context) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"type": schema.StringAttribute{
-			Description: "The type of external resource.",
+			Description: "The external resource type. For `Contentful:Entry`, configure `contentful_entry` instead of `external`.",
 			Required:    true,
+			Validators: []validator.String{
+				stringvalidator.NoneOf(contentfulEntryAllowedResourceType),
+			},
 		},
 	}
 }

@@ -355,7 +355,13 @@ func (v ContentTypeFieldAllowedResourceItemValue) ToResourceLink(
 func (v ContentTypeFieldAllowedResourceItemExternalValue) ToResourceLink(
 	valuePath path.Path,
 ) (cm.ResourceLink, diag.Diagnostics) {
-	typeID, diags := requestRequiredString(v.TypeID, valuePath.AtName("type"))
+	typePath := valuePath.AtName("type")
+
+	typeID, diags := requestRequiredString(v.TypeID, typePath)
+	if typeID == contentfulEntryAllowedResourceType {
+		diags.AddAttributeError(typePath, "Invalid external resource type", "For Contentful:Entry, configure contentful_entry with source and content_types instead of external.")
+	}
+
 	if diags.HasError() {
 		return cm.ResourceLink{}, diags
 	}
