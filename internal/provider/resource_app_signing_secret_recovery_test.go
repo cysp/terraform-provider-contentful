@@ -19,7 +19,7 @@ func TestAppSigningSecretLostAcknowledgement(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "App"})
-	puts := &appSigningSecretPutRecorder{handler: server}
+	puts := &appSigningSecretPutRecorder{handler: server, expectedPath: testAppSigningSecretPath}
 
 	var (
 		requests        atomic.Int64
@@ -29,7 +29,7 @@ func TestAppSigningSecretLostAcknowledgement(t *testing.T) {
 
 	protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
-		assert.Equal(t, "/organizations/organization/app_definitions/app/signing_secret", r.URL.Path)
+		assert.Equal(t, testAppSigningSecretPath, r.URL.Path)
 		assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 
 		if loseResponse.Swap(false) {
