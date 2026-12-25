@@ -14,7 +14,7 @@ import (
 // taxonomyPatch compares encoded request members and emits deterministic
 // top-level JSON Patch replacements. The generated client omits optional
 // members when their option is unset.
-func taxonomyPatch(current, desired any) (cm.TaxonomyPatch, error) {
+func taxonomyPatch(current, desired json.Marshaler) (cm.TaxonomyPatch, error) {
 	currentFields, err := taxonomyRequestFields(current, "current")
 	if err != nil {
 		return nil, err
@@ -76,14 +76,7 @@ func taxonomyJSONEqual(left, right []byte) (bool, error) {
 	return reflect.DeepEqual(leftValue, rightValue), nil
 }
 
-func taxonomyRequestFields(value any, label string) (map[string]json.RawMessage, error) {
-	switch request := value.(type) {
-	case cm.TaxonomyConceptRequest:
-		value = &request
-	case cm.TaxonomyConceptSchemeRequest:
-		value = &request
-	}
-
+func taxonomyRequestFields(value json.Marshaler, label string) (map[string]json.RawMessage, error) {
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		return nil, fmt.Errorf("encode %s taxonomy request: %w", label, err)

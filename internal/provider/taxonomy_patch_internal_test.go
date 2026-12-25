@@ -23,14 +23,14 @@ func TestTaxonomyPatch(t *testing.T) {
 		Concepts:    []cm.TaxonomyConceptLink{},
 	}
 
-	unchanged, err := taxonomyPatch(current, current)
+	unchanged, err := taxonomyPatch(&current, &current)
 	require.NoError(t, err)
 	require.Empty(t, unchanged)
 
 	desired := current
 	desired.PrefLabel = cm.LocalizedString{"en-US": "Product catalog"}
 
-	patch, err := taxonomyPatch(current, desired)
+	patch, err := taxonomyPatch(&current, &desired)
 	require.NoError(t, err)
 	require.Len(t, patch, 1)
 	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[0].Op)
@@ -41,12 +41,8 @@ func TestTaxonomyPatch(t *testing.T) {
 func TestTaxonomyPatchComparesJSONMembersStructurally(t *testing.T) {
 	t.Parallel()
 
-	current := map[string]json.RawMessage{
-		"prefLabel": json.RawMessage(`{"en-US":"Chair","fr-FR":"Chaise"}`),
-	}
-	desired := map[string]json.RawMessage{
-		"prefLabel": json.RawMessage(`{"fr-FR":"Chaise","en-US":"Chair"}`),
-	}
+	current := json.RawMessage(`{"prefLabel":{"en-US":"Chair","fr-FR":"Chaise"}}`)
+	desired := json.RawMessage(`{"prefLabel":{"fr-FR":"Chaise","en-US":"Chair"}}`)
 
 	patch, err := taxonomyPatch(current, desired)
 	require.NoError(t, err)
@@ -114,7 +110,7 @@ func TestTaxonomyConceptPatchProperties(t *testing.T) {
 
 		beforeCurrent := cloneTaxonomyConceptRequest(t, current)
 		beforeDesired := cloneTaxonomyConceptRequest(t, desired)
-		patch, err := taxonomyPatch(current, desired)
+		patch, err := taxonomyPatch(&current, &desired)
 		require.NoError(t, err)
 		require.Equal(t, beforeCurrent, current)
 		require.Equal(t, beforeDesired, desired)
