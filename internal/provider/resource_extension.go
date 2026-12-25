@@ -5,8 +5,10 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -154,8 +156,6 @@ func (r *extensionResource) Create(ctx context.Context, req resource.CreateReque
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.PutExtensionParams{
 		SpaceID:       plan.SpaceID.ValueString(),
 		EnvironmentID: plan.EnvironmentID.ValueString(),
@@ -171,27 +171,14 @@ func (r *extensionResource) Create(ctx context.Context, req resource.CreateReque
 		"err": err,
 	})
 
-	var data ExtensionModel
-
-	switch response := response.(type) {
-	case *cm.ExtensionStatusCode:
-		responseModel, responseModelDiags := NewExtensionModelFromResponse(response.Response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.ExtensionStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create extension", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, "extension", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "extension_id": params.ExtensionID}, version)...)
+	resp.Diagnostics.Append(setExtensionMutationState(ctx, resp.Identity, &resp.State, resp.Private, result.Response, plan, params)...)
 }
 
 func (r *extensionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -307,27 +294,14 @@ func (r *extensionResource) Update(ctx context.Context, req resource.UpdateReque
 		"err": err,
 	})
 
-	var data ExtensionModel
-
-	switch response := response.(type) {
-	case *cm.ExtensionStatusCode:
-		responseModel, responseModelDiags := NewExtensionModelFromResponse(response.Response)
-		resp.Diagnostics.Append(responseModelDiags...)
-
-		data = responseModel
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.ExtensionStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update extension", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, extensionIdentityAttributeNames(), &data, "extension", map[string]string{"space_id": params.SpaceID, "environment_id": params.EnvironmentID, "extension_id": params.ExtensionID}, version)...)
+	resp.Diagnostics.Append(setExtensionMutationState(ctx, resp.Identity, &resp.State, resp.Private, result.Response, plan, params)...)
 }
 
 //nolint:dupl
@@ -364,4 +338,30 @@ func (r *extensionResource) Delete(ctx context.Context, req resource.DeleteReque
 	})
 
 	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Extension already deleted", "Failed to delete extension")...)
+}
+
+func setExtensionMutationState(
+	ctx context.Context,
+	identity *tfsdk.ResourceIdentity,
+	state *tfsdk.State,
+	private PrivateProviderData,
+	extension cm.Extension,
+	plan ExtensionModel,
+	params cm.PutExtensionParams,
+) diag.Diagnostics {
+	data, diags := NewExtensionModelFromResponse(extension)
+	if diags.HasError() {
+		return diags
+	}
+
+	data.Timeouts = plan.Timeouts
+	endpoint := map[string]string{
+		"space_id":       params.SpaceID,
+		"environment_id": params.EnvironmentID,
+		"extension_id":   params.ExtensionID,
+	}
+
+	diags.Append(setResourceMutationStateAndVersion(ctx, identity, state, private, extensionIdentityAttributeNames(), &data, "extension", endpoint, extension.Sys.Version)...)
+
+	return diags
 }

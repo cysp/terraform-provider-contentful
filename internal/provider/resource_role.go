@@ -8,6 +8,7 @@ import (
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -68,8 +69,6 @@ func (r *roleResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	defer cancel()
 
-	version := 1
-
 	params := cm.CreateRoleParams{
 		SpaceID: plan.SpaceID.ValueString(),
 	}
@@ -90,45 +89,20 @@ func (r *roleResource) Create(ctx context.Context, req resource.CreateRequest, r
 		"err":      err,
 	})
 
-	var (
-		data              RoleModel
-		consistencyDiags  diag.Diagnostics
-		identityConfirmed bool
-	)
-
-	switch response := response.(type) {
-	case *cm.RoleStatusCode:
-		if response.Response.Sys.ID == "" {
-			addMissingGeneratedIDError(&resp.Diagnostics, "role_id")
-
-			return
-		}
-
-		var responseDiags diag.Diagnostics
-
-		data, responseDiags, consistencyDiags, identityConfirmed = ReconcileRoleMutationResponse(ctx, response.Response, plan, types.StringNull())
-
-		resp.Diagnostics.Append(responseDiags...)
-
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.RoleStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to create role", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.Timeouts = plan.Timeouts
+	if result.Response.Sys.ID == "" {
+		addMissingGeneratedIDError(&resp.Diagnostics, "role_id")
 
-	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, roleIdentityAttributeNames(), &data, version, identityConfirmed)...)
-
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	resp.Diagnostics.Append(consistencyDiags...)
+	resp.Diagnostics.Append(setRoleMutationState(ctx, resp.Identity, &resp.State, resp.Private, result.Response, plan, types.StringNull())...)
 }
 
 //nolint:dupl
@@ -235,39 +209,14 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		"err":      err,
 	})
 
-	var (
-		data              RoleModel
-		consistencyDiags  diag.Diagnostics
-		identityConfirmed bool
-	)
-
-	switch response := response.(type) {
-	case *cm.RoleStatusCode:
-		var responseDiags diag.Diagnostics
-
-		data, responseDiags, consistencyDiags, identityConfirmed = ReconcileRoleMutationResponse(ctx, response.Response, plan, plan.RoleID)
-
-		resp.Diagnostics.Append(responseDiags...)
-
-		version = response.Response.Sys.Version
-
-	default:
+	result, ok := response.(*cm.RoleStatusCode)
+	if !ok {
 		resp.Diagnostics.AddError("Failed to update role", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
 
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.Timeouts = plan.Timeouts
-
-	resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, roleIdentityAttributeNames(), &data, version, identityConfirmed)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(consistencyDiags...)
+	resp.Diagnostics.Append(setRoleMutationState(ctx, resp.Identity, &resp.State, resp.Private, result.Response, plan, plan.RoleID)...)
 }
 
 //nolint:dupl
@@ -304,4 +253,31 @@ func (r *roleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	})
 
 	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Role already deleted", "Failed to delete role")...)
+}
+
+func setRoleMutationState(
+	ctx context.Context,
+	identity *tfsdk.ResourceIdentity,
+	state *tfsdk.State,
+	private PrivateProviderData,
+	role cm.Role,
+	plan RoleModel,
+	endpointID types.String,
+) diag.Diagnostics {
+	data, diags, consistencyDiags, identityConfirmed := ReconcileRoleMutationResponse(ctx, role, plan, endpointID)
+	if diags.HasError() {
+		return diags
+	}
+
+	data.Timeouts = plan.Timeouts
+
+	diags.Append(setResourceIdentityStateAndMutationVersion(ctx, identity, state, private, roleIdentityAttributeNames(), &data, role.Sys.Version, identityConfirmed)...)
+
+	if diags.HasError() {
+		return diags
+	}
+
+	diags.Append(consistencyDiags...)
+
+	return diags
 }
