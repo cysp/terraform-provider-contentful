@@ -113,11 +113,6 @@ func (r *appKeyResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	data := NewAppKeyResourceModelFromResponse(*responseAppKey)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	data.Timeouts = plan.Timeouts
 
 	stateDiags, identityDiags := setResourceMutationState(ctx, resp.Identity, &resp.State, appKeyIdentityAttributeNames(), &data, "app key", map[string]string{"organization_id": params.OrganizationID, "app_definition_id": params.AppDefinitionID, "key_kid": request.Jwk.Kid})

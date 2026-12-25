@@ -29,14 +29,6 @@ func pendingLifecycleFailureFromDiagnostics(summary, context string, diagnostics
 	return &pendingLifecycleFailure{summary: summary, detail: strings.Join(details, "\n\n")}
 }
 
-func appendNonErrorDiagnostics(destination *diag.Diagnostics, source diag.Diagnostics) {
-	for _, diagnostic := range source {
-		if diagnostic.Severity() != diag.SeverityError {
-			destination.Append(diagnostic)
-		}
-	}
-}
-
 func appendDiagnosticsWithErrorsAsWarnings(destination *diag.Diagnostics, source diag.Diagnostics, suffix string) {
 	for _, diagnostic := range source {
 		if diagnostic.Severity() == diag.SeverityError {

@@ -142,9 +142,6 @@ func (prior extensionStateV0) currentModel() ExtensionModel {
 		Parameters: prior.Parameters,
 		Timeouts:   timeouts.Value{Object: prior.Timeouts},
 	}
-	if prior.Extension == nil {
-		return model
-	}
 
 	model.Extension = &ExtensionConfiguration{
 		Name: prior.Extension.Name, Src: prior.Extension.Src, SrcDoc: prior.Extension.SrcDoc, Sidebar: prior.Extension.Sidebar,
