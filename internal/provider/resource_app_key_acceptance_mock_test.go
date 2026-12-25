@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing/testdata"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -31,8 +32,8 @@ func TestAccAppKeyResourceMockLifecycle(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
-	replacementJWK := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
+	replacementJWK := testAccMockAppKeyJWK(t, 1)
 
 	testAccMockedResource(t, server, resource.TestCase{
 		CheckDestroy: testAccAppKeyDestroyCheck(server.Handler().GetAppKey, jwk.kid, replacementJWK.kid),
@@ -72,7 +73,7 @@ func TestAccAppKeyResourceMockParentReplacement(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
@@ -105,7 +106,7 @@ func TestAccAppKeyResourceMockTimeoutUpdate(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 	counter := &appKeyMutationCounter{handler: server}
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 
 	testAccMockedResource(t, counter, resource.TestCase{
 		Steps: []resource.TestStep{
@@ -161,7 +162,7 @@ func TestAccAppKeyResourceMockImport(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 	resourceConfig := testAccAppKeyConfig(testAccAppKeyOrganizationID, testAccAppKeyAppDefinitionID, jwk, "")
 
 	testAccMockedResource(t, server, resource.TestCase{
@@ -192,7 +193,7 @@ func TestAccAppKeyResourceMockExternalDeletion(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 	resourceConfig := testAccAppKeyConfig(testAccAppKeyOrganizationID, testAccAppKeyAppDefinitionID, jwk, "")
 
 	testAccMockedResource(t, server, resource.TestCase{
@@ -230,7 +231,7 @@ func TestAccAppKeyResourceMockCreateBeforeDestroyRejectsReusedKey(t *testing.T) 
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
@@ -248,13 +249,13 @@ func TestAccAppKeyResourceMockCreateBeforeDestroyRejectsReusedKey(t *testing.T) 
 func TestAccAppKeyResourceMockInvalidJWKMaterial(t *testing.T) {
 	t.Parallel()
 
-	invalidX5T := testAccAppKeyJWK(t)
+	invalidX5T := testAccMockAppKeyJWK(t, 0)
 	invalidX5T.x5t = "invalid-thumbprint"
 
-	invalidKID := testAccAppKeyJWK(t)
+	invalidKID := testAccMockAppKeyJWK(t, 1)
 	invalidKID.kid = "invalid-key-id"
 
-	whitespace := testAccAppKeyJWK(t)
+	whitespace := testAccMockAppKeyJWK(t, 2)
 	whitespace.x5c = whitespace.x5c[:100] + "\n" + whitespace.x5c[100:]
 
 	for name, test := range map[string]struct {
@@ -357,7 +358,7 @@ func TestAccAppKeyResourceMockDefersUnknownJWKValidation(t *testing.T) {
 	server := newTestCMAServer(t)
 	setTestAccAppKeyAppDefinitions(server)
 
-	jwk := testAccAppKeyJWK(t)
+	jwk := testAccMockAppKeyJWK(t, 0)
 
 	resourceConfig := fmt.Sprintf(`
 resource "terraform_data" "key" {
@@ -388,13 +389,19 @@ resource "contentful_app_key" "test" {
 			Config: resourceConfig,
 			ConfigPlanChecks: resource.ConfigPlanChecks{
 				PreApply: []plancheck.PlanCheck{
-					plancheck.ExpectResourceAction("terraform_data.key", plancheck.ResourceActionCreate),
+					plancheck.ExpectUnknownValue(testAccAppKeyResourceAddress, tfjsonpath.New("jwk").AtMapKey("kid")),
 					plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionCreate),
 				},
 				PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 			},
 		}},
 	})
+}
+
+func testAccMockAppKeyJWK(t *testing.T, keyIndex int) testAccAppKeyJWKData {
+	t.Helper()
+
+	return testAccAppKeyJWKFromDER(testdata.AppKeyPublicKeyDER(t, keyIndex))
 }
 
 type appKeyMutationCounter struct {
