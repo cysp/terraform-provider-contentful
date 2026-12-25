@@ -125,6 +125,11 @@ func TestAppDefinitionSingletonsStayInTheirOrganization(t *testing.T) {
 			replacement := "/organizations/new/app_definitions/app-a"
 			appDefinitionScopeHTTP(t, server, http.MethodPut, replacement, testJSON(map[string]any{"name": "New"}), http.StatusCreated)
 			appDefinitionScopeHTTP(t, server, http.MethodGet, replacement+suffix, "", http.StatusNotFound)
+			appDefinitionScopeHTTP(t, server, http.MethodDelete, replacement, "", http.StatusNoContent)
+
+			other := "/organizations/other/app_definitions/app-a"
+			appDefinitionScopeHTTP(t, server, http.MethodPut, other, testJSON(map[string]any{"name": "Other"}), http.StatusCreated)
+			appDefinitionScopeHTTP(t, server, http.MethodGet, other+suffix, "", http.StatusOK)
 		})
 	}
 }
