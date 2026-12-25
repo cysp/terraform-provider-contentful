@@ -11,6 +11,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+// An older Create could save an empty generated ID. A 404 on a path
+// missing that ID cannot establish that the managed object is gone.
+func checkResourceID(diags *diag.Diagnostics, attribute string, id types.String) {
+	if !diags.HasError() && id.ValueString() == "" {
+		diags.AddAttributeError(path.Root(attribute), "Missing resource ID",
+			"Terraform cannot address this resource without its Contentful ID. Identify the object in Contentful before repairing the state binding.")
+	}
+}
+
 // Set the response state and identity together after both encodings succeed.
 func setResourceIdentityAndState(
 	ctx context.Context,

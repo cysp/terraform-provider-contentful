@@ -130,6 +130,7 @@ func (r *roleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	var state RoleModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "role_id", state.RoleID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -213,6 +214,7 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	request, requestDiags := plan.ToRoleData()
 	resp.Diagnostics.Append(requestDiags...)
+	checkResourceID(&resp.Diagnostics, "role_id", plan.RoleID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -267,6 +269,7 @@ func (r *roleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	var state RoleModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "role_id", state.RoleID)
 
 	if resp.Diagnostics.HasError() {
 		return

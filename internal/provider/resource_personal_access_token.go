@@ -106,6 +106,7 @@ func (r *personalAccessTokenResource) Read(ctx context.Context, req resource.Rea
 	var state PersonalAccessTokenModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "id", state.ID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -165,6 +166,7 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 	var state PersonalAccessTokenModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "id", state.ID)
 
 	if resp.Diagnostics.HasError() {
 		return

@@ -73,7 +73,6 @@ func (r *appDefinitionResourceProviderResource) Create(ctx context.Context, req 
 	resp.Diagnostics.Append(r.put(ctx, plan, "create", resp.Identity, &resp.State)...)
 }
 
-//nolint:dupl
 func (r *appDefinitionResourceProviderResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state ResourceProviderModel
 

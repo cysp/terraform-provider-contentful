@@ -155,6 +155,7 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	var state EntryModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "entry_id", state.EntryID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -263,6 +264,7 @@ func (r *entryResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 	version, versionDiags := requiredPrivateVersion(ctx, req.Private)
 	resp.Diagnostics.Append(versionDiags...)
+	checkResourceID(&resp.Diagnostics, "entry_id", plan.EntryID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -333,6 +335,7 @@ func (r *entryResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	var state EntryModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "entry_id", state.EntryID)
 
 	if resp.Diagnostics.HasError() {
 		return

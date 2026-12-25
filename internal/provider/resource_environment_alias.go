@@ -102,7 +102,6 @@ func (r *environmentAliasResource) Create(ctx context.Context, req resource.Crea
 	resp.Diagnostics.Append(setResourceMutationStateAndVersion(ctx, resp.Identity, &resp.State, resp.Private, environmentAliasIdentityAttributeNames(), &data, "environment alias", map[string]string{"space_id": params.SpaceID, "environment_alias_id": params.EnvironmentAliasID}, result.Response.Sys.Version)...)
 }
 
-//nolint:dupl // Keep the typed CMA request and state projection local to each resource.
 func (r *environmentAliasResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state EnvironmentAliasModel
 

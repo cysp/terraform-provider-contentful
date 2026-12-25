@@ -120,6 +120,7 @@ func (r *appDefinitionResource) Read(ctx context.Context, req resource.ReadReque
 	var state AppDefinitionResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "app_definition_id", state.AppDefinitionID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -187,6 +188,7 @@ func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateR
 
 	request, requestDiags := plan.ToAppDefinitionData(config.AppDefinitionBaseModel, path.Empty())
 	resp.Diagnostics.Append(requestDiags...)
+	checkResourceID(&resp.Diagnostics, "app_definition_id", plan.AppDefinitionID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -235,6 +237,7 @@ func (r *appDefinitionResource) Delete(ctx context.Context, req resource.DeleteR
 	var state AppDefinitionResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "app_definition_id", state.AppDefinitionID)
 
 	if resp.Diagnostics.HasError() {
 		return
