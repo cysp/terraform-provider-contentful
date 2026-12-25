@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"maps"
 	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -22,16 +23,9 @@ func ToRoleDataPermissions(path path.Path, permissions map[string][]types.String
 		return nil, diags
 	}
 
-	keys := make([]string, 0, len(permissions))
-	for key := range permissions {
-		keys = append(keys, key)
-	}
-
-	slices.Sort(keys)
-
 	rolePermissionsItems := make(cm.RoleDataPermissions, len(permissions))
 
-	for _, key := range keys {
+	for _, key := range slices.Sorted(maps.Keys(permissions)) {
 		itemPath := path.AtMapKey(key)
 
 		permissionsItem, permissionsItemDiags := ToRoleDataPermissionsItem(itemPath, permissions[key])

@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"slices"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -26,25 +27,21 @@ type entryListResourceRequest struct {
 func (c entryListResourceConfig) request() (entryListResourceRequest, diag.Diagnostics) {
 	spaceID, spaceIDDiags := requestRequiredString(c.SpaceID, path.Root("space_id"))
 	environmentID, environmentIDDiags := requestRequiredString(c.EnvironmentID, path.Root("environment_id"))
-	contentType, contentTypePresent, contentTypeDiags := knownOptionalListResourceString(path.Root("content_type"), c.ContentType)
 	order, orderDiags := knownOptionalListResourceStringList(path.Root("order"), c.Order)
 	query, queryDiags := knownOptionalListResourceStringMap(path.Root("query"), c.Query)
-
-	if order != nil {
-		filteredOrder := make([]string, 0, len(order))
-		for _, value := range order {
-			if value != "" {
-				filteredOrder = append(filteredOrder, value)
-			}
-		}
-
-		order = filteredOrder
-	}
 
 	diags := diag.Diagnostics{}
 	diags.Append(spaceIDDiags...)
 	diags.Append(environmentIDDiags...)
-	diags.Append(contentTypeDiags...)
+
+	if c.ContentType.IsUnknown() {
+		diags.AddAttributeError(
+			path.Root("content_type"),
+			"Unexpected unknown list configuration value",
+			"The string value must be known before Contentful resources can be listed.",
+		)
+	}
+
 	diags.Append(orderDiags...)
 	diags.Append(queryDiags...)
 
@@ -56,13 +53,13 @@ func (c entryListResourceConfig) request() (entryListResourceRequest, diag.Diagn
 		params: cm.GetEntriesParams{
 			SpaceID:       spaceID,
 			EnvironmentID: environmentID,
-			Order:         order,
+			Order:         slices.DeleteFunc(order, func(value string) bool { return value == "" }),
 		},
 		query: query,
 	}
 
-	if contentTypePresent && contentType != "" {
-		request.params.ContentType.SetTo(contentType)
+	if !c.ContentType.IsNull() && c.ContentType.ValueString() != "" {
+		request.params.ContentType.SetTo(c.ContentType.ValueString())
 	}
 
 	return request, diags

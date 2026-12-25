@@ -2,6 +2,7 @@ package provider
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -107,18 +108,10 @@ func convertRequiredKnownMap[T any](
 	}
 
 	elements := value.Elements()
-
-	keys := make([]string, 0, len(elements))
-	for key := range elements {
-		keys = append(keys, key)
-	}
-
-	slices.Sort(keys)
-
-	result := make(map[string]T, len(keys))
+	result := make(map[string]T, len(elements))
 	diags := diag.Diagnostics{}
 
-	for _, key := range keys {
+	for _, key := range slices.Sorted(maps.Keys(elements)) {
 		element := elements[key]
 		converted, valueDiags := convert(element, valuePath.AtMapKey(key))
 		diags.Append(valueDiags...)
