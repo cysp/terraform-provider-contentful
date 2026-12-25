@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"strings"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/go-faster/jx"
@@ -128,19 +127,11 @@ func validateAppActionJSON(raw string, valuePath path.Path, array bool) diag.Dia
 		}).validate(raw, valuePath)
 	}
 
-	if !json.Valid([]byte(raw)) || !strings.HasPrefix(strings.TrimSpace(raw), "[") {
-		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Invalid App Action JSON", "Provide a JSON array. To omit this attribute, leave it out of the configuration instead of using the JSON string \"null\".")}
-	}
-
-	return validateAppActionParameters(raw, valuePath)
-}
-
-func validateAppActionParameters(raw string, valuePath path.Path) diag.Diagnostics {
 	var parameters []json.RawMessage
 
 	err := json.Unmarshal([]byte(raw), &parameters)
-	if err != nil {
-		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Invalid App Action parameters", "Provide a JSON array of parameter definition objects.")}
+	if err != nil || parameters == nil {
+		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Invalid App Action JSON", "Provide a JSON array. To omit this attribute, leave it out of the configuration instead of using the JSON string \"null\".")}
 	}
 
 	var diags diag.Diagnostics
