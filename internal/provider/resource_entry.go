@@ -383,6 +383,12 @@ func (r *entryResource) createEntry(ctx context.Context, entry EntryModel, diags
 		return entry, 0
 	}
 
+	if result.Response.Sys.ID == "" {
+		addMissingGeneratedIDError(diags, "entry_id")
+
+		return entry, 0
+	}
+
 	return NewEntryResourceModelFromResponse(result.Response), result.Response.Sys.Version
 }
 

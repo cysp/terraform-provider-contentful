@@ -86,6 +86,12 @@ func (r *personalAccessTokenResource) Create(ctx context.Context, req resource.C
 
 	switch response := response.(type) {
 	case *cm.PersonalAccessTokenStatusCode:
+		if response.Response.Sys.ID == "" {
+			addMissingGeneratedIDError(&resp.Diagnostics, "id")
+
+			return
+		}
+
 		// Create has no prior token to preserve when the response omits it.
 		data = NewPersonalAccessTokenResourceModelFromResponse(response.Response, types.StringNull(), plan.ExpiresIn)
 
