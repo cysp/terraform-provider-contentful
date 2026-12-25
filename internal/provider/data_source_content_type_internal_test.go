@@ -107,39 +107,35 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	assert.Equal(t, single.ContentTypeDataSourceItemModel, all.ContentTypes[0])
 }
 
+func contentTypeDiscoveryItem(id, name, environment string) map[string]any {
+	return map[string]any{
+		"sys": map[string]any{
+			"type":        "ContentType",
+			"id":          id,
+			"version":     1,
+			"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
+			"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": environment}},
+		},
+		"name":         name,
+		"displayField": nil,
+		"fields":       []any{},
+	}
+}
+
 func TestContentTypeDataSourcesPreserveNullAndEmptyStrings(t *testing.T) {
 	t.Parallel()
 
 	// displayField is required but nullable in the generated decoder. Its
 	// omission is a decoding error; description is optional and may be absent.
-	var (
-		missing = testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":        "ContentType",
-				"id":          "article",
-				"version":     1,
-				"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-			},
-			"name":         "Draft",
-			"displayField": nil,
-			"fields":       []any{},
-		})
-		empty = testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":             "ContentType",
-				"id":               "article",
-				"version":          2,
-				"publishedVersion": 1,
-				"space":            map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"environment":      map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-			},
-			"name":         "Draft",
-			"description":  "",
-			"displayField": "",
-			"fields":       []any{},
-		})
-	)
+	missing := contentTypeDiscoveryItem("article", "Draft", "master")
+	empty := contentTypeDiscoveryItem("article", "Draft", "master")
+	empty["description"] = ""
+	empty["displayField"] = ""
+	sys, ok := empty["sys"].(map[string]any)
+	require.True(t, ok)
+
+	sys["version"] = 2
+	sys["publishedVersion"] = 1
 
 	for _, test := range []struct {
 		name          string
@@ -147,8 +143,8 @@ func TestContentTypeDataSourcesPreserveNullAndEmptyStrings(t *testing.T) {
 		wantNull      bool
 		wantPublished bool
 	}{
-		{"missing and null", missing, true, false},
-		{"explicit empty", empty, false, true},
+		{name: "missing and null", body: testJSON(missing), wantNull: true},
+		{name: "explicit empty", body: testJSON(empty), wantPublished: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -163,7 +159,13 @@ func TestContentTypeDataSourcesPreserveNullAndEmptyStrings(t *testing.T) {
 			assert.Equal(t, test.wantNull, model.DisplayField.IsNull())
 			assert.Equal(t, !test.wantPublished, model.PublishedVersion.IsNull())
 
+			if test.wantPublished {
+				assert.Equal(t, int64(1), model.PublishedVersion.ValueInt64())
+			}
+
 			if !test.wantNull {
+				assert.False(t, model.Description.IsUnknown())
+				assert.False(t, model.DisplayField.IsUnknown())
 				assert.Empty(t, model.Description.ValueString())
 				assert.Empty(t, model.DisplayField.ValueString())
 			}
@@ -174,24 +176,9 @@ func TestContentTypeDataSourcesPreserveNullAndEmptyStrings(t *testing.T) {
 func TestContentTypesDataSourcePagesPreserveResponseOrderAndDuplicates(t *testing.T) {
 	t.Parallel()
 
-	item := func(id, name string) string {
-		return testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":        "ContentType",
-				"id":          id,
-				"version":     1,
-				"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-			},
-			"name":         name,
-			"displayField": nil,
-			"fields":       []any{},
-		})
-	}
-
-	zeta := item("zeta", "First zeta")
-	alpha := item("alpha", "Alpha")
-	zetaAgain := item("zeta", "Second zeta")
+	zeta := testJSON(contentTypeDiscoveryItem("zeta", "First zeta", "master"))
+	alpha := testJSON(contentTypeDiscoveryItem("alpha", "Alpha", "master"))
+	zetaAgain := testJSON(contentTypeDiscoveryItem("zeta", "Second zeta", "master"))
 
 	var offsets []string
 
@@ -218,18 +205,7 @@ func TestContentTypesDataSourcePagesPreserveResponseOrderAndDuplicates(t *testin
 func TestContentTypeDataSourcesRejectResponseIdentity(t *testing.T) {
 	t.Parallel()
 
-	item := testJSON(map[string]any{
-		"sys": map[string]any{
-			"type":        "ContentType",
-			"id":          "article",
-			"version":     1,
-			"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-			"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-		},
-		"name":         "Draft",
-		"displayField": nil,
-		"fields":       []any{},
-	})
+	item := testJSON(contentTypeDiscoveryItem("article", "Draft", "master"))
 	for _, test := range []struct{ name, body, want string }{
 		{"content type", mutateTestJSON(item, func(document map[string]any) { document["sys"].(map[string]any)["id"] = "different" }), "requested ID"},
 		{"space", mutateTestJSON(item, func(document map[string]any) {
@@ -254,18 +230,7 @@ func TestContentTypeDataSourcesRejectResponseIdentity(t *testing.T) {
 func TestContentTypesDataSourceLaterPageFailurePublishesNothing(t *testing.T) {
 	t.Parallel()
 
-	first := testJSON(map[string]any{
-		"sys": map[string]any{
-			"type":        "ContentType",
-			"id":          "article",
-			"version":     1,
-			"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-			"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-		},
-		"name":         "Draft",
-		"displayField": nil,
-		"fields":       []any{},
-	})
+	first := testJSON(contentTypeDiscoveryItem("article", "Draft", "master"))
 
 	for _, test := range []struct {
 		name, body, want string
@@ -349,24 +314,9 @@ func TestContentTypeDiscoveryCancellation(t *testing.T) {
 func TestContentTypesDataSourceScopeAndEmpty(t *testing.T) {
 	t.Parallel()
 
-	item := func(id, environment string) string {
-		return testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":        "ContentType",
-				"id":          id,
-				"version":     1,
-				"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": environment}},
-			},
-			"name":         "Draft",
-			"displayField": nil,
-			"fields":       []any{},
-		})
-	}
-
 	inputs := map[string]any{"space_id": "space", "environment_id": "master"}
-	valid := item("alpha", "master")
-	wrongScope := item("zeta", "concrete")
+	valid := testJSON(contentTypeDiscoveryItem("alpha", "Draft", "master"))
+	wrongScope := testJSON(contentTypeDiscoveryItem("zeta", "Draft", "concrete"))
 	response := discoveryReadTest(t.Context(), t, NewContentTypesDataSource, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		return discoveryHTTPResponse(request, 200, discoveryPage(0, 2, 2, valid, wrongScope)), nil
 	}))
@@ -389,7 +339,7 @@ func TestContentTypesDataSourceScopeAndEmpty(t *testing.T) {
 
 	// A collection item ID is decoded output, not a lookup input validator.
 	computed := discoveryReadTest(t.Context(), t, NewContentTypesDataSource, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 1, item("a/b", "master"))), nil
+		return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 1, testJSON(contentTypeDiscoveryItem("a/b", "Draft", "master")))), nil
 	}))
 	require.False(t, computed.Diagnostics.HasError(), computed.Diagnostics)
 	require.False(t, computed.State.Get(t.Context(), &model).HasError())
@@ -418,22 +368,15 @@ func TestContentTypeDataSourcesRejectUnresolvedInputsAndMissingEntities(t *testi
 		})
 	}
 
+	omitted := contentTypeDiscoveryItem("article", "Draft", "master")
+	delete(omitted, "displayField")
+
 	for _, test := range []struct {
 		name, body, want string
 		status           int
 	}{
 		{"not found", testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "NotFound"}}), "NotFound", 404},
-		{"omitted displayField", testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":        "ContentType",
-				"id":          "article",
-				"version":     1,
-				"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
-			},
-			"name":   "Draft",
-			"fields": []any{},
-		}), "displayField", 200},
+		{"omitted displayField", testJSON(omitted), "displayField", 200},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
