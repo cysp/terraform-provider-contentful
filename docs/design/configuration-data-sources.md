@@ -71,6 +71,17 @@ SDK and [alias reference][aliases] include them. A reduced response fails decodi
 no defaults are synthesized. This discrepancy remains an evidence limit, not a
 live-verified assertion that every collection/detail response contains those fields.
 
+## App Definition, Preview API Key and Team lookups
+
+Check the App Definition against the requested organization and app ID.
+Verify the Space and Preview API Key ID before publishing the access token.
+Every Team on every page must belong to the requested organization.
+
+For Marketplace App Definitions, take the organization from the sole returned
+item matching the requested `sys.id`. The [generated operation](../../internal/contentful-management-go/openapi/openapi.yml)
+has no paging parameters. The [Marketplace endpoint contract](../research/app-framework/README.md#unresolved-behavior-and-source-disagreements)
+remains unverified.
+
 ## Offset traversal
 
 Teams, Spaces, Environments, Environment Aliases, Locales, Roles, and Content Types

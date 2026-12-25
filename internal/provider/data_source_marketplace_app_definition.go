@@ -54,16 +54,16 @@ func (d *marketplaceAppDefinitionDataSource) Read(ctx context.Context, req datas
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	appDefinitionID := data.AppDefinitionID.ValueString()
 	params := cm.GetMarketplaceAppDefinitionsParams{
-		SysIDIn: []string{data.AppDefinitionID.ValueString()},
+		SysIDIn: []string{appDefinitionID},
 	}
 
 	response, err := d.providerData.client.GetMarketplaceAppDefinitions(ctx, params)
 
 	tflog.Info(ctx, "marketplace_app_definition.read", map[string]any{
-		"params":   params,
-		"response": response,
-		"err":      err,
+		"params": params,
+		"err":    err,
 	})
 
 	result, ok := response.(*cm.GetMarketplaceAppDefinitionsOK)
@@ -79,7 +79,29 @@ func (d *marketplaceAppDefinitionDataSource) Read(ctx context.Context, req datas
 		return
 	}
 
-	model := NewAppDefinitionDataSourceModelFromResponse(result.Items[0])
+	var match *cm.AppDefinition
+
+	for i := range result.Items {
+		if result.Items[i].Sys.ID != appDefinitionID {
+			continue
+		}
+
+		if match != nil {
+			resp.Diagnostics.AddError("Unexpected response identity", "The Marketplace response contains multiple App Definitions with the requested ID.")
+
+			return
+		}
+
+		match = &result.Items[i]
+	}
+
+	if match == nil {
+		resp.Diagnostics.AddError("Unexpected response identity", "None of the returned Marketplace App Definitions has the requested ID.")
+
+		return
+	}
+
+	model := NewAppDefinitionDataSourceModelFromResponse(*match)
 	model.Timeouts = data.Timeouts
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
