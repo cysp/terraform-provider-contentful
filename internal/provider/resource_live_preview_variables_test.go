@@ -2,13 +2,11 @@ package provider_test
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
@@ -19,17 +17,6 @@ import (
 )
 
 const livePreviewVariablesAddress = "contentful_live_preview_variables.test"
-
-func livePreviewVariablesTestClient(t *testing.T, handler http.Handler) *cm.Client {
-	t.Helper()
-
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource(cmt.ValidAccessToken), cm.WithClient(cm.NewTransportClient(server.Client(), "acceptance-test")))
-	require.NoError(t, err)
-
-	return client
-}
 
 func livePreviewVariablesStep(value string) resource.TestStep {
 	return resource.TestStep{
@@ -47,7 +34,7 @@ func TestAccLivePreviewVariablesResource(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
-	client := livePreviewVariablesTestClient(t, server)
+	client := newTestCMAClient(t, server)
 
 	var (
 		initial = testJSON(map[string]any{
@@ -164,7 +151,7 @@ func TestAccLivePreviewVariablesResourceRefusesExistingDocument(t *testing.T) {
 
 			server := newTestCMAServer(t)
 			server.RegisterSpaceEnvironment("space", "environment")
-			client := livePreviewVariablesTestClient(t, server)
+			client := newTestCMAClient(t, server)
 			seeded, err := client.PutLivePreviewVariables(t.Context(), &cm.LivePreviewVariablesData{Variables: []byte(variables)}, cm.PutLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"})
 			require.NoError(t, err)
 			require.IsType(t, &cm.LivePreviewVariables{}, seeded)
@@ -227,7 +214,7 @@ func TestAccLivePreviewVariablesResourceServiceValidation(t *testing.T) {
 
 			server := newTestCMAServer(t)
 			server.RegisterSpaceEnvironment("space", "environment")
-			client := livePreviewVariablesTestClient(t, server)
+			client := newTestCMAClient(t, server)
 
 			initial := testJSON(map[string]any{"valid": "original"})
 
