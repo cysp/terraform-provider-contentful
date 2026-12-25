@@ -6,12 +6,10 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -20,10 +18,35 @@ var (
 	errUnexpectedContentTypePublicationVersions = errors.New("unexpected content type publication versions")
 )
 
-func requireNoConfirmingGetAfterActivationFailure(t *testing.T, handler *contentTypeActivationTestHandler) {
-	t.Helper()
-	require.Equal(t, 0, handler.eventCount(contentTypeOperationGet), "provider issued a confirming GET after an activation failure")
-	handler.activationFailureReturned.Store(false)
+func expectedContentTypeDraftJSON(contentTypeID string) string {
+	return testJSON(map[string]any{
+		"name":         "Test",
+		"description":  "Test content type (" + contentTypeID + ")",
+		"displayField": "name",
+		"fields": []any{
+			map[string]any{
+				"id":          "name",
+				"name":        "Name",
+				"type":        "Symbol",
+				"localized":   false,
+				"required":    true,
+				"disabled":    false,
+				"omitted":     false,
+				"validations": []any{},
+			},
+			map[string]any{
+				"id":          "flags",
+				"name":        "Flags",
+				"type":        "Array",
+				"localized":   false,
+				"required":    false,
+				"disabled":    false,
+				"omitted":     false,
+				"validations": []any{},
+				"items":       map[string]any{"type": "Symbol", "validations": []any{}},
+			},
+		},
+	})
 }
 
 func contentTypeActivationConfigVariables(contentTypeID string) config.Variables {

@@ -37,7 +37,6 @@ func TestAccContentTypeResourceFailedCreateActivationRecoversExactDraft(t *testi
 			},
 			{
 				PreConfig: func() {
-					requireNoConfirmingGetAfterActivationFailure(t, handler)
 					require.Equal(t, []contentTypeEvent{
 						{
 							Operation: contentTypeOperationPut,
@@ -53,34 +52,7 @@ func TestAccContentTypeResourceFailedCreateActivationRecoversExactDraft(t *testi
 							VersionPresent: true,
 						},
 					}, handler.eventHistory())
-					require.JSONEq(t, testJSON(map[string]any{
-						"name":         "Test",
-						"description":  "Test content type (create-activation-failure)",
-						"displayField": "name",
-						"fields": []any{
-							map[string]any{
-								"id":          "name",
-								"name":        "Name",
-								"type":        "Symbol",
-								"localized":   false,
-								"required":    true,
-								"disabled":    false,
-								"omitted":     false,
-								"validations": []any{},
-							},
-							map[string]any{
-								"id":          "flags",
-								"name":        "Flags",
-								"type":        "Array",
-								"localized":   false,
-								"required":    false,
-								"disabled":    false,
-								"omitted":     false,
-								"validations": []any{},
-								"items":       map[string]any{"type": "Symbol", "validations": []any{}},
-							},
-						},
-					}), string(handler.lastPutBody()))
+					require.JSONEq(t, expectedContentTypeDraftJSON("create-activation-failure"), string(handler.lastPutBody()))
 					handler.failActivation.Store(false)
 					handler.resetRequestHistory()
 				},

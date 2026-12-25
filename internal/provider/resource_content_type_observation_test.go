@@ -1,7 +1,6 @@
 package provider_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -337,32 +336,7 @@ func TestAccContentTypeResourceLeavesExternalPendingDraftObservational(t *testin
 		{ConfigDirectory: config.StaticDirectory("testdata/content_type_draft"), ConfigVariables: variables},
 		{
 			PreConfig: func() {
-				getResponse, getErr := server.Handler().GetContentType(t.Context(), cm.GetContentTypeParams{
-					SpaceID:       "space",
-					EnvironmentID: "environment",
-					ContentTypeID: "external-pending-no-drift",
-				})
-				require.NoError(t, getErr)
-
-				contentType, ok := getResponse.(*cm.ContentType)
-				require.True(t, ok)
-
-				// Re-encode the exact current modeled representation as an external
-				// PUT. The only meaningful change is the new draft version.
-				wireResponse, marshalErr := json.Marshal(contentType)
-				require.NoError(t, marshalErr)
-
-				var identicalDraft cm.ContentTypeRequestData
-				require.NoError(t, json.Unmarshal(wireResponse, &identicalDraft))
-
-				response, putErr := server.Handler().PutContentType(t.Context(), &identicalDraft, cm.PutContentTypeParams{
-					SpaceID:            "space",
-					EnvironmentID:      "environment",
-					ContentTypeID:      "external-pending-no-drift",
-					XContentfulVersion: cm.NewOptInt(2),
-				})
-				require.NoError(t, putErr)
-				require.IsType(t, &cm.ContentTypeStatusCode{}, response)
+				putIdenticalExternalContentTypeDraft(t, server, "external-pending-no-drift", 2)
 				handler.resetRequestHistory()
 			},
 			ConfigDirectory: config.StaticDirectory("testdata/content_type_draft"), ConfigVariables: variables,
