@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -58,6 +59,64 @@ func TestPreviewEnvironmentDeletionWaitsForNotFound(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
-	waitForPreviewEnvironmentDeletion(ctx, t, client, "space", "preview")
+	require.NoError(t, waitForPreviewEnvironmentDeletion(ctx, client, "space", "preview"))
 	assert.Equal(t, int32(3), reads.Load())
+}
+
+type previewCleanupTransport func(*http.Request) *http.Response
+
+func (f previewCleanupTransport) Do(req *http.Request) (*http.Response, error) {
+	return f(req), nil
+}
+
+func TestPreviewEnvironmentCleanupContinuesAfterTimeout(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		const prefix = "/spaces/0p38pssr0fi3/preview_environments/"
+
+		var deletes, confirmed []string
+
+		transport := previewCleanupTransport(func(req *http.Request) *http.Response {
+			response := httptest.NewRecorder()
+
+			if req.Method == http.MethodDelete {
+				deletes = append(deletes, req.URL.Path)
+
+				response.WriteHeader(http.StatusNoContent)
+
+				return response.Result()
+			}
+
+			require.Equal(t, http.MethodGet, req.Method)
+			response.Header().Set("Content-Type", "application/json")
+
+			status, code := http.StatusTooManyRequests, "RateLimitExceeded"
+
+			if req.URL.Path == prefix+"second" {
+				confirmed = append(confirmed, req.URL.Path)
+				status, code = http.StatusNotFound, "NotFound"
+			}
+
+			response.WriteHeader(status)
+			_, err := response.WriteString(testJSON(map[string]any{
+				"sys":     map[string]string{"type": "Error", "id": code},
+				"message": "remote error sentinel",
+			}))
+			require.NoError(t, err)
+
+			return response.Result()
+		})
+		client, err := cm.NewClient("https://preview.invalid", cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(transport))
+		require.NoError(t, err)
+
+		err = cleanupPreviewEnvironments(t.Context(), client, []string{"first", "first", "second"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		require.ErrorContains(t, err, "first")
+		require.ErrorContains(t, err, "HTTP 429")
+		assert.NotContains(t, err.Error(), "remote error sentinel")
+		assert.NotContains(t, err.Error(), "second")
+		assert.Equal(t, []string{prefix + "first", prefix + "second"}, deletes)
+		assert.Equal(t, []string{prefix + "second"}, confirmed)
+	})
 }

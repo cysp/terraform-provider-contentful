@@ -16,12 +16,3 @@ func (s *Server) DeletePreviewEnvironment(spaceID, previewEnvironmentID string) 
 
 	s.h.previewEnvironments.Delete(spaceID, previewEnvironmentID)
 }
-
-func (s *Server) IncrementPreviewEnvironmentVersion(spaceID, previewEnvironmentID string) {
-	s.h.mu.Lock()
-	defer s.h.mu.Unlock()
-
-	if previewEnvironment := s.h.previewEnvironments.Get(spaceID, previewEnvironmentID); previewEnvironment != nil {
-		previewEnvironment.Sys.Version++
-	}
-}
