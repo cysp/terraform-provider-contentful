@@ -410,3 +410,27 @@ func (m *taxonomyResponseMutator) dropPreferredLabelOnce(method, path, locale st
 		return nil
 	})
 }
+
+func TestTaxonomyResponseMutatorReplacesPendingIdentityFault(t *testing.T) {
+	t.Parallel()
+
+	const (
+		path     = "/taxonomy/concepts/furniture"
+		endpoint = "/organizations/organization-id" + path
+	)
+
+	identity := map[string]any{
+		"id":           "furniture",
+		"organization": map[string]any{"sys": map[string]any{"id": "organization-id"}},
+	}
+	body := testJSON(map[string]any{"sys": identity, "prefLabel": map[string]string{"en-US": "Furniture"}})
+	want := testJSON(map[string]any{"sys": identity, "prefLabel": map[string]string{}})
+
+	mutator := &taxonomyResponseMutator{}
+	mutator.replaceIdentityOnce(http.MethodGet, path, "other-organization", "other-resource")
+	mutator.dropPreferredLabelOnce(http.MethodGet, path, "en-US")
+
+	got := mutator.mutateResponse(http.MethodGet, endpoint, []byte(body))
+	require.JSONEq(t, want, string(got))
+	require.Equal(t, []byte(body), mutator.mutateResponse(http.MethodGet, endpoint, []byte(body)))
+}
