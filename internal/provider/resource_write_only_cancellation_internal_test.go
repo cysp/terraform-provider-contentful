@@ -23,7 +23,7 @@ func TestWriteOnlySecretCreatesShareCancellation(t *testing.T) {
 	var requests atomic.Int64
 
 	client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test"), cm.WithClient(&http.Client{
-		Transport: contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			requests.Add(1)
 
 			return contentfulRetryTestResponse(req, http.StatusInternalServerError), nil

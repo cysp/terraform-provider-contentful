@@ -181,12 +181,15 @@ func TestPaginateContentfulCollectionItemsAsListResultsStopsWithConsumer(t *test
 			return testListCollection{total: cm.NewOptInt(3), items: []int{1, 2}}, nil
 		}, testListResult)
 
+	var first string
+
 	for result := range results {
-		assert.Equal(t, "1", result.DisplayName)
+		first = result.DisplayName
 
 		break
 	}
 
+	assert.Equal(t, "1", first)
 	assert.Equal(t, 1, requests)
 }
 
