@@ -82,9 +82,8 @@ func readTeams(ctx context.Context, client *cm.Client, organizationID string) ([
 			}
 			response, err := client.GetTeams(ctx, params)
 			tflog.Info(ctx, "teams.read", map[string]any{
-				"params":   params,
-				"response": response,
-				"err":      err,
+				"params": params,
+				"err":    err,
 			})
 
 			if collection, ok := response.(*cm.TeamCollection); ok && err == nil {
@@ -94,6 +93,10 @@ func readTeams(ctx context.Context, client *cm.Client, organizationID string) ([
 			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(_ int, team cm.TeamListItem) (TeamsDataSourceTeamModel, diag.Diagnostics) {
+			if team.Sys.Organization.Sys.ID != organizationID {
+				return TeamsDataSourceTeamModel{}, discoveryResponseIdentityError("The returned Team belongs to a different organization.")
+			}
+
 			return TeamsDataSourceTeamModel{
 				TeamID:      types.StringValue(team.Sys.ID),
 				Name:        types.StringValue(team.Name),

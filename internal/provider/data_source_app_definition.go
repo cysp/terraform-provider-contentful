@@ -62,14 +62,19 @@ func (d *appDefinitionDataSource) Read(ctx context.Context, req datasource.ReadR
 	response, err := d.providerData.client.GetAppDefinition(ctx, params)
 
 	tflog.Info(ctx, "app_definition.read", map[string]any{
-		"params":   params,
-		"response": response,
-		"err":      err,
+		"params": params,
+		"err":    err,
 	})
 
 	result, ok := response.(*cm.AppDefinition)
 	if !ok {
 		resp.Diagnostics.AddError("Failed to read app definition", util.ErrorDetailFromContentfulManagementResponse(response, err))
+
+		return
+	}
+
+	if result.Sys.ID != params.AppDefinitionID || result.Sys.Organization.Sys.ID != params.OrganizationID {
+		resp.Diagnostics.AddError("Unexpected response identity", "The returned App Definition does not match the requested app and organization.")
 
 		return
 	}

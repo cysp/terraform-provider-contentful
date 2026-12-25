@@ -69,6 +69,12 @@ func (d *previewAPIKeyDataSource) Read(ctx context.Context, req datasource.ReadR
 
 	switch response := response.(type) {
 	case *cm.PreviewApiKey:
+		if response.Sys.ID != params.PreviewAPIKeyID || response.Sys.Space.Sys.ID != params.SpaceID {
+			resp.Diagnostics.AddError("Unexpected response identity", "The returned Preview API Key does not match the requested key and Space.")
+
+			return
+		}
+
 		responseModel := NewPreviewAPIKeyDataSourceModelFromResponse(*response)
 		responseModel.Timeouts = data.Timeouts
 		data = responseModel
