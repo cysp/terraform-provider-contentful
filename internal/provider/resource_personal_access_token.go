@@ -193,7 +193,9 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 
 	switch response := response.(type) {
 	case *cm.PersonalAccessTokenStatusCode:
-		if !response.Response.RevokedAt.IsSet() || response.Response.RevokedAt.IsNull() {
+		if response.Response.Sys.ID == "" || response.Response.Sys.ID != params.AccessTokenID {
+			resp.Diagnostics.AddError("Failed to revoke personal access token", "The response did not identify the requested personal access token, so the provider could not confirm revocation.")
+		} else if !response.Response.RevokedAt.IsSet() || response.Response.RevokedAt.IsNull() {
 			resp.Diagnostics.AddError("Failed to revoke personal access token", "Contentful returned a token without a revocation timestamp, so the provider could not confirm revocation.")
 		}
 
