@@ -63,7 +63,11 @@ resource "contentful_preview_environment" "selected_id" {
 
 Updates use the last observed version. Editing preview URLs can leave that version unchanged, so two editors can overwrite each other's changes.
 
-If a write returns values that differ from the plan, the provider records the returned values in state and reports a consistency error. Inspect the preview URLs in Contentful and review the next `terraform plan` before applying again.
+If a write returns settings that differ from the plan, the provider records the returned settings in state and reports a consistency error. Inspect the preview URLs in Contentful and review the next `terraform plan` before applying again.
+
+If a write returns an empty or conflicting ID for the requested Space or platform, the provider retains the requested ID and discards the version. Refresh before updating again.
+
+If Contentful returns an empty generated ID on creation, the provider cannot record the new platform. Check Contentful before retrying. Import the platform only if you can identify it.
 
 If Contentful returns an unsupported or ambiguous active configuration, refresh warns and omits that entry while retaining the configurations it can represent. Resolve the reported configuration in Contentful before applying again.
 
