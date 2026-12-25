@@ -26,9 +26,7 @@ var errEntryDeleteAfterFailedUnpublish = errors.New("delete issued after failed 
 type entryDestroyRequest struct {
 	method         string
 	path           string
-	version        string
 	versionPresent bool
-	ifMatch        string
 	ifMatchPresent bool
 }
 
@@ -110,9 +108,7 @@ func (h *entryDestroyTestAdapter) record(request *http.Request) bool {
 	h.requests = append(h.requests, entryDestroyRequest{
 		method:         request.Method,
 		path:           request.URL.Path,
-		version:        request.Header.Get("X-Contentful-Version"),
 		versionPresent: len(request.Header.Values("X-Contentful-Version")) > 0,
-		ifMatch:        request.Header.Get("If-Match"),
 		ifMatchPresent: len(request.Header.Values("If-Match")) > 0,
 	})
 
@@ -139,9 +135,7 @@ func requireUnconditionalEntryUnpublish(t *testing.T, request entryDestroyReques
 	require.Equal(t, http.MethodDelete, request.method)
 	require.Equal(t, entryTestPublishPath, request.path)
 	require.False(t, request.versionPresent, "whole-Entry unpublish has no version precondition")
-	require.Empty(t, request.version)
 	require.False(t, request.ifMatchPresent, "whole-Entry unpublish has no ETag precondition")
-	require.Empty(t, request.ifMatch)
 }
 
 func requireUnconditionalEntryDestroy(t *testing.T, requests []entryDestroyRequest) {
@@ -152,9 +146,7 @@ func requireUnconditionalEntryDestroy(t *testing.T, requests []entryDestroyReque
 	require.Equal(t, http.MethodDelete, requests[1].method)
 	require.Equal(t, entryTestUpdatePath, requests[1].path)
 	require.False(t, requests[1].versionPresent, "whole-Entry delete has no version precondition")
-	require.Empty(t, requests[1].version)
 	require.False(t, requests[1].ifMatchPresent, "whole-Entry delete has no ETag precondition")
-	require.Empty(t, requests[1].ifMatch)
 }
 
 func requireEntryAbsent(t *testing.T, server *cmt.Server) {
