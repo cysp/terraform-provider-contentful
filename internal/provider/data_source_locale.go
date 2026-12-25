@@ -58,14 +58,9 @@ func (d *localeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	defer cancel()
 
 	response, err := d.providerData.client.GetLocale(ctx, cm.GetLocaleParams{SpaceID: data.SpaceID.ValueString(), EnvironmentID: data.EnvironmentID.ValueString(), LocaleID: data.LocaleID.ValueString()})
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to read locale", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return
-	}
 
 	entity, ok := response.(*cm.Locale)
-	if !ok {
+	if err != nil || !ok {
 		resp.Diagnostics.AddError("Failed to read locale", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return

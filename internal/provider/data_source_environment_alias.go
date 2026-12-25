@@ -58,14 +58,9 @@ func (d *environmentAliasDataSource) Read(ctx context.Context, req datasource.Re
 	defer cancel()
 
 	response, err := d.providerData.client.GetEnvironmentAlias(ctx, cm.GetEnvironmentAliasParams{SpaceID: data.SpaceID.ValueString(), EnvironmentAliasID: data.EnvironmentAliasID.ValueString()})
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to read environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return
-	}
 
 	entity, ok := response.(*cm.EnvironmentAlias)
-	if !ok {
+	if err != nil || !ok {
 		resp.Diagnostics.AddError("Failed to read environment alias", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return
