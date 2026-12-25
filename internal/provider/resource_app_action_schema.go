@@ -34,7 +34,7 @@ func AppActionResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"app_action_id": schema.StringAttribute{
-				Description:   "System ID of the App Action. Omit to let Contentful generate an ID. On create, the provider sends a configured ID to Contentful, which currently accepts it for `function-invocation` actions and rejects it for `endpoint` actions. Changing the ID replaces the resource; removing it from configuration retains the existing ID. Reusing an existing Function action's ID can overwrite that action in Contentful.",
+				Description:   "System ID of the App Action. Omit to let Contentful generate an ID. On create, the provider sends a configured ID to Contentful, which currently accepts it for `function-invocation` actions and rejects it for `endpoint` actions. Changing the ID replaces the resource; removing it from configuration retains the existing ID. Reusing an existing Function action's ID can overwrite that action in Contentful. If Terraform creates first in the same App Definition, use a fresh ID or the subsequent delete can remove the replacement.",
 				Optional:      true,
 				Computed:      true,
 				Validators:    []validator.String{discoveryIDValidator{}},

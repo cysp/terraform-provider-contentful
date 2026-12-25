@@ -69,7 +69,7 @@ the complete planned `parameters`, including values retained by `ignore_changes`
 
 ### Optional
 
-- `app_action_id` (String) System ID of the App Action. Omit to let Contentful generate an ID. On create, the provider sends a configured ID to Contentful, which currently accepts it for `function-invocation` actions and rejects it for `endpoint` actions. Changing the ID replaces the resource; removing it from configuration retains the existing ID. Reusing an existing Function action's ID can overwrite that action in Contentful.
+- `app_action_id` (String) System ID of the App Action. Omit to let Contentful generate an ID. On create, the provider sends a configured ID to Contentful, which currently accepts it for `function-invocation` actions and rejects it for `endpoint` actions. Changing the ID replaces the resource; removing it from configuration retains the existing ID. Reusing an existing Function action's ID can overwrite that action in Contentful. If Terraform creates first in the same App Definition, use a fresh ID or the subsequent delete can remove the replacement.
 - `description` (String) Description of the App Action. An update removes the description if its planned value is null.
 - `function_id` (String) ID of an `appaction.call` Function. Required when `type` is `function-invocation`; omit it for `endpoint`.
 - `parameters` (String) Legacy parameter definitions for `Custom` actions, encoded as a JSON array. Each definition is an object with string `id`, `name`, and `type` members (`Boolean`, `Symbol`, `Number`, or `Enum`). `[]` defines no arguments. Built-in parameter definitions are available through the App Action data sources.
