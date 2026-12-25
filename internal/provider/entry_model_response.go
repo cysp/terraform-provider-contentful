@@ -49,7 +49,7 @@ func NewEntryFieldsFromResponse(fields cm.OptEntryFields) TypedMap[jsontypes.Nor
 }
 
 func entryDraftMutationRequired(ctx context.Context, plan, state EntryModel) (bool, diag.Diagnostics) {
-	fieldsEquivalent, fieldsDiags := entryFieldsEquivalent(ctx, plan.Fields, state.Fields)
+	fieldsEquivalent, fieldsDiags := entryResponseFieldsConsistent(ctx, plan.Fields, state.Fields, entryResponseFieldsExact)
 
 	return !fieldsEquivalent || !entryMetadataEquivalent(plan.Metadata, state.Metadata), fieldsDiags
 }
@@ -62,48 +62,6 @@ func entryMetadataEquivalent(left, right TypedObject[EntryMetadataValue]) bool {
 	// CMA has been observed to reorder unchanged metadata links.
 	return unorderedStringListsEquivalent(left.Value().Concepts, right.Value().Concepts) &&
 		unorderedStringListsEquivalent(left.Value().Tags, right.Value().Tags)
-}
-
-func entryFieldsEquivalent(ctx context.Context, left, right TypedMap[jsontypes.Normalized]) (bool, diag.Diagnostics) {
-	var diags diag.Diagnostics
-
-	left = entryFieldsRequestProjection(left)
-	right = entryFieldsRequestProjection(right)
-
-	if left.IsNull() || left.IsUnknown() || right.IsNull() || right.IsUnknown() {
-		return left.Equal(right), diags
-	}
-
-	leftElements := left.Elements()
-
-	rightElements := right.Elements()
-	if len(leftElements) != len(rightElements) {
-		return false, diags
-	}
-
-	for key, leftElement := range leftElements {
-		rightElement, ok := rightElements[key]
-		if !ok {
-			return false, diags
-		}
-
-		if leftElement.IsNull() || leftElement.IsUnknown() || rightElement.IsNull() || rightElement.IsUnknown() {
-			if !leftElement.Equal(rightElement) {
-				return false, diags
-			}
-
-			continue
-		}
-
-		equivalent, elementDiags := leftElement.StringSemanticEquals(ctx, rightElement)
-		diags.Append(elementDiags...)
-
-		if diags.HasError() || !equivalent {
-			return false, diags
-		}
-	}
-
-	return true, diags
 }
 
 func mergeEntryResponseFieldsWithOmissionFallback(response, fallback TypedMap[jsontypes.Normalized]) TypedMap[jsontypes.Normalized] {
@@ -237,25 +195,49 @@ func entryResponseFieldsConsistent(
 	plan, response TypedMap[jsontypes.Normalized],
 	policy entryResponseFieldPolicy,
 ) (bool, diag.Diagnostics) {
-	if policy != entryResponseFieldsCreationDefaults {
-		return entryFieldsEquivalent(ctx, plan, response)
-	}
-
 	if plan.IsNull() || plan.IsUnknown() || response.IsNull() || response.IsUnknown() {
 		return plan.Equal(response), nil
 	}
 
-	plan = entryFieldsRequestProjection(plan)
-	responsePlanFields := make(map[string]jsontypes.Normalized, len(plan.Elements()))
+	planFields := entryFieldsRequestProjection(plan).Elements()
+	responseFields := entryFieldsRequestProjection(response).Elements()
 
-	responseElements := response.Elements()
-	for fieldID := range plan.Elements() {
-		if responseField, ok := responseElements[fieldID]; ok {
-			responsePlanFields[fieldID] = responseField
+	if policy == entryResponseFieldsCreationDefaults {
+		// Check for missing fields before comparing values, even if defaults mask the difference in size.
+		for key := range planFields {
+			if _, ok := responseFields[key]; !ok {
+				return false, nil
+			}
+		}
+	} else if len(planFields) != len(responseFields) {
+		return false, nil
+	}
+
+	var diags diag.Diagnostics
+
+	for key, planned := range planFields {
+		returned, ok := responseFields[key]
+		if !ok {
+			return false, diags
+		}
+
+		if planned.IsUnknown() || returned.IsUnknown() {
+			if !planned.Equal(returned) {
+				return false, diags
+			}
+
+			continue
+		}
+
+		equivalent, elementDiags := planned.StringSemanticEquals(ctx, returned)
+		diags.Append(elementDiags...)
+
+		if diags.HasError() || !equivalent {
+			return false, diags
 		}
 	}
 
-	return entryFieldsEquivalent(ctx, plan, NewTypedMap(responsePlanFields))
+	return true, diags
 }
 
 func NewEntryMetadataFromResponse(metadata cm.OptEntryMetadata) TypedObject[EntryMetadataValue] {
