@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 type contentTypeOperation uint8
@@ -33,10 +36,33 @@ type contentTypeRawRequest struct {
 	ContentLength int64
 }
 
-func (h *contentTypeActivationTestHandler) recordEvent(operation contentTypeOperation, request *http.Request) {
+func (h *contentTypeActivationTestHandler) recordError(err error) {
+	if err == nil {
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if h.err == nil {
+		h.err = err
+	}
+}
+
+func (h *contentTypeActivationTestHandler) handlerError() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.err
+}
+
+func (h *contentTypeActivationTestHandler) recordEvent(operation contentTypeOperation, w http.ResponseWriter, request *http.Request) bool {
 	body, err := io.ReadAll(request.Body)
 	if err != nil {
-		panic(fmt.Sprintf("read content type event body: %v", err))
+		h.recordError(fmt.Errorf("read content type event body: %w", err))
+		w.WriteHeader(http.StatusBadRequest)
+
+		return false
 	}
 
 	request.Body = io.NopCloser(bytes.NewReader(body))
@@ -63,13 +89,14 @@ func (h *contentTypeActivationTestHandler) recordEvent(operation contentTypeOper
 	event := contentTypeEvent{
 		Operation: operation, Method: request.Method, Path: request.URL.Path, Version: version, VersionPresent: versionPresent,
 	}
-	h.events = append(h.events, event)
 	h.rawRequests = append(h.rawRequests, contentTypeRawRequest{
 		contentTypeEvent: event,
 		VersionValues:    versionValues,
 		Body:             append([]byte(nil), body...),
 		ContentLength:    request.ContentLength,
 	})
+
+	return true
 }
 
 func (h *contentTypeActivationTestHandler) activationVersionHistory() []int64 {
@@ -87,43 +114,68 @@ func (h *contentTypeActivationTestHandler) activationVersionHistory() []int64 {
 
 func (h *contentTypeActivationTestHandler) resetRequestHistory() {
 	h.mu.Lock()
-	h.events = nil
 	h.rawRequests = nil
-	h.putBodies = nil
 	h.mu.Unlock()
 	h.activationFailureReturned.Store(false)
-}
-
-func (h *contentTypeActivationTestHandler) recordPutBody(body []byte) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	h.putBodies = append(h.putBodies, append([]byte(nil), body...))
 }
 
 func (h *contentTypeActivationTestHandler) lastPutBody() []byte {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if len(h.putBodies) == 0 {
-		return nil
+	for _, request := range slices.Backward(h.rawRequests) {
+		if request.Operation == contentTypeOperationPut {
+			return slices.Clone(request.Body)
+		}
 	}
 
-	return append([]byte(nil), h.putBodies[len(h.putBodies)-1]...)
+	return nil
 }
 
 func (h *contentTypeActivationTestHandler) eventHistory() []contentTypeEvent {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	return append([]contentTypeEvent(nil), h.events...)
+	if len(h.rawRequests) == 0 {
+		return nil
+	}
+
+	events := make([]contentTypeEvent, len(h.rawRequests))
+	for i, request := range h.rawRequests {
+		events[i] = request.contentTypeEvent
+	}
+
+	return events
 }
 
 func (h *contentTypeActivationTestHandler) rawRequestHistory() []contentTypeRawRequest {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	return append([]contentTypeRawRequest(nil), h.rawRequests...)
+	requests := slices.Clone(h.rawRequests)
+	for i := range requests {
+		requests[i].VersionValues = slices.Clone(requests[i].VersionValues)
+		requests[i].Body = slices.Clone(requests[i].Body)
+	}
+
+	return requests
+}
+
+func TestContentTypeRawRequestHistoryIsDetached(t *testing.T) {
+	t.Parallel()
+
+	handler := new(contentTypeActivationTestHandler)
+	handler.rawRequests = []contentTypeRawRequest{{VersionValues: []string{"3"}, Body: []byte("original")}}
+
+	first := handler.rawRequestHistory()
+	require.Len(t, first, 1)
+	first[0].VersionValues[0] = "4"
+	first[0].Body[0] = 'X'
+
+	second := handler.rawRequestHistory()
+	require.Len(t, second, 1)
+	require.Equal(t, []string{"3"}, second[0].VersionValues)
+	require.Equal(t, []byte("original"), second[0].Body)
 }
 
 func (h *contentTypeActivationTestHandler) eventCount(operation contentTypeOperation) int {

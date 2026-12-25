@@ -1,13 +1,10 @@
 package provider_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -125,7 +122,8 @@ func contentTypeResponseMutator(t *testing.T, mutate func(map[string]any)) func(
 }
 
 type contentTypeActivationTestHandler struct {
-	delegate                            http.Handler
+	delegate                            *cmt.Server
+	override                            atomic.Pointer[contentTypeVersionOverride]
 	failActivation                      atomic.Bool
 	activationVersionMismatch           atomic.Bool
 	rateLimitPut                        atomic.Bool
@@ -134,9 +132,8 @@ type contentTypeActivationTestHandler struct {
 	activationFailureReturned           atomic.Bool
 
 	mu               sync.Mutex
-	events           []contentTypeEvent
+	err              error
 	rawRequests      []contentTypeRawRequest
-	putBodies        [][]byte
 	beforeActivation func(*http.Request)
 	beforePut        func(*http.Request)
 	// mutatePutResponse is deliberately an HTTP-test-only fault injector. It
@@ -146,190 +143,25 @@ type contentTypeActivationTestHandler struct {
 	mutateReadResponse       func(string) string
 }
 
-type contentTypeVersionOffsetAdapter struct {
-	delegate          http.Handler
-	offset            int
-	jumpOnDraftUpdate int
-
-	mu     sync.Mutex
-	jumped bool
-}
-
-type contentTypeHigherPostActivationVersionAdapter struct {
-	delegate http.Handler
-	server   *cmt.Server
-	shot     entryOneShot
-}
-
-func (h *contentTypeVersionOffsetAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	isContentType := strings.Contains(request.URL.Path, "/content_types/") &&
-		!strings.HasSuffix(request.URL.Path, "/editor_interface")
-	if !isContentType || (request.Method != http.MethodGet && request.Method != http.MethodPut) {
-		h.delegate.ServeHTTP(responseWriter, request)
-
-		return
-	}
-
-	h.mu.Lock()
-	offset := h.offset
-	h.mu.Unlock()
-
-	versionValues := request.Header.Values("X-Contentful-Version")
-	isDraftUpdate := request.Method == http.MethodPut && !strings.HasSuffix(request.URL.Path, "/published") && len(versionValues) == 1
-
-	if len(versionValues) == 1 {
-		version, err := strconv.Atoi(versionValues[0])
-		if err != nil {
-			panic(fmt.Sprintf("parse offset Content Type version: %v", err))
-		}
-
-		request.Header.Set("X-Contentful-Version", strconv.Itoa(version-offset))
-	}
-
-	recorder := httptest.NewRecorder()
-	h.delegate.ServeHTTP(recorder, request)
-
-	if recorder.Code < http.StatusOK || recorder.Code >= http.StatusMultipleChoices {
-		for name, values := range recorder.Header() {
-			responseWriter.Header()[name] = append([]string(nil), values...)
-		}
-
-		responseWriter.WriteHeader(recorder.Code)
-		_, _ = responseWriter.Write(recorder.Body.Bytes())
-
-		return
-	}
-
-	h.mu.Lock()
-	if isDraftUpdate && h.jumpOnDraftUpdate > 0 && !h.jumped {
-		h.offset += h.jumpOnDraftUpdate
-		h.jumped = true
-	}
-
-	offset = h.offset
-	h.mu.Unlock()
-
-	var payload map[string]any
-
-	err := json.Unmarshal(recorder.Body.Bytes(), &payload)
-	if err != nil {
-		panic(fmt.Sprintf("decode offset Content Type response: %v", err))
-	}
-
-	sys := mustContentTypeResponseObject(payload["sys"])
-	for _, name := range []string{"version", "publishedVersion"} {
-		if value, present := sys[name].(float64); present {
-			sys[name] = int(value) + offset
-		}
-	}
-
-	body, err := json.Marshal(payload)
-	if err != nil {
-		panic(fmt.Sprintf("encode offset Content Type response: %v", err))
-	}
-
-	for name, values := range recorder.Header() {
-		responseWriter.Header()[name] = append([]string(nil), values...)
-	}
-
-	responseWriter.WriteHeader(recorder.Code)
-	_, _ = responseWriter.Write(body)
-}
-
-func (h *contentTypeHigherPostActivationVersionAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method != http.MethodPut || !strings.HasSuffix(request.URL.Path, "/published") || !h.shot.take() {
-		h.delegate.ServeHTTP(responseWriter, request)
-
-		return
-	}
-
-	recorder := httptest.NewRecorder()
-	h.delegate.ServeHTTP(recorder, request)
-
-	if recorder.Code < http.StatusOK || recorder.Code >= http.StatusMultipleChoices {
-		for name, values := range recorder.Header() {
-			responseWriter.Header()[name] = append([]string(nil), values...)
-		}
-
-		responseWriter.WriteHeader(recorder.Code)
-		_, _ = responseWriter.Write(recorder.Body.Bytes())
-
-		return
-	}
-
-	contentTypeID := strings.TrimSuffix(strings.TrimPrefix(request.URL.Path, "/spaces/space/environments/environment/content_types/"), "/published")
-
-	currentResponse, err := h.server.Handler().GetContentType(request.Context(), cm.GetContentTypeParams{
-		SpaceID: "space", EnvironmentID: "environment", ContentTypeID: contentTypeID,
-	})
-	if err != nil {
-		panic(fmt.Sprintf("read Content Type after activation: %v", err))
-	}
-
-	current, ok := currentResponse.(*cm.ContentType)
-	if !ok {
-		panic(fmt.Sprintf("unexpected Content Type response after activation: %T", currentResponse))
-	}
-
-	for range 2 {
-		wireCurrent, marshalErr := json.Marshal(current)
-		if marshalErr != nil {
-			panic(fmt.Sprintf("encode Content Type draft: %v", marshalErr))
-		}
-
-		var draft cm.ContentTypeRequestData
-
-		unmarshalErr := json.Unmarshal(wireCurrent, &draft)
-		if unmarshalErr != nil {
-			panic(fmt.Sprintf("decode Content Type draft: %v", unmarshalErr))
-		}
-
-		putResponse, putErr := h.server.Handler().PutContentType(request.Context(), &draft, cm.PutContentTypeParams{
-			SpaceID: "space", EnvironmentID: "environment", ContentTypeID: contentTypeID,
-			XContentfulVersion: cm.NewOptInt(current.Sys.Version),
-		})
-		if putErr != nil {
-			panic(fmt.Sprintf("write Content Type draft: %v", putErr))
-		}
-
-		status, statusOK := putResponse.(*cm.ContentTypeStatusCode)
-		if !statusOK {
-			panic(fmt.Sprintf("unexpected Content Type draft response: %T", putResponse))
-		}
-
-		current = &status.Response
-	}
-
-	body, err := json.Marshal(current)
-	if err != nil {
-		panic(fmt.Sprintf("encode high Content Type response: %v", err))
-	}
-
-	for name, values := range recorder.Header() {
-		responseWriter.Header()[name] = append([]string(nil), values...)
-	}
-
-	responseWriter.WriteHeader(recorder.Code)
-	_, _ = responseWriter.Write(body)
+type contentTypeVersionOverride struct {
+	path    string
+	version int
 }
 
 func (h *contentTypeActivationTestHandler) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
 	if request.Method == http.MethodGet && strings.Contains(request.URL.Path, "/content_types/") && h.activationFailureReturned.Load() {
-		h.recordEvent(contentTypeOperationGet, request)
+		if !h.recordEvent(contentTypeOperationGet, responseWriter, request) {
+			return
+		}
 	}
 
 	if request.Method == http.MethodGet && strings.Contains(request.URL.Path, "/content_types/") &&
 		!strings.HasSuffix(request.URL.Path, "/editor_interface") {
-		if mutateReadResponse := h.takeReadResponseMutator(); mutateReadResponse != nil {
+		if mutateReadResponse := takeContentTypeHook(&h.mu, &h.mutateReadResponse); mutateReadResponse != nil {
 			recorder := httptest.NewRecorder()
 			h.delegate.ServeHTTP(recorder, request)
 
-			for name, values := range recorder.Header() {
-				responseWriter.Header()[name] = append([]string(nil), values...)
-			}
-
-			responseWriter.WriteHeader(recorder.Code)
-			_, _ = responseWriter.Write([]byte(mutateReadResponse(recorder.Body.String())))
+			h.writeResponse(responseWriter, recorder, []byte(mutateReadResponse(recorder.Body.String())))
 
 			return
 		}
@@ -344,14 +176,9 @@ func (h *contentTypeActivationTestHandler) ServeHTTP(responseWriter http.Respons
 	if request.Method == http.MethodPut &&
 		strings.Contains(request.URL.Path, "/content_types/") &&
 		!strings.HasSuffix(request.URL.Path, "/editor_interface") {
-		body, err := io.ReadAll(request.Body)
-		if err != nil {
-			panic(fmt.Sprintf("read content type PUT body: %v", err))
+		if !h.recordEvent(contentTypeOperationPut, responseWriter, request) {
+			return
 		}
-
-		request.Body = io.NopCloser(bytes.NewReader(body))
-		h.recordPutBody(body)
-		h.recordEvent(contentTypeOperationPut, request)
 
 		if h.rateLimitPut.Swap(false) {
 			responseWriter.Header().Set("Retry-After", "0")
@@ -362,30 +189,31 @@ func (h *contentTypeActivationTestHandler) ServeHTTP(responseWriter http.Respons
 			return
 		}
 
-		if beforePut := h.takeBeforePut(); beforePut != nil {
+		if beforePut := takeContentTypeHook(&h.mu, &h.beforePut); beforePut != nil {
 			beforePut(request)
 		}
 
-		if mutatePutResponse := h.takePutResponseMutator(); mutatePutResponse != nil {
+		if mutatePutResponse := takeContentTypeHook(&h.mu, &h.mutatePutResponse); mutatePutResponse != nil {
 			recorder := httptest.NewRecorder()
 			h.delegate.ServeHTTP(recorder, request)
 
-			for name, values := range recorder.Header() {
-				responseWriter.Header()[name] = append([]string(nil), values...)
-			}
-
-			responseWriter.WriteHeader(recorder.Code)
-			_, _ = responseWriter.Write([]byte(mutatePutResponse(recorder.Body.String())))
+			h.writeResponse(responseWriter, recorder, []byte(mutatePutResponse(recorder.Body.String())))
 
 			return
 		}
+
+		h.serveMutation(responseWriter, request)
+
+		return
 	}
 
 	h.delegate.ServeHTTP(responseWriter, request)
 }
 
 func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.ResponseWriter, request *http.Request) {
-	h.recordEvent(contentTypeOperationActivate, request)
+	if !h.recordEvent(contentTypeOperationActivate, responseWriter, request) {
+		return
+	}
 
 	if h.rateLimitActivation.Swap(false) {
 		responseWriter.Header().Set("Retry-After", "0")
@@ -396,7 +224,7 @@ func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.R
 		return
 	}
 
-	if beforeActivation := h.takeBeforeActivation(); beforeActivation != nil {
+	if beforeActivation := takeContentTypeHook(&h.mu, &h.beforeActivation); beforeActivation != nil {
 		beforeActivation(request)
 	}
 
@@ -422,9 +250,9 @@ func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.R
 		return
 	}
 
-	mutateActivationResponse := h.takeActivationResponseMutator()
+	mutateActivationResponse := takeContentTypeHook(&h.mu, &h.mutateActivationResponse)
 	if h.activationFailureAfterSuccessStatus.Load() == 0 && mutateActivationResponse == nil {
-		h.delegate.ServeHTTP(responseWriter, request)
+		h.serveMutation(responseWriter, request)
 
 		return
 	}
@@ -433,12 +261,7 @@ func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.R
 	h.delegate.ServeHTTP(recorder, request)
 
 	if mutateActivationResponse != nil {
-		for name, values := range recorder.Header() {
-			responseWriter.Header()[name] = append([]string(nil), values...)
-		}
-
-		responseWriter.WriteHeader(recorder.Code)
-		_, _ = responseWriter.Write([]byte(mutateActivationResponse(recorder.Body.String())))
+		h.writeResponse(responseWriter, recorder, []byte(mutateActivationResponse(recorder.Body.String())))
 
 		return
 	}
@@ -461,60 +284,80 @@ func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.R
 		}
 	}
 
-	for name, values := range recorder.Header() {
-		responseWriter.Header()[name] = append([]string(nil), values...)
+	h.writeResponse(responseWriter, recorder, recorder.Body.Bytes())
+}
+
+// Only use with concrete environments. SetContentTypeResponse stores by the
+// returned identity, which would be the alias for requests through an alias.
+func (h *contentTypeActivationTestHandler) overrideVersionOnce(path string, version int) {
+	h.override.Store(&contentTypeVersionOverride{path: "/spaces/space/environments/environment/content_types/" + path, version: version})
+}
+
+func (h *contentTypeActivationTestHandler) serveMutation(w http.ResponseWriter, request *http.Request) {
+	override := h.override.Load()
+	if override == nil || request.URL.Path != override.path {
+		h.delegate.ServeHTTP(w, request)
+
+		return
 	}
 
-	responseWriter.WriteHeader(recorder.Code)
-	_, _ = responseWriter.Write(recorder.Body.Bytes())
+	// Let the fake enforce the original headers and apply publication and
+	// Editor Interface side effects before changing just the returned version.
+	recorder := httptest.NewRecorder()
+	h.delegate.ServeHTTP(recorder, request)
+
+	if recorder.Code < http.StatusOK || recorder.Code >= http.StatusMultipleChoices || !h.override.CompareAndSwap(override, nil) {
+		h.writeResponse(w, recorder, recorder.Body.Bytes())
+
+		return
+	}
+
+	var response cm.ContentType
+
+	err := json.Unmarshal(recorder.Body.Bytes(), &response)
+	if err != nil {
+		h.recordError(fmt.Errorf("decode content type for version override: %w", err))
+		h.writeResponse(w, recorder, recorder.Body.Bytes())
+
+		return
+	}
+
+	response.Sys.Version = override.version
+
+	body, err := json.Marshal(&response)
+	if err != nil {
+		h.recordError(fmt.Errorf("encode content type version override: %w", err))
+		h.writeResponse(w, recorder, recorder.Body.Bytes())
+
+		return
+	}
+
+	h.delegate.SetContentTypeResponse(response)
+	h.writeResponse(w, recorder, body)
 }
 
-func (h *contentTypeActivationTestHandler) takeBeforePut() func(*http.Request) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
+func (h *contentTypeActivationTestHandler) writeResponse(w http.ResponseWriter, recorder *httptest.ResponseRecorder, body []byte) {
+	for name, values := range recorder.Header() {
+		w.Header()[name] = append([]string(nil), values...)
+	}
 
-	hook := h.beforePut
-	h.beforePut = nil
+	if len(body) != recorder.Body.Len() {
+		w.Header().Del("Content-Length")
+	}
 
-	return hook
+	w.WriteHeader(recorder.Code)
+
+	_, err := w.Write(body)
+	h.recordError(err)
 }
 
-func (h *contentTypeActivationTestHandler) takeBeforeActivation() func(*http.Request) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
+//nolint:ireturn // Returns the concrete callback type supplied by the caller.
+func takeContentTypeHook[T func(*http.Request) | func(string) string](mu *sync.Mutex, hook *T) T {
+	mu.Lock()
+	defer mu.Unlock()
 
-	hook := h.beforeActivation
-	h.beforeActivation = nil
+	current := *hook
+	*hook = nil
 
-	return hook
-}
-
-func (h *contentTypeActivationTestHandler) takePutResponseMutator() func(string) string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	mutator := h.mutatePutResponse
-	h.mutatePutResponse = nil
-
-	return mutator
-}
-
-func (h *contentTypeActivationTestHandler) takeActivationResponseMutator() func(string) string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	mutator := h.mutateActivationResponse
-	h.mutateActivationResponse = nil
-
-	return mutator
-}
-
-func (h *contentTypeActivationTestHandler) takeReadResponseMutator() func(string) string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	mutator := h.mutateReadResponse
-	h.mutateReadResponse = nil
-
-	return mutator
+	return current
 }
