@@ -219,143 +219,80 @@ func TestImportStatePassthroughMultipartIDFromIdentityRejectsDecodeError(t *test
 	assertImportStatePassthroughUntouched(t, resp)
 }
 
-func TestImportStatePassthroughMultipartIDFromIDIsAtomicAfterLateSetterError(t *testing.T) {
+func TestImportStatePassthroughMultipartIDIsAtomicAfterLateSetterError(t *testing.T) {
 	t.Parallel()
 
-	rawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"space_id": tftypes.String,
-	}}
-	resp := &resource.ImportStateResponse{
-		State: tfsdk.State{
-			Schema: schema.Schema{Attributes: map[string]schema.Attribute{
-				"space_id": schema.StringAttribute{Optional: true},
-			}},
-			Raw: tftypes.NewValue(rawType, map[string]tftypes.Value{
-				"space_id": tftypes.NewValue(tftypes.String, nil),
-			}),
+	for name, test := range map[string]struct {
+		request         resource.ImportStateRequest
+		withoutIdentity bool
+		failIdentity    bool
+		wantSummary     string
+	}{
+		"state via ID without response identity": {
+			request:         resource.ImportStateRequest{ID: "space/entry"},
+			withoutIdentity: true,
+			wantSummary:     "State Write Error",
 		},
+		"state via identity": {
+			request: resource.ImportStateRequest{
+				Identity: importStatePassthroughIdentity(importStateRawValues("space", "entry")),
+			},
+			wantSummary: "State Write Error",
+		},
+		"identity via ID": {
+			request:      resource.ImportStateRequest{ID: "space/entry"},
+			failIdentity: true,
+			wantSummary:  "Resource Identity Write Error",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := importStatePassthroughResponse()
+			if test.withoutIdentity {
+				resp.Identity = nil
+			}
+
+			// Only the failing output lacks the second component.
+			raw := tftypes.NewValue(tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+				"space_id": tftypes.String,
+			}}, map[string]tftypes.Value{"space_id": tftypes.NewValue(tftypes.String, nil)})
+
+			if test.failIdentity {
+				resp.Identity.Schema = identityschema.Schema{Attributes: map[string]identityschema.Attribute{
+					"space_id": identityschema.StringAttribute{RequiredForImport: true},
+				}}
+				resp.Identity.Raw = raw
+			} else {
+				resp.State.Schema = schema.Schema{Attributes: map[string]schema.Attribute{
+					"space_id": schema.StringAttribute{Optional: true},
+				}}
+				resp.State.Raw = raw
+			}
+
+			state := resp.State.Raw.Copy()
+
+			var identity tftypes.Value
+
+			if resp.Identity != nil {
+				identity = resp.Identity.Raw.Copy()
+			}
+
+			provider.ImportStatePassthroughMultipartID(t.Context(), importStatePassthroughIdentityAttributeNames, test.request, resp)
+
+			require.Len(t, resp.Diagnostics.Errors(), 1)
+			assert.Equal(t, test.wantSummary, resp.Diagnostics.Errors()[0].Summary())
+			assert.Equal(t, []string{"entry_id"}, attributeDiagnosticPaths(t, resp.Diagnostics))
+			assert.Equal(t, state, resp.State.Raw)
+
+			if test.withoutIdentity {
+				assert.Nil(t, resp.Identity)
+			} else {
+				require.NotNil(t, resp.Identity)
+				assert.Equal(t, identity, resp.Identity.Raw)
+			}
+		})
 	}
-
-	provider.ImportStatePassthroughMultipartID(
-		t.Context(),
-		[]string{"space_id", "missing"},
-		resource.ImportStateRequest{ID: "space/entry"},
-		resp,
-	)
-
-	require.True(t, resp.Diagnostics.HasError())
-
-	var spaceID types.String
-	require.False(t, resp.State.GetAttribute(t.Context(), path.Root("space_id"), &spaceID).HasError())
-	assert.True(t, spaceID.IsNull())
-}
-
-func TestImportStatePassthroughMultipartIDFromIdentityIsAtomicAfterLateSetterError(t *testing.T) {
-	t.Parallel()
-
-	identityRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"space_id": tftypes.String,
-		"missing":  tftypes.String,
-	}}
-	identitySchema := identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-		"space_id": identityschema.StringAttribute{RequiredForImport: true},
-		"missing":  identityschema.StringAttribute{RequiredForImport: true},
-	}}
-	reqIdentity := &tfsdk.ResourceIdentity{
-		Schema: identitySchema,
-		Raw: tftypes.NewValue(identityRawType, map[string]tftypes.Value{
-			"space_id": tftypes.NewValue(tftypes.String, "space"),
-			"missing":  tftypes.NewValue(tftypes.String, "entry"),
-		}),
-	}
-
-	stateRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"space_id": tftypes.String,
-	}}
-	resp := &resource.ImportStateResponse{
-		State: tfsdk.State{
-			Schema: schema.Schema{Attributes: map[string]schema.Attribute{
-				"space_id": schema.StringAttribute{Optional: true},
-			}},
-			Raw: tftypes.NewValue(stateRawType, map[string]tftypes.Value{
-				"space_id": tftypes.NewValue(tftypes.String, nil),
-			}),
-		},
-		Identity: &tfsdk.ResourceIdentity{
-			Schema: identitySchema,
-			Raw: tftypes.NewValue(identityRawType, map[string]tftypes.Value{
-				"space_id": tftypes.NewValue(tftypes.String, nil),
-				"missing":  tftypes.NewValue(tftypes.String, nil),
-			}),
-		},
-	}
-
-	provider.ImportStatePassthroughMultipartID(
-		t.Context(),
-		[]string{"space_id", "missing"},
-		resource.ImportStateRequest{Identity: reqIdentity},
-		resp,
-	)
-
-	require.True(t, resp.Diagnostics.HasError())
-
-	var stateSpaceID types.String
-	require.False(t, resp.State.GetAttribute(t.Context(), path.Root("space_id"), &stateSpaceID).HasError())
-	assert.True(t, stateSpaceID.IsNull())
-
-	var identitySpaceID, identityMissing types.String
-	require.False(t, resp.Identity.GetAttribute(t.Context(), path.Root("space_id"), &identitySpaceID).HasError())
-	require.False(t, resp.Identity.GetAttribute(t.Context(), path.Root("missing"), &identityMissing).HasError())
-	assert.True(t, identitySpaceID.IsNull())
-	assert.True(t, identityMissing.IsNull())
-}
-
-func TestImportStatePassthroughMultipartIDIsAtomicAfterIdentitySetterError(t *testing.T) {
-	t.Parallel()
-
-	stateRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"space_id": tftypes.String,
-		"entry_id": tftypes.String,
-	}}
-	identityRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"space_id": tftypes.String,
-	}}
-	resp := &resource.ImportStateResponse{
-		State: tfsdk.State{
-			Schema: importStatePassthroughResourceSchema,
-			Raw: tftypes.NewValue(stateRawType, map[string]tftypes.Value{
-				"space_id": tftypes.NewValue(tftypes.String, nil),
-				"entry_id": tftypes.NewValue(tftypes.String, nil),
-			}),
-		},
-		Identity: &tfsdk.ResourceIdentity{
-			Schema: identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-				"space_id": identityschema.StringAttribute{RequiredForImport: true},
-			}},
-			Raw: tftypes.NewValue(identityRawType, map[string]tftypes.Value{
-				"space_id": tftypes.NewValue(tftypes.String, nil),
-			}),
-		},
-	}
-
-	provider.ImportStatePassthroughMultipartID(
-		t.Context(),
-		importStatePassthroughIdentityAttributeNames,
-		resource.ImportStateRequest{ID: "space/entry"},
-		resp,
-	)
-
-	require.True(t, resp.Diagnostics.HasError())
-
-	var stateSpaceID, stateEntryID types.String
-	require.False(t, resp.State.GetAttribute(t.Context(), path.Root("space_id"), &stateSpaceID).HasError())
-	require.False(t, resp.State.GetAttribute(t.Context(), path.Root("entry_id"), &stateEntryID).HasError())
-	assert.True(t, stateSpaceID.IsNull())
-	assert.True(t, stateEntryID.IsNull())
-
-	var identitySpaceID types.String
-	require.False(t, resp.Identity.GetAttribute(t.Context(), path.Root("space_id"), &identitySpaceID).HasError())
-	assert.True(t, identitySpaceID.IsNull())
 }
 
 func importStatePassthroughIdentity(rawValues map[string]tftypes.Value) *tfsdk.ResourceIdentity {
