@@ -318,6 +318,7 @@ func TestTaxonomyPatchRejectsInvalidDocumentsAtomically(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]cm.TaxonomyPatch{
+		"scheme field":      {{Op: cm.TaxonomyPatchItemOpAdd, Path: "/topConcepts", Value: jx.Raw(testJSON([]any{}))}},
 		"unknown path":      {{Op: cm.TaxonomyPatchItemOpAdd, Path: "/unknown", Value: jx.Raw(testJSON(nil))}},
 		"nested path":       {{Op: cm.TaxonomyPatchItemOpAdd, Path: "/prefLabel/en-US", Value: jx.Raw(testJSON("Changed"))}},
 		"missing slash":     {{Op: cm.TaxonomyPatchItemOpAdd, Path: "prefLabel", Value: jx.Raw(testJSON(map[string]any{}))}},
@@ -446,41 +447,29 @@ func TestTaxonomyHandlerNotFoundAndVersionConflicts(t *testing.T) {
 	ctx := t.Context()
 	handler := cmt.NewHandler()
 
-	conceptResponses := make([]any, 0, 3)
 	getConceptResponse, err := handler.GetTaxonomyConcept(ctx, cm.GetTaxonomyConceptParams{OrganizationID: "organization", TaxonomyConceptID: "missing"})
 	require.NoError(t, err)
+	requireStatusCode(t, getConceptResponse, http.StatusNotFound)
 
-	conceptResponses = append(conceptResponses, getConceptResponse)
 	patchConceptResponse, err := handler.PatchTaxonomyConcept(ctx, nil, cm.PatchTaxonomyConceptParams{OrganizationID: "organization", TaxonomyConceptID: "missing", XContentfulVersion: 1})
 	require.NoError(t, err)
+	requireStatusCode(t, patchConceptResponse, http.StatusNotFound)
 
-	conceptResponses = append(conceptResponses, patchConceptResponse)
 	deleteConceptResponse, err := handler.DeleteTaxonomyConcept(ctx, cm.DeleteTaxonomyConceptParams{OrganizationID: "organization", TaxonomyConceptID: "missing", XContentfulVersion: 1})
 	require.NoError(t, err)
+	requireStatusCode(t, deleteConceptResponse, http.StatusNotFound)
 
-	conceptResponses = append(conceptResponses, deleteConceptResponse)
-
-	for _, missing := range conceptResponses {
-		requireStatusCode(t, missing, http.StatusNotFound)
-	}
-
-	schemeResponses := make([]any, 0, 3)
 	getSchemeResponse, err := handler.GetTaxonomyConceptScheme(ctx, cm.GetTaxonomyConceptSchemeParams{OrganizationID: "organization", TaxonomyConceptSchemeID: "missing"})
 	require.NoError(t, err)
+	requireStatusCode(t, getSchemeResponse, http.StatusNotFound)
 
-	schemeResponses = append(schemeResponses, getSchemeResponse)
 	patchSchemeResponse, err := handler.PatchTaxonomyConceptScheme(ctx, nil, cm.PatchTaxonomyConceptSchemeParams{OrganizationID: "organization", TaxonomyConceptSchemeID: "missing", XContentfulVersion: 1})
 	require.NoError(t, err)
+	requireStatusCode(t, patchSchemeResponse, http.StatusNotFound)
 
-	schemeResponses = append(schemeResponses, patchSchemeResponse)
 	deleteSchemeResponse, err := handler.DeleteTaxonomyConceptScheme(ctx, cm.DeleteTaxonomyConceptSchemeParams{OrganizationID: "organization", TaxonomyConceptSchemeID: "missing", XContentfulVersion: 1})
 	require.NoError(t, err)
-
-	schemeResponses = append(schemeResponses, deleteSchemeResponse)
-
-	for _, missing := range schemeResponses {
-		requireStatusCode(t, missing, http.StatusNotFound)
-	}
+	requireStatusCode(t, deleteSchemeResponse, http.StatusNotFound)
 
 	putTaxonomyConcept(t, handler, "concept")
 
