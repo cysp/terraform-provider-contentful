@@ -26,6 +26,7 @@ func TestAccAppDefinitionDataSourceArrayItems(t *testing.T) {
 					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Symbol"})},
 					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
 					{Type: "Link", LinkType: cm.NewOptString("Entry")},
+					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("")})},
 				},
 			},
 			{
@@ -81,6 +82,7 @@ output "asset_item_link_type" {
 					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(2).AtMapKey("type"), knownvalue.StringExact("Link")),
 					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(2).AtMapKey("link_type"), knownvalue.StringExact("Entry")),
 					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(2).AtMapKey("items"), knownvalue.Null()),
+					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(3).AtMapKey("items"), knownvalue.ObjectPartial(map[string]knownvalue.Check{"type": knownvalue.StringExact("Link"), "link_type": knownvalue.StringExact("")})),
 					statecheck.ExpectKnownValue(address, locations.AtSliceIndex(1).AtMapKey("location"), knownvalue.StringExact("page")),
 					statecheck.ExpectKnownValue(address, locations.AtSliceIndex(1).AtMapKey("field_types"), knownvalue.Null()),
 					statecheck.ExpectKnownValue(address, locations.AtSliceIndex(1).AtMapKey("navigation_item").AtMapKey("name"), knownvalue.StringExact("App page")),

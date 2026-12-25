@@ -77,24 +77,17 @@ func NewAppDefinitionLocationFieldTypesItemSliceFromFieldTypes(fieldTypes []cm.A
 			LinkType: types.StringPointerValue(fieldType.LinkType.ValueStringPointer()),
 		}
 
-		if fieldTypesItems, ok := fieldType.Items.Get(); ok {
-			items := NewAppDefinitionLocationFieldTypeItemsItemSliceFromItems(fieldTypesItems)
-			item.Items = &items
+		if items, ok := fieldType.Items.Get(); ok {
+			item.Items = &AppDefinitionLocationFieldTypeItemsItem{
+				Type:     types.StringValue(items.Type),
+				LinkType: types.StringPointerValue(items.LinkType.ValueStringPointer()),
+			}
 		}
 
 		fieldTypedItems[i] = item
 	}
 
 	return fieldTypedItems
-}
-
-func NewAppDefinitionLocationFieldTypeItemsItemSliceFromItems(items cm.AppDefinitionLocationsItemFieldTypesItemItems) AppDefinitionLocationFieldTypeItemsItem {
-	item := AppDefinitionLocationFieldTypeItemsItem{
-		Type:     types.StringValue(items.Type),
-		LinkType: types.StringPointerValue(items.LinkType.ValueStringPointer()),
-	}
-
-	return item
 }
 
 func appDefinitionParametersFromResponse(value cm.OptAppDefinitionParameters) *AppDefinitionParameters {
