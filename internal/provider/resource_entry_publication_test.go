@@ -593,7 +593,7 @@ func TestAccEntryResourceUpdateUsesExactArbitraryPositiveReturnedVersion(t *test
 				}), string(update.body))
 
 				observed := versionFault.snapshotObservation()
-				require.Greater(t, observed.draftVersion, preUpdateVersion)
+				require.Greater(t, observed.draftVersion, preUpdateVersion+1, "the fixture must return a nonconsecutive draft version")
 				require.Equal(t, observed.draftVersion, observed.publishedVersion)
 				require.Greater(t, observed.responseVersion, observed.publishedVersion)
 				require.Equal(t, []string{strconv.Itoa(observed.draftVersion)}, publish.versionValues)
