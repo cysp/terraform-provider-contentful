@@ -217,6 +217,10 @@ the direct CLI presentation tests require an installed binary and do not use
 `TF_ACC_TERRAFORM_VERSION`. Set `TF_ACC_TERRAFORM_PATH` to select the same
 installed executable for every test in the suite.
 
+The direct CLI tests build the provider once per test process, when the
+first runtime needs it. Each runtime has its own working directory, CLI
+configuration, state, saved plans and test-managed logs. A failed build is\nreported to every caller until the test process exits.
+
 With `TF_ACC` enabled, `TF_ACC_MOCKED` selects how tests that support either mode
 access Contentful. A nonempty value uses isolated local HTTP servers. An unset
 or empty value uses the shared Contentful account, where these tests run serially
