@@ -23,6 +23,7 @@ func TestResourceRejectsEmptyIDBeforeRequest(t *testing.T) {
 		"role":                  {"name": "Changed", "policies": []any{}},
 		"locale":                {"name": "Changed", "content_delivery_api": true, "content_management_api": true, "optional": true, "default": false},
 		"entry":                 {"fields": map[string]any{"title": testJSON(map[string]string{"en-US": "Changed"})}},
+		"webhook":               {"name": "Changed", "active": true},
 		"personal_access_token": nil, // Update only changes local timeouts.
 	}
 
