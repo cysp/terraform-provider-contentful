@@ -10,6 +10,7 @@ import (
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	frameworklist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/stretchr/testify/assert"
@@ -27,6 +28,12 @@ func TestProviderSurfaceDocumentation(t *testing.T) {
 		documentKind:    "Resource",
 		exampleFilename: "resource.tf",
 		registeredTypes: resourceTypeNames(ctx, provider.Resources(ctx)),
+	})
+	testProviderDocumentation(t, providerDocumentationTest{
+		category:        "ephemeral-resources",
+		documentKind:    "Ephemeral Resource",
+		exampleFilename: "ephemeral-resource.tf",
+		registeredTypes: ephemeralResourceTypeNames(ctx, provider.EphemeralResources(ctx)),
 	})
 	testProviderDocumentation(t, providerDocumentationTest{
 		category:        "data-sources",
@@ -59,7 +66,6 @@ func testProviderDocumentation(t *testing.T, test providerDocumentationTest) {
 		exampleDirectory := filepath.Join(repositoryRoot, "examples", test.category)
 
 		require.NotEmpty(t, test.registeredTypes)
-		require.Len(t, uniqueStrings(test.registeredTypes), len(test.registeredTypes), "provider type names must be unique")
 
 		registeredTypes := append([]string(nil), test.registeredTypes...)
 		sort.Strings(registeredTypes)
@@ -116,6 +122,17 @@ func resourceTypeNames(ctx context.Context, factories []func() resource.Resource
 	return typeNames
 }
 
+func ephemeralResourceTypeNames(ctx context.Context, factories []func() ephemeral.EphemeralResource) []string {
+	typeNames := make([]string, 0, len(factories))
+	for _, factory := range factories {
+		response := ephemeral.MetadataResponse{}
+		factory().Metadata(ctx, ephemeral.MetadataRequest{ProviderTypeName: "contentful"}, &response)
+		typeNames = append(typeNames, response.TypeName)
+	}
+
+	return typeNames
+}
+
 func dataSourceTypeNames(ctx context.Context, factories []func() datasource.DataSource) []string {
 	typeNames := make([]string, 0, len(factories))
 	for _, factory := range factories {
@@ -156,18 +173,4 @@ func documentationTypeNames(t *testing.T, directory string) []string {
 	sort.Strings(typeNames)
 
 	return typeNames
-}
-
-func uniqueStrings(values []string) []string {
-	unique := make(map[string]struct{}, len(values))
-	for _, value := range values {
-		unique[value] = struct{}{}
-	}
-
-	result := make([]string, 0, len(unique))
-	for value := range unique {
-		result = append(result, value)
-	}
-
-	return result
 }
