@@ -58,14 +58,9 @@ func (d *environmentDataSource) Read(ctx context.Context, req datasource.ReadReq
 	defer cancel()
 
 	response, err := d.providerData.client.GetEnvironment(ctx, cm.GetEnvironmentParams{SpaceID: data.SpaceID.ValueString(), EnvironmentID: data.EnvironmentID.ValueString()})
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to read environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return
-	}
 
 	entity, ok := response.(*cm.Environment)
-	if !ok {
+	if err != nil || !ok {
 		resp.Diagnostics.AddError("Failed to read environment", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return

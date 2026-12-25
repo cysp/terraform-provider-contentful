@@ -56,14 +56,9 @@ func (d *spaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	defer cancel()
 
 	response, err := d.providerData.client.GetSpace(ctx, cm.GetSpaceParams{SpaceID: data.SpaceID.ValueString()})
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to read space", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return
-	}
 
 	entity, ok := response.(*cm.Space)
-	if !ok {
+	if err != nil || !ok {
 		resp.Diagnostics.AddError("Failed to read space", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return
