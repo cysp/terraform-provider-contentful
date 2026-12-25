@@ -239,7 +239,7 @@ func TestAppActionMutationsRetryRateLimit(t *testing.T) {
 			var bodies []string
 
 			httpClient, retryClient := contentfulRetryTestClient(t, &http.Client{
-				Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 					assert.Equal(t, test.method, request.Method)
 					assert.Equal(t, test.path, request.URL.Path)
 					assert.Empty(t, request.Header.Values("X-Contentful-Version"))

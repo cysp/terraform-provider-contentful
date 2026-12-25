@@ -16,11 +16,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const retryQuerySentinel = "URL_SENTINEL"
+
 func TestContentfulRetryCoordinatorLogsResponseRetryDecisions(t *testing.T) {
 	t.Parallel()
 
 	const (
-		targetSentinel = "https://token.test.invalid/private?access_token=URL_SENTINEL"
+		targetSentinel = "https://token.test.invalid/private?access_token=" + retryQuerySentinel
 		headerSentinel = "HEADER_SENTINEL"
 		bodySentinel   = "BODY_SENTINEL"
 		tokenSentinel  = "TOKEN_SENTINEL"
@@ -99,7 +101,7 @@ func TestContentfulRetryCoordinatorLogsResponseRetryDecisions(t *testing.T) {
 			}
 
 			for _, sentinel := range []string{
-				targetSentinel, headerSentinel, bodySentinel, tokenSentinel, errContentfulRetryTestLogSentinel.Error(),
+				retryQuerySentinel, headerSentinel, bodySentinel, tokenSentinel, errContentfulRetryTestLogSentinel.Error(),
 			} {
 				assert.NotContains(t, logOutput.String(), sentinel)
 			}
@@ -110,13 +112,13 @@ func TestContentfulRetryCoordinatorLogsResponseRetryDecisions(t *testing.T) {
 func TestContentfulHTTPClientKeepsMixedRetryCauseAttemptAccountingAligned(t *testing.T) {
 	t.Parallel()
 
-	const target = "https://api.test.contentful.com/resource?private=URL_SENTINEL"
+	const target = "https://api.test.contentful.com/resource?private=" + retryQuerySentinel
 
 	var requestCount atomic.Int64
 
 	var logOutput bytes.Buffer
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		switch requestCount.Add(1) {
 		case 1:
 			return nil, errContentfulRetryTestConnectionLost
@@ -195,6 +197,6 @@ func TestContentfulHTTPClientKeepsMixedRetryCauseAttemptAccountingAligned(t *tes
 	require.True(t, ok)
 	assert.Positive(t, remaining)
 	assert.LessOrEqual(t, remaining, float64(defaultResourceOperationTimeout.Milliseconds()))
-	assert.NotContains(t, logOutput.String(), target)
+	assert.NotContains(t, logOutput.String(), retryQuerySentinel)
 	assert.NotContains(t, logOutput.String(), errContentfulRetryTestConnectionLost.Error())
 }

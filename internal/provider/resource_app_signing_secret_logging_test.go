@@ -191,7 +191,7 @@ func TestAppSigningSecretLifecycleErrorOutputRedactsValues(t *testing.T) {
 			client, err := cm.NewClient(
 				"https://contentful.invalid",
 				cm.NewAccessTokenSecuritySource("access-token"),
-				cm.WithClient(&http.Client{Transport: appSigningSecretRoundTripFunc(func(*http.Request) (*http.Response, error) {
+				cm.WithClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 					return nil, fmt.Errorf("%w: %s %s", errAppSigningSecretTestTransport, value, priorSecret)
 				})}),
 			)
@@ -326,12 +326,6 @@ func TestAppSigningSecretDeleteCMAErrorDiagnosticsRedactValue(t *testing.T) {
 			assertAppSigningSecretRuntimeOutputExcludes(t, logOutput.String(), []diag.Diagnostics{response.Diagnostics}, value)
 		})
 	}
-}
-
-type appSigningSecretRoundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f appSigningSecretRoundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
-	return f(request)
 }
 
 func writeAppSigningSecretTestCMAErrorResponse(responseWriter http.ResponseWriter, statusCode int, id, message string) error {

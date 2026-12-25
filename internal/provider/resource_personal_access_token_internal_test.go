@@ -72,7 +72,7 @@ func TestPersonalAccessTokenDeleteRequiresRevocationConfirmation(t *testing.T) {
 			var requests []*http.Request
 
 			client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(&http.Client{
-				Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 					requests = append(requests, request)
 
 					return &http.Response{

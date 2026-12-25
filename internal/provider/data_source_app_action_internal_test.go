@@ -43,7 +43,7 @@ func TestAppActionDiscoveryRejectsPartialResults(t *testing.T) {
 			t.Parallel()
 
 			calls := 0
-			response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+			response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				calls++
 				if calls == 1 {
 					return discoveryHTTPResponse(req, http.StatusOK, discoveryPage(0, 1, 2, actionDiscoveryFixture)), nil
@@ -60,7 +60,7 @@ func TestAppActionDiscoveryRejectsPartialResults(t *testing.T) {
 
 func TestAppActionDiscoveryEmptyAndNotFound(t *testing.T) {
 	t.Parallel()
-	response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+	response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return discoveryHTTPResponse(req, http.StatusOK, discoveryPage(0, 100, 0)), nil
 	}))
 	require.False(t, response.Diagnostics.HasError(), "%v", response.Diagnostics)
@@ -69,7 +69,7 @@ func TestAppActionDiscoveryEmptyAndNotFound(t *testing.T) {
 	require.False(t, response.State.Get(t.Context(), &data).HasError())
 	assert.NotNil(t, data.AppActions)
 	assert.Empty(t, data.AppActions)
-	response = discoveryReadTest(t.Context(), t, NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": "action"}, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+	response = discoveryReadTest(t.Context(), t, NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": "action"}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return discoveryHTTPResponse(req, http.StatusNotFound, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "NotFound"}})), nil
 	}))
 	require.True(t, response.Diagnostics.HasError())
@@ -107,7 +107,7 @@ func TestAppActionDiscoveryPreservesIrregularIDs(t *testing.T) {
 			t.Parallel()
 
 			body := mutateTestJSON(actionDiscoveryFixture, func(document map[string]any) { document["sys"].(map[string]any)["id"] = actionID })
-			response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+			response := discoveryReadTest(t.Context(), t, NewAppActionsDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app"}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				return discoveryHTTPResponse(req, http.StatusOK, discoveryPage(0, 100, 1, body)), nil
 			}))
 			require.False(t, response.Diagnostics.HasError(), "%v", response.Diagnostics)
@@ -116,7 +116,7 @@ func TestAppActionDiscoveryPreservesIrregularIDs(t *testing.T) {
 			require.False(t, response.State.Get(t.Context(), &data).HasError())
 			require.Len(t, data.AppActions, 1)
 			assert.Equal(t, actionID, data.AppActions[0].AppActionID.ValueString())
-			lookup := discoveryReadTest(t.Context(), t, NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": actionID}, contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+			lookup := discoveryReadTest(t.Context(), t, NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": actionID}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				t.Error("invalid lookup must not send a request")
 
 				return discoveryHTTPResponse(req, http.StatusOK, body), nil

@@ -74,9 +74,3 @@ func TestReadTeamsTransportError(t *testing.T) {
 	assert.Equal(t, "Failed to read teams", diagnostics[0].Summary())
 	assert.Contains(t, diagnostics[0].Detail(), "injected transport failure")
 }
-
-type roundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
-	return f(request)
-}
