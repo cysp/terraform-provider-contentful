@@ -278,6 +278,47 @@ func (r *spaceEnablementsPutRecorder) validateExpectedRequestLocked() {
 	}
 }
 
+func TestSpaceEnablementsPutRecorderRequiresMatchingRetry(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		versions  []string
+		wantError bool
+	}{
+		"matching":    {versions: []string{"1", "1"}},
+		"wrong first": {versions: []string{"2", "1"}, wantError: true},
+		"wrong retry": {versions: []string{"1", "2"}, wantError: true},
+		"no retry":    {versions: []string{"1"}, wantError: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			status := http.StatusTooManyRequests
+			recorder := &spaceEnablementsPutRecorder{next: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(status)
+			})}
+			recorder.expectNextRequestFields("1", map[string]bool{"suggestConcepts": false})
+
+			body := testJSON(map[string]any{"suggestConcepts": map[string]bool{"enabled": false}})
+			for _, version := range test.versions {
+				request := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/spaces/space/enablements", bytes.NewBufferString(body))
+				request.Header.Set("X-Contentful-Version", version)
+
+				response := httptest.NewRecorder()
+				recorder.ServeHTTP(response, request)
+				require.Equal(t, status, response.Code)
+				status = http.StatusOK
+			}
+
+			if test.wantError {
+				require.ErrorIs(t, recorder.handlerError(), errSpaceEnablementsRequestMismatch)
+			} else {
+				require.NoError(t, recorder.handlerError())
+			}
+		})
+	}
+}
+
 func requireStoredSpaceEnablements(
 	ctx context.Context,
 	handler *cmt.Handler,
