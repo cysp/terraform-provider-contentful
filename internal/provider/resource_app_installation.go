@@ -71,38 +71,7 @@ func (r *appInstallationResource) Create(ctx context.Context, req resource.Creat
 
 	defer cancel()
 
-	xContentfulMarketplace, xContentfulMarketplaceDiags := plan.ToXContentfulMarketplaceHeaderValue()
-	resp.Diagnostics.Append(xContentfulMarketplaceDiags...)
-
-	params := cm.PutAppInstallationParams{
-		SpaceID:                plan.SpaceID.ValueString(),
-		EnvironmentID:          plan.EnvironmentID.ValueString(),
-		AppDefinitionID:        plan.AppDefinitionID.ValueString(),
-		XContentfulMarketplace: xContentfulMarketplace,
-	}
-
-	request, requestDiags := plan.ToAppInstallationData()
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	response, err := r.providerData.client.PutAppInstallation(ctx, &request, params)
-
-	tflog.Info(ctx, "app_installation.create", map[string]any{
-		"params": params,
-		// "request": request, omitted to avoid logging sensitive values
-		// "response": response, omitted to avoid logging sensitive values
-		"err": err,
-	})
-
-	switch response := response.(type) {
-	case *cm.AppInstallationStatusCode:
-		resp.Diagnostics.Append(setAppInstallationMutationState(ctx, resp.Identity, &resp.State, params, plan, response.Response)...)
-	default:
-		resp.Diagnostics.AddError("Failed to create app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(r.apply(ctx, plan, nil, resp.Identity, &resp.State)...)
 }
 
 func (r *appInstallationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -173,52 +142,7 @@ func (r *appInstallationResource) Update(ctx context.Context, req resource.Updat
 
 	defer cancel()
 
-	xContentfulMarketplace, xContentfulMarketplaceDiags := plan.ToXContentfulMarketplaceHeaderValue()
-	resp.Diagnostics.Append(xContentfulMarketplaceDiags...)
-
-	params := cm.PutAppInstallationParams{
-		SpaceID:                plan.SpaceID.ValueString(),
-		EnvironmentID:          plan.EnvironmentID.ValueString(),
-		AppDefinitionID:        plan.AppDefinitionID.ValueString(),
-		XContentfulMarketplace: xContentfulMarketplace,
-	}
-
-	request, requestDiags := plan.ToAppInstallationData()
-	resp.Diagnostics.Append(requestDiags...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	parametersEqual, parameterDiags := installationParametersEquivalent(ctx, plan.Parameters, state.Parameters)
-	if parameterDiags.HasError() {
-		resp.Diagnostics.AddAttributeError(path.Root("parameters"), "Failed to compare app installation parameters", "The planned and prior app installation parameters could not be compared as JSON.")
-
-		return
-	}
-
-	if parametersEqual && plan.Marketplace.Equal(state.Marketplace) {
-		state.Timeouts = plan.Timeouts
-		resp.Diagnostics.Append(setResourceIdentityAndState(ctx, resp.Identity, &resp.State, appInstallationIdentityAttributeNames(), &state)...)
-
-		return
-	}
-
-	response, err := r.providerData.client.PutAppInstallation(ctx, &request, params)
-
-	tflog.Info(ctx, "app_installation.update", map[string]any{
-		"params": params,
-		// "request": request, omitted to avoid logging sensitive values
-		// "response": response, omitted to avoid logging sensitive values
-		"err": err,
-	})
-
-	switch response := response.(type) {
-	case *cm.AppInstallationStatusCode:
-		resp.Diagnostics.Append(setAppInstallationMutationState(ctx, resp.Identity, &resp.State, params, plan, response.Response)...)
-	default:
-		resp.Diagnostics.AddError("Failed to update app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
-	}
+	resp.Diagnostics.Append(r.apply(ctx, plan, &state, resp.Identity, &resp.State)...)
 }
 
 func setAppInstallationMutationState(ctx context.Context, identity *tfsdk.ResourceIdentity, state *tfsdk.State, params cm.PutAppInstallationParams, plan AppInstallationModel, response cm.AppInstallation) diag.Diagnostics {
@@ -281,4 +205,60 @@ func (r *appInstallationResource) Delete(ctx context.Context, req resource.Delet
 	})
 
 	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App already uninstalled", "Failed to uninstall app")...)
+}
+
+func (r *appInstallationResource) apply(ctx context.Context, plan AppInstallationModel, prior *AppInstallationModel, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {
+	marketplace, diags := plan.ToXContentfulMarketplaceHeaderValue()
+	request, requestDiags := plan.ToAppInstallationData()
+	diags.Append(requestDiags...)
+
+	if diags.HasError() {
+		return diags
+	}
+
+	operation := "create"
+
+	if prior != nil {
+		operation = "update"
+
+		parametersEqual, parameterDiags := installationParametersEquivalent(ctx, plan.Parameters, prior.Parameters)
+		if parameterDiags.HasError() {
+			diags.AddAttributeError(path.Root("parameters"), "Failed to compare app installation parameters", "The planned and prior app installation parameters could not be compared as JSON.")
+
+			return diags
+		}
+
+		if parametersEqual && plan.Marketplace.Equal(prior.Marketplace) {
+			prior.Timeouts = plan.Timeouts
+			diags.Append(setResourceIdentityAndState(ctx, identity, state, appInstallationIdentityAttributeNames(), prior)...)
+
+			return diags
+		}
+	}
+
+	params := cm.PutAppInstallationParams{
+		SpaceID:                plan.SpaceID.ValueString(),
+		EnvironmentID:          plan.EnvironmentID.ValueString(),
+		AppDefinitionID:        plan.AppDefinitionID.ValueString(),
+		XContentfulMarketplace: marketplace,
+	}
+
+	response, err := r.providerData.client.PutAppInstallation(ctx, &request, params)
+
+	// Both the request and response can contain installation secrets.
+	tflog.Info(ctx, "app_installation."+operation, map[string]any{
+		"params": params,
+		"err":    err,
+	})
+
+	result, ok := response.(*cm.AppInstallationStatusCode)
+	if !ok {
+		diags.AddError("Failed to "+operation+" app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
+
+		return diags
+	}
+
+	diags.Append(setAppInstallationMutationState(ctx, identity, state, params, plan, result.Response)...)
+
+	return diags
 }
