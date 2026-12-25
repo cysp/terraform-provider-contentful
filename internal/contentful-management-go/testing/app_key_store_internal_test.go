@@ -13,12 +13,17 @@ func TestAppKeyStoreZeroValue(t *testing.T) {
 	var store appKeyStore
 
 	assert.False(t, store.Contains("missing-key"))
+	assert.Nil(t, store.records)
+
 	_, exists := store.Get("missing-organization", "missing-app-definition", "missing-key")
 	assert.False(t, exists)
+	assert.Nil(t, store.records)
+
 	assert.Empty(t, store.List("missing-organization", "missing-app-definition"))
-	assert.NotPanics(t, func() {
-		store.Delete("missing-organization", "missing-app-definition", "missing-key")
-	})
+	assert.Nil(t, store.records)
+
+	store.Delete("missing-organization", "missing-app-definition", "missing-key")
+	assert.Nil(t, store.records)
 
 	store.Set("organization", "app-definition", cm.AppKey{Sys: cm.AppKeySys{ID: "key"}})
 
@@ -26,35 +31,6 @@ func TestAppKeyStoreZeroValue(t *testing.T) {
 	assert.True(t, exists)
 	assert.Equal(t, "key", appKey.Sys.ID)
 	assert.True(t, store.Contains("key"))
-}
-
-func TestAppKeyStoreZeroValueLookupsDoNotInitializeStorage(t *testing.T) {
-	t.Parallel()
-
-	var containsStore appKeyStore
-
-	_ = containsStore.Contains("key")
-	assert.Nil(t, containsStore.records)
-
-	var getStore appKeyStore
-
-	_, _ = getStore.Get("organization", "app-definition", "key")
-	assert.Nil(t, getStore.records)
-
-	var listStore appKeyStore
-
-	_ = listStore.List("organization", "app-definition")
-	assert.Nil(t, listStore.records)
-}
-
-func TestAppKeyStoreZeroValueDeleteDoesNotInitializeStorage(t *testing.T) {
-	t.Parallel()
-
-	var store appKeyStore
-
-	store.Delete("organization", "app-definition", "key")
-
-	assert.Nil(t, store.records)
 }
 
 func TestAppKeyStoreScopesValues(t *testing.T) {
