@@ -115,6 +115,36 @@ func TestContentTypeJSONValidation(t *testing.T) {
 	}
 }
 
+func TestContentTypeRejectsContentfulEntryAsExternalResource(t *testing.T) {
+	t.Parallel()
+
+	field := contentTypeValidationField()
+	field["id"] = "related"
+	field["type"] = "ResourceLink"
+	field["allowed_resources"] = []any{
+		map[string]any{"external": map[string]any{"type": "Contentful:entry"}},
+		map[string]any{"external": map[string]any{"type": "Contentful:Entry"}},
+	}
+	plan := contentTypeValidationPlan(t, []any{contentTypeValidationField(), field})
+
+	var model ContentTypeModel
+	require.Empty(t, plan.Get(t.Context(), &model))
+	request, diags := model.ToContentTypeRequestData(t.Context(), model)
+	assert.Equal(t, []string{"fields[1].allowed_resources[1].external.type"}, attributeDiagnosticPaths(t, diags))
+	assert.Nil(t, request.Fields)
+
+	server, err := providerserver.NewProtocol6WithError(New("test"))()
+	require.NoError(t, err)
+	dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
+	require.NoError(t, err)
+	response, err := server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{TypeName: "contentful_content_type", Config: &dynamic})
+	require.NoError(t, err)
+	require.Len(t, response.Diagnostics, 1)
+	assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+	assert.Equal(t, tftypes.NewAttributePath().WithAttributeName("fields").WithElementKeyInt(1).
+		WithAttributeName("allowed_resources").WithElementKeyInt(1).WithAttributeName("external").WithAttributeName("type"), response.Diagnostics[0].Attribute)
+}
+
 func TestContentTypeDuplicateFieldValidation(t *testing.T) {
 	t.Parallel()
 
