@@ -93,14 +93,15 @@ func TestAppActionResponseReconciliation(t *testing.T) {
 
 	response.Description = cm.NewOptString("unexpected")
 	data, consistency = reconcileAppActionResponse(t.Context(), response, plan, plan.AppActionBaseModel)
-	require.True(t, consistency.HasError())
+	assert.Equal(t, []string{"description"}, attributeDiagnosticPaths(t, consistency))
 	assert.Equal(t, "unexpected", data.Description.ValueString())
 	assert.Equal(t, jsontypes.NewNormalizedValue(`{"properties":{},"type":"object"}`), data.ParametersSchema, "no partial planned JSON overlay after mismatch")
 
+	response.Description.Reset()
 	response.Sys.ID = "other"
 	response.Sys.Organization = cm.NewOrganizationLink("other-org")
 	data, consistency = reconcileAppActionResponse(t.Context(), response, plan, plan.AppActionBaseModel)
-	require.True(t, consistency.HasError())
+	assert.ElementsMatch(t, []string{"organization_id", "app_action_id"}, attributeDiagnosticPaths(t, consistency))
 	assert.Equal(t, "org/app/action", data.ID.ValueString())
 }
 

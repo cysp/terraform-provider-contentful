@@ -146,11 +146,16 @@ func TestAccAppActionResourceSpecifiedIDCreateWithoutPreflight(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.SetAppDefinition("org", "app", cm.AppDefinitionData{Name: "App"})
-	_, err := server.Handler().CreateAppAction(t.Context(), &cm.AppActionCreateData{
+	result, err := server.Handler().CreateAppAction(t.Context(), &cm.AppActionCreateData{
 		ID: cm.NewOptString("chosenAction"), Name: "Existing", Category: "Custom", Type: "function-invocation",
 		Function: cm.NewOptFunctionLink(cm.NewFunctionLink("existingFunction")), Parameters: []byte(testJSON([]any{})),
 	}, cm.CreateAppActionParams{OrganizationID: "org", AppDefinitionID: "app"})
 	require.NoError(t, err)
+
+	action, ok := result.(*cm.AppAction)
+	require.True(t, ok, "expected to seed an App Action, got %T", result)
+	require.NotNil(t, action)
+	require.Equal(t, "chosenAction", action.Sys.ID)
 
 	var (
 		requestMutex sync.Mutex
