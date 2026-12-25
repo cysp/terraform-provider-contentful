@@ -138,6 +138,7 @@ func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 	var state WebhookModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "webhook_id", state.WebhookID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -319,6 +320,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	request, requestDiags := requestModel.toWebhookDefinitionData(ctx, path.Empty(), state.HTTPBasicUsername)
 	resp.Diagnostics.Append(requestDiags...)
+	checkResourceID(&resp.Diagnostics, "webhook_id", plan.WebhookID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -436,6 +438,7 @@ func (r *webhookResource) Delete(ctx context.Context, req resource.DeleteRequest
 	var state WebhookModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "webhook_id", state.WebhookID)
 
 	if resp.Diagnostics.HasError() {
 		return
