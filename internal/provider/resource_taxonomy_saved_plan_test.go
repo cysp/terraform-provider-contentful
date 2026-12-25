@@ -175,7 +175,7 @@ func TestAccTaxonomySavedPlanPreservesIgnoredRelationshipDeletion(t *testing.T) 
 			run("plan", "-out=update.tfplan", "-input=false", "-no-color")
 
 			// Reusing the ID makes a stale link valid again without changing the referring resource's version.
-			require.NoError(t, deleteTaxonomyConceptRemote(ctx, server, "organization-id", "remote"))
+			require.NoError(t, deleteTaxonomyConceptRemote(ctx, server, "remote"))
 			createTarget("Replacement")
 			recorder.reset()
 

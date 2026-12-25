@@ -69,6 +69,16 @@ func TestTaxonomyNullableLocalizedStringAfterRefresh(t *testing.T) {
 	}
 }
 
+func setEmptyTaxonomyLocalizedStrings(model *TaxonomyConceptModel) {
+	model.Note = taxonomyEmptyLocalizedString()
+	model.ChangeNote = taxonomyEmptyLocalizedString()
+	model.Definition = taxonomyEmptyLocalizedString()
+	model.EditorialNote = taxonomyEmptyLocalizedString()
+	model.Example = taxonomyEmptyLocalizedString()
+	model.HistoryNote = taxonomyEmptyLocalizedString()
+	model.ScopeNote = taxonomyEmptyLocalizedString()
+}
+
 func TestPreparedTaxonomyConceptMutationPreservesAllCanonicalEmptyLocalizedStrings(t *testing.T) {
 	t.Parallel()
 
@@ -76,17 +86,7 @@ func TestPreparedTaxonomyConceptMutationPreservesAllCanonicalEmptyLocalizedStrin
 	plan, diags := NewTaxonomyConceptModelFromResponse(t.Context(), remote)
 	require.False(t, diags.HasError())
 
-	for _, set := range []func(types.Map){
-		func(value types.Map) { plan.Note = value },
-		func(value types.Map) { plan.ChangeNote = value },
-		func(value types.Map) { plan.Definition = value },
-		func(value types.Map) { plan.EditorialNote = value },
-		func(value types.Map) { plan.Example = value },
-		func(value types.Map) { plan.HistoryNote = value },
-		func(value types.Map) { plan.ScopeNote = value },
-	} {
-		set(taxonomyEmptyLocalizedString())
-	}
+	setEmptyTaxonomyLocalizedStrings(&plan)
 
 	prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 	require.False(t, diags.HasError())
@@ -222,17 +222,7 @@ func TestTaxonomyRefreshStatePreservesOnlyCanonicalEmptyLocalizedStrings(t *test
 	concept := taxonomyConceptResponseWithLabelMaps(map[string][]string{}, map[string][]string{})
 	prior := TaxonomyConceptModel{}
 
-	for _, set := range []func(types.Map){
-		func(value types.Map) { prior.Note = value },
-		func(value types.Map) { prior.ChangeNote = value },
-		func(value types.Map) { prior.Definition = value },
-		func(value types.Map) { prior.EditorialNote = value },
-		func(value types.Map) { prior.Example = value },
-		func(value types.Map) { prior.HistoryNote = value },
-		func(value types.Map) { prior.ScopeNote = value },
-	} {
-		set(taxonomyEmptyLocalizedString())
-	}
+	setEmptyTaxonomyLocalizedStrings(&prior)
 
 	actual, diags := newTaxonomyConceptRefreshState(t.Context(), prior, concept)
 	require.False(t, diags.HasError())

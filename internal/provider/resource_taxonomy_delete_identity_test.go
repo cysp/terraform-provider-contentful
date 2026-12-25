@@ -36,7 +36,7 @@ func testTaxonomyDeleteIdentityRecovery(t *testing.T, kind, contradiction string
 
 	server := newTestCMAServer(t)
 
-	mutator := &taxonomyResponseMutator{next: server}
+	mutator := newTaxonomyResponseMutator(t, server)
 	recorder := &taxonomyRequestBodyRecorder{next: mutator}
 	config := fmt.Sprintf(`
 resource "contentful_taxonomy_%[1]s" "target" {

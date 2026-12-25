@@ -405,7 +405,7 @@ func TestAccTaxonomyResourcesRecoverFromDeletion(t *testing.T) {
 		},
 		{
 			PreConfig: func() {
-				deleteTaxonomyConceptSchemeOutOfBand(t, server, "organization-id", "products")
+				require.NoError(t, deleteTaxonomyConceptSchemeRemote(t.Context(), server, "organization-id", "products"))
 			},
 			ConfigDirectory: config.StaticDirectory("testdata/TestAccTaxonomyResourcesCreateUpdate"), ConfigVariables: updated,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
@@ -415,7 +415,7 @@ func TestAccTaxonomyResourcesRecoverFromDeletion(t *testing.T) {
 		},
 		{
 			PreConfig: func() {
-				deleteTaxonomyConceptOutOfBand(t, server, "organization-id", "furniture")
+				require.NoError(t, deleteTaxonomyConceptRemote(t.Context(), server, "furniture"))
 			},
 			ConfigDirectory: config.StaticDirectory("testdata/TestAccTaxonomyResourcesCreateUpdate"), ConfigVariables: updated,
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
@@ -448,7 +448,7 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 
 			server := newTestCMAServer(t)
 
-			mutator := &taxonomyResponseMutator{next: server}
+			mutator := newTaxonomyResponseMutator(t, server)
 			recorder := &taxonomyRequestBodyRecorder{next: mutator}
 			base := taxonomyConfigVariables("Furniture", "Products")
 			steps := []resource.TestStep{}
@@ -508,6 +508,18 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 	}
 }
 
+func requireTaxonomyLabelPatch(t *testing.T, recorder *taxonomyRequestBodyRecorder, path, version, label string) {
+	t.Helper()
+
+	patches := recorder.matchingRequests(http.MethodPatch, "")
+	require.Len(t, patches, 1)
+	assert.Equal(t, "/organizations/organization-id"+path, patches[0].path)
+	assert.Equal(t, version, patches[0].version)
+	assert.JSONEq(t, testJSON([]map[string]any{{
+		"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": label},
+	}}), string(patches[0].body))
+}
+
 //nolint:paralleltest
 func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 	parallelWhenMocked(t)
@@ -516,29 +528,15 @@ func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 		path          string
 		initialConfig string
 		changedConfig string
-		seed          func(context.Context, *cmt.Server) error
+		wantLabel     string
 		attach        func(context.Context, *cmt.Server) error
-		delete        func(context.Context, *cmt.Server) error
 		refreshed     []statecheck.StateCheck
 		checks        []statecheck.StateCheck
 	}{
 		"concept": {
 			path: "/taxonomy/concepts/furniture", initialConfig: taxonomyConceptConfig("Furniture"), changedConfig: taxonomyConceptConfig("Home furniture"),
-			seed: func(ctx context.Context, server *cmt.Server) error {
-				response, err := server.Handler().PutTaxonomyConcept(ctx, &cm.TaxonomyConceptRequest{PrefLabel: cm.LocalizedString{"en-US": "Remote"}}, cm.PutTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "remote"})
-				if err != nil {
-					return fmt.Errorf("create remote taxonomy concept: %w", err)
-				}
-
-				if _, ok := response.(*cm.TaxonomyConcept); !ok {
-					return fmt.Errorf("%w: remote taxonomy concept: %T", errUnexpectedTaxonomyResponse, response)
-				}
-
-				return nil
-			},
-			attach: attachRemoteConceptToConcept, delete: func(ctx context.Context, server *cmt.Server) error {
-				return deleteTaxonomyConceptRemote(ctx, server, "organization-id", "remote")
-			},
+			wantLabel: "Home furniture",
+			attach:    attachRemoteConceptToConcept,
 			refreshed: []statecheck.StateCheck{statecheck.ExpectKnownValue("contentful_taxonomy_concept.test", tfjsonpath.New("broader_concept_ids"), knownvalue.ListExact([]knownvalue.Check{knownvalue.StringExact("remote")}))},
 			checks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue("contentful_taxonomy_concept.test", tfjsonpath.New("pref_label").AtMapKey("en-US"), knownvalue.StringExact("Home furniture")),
@@ -548,21 +546,8 @@ func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 		},
 		"scheme": {
 			path: "/taxonomy/concept-schemes/products", initialConfig: taxonomyConceptSchemeOmittedCollectionsConfig("Products"), changedConfig: taxonomyConceptSchemeOmittedCollectionsConfig("Home products"),
-			seed: func(ctx context.Context, server *cmt.Server) error {
-				response, err := server.Handler().PutTaxonomyConcept(ctx, &cm.TaxonomyConceptRequest{PrefLabel: cm.LocalizedString{"en-US": "Remote"}}, cm.PutTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "remote"})
-				if err != nil {
-					return fmt.Errorf("create remote taxonomy concept: %w", err)
-				}
-
-				if _, ok := response.(*cm.TaxonomyConcept); !ok {
-					return fmt.Errorf("%w: remote taxonomy concept: %T", errUnexpectedTaxonomyResponse, response)
-				}
-
-				return nil
-			},
-			attach: attachRemoteConceptToScheme, delete: func(ctx context.Context, server *cmt.Server) error {
-				return deleteTaxonomyConceptRemote(ctx, server, "organization-id", "remote")
-			},
+			wantLabel: "Home products",
+			attach:    attachRemoteConceptToScheme,
 			refreshed: []statecheck.StateCheck{statecheck.ExpectKnownValue("contentful_taxonomy_concept_scheme.test", tfjsonpath.New("concept_ids"), knownvalue.ListExact([]knownvalue.Check{knownvalue.StringExact("remote")})), statecheck.ExpectKnownValue("contentful_taxonomy_concept_scheme.test", tfjsonpath.New("top_concept_ids"), knownvalue.ListExact([]knownvalue.Check{knownvalue.StringExact("remote")}))},
 			checks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue("contentful_taxonomy_concept_scheme.test", tfjsonpath.New("pref_label").AtMapKey("en-US"), knownvalue.StringExact("Home products")),
@@ -582,35 +567,23 @@ func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.initialConfig},
 				{PreConfig: func() {
-					require.NoError(t, test.seed(t.Context(), server))
+					response, err := server.Handler().PutTaxonomyConcept(t.Context(), &cm.TaxonomyConceptRequest{
+						PrefLabel: cm.LocalizedString{"en-US": "Remote"},
+					}, cm.PutTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "remote"})
+					require.NoError(t, err)
+					require.IsType(t, &cm.TaxonomyConcept{}, response)
 					require.NoError(t, test.attach(t.Context(), server))
 				}, Config: test.initialConfig, ConfigStateChecks: test.refreshed},
 				{PreConfig: func() {
 					recorder.reset()
-					hook.runOnce(http.MethodPatch, test.path, func() error { return test.delete(t.Context(), server) })
+					hook.runOnce(http.MethodPatch, test.path, func() error {
+						return deleteTaxonomyConceptRemote(t.Context(), server, "remote")
+					})
 				}, Config: test.changedConfig, ConfigStateChecks: test.checks},
 			}})
 			require.True(t, hook.wasCalled())
 
-			patches := recorder.matchingRequests(http.MethodPatch, test.path)
-			require.NotEmpty(t, patches)
-
-			for _, request := range patches {
-				assert.Equal(t, "2", request.version)
-				assert.Equal(t, patches[0].body, request.body)
-			}
-
-			var patch []struct {
-				Path string `json:"path"`
-			}
-			require.NoError(t, json.Unmarshal(patches[0].body, &patch))
-
-			paths := make([]string, 0, len(patch))
-			for _, operation := range patch {
-				paths = append(paths, operation.Path)
-			}
-
-			require.Equal(t, []string{"/prefLabel"}, paths)
+			requireTaxonomyLabelPatch(t, recorder, test.path, "2", test.wantLabel)
 			assert.GreaterOrEqual(t, len(recorder.matchingRequests(http.MethodGet, test.path)), 2)
 		})
 	}
@@ -626,6 +599,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 		resourceName  string
 		initialConfig string
 		changedConfig string
+		wantLabel     string
 		update        bool
 	}{
 		"concept create": {
@@ -634,7 +608,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 		},
 		"concept update": {
 			method: http.MethodPatch, path: "/taxonomy/concepts/furniture", resourceName: "taxonomy concept",
-			initialConfig: taxonomyConceptConfig("Furniture"), changedConfig: taxonomyConceptConfig("Home furniture"), update: true,
+			initialConfig: taxonomyConceptConfig("Furniture"), changedConfig: taxonomyConceptConfig("Home furniture"), update: true, wantLabel: "Home furniture",
 		},
 		"scheme create": {
 			method: http.MethodPut, path: "/taxonomy/concept-schemes/products", resourceName: "taxonomy concept scheme",
@@ -642,7 +616,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 		},
 		"scheme update": {
 			method: http.MethodPatch, path: "/taxonomy/concept-schemes/products", resourceName: "taxonomy concept scheme",
-			initialConfig: taxonomyConceptSchemeConfig("Products"), changedConfig: taxonomyConceptSchemeConfig("Home products"), update: true,
+			initialConfig: taxonomyConceptSchemeConfig("Products"), changedConfig: taxonomyConceptSchemeConfig("Home products"), update: true, wantLabel: "Home products",
 		},
 	}
 
@@ -652,7 +626,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 
 			server := newTestCMAServer(t)
 
-			mutator := &taxonomyResponseMutator{next: server}
+			mutator := newTaxonomyResponseMutator(t, server)
 			recorder := &taxonomyRequestBodyRecorder{next: mutator}
 			steps := []resource.TestStep{}
 
@@ -685,13 +659,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 			})
 
 			if test.update {
-				requests := recorder.matchingRequests(http.MethodPatch, test.path)
-				require.NotEmpty(t, requests)
-
-				for _, request := range requests {
-					assert.Equal(t, "1", request.version)
-					assert.Equal(t, requests[0].body, request.body)
-				}
+				requireTaxonomyLabelPatch(t, recorder, test.path, "1", test.wantLabel)
 			} else {
 				deletes := recorder.matchingRequests(http.MethodDelete, test.path)
 				require.NotEmpty(t, deletes)
@@ -1001,7 +969,7 @@ func TestAccTaxonomyResourcesAllowConcurrentDeletion(t *testing.T) {
 		"concept": {
 			initialConfig: taxonomyConceptConfig("Furniture"), path: "/taxonomy/concepts/furniture",
 			deleteRemote: func(ctx context.Context, server *cmt.Server) error {
-				return deleteTaxonomyConceptRemote(ctx, server, "organization-id", "furniture")
+				return deleteTaxonomyConceptRemote(ctx, server, "furniture")
 			},
 		},
 		"scheme": {
@@ -1066,7 +1034,7 @@ func TestAccTaxonomyResourcesSurfaceReadFailures(t *testing.T) {
 			testAccMockedResource(t, failer, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.config},
 				{
-					PreConfig:   func() { failer.failOnce(http.MethodGet, test.path, 1) },
+					PreConfig:   func() { failer.failOnce(http.MethodGet, test.path) },
 					Config:      test.config,
 					ExpectError: regexp.MustCompile(test.expectedError),
 				},
@@ -1211,7 +1179,7 @@ func TestAccTaxonomyTaintedReplacementHandlesMissingResource(t *testing.T) {
 		"concept": {
 			resourceName: "contentful_taxonomy_concept.test", config: taxonomyConceptConfig("Furniture"), path: "/taxonomy/concepts/furniture",
 			deleteRemote: func(ctx context.Context, server *cmt.Server) error {
-				return deleteTaxonomyConceptRemote(ctx, server, "organization-id", "furniture")
+				return deleteTaxonomyConceptRemote(ctx, server, "furniture")
 			},
 		},
 		"scheme": {
@@ -1659,7 +1627,7 @@ func TestAccTaxonomyReadIdentityFailuresRetainPriorState(t *testing.T) {
 
 			server := newTestCMAServer(t)
 
-			mutator := &taxonomyResponseMutator{next: server}
+			mutator := newTaxonomyResponseMutator(t, server)
 
 			testAccMockedResource(t, mutator, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.initialConfig},
