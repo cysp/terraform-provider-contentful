@@ -69,29 +69,36 @@ func TestEnvironmentDataSourceStatusesAndSharedProjection(t *testing.T) {
 func TestEnvironmentDataSourceReducedPublishedExampleFails(t *testing.T) {
 	t.Parallel()
 
-	for _, body := range []string{
-		testJSON(map[string]any{
-			"sys": map[string]any{
-				"id":      "item-b",
-				"type":    "Environment",
-				"version": 1,
-				"space":   map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-			},
-		}),
-		testJSON(map[string]any{
-			"sys": map[string]any{
-				"id":      "item-b",
-				"type":    "Environment",
-				"version": 1,
-				"space":   map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"status":  map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Status", "id": "ready"}},
-			},
-		}),
+	sys := map[string]any{
+		"id":      "item-b",
+		"type":    "Environment",
+		"version": 1,
+		"space":   map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
+	}
+	published := testJSON(map[string]any{"sys": sys})
+	withoutStatus := testJSON(map[string]any{"sys": sys, "name": "Second"})
+	sys["status"] = map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Status", "id": "ready"}}
+	withoutName := testJSON(map[string]any{"sys": sys})
+
+	for name, test := range map[string]struct{ body, missing string }{
+		"published example": {body: published},
+		"missing name":      {body: withoutName, missing: "name"},
+		"missing status":    {body: withoutStatus, missing: "status"},
 	} {
-		response := discoveryReadTest(t.Context(), t, NewEnvironmentDataSource, map[string]any{"space_id": "space", "environment_id": "item-b"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-			return discoveryHTTPResponse(request, 200, body), nil
-		}))
-		assert.True(t, response.Diagnostics.HasError())
-		assert.True(t, response.State.Raw.IsNull())
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			response := discoveryReadTest(t.Context(), t, NewEnvironmentDataSource, map[string]any{"space_id": "space", "environment_id": "item-b"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				return discoveryHTTPResponse(request, http.StatusOK, test.body), nil
+			}))
+			require.Len(t, response.Diagnostics.Errors(), 1)
+			assert.Equal(t, "Failed to read environment", response.Diagnostics.Errors()[0].Summary())
+
+			if test.missing != "" {
+				assert.Contains(t, response.Diagnostics.Errors()[0].Detail(), test.missing)
+			}
+
+			assert.True(t, response.State.Raw.IsNull())
+		})
 	}
 }

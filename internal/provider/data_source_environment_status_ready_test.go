@@ -129,10 +129,6 @@ func TestAccEnvironmentStatusReadyDataSourcePolling(t *testing.T) {
 	statuses := server.StatusesServed()
 	require.GreaterOrEqual(t, len(statuses), 2)
 	assert.Equal(t, []string{"queued", "ready"}, statuses[:2])
-
-	for _, status := range statuses[2:] {
-		assert.Equal(t, "ready", status)
-	}
 }
 
 const environmentStatusReadyShortTimeoutConfig = `

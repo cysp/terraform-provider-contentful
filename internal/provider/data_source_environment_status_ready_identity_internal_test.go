@@ -2,9 +2,7 @@ package provider
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
-	"strings"
 	"testing"
 	"testing/synctest"
 
@@ -55,7 +53,7 @@ func TestEnvironmentStatusReadyRejectsContradictoryIdentityBeforePublication(t *
 						body = ready
 					}
 
-					return environmentStatusReadyTestResponse(request, io.NopCloser(strings.NewReader(body))), nil
+					return discoveryHTTPResponse(request, http.StatusOK, body), nil
 				}))
 				implementation, request, response := environmentStatusReadyTestRead(t, client)
 				response.State.Raw = request.Config.Raw.Copy()
@@ -98,7 +96,7 @@ func TestEnvironmentStatusReadyPreservesAddressedAlias(t *testing.T) {
 
 		assert.Equal(t, "/spaces/space/environments/environment", request.URL.Path)
 
-		return environmentStatusReadyTestResponse(request, io.NopCloser(strings.NewReader(string(body)))), nil
+		return discoveryHTTPResponse(request, http.StatusOK, string(body)), nil
 	}))
 	implementation, request, response := environmentStatusReadyTestRead(t, client)
 	implementation.Read(t.Context(), request, &response)

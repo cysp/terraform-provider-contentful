@@ -19,9 +19,18 @@ func TestEnvironmentAliasDataSourceBothTypeSpellings(t *testing.T) {
 			t.Parallel()
 
 			responseBody := mutateTestJSON(body, func(document map[string]any) { document["sys"].(map[string]any)["type"] = spelling })
-			client, err := cm.NewClient("https://example.invalid", cm.NewAccessTokenSecuritySource("synthetic"), cm.WithClient(&http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-				return discoveryHTTPResponse(request, 200, responseBody), nil
-			})}))
+			transport := roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				return discoveryHTTPResponse(request, http.StatusOK, responseBody), nil
+			})
+
+			response := discoveryReadTest(t.Context(), t, NewEnvironmentAliasDataSource, map[string]any{"space_id": "space", "environment_alias_id": "item-b"}, transport)
+			require.Empty(t, response.Diagnostics)
+			discoveryStateAttribute(t, response, "id", testJSON("space/item-b"))
+			discoveryStateAttribute(t, response, "space_id", testJSON("space"))
+			discoveryStateAttribute(t, response, "environment_alias_id", testJSON("item-b"))
+			discoveryStateAttribute(t, response, "target_environment_id", testJSON("target"))
+
+			client, err := cm.NewClient("https://example.invalid", cm.NewAccessTokenSecuritySource("synthetic"), cm.WithClient(&http.Client{Transport: transport}))
 			require.NoError(t, err)
 			result, err := client.GetEnvironmentAlias(t.Context(), cm.GetEnvironmentAliasParams{SpaceID: "space", EnvironmentAliasID: "item-b"})
 			require.NoError(t, err)

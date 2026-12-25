@@ -3,9 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
-	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -28,7 +26,7 @@ func TestEnvironmentStatusReadyDataSourceCancellationBetweenPolls(t *testing.T) 
 		client := environmentStatusReadyTestClient(t, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 			requestCount++
 
-			return environmentStatusReadyTestResponse(request, io.NopCloser(strings.NewReader(responseBody))), nil
+			return discoveryHTTPResponse(request, http.StatusOK, responseBody), nil
 		}))
 
 		ctx, cancel := context.WithCancel(t.Context())
@@ -88,7 +86,7 @@ func TestEnvironmentStatusReadyDataSourceCancellationDuringHTTPIO(t *testing.T) 
 
 			<-releaseResponse
 
-			return environmentStatusReadyTestResponse(request, io.NopCloser(strings.NewReader(responseBody))), nil
+			return discoveryHTTPResponse(request, http.StatusOK, responseBody), nil
 		}))
 
 		ctx, cancel := context.WithCancel(t.Context())
@@ -134,20 +132,6 @@ func environmentStatusReadyTestClient(t *testing.T, transport http.RoundTripper)
 	require.NoError(t, err)
 
 	return client
-}
-
-func environmentStatusReadyTestResponse(
-	request *http.Request,
-	body io.ReadCloser,
-) *http.Response {
-	return &http.Response{
-		StatusCode: http.StatusOK,
-		Header: http.Header{
-			"Content-Type": []string{"application/json"},
-		},
-		Body:    body,
-		Request: request,
-	}
 }
 
 func environmentStatusReadyTestResponseBody(t *testing.T, status string) string {
