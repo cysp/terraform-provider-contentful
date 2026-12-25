@@ -28,7 +28,7 @@ func TestAccAppSigningSecretResourceTimeoutUpdatesPreserveRemoteRotation(t *test
 	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "App"})
 
 	initialValue, rotatedValue := strings.Repeat("a", 64), strings.Repeat("c", 64)
-	recorder := &appSigningSecretPutRecorder{handler: server}
+	recorder := &appSigningSecretPutRecorder{handler: server, expectedPath: testAppSigningSecretPath}
 	rotateExternally := func() {
 		server.SetAppSigningSecret("organization", "app", cm.AppSigningSecretRequestData{Value: strings.Repeat("b", 64)})
 	}
@@ -110,7 +110,7 @@ func TestAccAppSigningSecretResourceImportedTimeoutUpdatePreservesNullValue(t *t
 	server := newTestCMAServer(t)
 	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "App"})
 	server.SetAppSigningSecret("organization", "app", cm.AppSigningSecretRequestData{Value: strings.Repeat("b", 64)})
-	recorder := &appSigningSecretPutRecorder{handler: server}
+	recorder := &appSigningSecretPutRecorder{handler: server, expectedPath: testAppSigningSecretPath}
 	steps := make([]resource.TestStep, 0, 2)
 
 	for _, settings := range []string{"", `timeouts = { read = "2m" }`} {
@@ -158,16 +158,29 @@ func requireAppSigningSecretRedactedValue(t *testing.T, server *cmt.Server, expe
 	require.Equal(t, expected, secret.RedactedValue)
 }
 
+const testAppSigningSecretPath = "/organizations/organization/app_definitions/app/signing_secret"
+
+type appSigningSecretPut struct {
+	path string
+	body string
+}
+
 type appSigningSecretPutRecorder struct {
-	handler http.Handler
+	handler      http.Handler
+	expectedPath string
+
 	mu      sync.Mutex
-	bodies  []string
+	puts    []appSigningSecretPut
+	readErr error
 }
 
 func (r *appSigningSecretPutRecorder) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 	if request.Method == http.MethodPut {
 		body, err := io.ReadAll(request.Body)
 		if err != nil {
+			r.mu.Lock()
+			r.readErr = err
+			r.mu.Unlock()
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 
 			return
@@ -176,7 +189,7 @@ func (r *appSigningSecretPutRecorder) ServeHTTP(w http.ResponseWriter, request *
 		request.Body = io.NopCloser(bytes.NewReader(body))
 
 		r.mu.Lock()
-		r.bodies = append(r.bodies, request.URL.Path+" "+string(body))
+		r.puts = append(r.puts, appSigningSecretPut{path: request.URL.Path, body: string(body)})
 		r.mu.Unlock()
 	}
 
@@ -189,11 +202,11 @@ func (r *appSigningSecretPutRecorder) requireValues(t *testing.T, values ...stri
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	require.Len(t, r.bodies, len(values))
+	require.NoError(t, r.readErr)
+	require.Len(t, r.puts, len(values))
 
 	for i, value := range values {
-		const path = "/organizations/organization/app_definitions/app/signing_secret "
-		require.True(t, strings.HasPrefix(r.bodies[i], path))
-		assert.JSONEq(t, testJSON(map[string]any{"value": value}), strings.TrimPrefix(r.bodies[i], path))
+		require.Equal(t, r.expectedPath, r.puts[i].path)
+		assert.JSONEq(t, testJSON(map[string]any{"value": value}), r.puts[i].body)
 	}
 }
