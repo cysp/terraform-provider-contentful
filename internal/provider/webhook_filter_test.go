@@ -11,98 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func webhookFiltersListForTesting(t *testing.T) TypedList[TypedObject[WebhookFilterValue]] {
-	t.Helper()
-
-	ctx := t.Context()
-
-	filterEquals := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterEqualsValue](ctx, map[string]attr.Value{
-		"doc":   types.StringValue("sys.type"),
-		"value": types.StringValue("abc"),
-	}))
-
-	filterIn := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterInValue](ctx, map[string]attr.Value{
-		"doc":    types.StringValue("sys.type"),
-		"values": NewTypedList([]types.String{types.StringValue("abc"), types.StringValue("def")}),
-	}))
-
-	filterRegexp := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterRegexpValue](ctx, map[string]attr.Value{
-		"doc":     types.StringValue("sys.type"),
-		"pattern": types.StringValue("abc.*"),
-	}))
-
-	filterNotEquals := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterNotValue](ctx, map[string]attr.Value{
-		"equals": filterEquals,
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterNotIn := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterNotValue](ctx, map[string]attr.Value{
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     filterIn,
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterNotRegexp := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterNotValue](ctx, map[string]attr.Value{
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": filterRegexp,
-	}))
-
-	filterFilterEquals := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    NewTypedObjectNull[WebhookFilterNotValue](),
-		"equals": filterEquals,
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterFilterIn := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    NewTypedObjectNull[WebhookFilterNotValue](),
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     filterIn,
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterFilterRegexp := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    NewTypedObjectNull[WebhookFilterNotValue](),
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": filterRegexp,
-	}))
-
-	filterFilterNotEquals := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    filterNotEquals,
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterFilterNotIn := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    filterNotIn,
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filterFilterNotRegexp := DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookFilterValue](ctx, map[string]attr.Value{
-		"not":    filterNotRegexp,
-		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
-		"in":     NewTypedObjectNull[WebhookFilterInValue](),
-		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
-	}))
-
-	filters := NewTypedList([]TypedObject[WebhookFilterValue]{
-		filterFilterEquals,
-		filterFilterIn,
-		filterFilterRegexp,
-		filterFilterNotEquals,
-		filterFilterNotIn,
-		filterFilterNotRegexp,
-	})
-
-	return filters
-}
-
 func TestWebhookFilterValueToObjectValue(t *testing.T) {
 	t.Parallel()
 
@@ -180,25 +88,102 @@ func TestWebhookFilterValueToTerraformValueUnknown(t *testing.T) {
 	}
 }
 
-func TestWebhookFilterValueKnownFromAttributesInvalid(t *testing.T) {
-	t.Parallel()
+func checkWebhookFilterRoundTrip[T any](t *testing.T, attributes map[string]attr.Value, want TypedObject[T]) {
+	t.Helper()
 
 	ctx := t.Context()
+	value, diags := NewTypedObjectFromAttributes[T](ctx, attributes)
+	require.Empty(t, diags)
+	assert.Equal(t, want, value)
 
-	attributes := map[string]attr.Value{
-		"not":    NewTypedObjectNull[WebhookFilterNotValue](),
+	object, diags := value.ToObjectValue(ctx)
+	require.Empty(t, diags)
+	assert.Equal(t, attributes, object.Attributes())
+
+	decoded, diags := value.CustomType(ctx).ValueFromObject(ctx, object)
+	require.Empty(t, diags)
+	assert.True(t, value.Equal(decoded))
+}
+
+func TestWebhookFilterObjectRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	doc := types.StringValue("doc")
+	equals := webhookEqualsValue(doc, types.StringValue("value"))
+	inclusion := webhookInValue(doc, NewTypedList([]types.String{types.StringValue("value")}))
+	regexp := webhookRegexpValue(doc, types.StringValue("pattern"))
+
+	checkWebhookFilterRoundTrip(t, map[string]attr.Value{
+		"doc": doc, "value": types.StringValue("value"),
+	}, equals)
+	checkWebhookFilterRoundTrip(t, map[string]attr.Value{
+		"doc": doc, "values": NewTypedList([]types.String{types.StringValue("value")}),
+	}, inclusion)
+	checkWebhookFilterRoundTrip(t, map[string]attr.Value{
+		"doc": doc, "pattern": types.StringValue("pattern"),
+	}, regexp)
+
+	for operator, test := range map[string]struct {
+		operand attr.Value
+		direct  WebhookFilterValue
+		negated WebhookFilterNotValue
+	}{
+		"equals": {operand: equals, direct: WebhookFilterValue{Equals: equals}, negated: WebhookFilterNotValue{Equals: equals}},
+		"in":     {operand: inclusion, direct: WebhookFilterValue{In: inclusion}, negated: WebhookFilterNotValue{In: inclusion}},
+		"regexp": {operand: regexp, direct: WebhookFilterValue{Regexp: regexp}, negated: WebhookFilterNotValue{Regexp: regexp}},
+	} {
+		t.Run(operator, func(t *testing.T) {
+			t.Parallel()
+
+			attributes := nullWebhookFilterOperators()
+			attributes[operator] = test.operand
+			not := NewTypedObject(test.negated)
+			checkWebhookFilterRoundTrip(t, attributes, not)
+
+			attributes["not"] = NewTypedObjectNull[WebhookFilterNotValue]()
+			checkWebhookFilterRoundTrip(t, attributes, NewTypedObject(test.direct))
+
+			negated := nullWebhookFilterOperators()
+			negated["not"] = not
+			checkWebhookFilterRoundTrip(t, negated, NewTypedObject(WebhookFilterValue{Not: not}))
+		})
+	}
+}
+
+func nullWebhookFilterOperators() map[string]attr.Value {
+	return map[string]attr.Value{
 		"equals": NewTypedObjectNull[WebhookFilterEqualsValue](),
 		"in":     NewTypedObjectNull[WebhookFilterInValue](),
 		"regexp": NewTypedObjectNull[WebhookFilterRegexpValue](),
 	}
+}
 
-	testcases := GenerateInvalidValueFromAttributesTestcases(t, attributes)
+func TestWebhookFilterValueKnownFromAttributesInvalid(t *testing.T) {
+	t.Parallel()
 
-	for name, testcase := range testcases {
-		t.Run(name, func(t *testing.T) {
+	attributes := nullWebhookFilterOperators()
+	attributes["not"] = NewTypedObjectNull[WebhookFilterNotValue]()
+	checkInvalidWebhookAttributes[WebhookFilterValue](t, "filter", attributes)
+	checkInvalidWebhookAttributes[WebhookFilterNotValue](t, "not", nullWebhookFilterOperators())
+	checkInvalidWebhookAttributes[WebhookFilterEqualsValue](t, "equals", map[string]attr.Value{
+		"doc": types.StringNull(), "value": types.StringNull(),
+	})
+	checkInvalidWebhookAttributes[WebhookFilterInValue](t, "in", map[string]attr.Value{
+		"doc": types.StringNull(), "values": NewTypedListNull[types.String](),
+	})
+	checkInvalidWebhookAttributes[WebhookFilterRegexpValue](t, "regexp", map[string]attr.Value{
+		"doc": types.StringNull(), "pattern": types.StringNull(),
+	})
+}
+
+func checkInvalidWebhookAttributes[T any](t *testing.T, operator string, attributes map[string]attr.Value) {
+	t.Helper()
+
+	for name, testcase := range GenerateInvalidValueFromAttributesTestcases(t, attributes) {
+		t.Run(operator+"/"+name, func(t *testing.T) {
 			t.Parallel()
 
-			_, diags := NewTypedObjectFromAttributes[WebhookFilterValue](ctx, testcase)
+			_, diags := NewTypedObjectFromAttributes[T](t.Context(), testcase)
 			assert.True(t, diags.HasError())
 		})
 	}
