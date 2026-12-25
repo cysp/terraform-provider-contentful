@@ -212,13 +212,7 @@ func toWebhookDefinitionFilterTermString(valuePath path.Path, value types.String
 	}
 
 	encoder := jx.Encoder{}
-	if encoder.Str(stringValue) {
-		diags.AddAttributeError(valuePath, "failed to encode value", "")
-	}
-
-	if diags.HasError() {
-		return nil, diags
-	}
+	encoder.Str(stringValue)
 
 	return encoder.Bytes(), diags
 }
@@ -256,20 +250,11 @@ func toWebhookDefinitionFilterTermStringArray(
 	}
 
 	encoder := jx.Encoder{}
-	if encoder.Arr(func(encoder *jx.Encoder) {
-		for index, stringValue := range values {
-			elementPath := valuePath.AtListIndex(index)
-			if encoder.Str(stringValue) {
-				diags.AddAttributeError(elementPath, "failed to encode value", "")
-			}
+	encoder.Arr(func(encoder *jx.Encoder) {
+		for _, stringValue := range values {
+			encoder.Str(stringValue)
 		}
-	}) {
-		diags.AddAttributeError(valuePath, "failed to encode value", "")
-	}
-
-	if diags.HasError() {
-		return nil, diags
-	}
+	})
 
 	return encoder.Bytes(), diags
 }
@@ -285,17 +270,9 @@ func toWebhookDefinitionFilterTermStringObject(
 	}
 
 	encoder := jx.Encoder{}
-	if encoder.Obj(func(encoder *jx.Encoder) {
-		if encoder.Field(name, func(encoder *jx.Encoder) { encoder.Str(stringValue) }) {
-			diags.AddAttributeError(valuePath, "failed to encode value", "")
-		}
-	}) {
-		diags.AddAttributeError(valuePath, "failed to encode value", "")
-	}
-
-	if diags.HasError() {
-		return nil, diags
-	}
+	encoder.Obj(func(encoder *jx.Encoder) {
+		encoder.Field(name, func(encoder *jx.Encoder) { encoder.Str(stringValue) })
+	})
 
 	return encoder.Bytes(), diags
 }
