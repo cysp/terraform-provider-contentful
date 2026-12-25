@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -80,21 +81,20 @@ resource "contentful_webhook" "test" {
 
 		return output
 	}
-	state := func() []byte {
+	state := func() webhookRecoveryInstance {
 		t.Helper()
 
-		b, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
-		require.NoError(t, err)
+		instance, public := readWebhookState(t, runtime, checkSecrets)
+		checkSecrets(public)
 
-		return b
+		return instance
 	}
 
 	const passwordArgument = "http_basic_password_wo = var.password" // #nosec G101 -- HCL variable reference.
 	write("Created", "red", "X-Sibling", passwordArgument, false)
 	cli("apply", initialPassword, token, "-auto-approve")
-	checkSecrets(string(state()))
 
-	instance := readWebhookRecoveryInstance(t, runtime)
+	instance := state()
 	webhookID, ok := instance.Attributes["webhook_id"].(string)
 	require.True(t, ok)
 	require.NotEmpty(t, webhookID)
@@ -129,9 +129,10 @@ resource "contentful_webhook" "test" {
 	cli("apply", nextPassword, nextToken, "update.tfplan")
 	want = append(want, webhookMutation{method: http.MethodPut, path: collection + "/" + webhookID, version: "0", body: body("Updated", nextPassword, color, secretHeader("X-Sibling"), secretHeader("X-Token", nextToken))})
 	require.Equal(t, want, fixture.mutations())
-	checkSecrets(string(state()))
+	state()
 	cli("plan", nextPassword, nextToken, "-detailed-exitcode", "-out=noop.tfplan")
 	cli("apply", initialPassword, token, "noop.tfplan")
+	state()
 	require.Equal(t, want, fixture.mutations())
 
 	// A rename removes the old key and sends the same bytes at the new key.
@@ -139,7 +140,7 @@ resource "contentful_webhook" "test" {
 	cli("apply", nextPassword, nextToken, "-auto-approve")
 	want = append(want, webhookMutation{method: http.MethodPut, path: collection + "/" + webhookID, version: "1", body: body("Updated", nextPassword, color, secretHeader("X-Other", sibling), secretHeader("X-Token"))})
 	require.Equal(t, want, fixture.mutations())
-	checkSecrets(string(state()))
+	state()
 
 	logs, err := os.ReadFile(runtime.logPath)
 	require.NoError(t, err)
@@ -151,13 +152,20 @@ resource "contentful_webhook" "test" {
 	cli("apply", nextPassword, nextToken, "-auto-approve")
 	require.Equal(t, want, fixture.mutations())
 
-	public := string(state())
-	require.Contains(t, public, nextPassword)
-	require.Contains(t, public, nextToken)
+	ordinary, public := readWebhookState(t, runtime, checkSecrets)
+	require.Equal(t, nextPassword, ordinary.Attributes["http_basic_password"])
+	headers, ok := ordinary.Attributes["headers"].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, map[string]any{"secret": true, "value": nextToken, "value_wo": nil}, headers["X-Token"])
+	require.Equal(t, 1, strings.Count(public, nextPassword))
+	require.Equal(t, 1, strings.Count(public, nextToken))
+	require.NotContains(t, public, initialPassword)
+	require.NotContains(t, public, token)
 	require.NotContains(t, public, sibling)
+
 	write("Updated", "ignored-blue", "X-Other", passwordArgument, false)
 	cli("apply", nextPassword, nextToken, "-auto-approve")
-	checkSecrets(string(state()))
+	state()
 	cli("plan", nextPassword, nextToken, "-detailed-exitcode")
 	require.Equal(t, want, fixture.mutations())
 
@@ -182,5 +190,5 @@ resource "contentful_webhook" "test" {
 	cleared["headers"] = []any{}
 	want = append(want, webhookMutation{method: http.MethodPut, path: collection + "/" + webhookID, version: "2", body: testJSON(cleared)})
 	require.Equal(t, want, fixture.mutations())
-	require.Empty(t, readWebhookRecoveryInstance(t, runtime).verifiers)
+	require.Empty(t, state().verifiers)
 }

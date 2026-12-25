@@ -20,7 +20,7 @@ func TestWebhookResponseUsesExactKeyForOmittedSecretValues(t *testing.T) {
 	response := completeWebhookMutationResponse()
 	response.Headers = cm.WebhookDefinitionHeaders{
 		{Key: "X-Token", Secret: cm.NewOptBool(true)},
-		{Key: "x-token", Secret: cm.NewOptBool(true)},
+		{Key: "x-empty", Secret: cm.NewOptBool(true)},
 		{Key: "X-Empty", Secret: cm.NewOptBool(true)},
 		{Key: "X-Unknown", Secret: cm.NewOptBool(true)},
 	}
@@ -29,7 +29,7 @@ func TestWebhookResponseUsesExactKeyForOmittedSecretValues(t *testing.T) {
 	require.Empty(t, diags)
 	require.Equal(t, map[string]TypedObject[WebhookHeaderValue]{
 		"X-Token":   NewTypedObject(WebhookHeaderValue{Secret: types.BoolValue(true), Value: types.StringNull()}),
-		"x-token":   NewTypedObject(WebhookHeaderValue{Secret: types.BoolValue(true), Value: types.StringNull()}),
+		"x-empty":   NewTypedObject(WebhookHeaderValue{Secret: types.BoolValue(true), Value: types.StringNull()}),
 		"X-Empty":   NewTypedObject(WebhookHeaderValue{Secret: types.BoolValue(true), Value: types.StringValue("")}),
 		"X-Unknown": NewTypedObject(WebhookHeaderValue{Secret: types.BoolValue(true), Value: types.StringNull()}),
 	}, state.Headers.Elements())

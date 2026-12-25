@@ -202,9 +202,17 @@ type webhookRecoveryInstance struct {
 func readWebhookRecoveryInstance(t *testing.T, runtime *terraformTestRuntime) webhookRecoveryInstance {
 	t.Helper()
 
+	instance, public := readWebhookState(t, runtime, func(field string) { requireNoWebhookRecoverySecrets(t, field) })
+	requireNoWebhookRecoverySecrets(t, public)
+
+	return instance
+}
+
+func readWebhookState(t *testing.T, runtime *terraformTestRuntime, checkPrivate func(string)) (webhookRecoveryInstance, string) {
+	t.Helper()
+
 	data, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
 	require.NoError(t, err)
-	requireNoWebhookRecoverySecrets(t, string(data))
 
 	var state struct {
 		Resources []struct {
@@ -223,12 +231,12 @@ func readWebhookRecoveryInstance(t *testing.T, runtime *terraformTestRuntime) we
 	}
 
 	for _, field := range private {
-		requireNoWebhookRecoverySecrets(t, string(field))
+		checkPrivate(string(field))
 	}
 
 	instance.verifiers = private["write_only_secret_hashes"]
 
-	return instance
+	return instance, string(data)
 }
 
 func newWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhookSecretRecoveryFixture) {
@@ -245,13 +253,8 @@ func newWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhookSec
 	return runtime, fixture
 }
 
-// Import supplies neither plaintext nor a verifier. Even supplying the remote bytes
-// must issue a real PUT, while an independently managed redacted sibling survives.
-func importWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhookSecretRecoveryFixture, webhookMutation) {
-	t.Helper()
-
-	runtime, fixture := newWebhookRecoveryFixture(t)
-	fixture.server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
+func (f *webhookSecretRecoveryFixture) seedImportedWebhook() {
+	f.server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
 		HttpBasicUsername: cm.NewOptNilString("user"), HttpBasicPassword: cm.NewOptNilString(webhookPriorPassword),
 		Headers: cm.WebhookDefinitionRequestHeaders{
@@ -259,6 +262,15 @@ func importWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhook
 			{Key: "X-Sibling", Secret: cm.NewOptBool(true), Value: cm.NewOptNilString(webhookSiblingHeader)},
 		},
 	})
+}
+
+// Import supplies neither plaintext nor a verifier. Even supplying the remote bytes
+// must issue a real PUT, while an independently managed redacted sibling survives.
+func importWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhookSecretRecoveryFixture, webhookMutation) {
+	t.Helper()
+
+	runtime, fixture := newWebhookRecoveryFixture(t)
+	fixture.seedImportedWebhook()
 	runtime.writeConfig(t, webhookRecoveryConfig(true, ""))
 	output, err := runWebhookRecoveryCLI(t, runtime, webhookPriorPassword, webhookPriorHeader, "import", "contentful_webhook.test", "space/imported")
 	require.NoError(t, err, output)

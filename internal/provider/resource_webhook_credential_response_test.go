@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -222,11 +223,18 @@ func TestAccWebhookResourceRejectsEchoOfOmittedHeaderValue(t *testing.T) {
 			testObservedWebhookResource(t, fixture, &observed, []resource.TestStep{
 				{Config: original},
 				{Config: withoutValue, PreConfig: func() {
+					var injected atomic.Bool
+
+					t.Cleanup(func() { require.True(t, injected.Load(), "expected a PUT response with headers to echo") })
 					webhookReplyFields(fixture, http.MethodPut, func(doc map[string]any) {
 						headers, ok := doc["headers"].([]any)
-						require.True(t, ok)
+						if !ok || len(headers) == 0 {
+							return
+						}
 
 						headers[0] = map[string]any{"key": "X-Managed", "secret": false, "value": webhookRotatedHeader}
+
+						injected.Store(true)
 					})
 				}, ExpectError: regexp.MustCompile("Unexpected webhook secret header in response")},
 				{Config: withoutValue, PreConfig: func() {

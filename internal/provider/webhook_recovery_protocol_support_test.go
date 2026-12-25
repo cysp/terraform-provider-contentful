@@ -11,7 +11,6 @@ import (
 	"sync"
 	"testing"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -205,16 +204,10 @@ func newSeededWebhookFixture(t *testing.T) *webhookSecretRecoveryFixture {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
-		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
-		HttpBasicUsername: cm.NewOptNilString("user"), HttpBasicPassword: cm.NewOptNilString(webhookPriorPassword),
-		Headers: cm.WebhookDefinitionRequestHeaders{
-			{Key: "X-Managed", Secret: cm.NewOptBool(true), Value: cm.NewOptNilString(webhookPriorHeader)},
-			{Key: "X-Sibling", Secret: cm.NewOptBool(true), Value: cm.NewOptNilString(webhookSiblingHeader)},
-		},
-	})
+	fixture := &webhookSecretRecoveryFixture{server: server}
+	fixture.seedImportedWebhook()
 
-	return &webhookSecretRecoveryFixture{server: server}
+	return fixture
 }
 
 func webhookRecoveryStep(configText, password, header string) resource.TestStep {
