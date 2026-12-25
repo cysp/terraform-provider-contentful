@@ -111,22 +111,17 @@ func TestWriteOnlySecretMissingIsNotCorrupt(t *testing.T) {
 	assert.False(t, matched)
 }
 
-func TestWriteOnlySecretCancellationPreservesPriorVerifier(t *testing.T) {
+func TestWriteOnlySecretCancellationReturnsNoReplacement(t *testing.T) {
 	t.Parallel()
 
-	writeOnlyTestPrivate := testJSON(writeOnlyTestHash)
-
-	private := &writeOnlyTestPrivateData{data: map[string][]byte{writeOnlySecretHashesPrivateKey: []byte(writeOnlyTestPrivate)}}
-	verifier, diags := readSigningSecretVerifier(t.Context(), private, types.StringNull())
-	require.Empty(t, diags)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	next, diags := prepareSecretVerifier(ctx, verifier.hash, rootWriteOnlySecretPath("value_wo"), types.StringNull(), types.StringValue(strings.Repeat("b", 64)), false)
-	require.True(t, diags.HasError())
+	next, diags := prepareSecretVerifier(ctx, secretVerifier(writeOnlyTestHash), rootWriteOnlySecretPath("value_wo"), types.StringNull(), types.StringValue(strings.Repeat("b", 64)), false)
+	require.Len(t, diags.Errors(), 1)
+	assert.Equal(t, "Write-only secret operation cancelled", diags.Errors()[0].Summary())
+	assert.Equal(t, context.Canceled.Error(), diags.Errors()[0].Detail())
 	assert.Empty(t, next)
-	assert.Equal(t, []byte(writeOnlyTestPrivate), private.data[writeOnlySecretHashesPrivateKey])
-	assert.Zero(t, private.writes)
 }
 
 //nolint:paralleltest // This test occupies the process-wide Argon2 slot.
@@ -135,11 +130,6 @@ func TestSigningSecretQueuedHashesRespectCancellation(t *testing.T) {
 	defer writeOnlySecretHashSlot.Release(1)
 
 	synctest.Test(t, func(t *testing.T) {
-		data := []byte(testJSON(writeOnlyTestHash))
-		private := &writeOnlyTestPrivateData{data: map[string][]byte{writeOnlySecretHashesPrivateKey: data}}
-		verifier, diags := readSigningSecretVerifier(t.Context(), private, types.StringNull())
-		require.Empty(t, diags)
-
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
@@ -150,10 +140,10 @@ func TestSigningSecretQueuedHashesRespectCancellation(t *testing.T) {
 		)
 
 		go func() {
-			matched, comparison = verifier.hash.matches(ctx, rootWriteOnlySecretPath("value_wo"), types.StringValue(strings.Repeat("a", 64)))
+			matched, comparison = secretVerifier(writeOnlyTestHash).matches(ctx, rootWriteOnlySecretPath("value_wo"), types.StringValue(strings.Repeat("a", 64)))
 		}()
 		go func() {
-			replacement, preparation = prepareSecretVerifier(ctx, verifier.hash, rootWriteOnlySecretPath("value_wo"), types.StringNull(), types.StringValue(strings.Repeat("b", 64)), false)
+			replacement, preparation = prepareSecretVerifier(ctx, secretVerifier(writeOnlyTestHash), rootWriteOnlySecretPath("value_wo"), types.StringNull(), types.StringValue(strings.Repeat("b", 64)), false)
 		}()
 
 		synctest.Wait()
@@ -169,7 +159,6 @@ func TestSigningSecretQueuedHashesRespectCancellation(t *testing.T) {
 		}
 
 		assert.Empty(t, replacement)
-		assert.Equal(t, data, private.data[writeOnlySecretHashesPrivateKey])
 	})
 }
 
