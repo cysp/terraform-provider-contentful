@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 type contentTypeOperation uint8
@@ -156,6 +159,23 @@ func (h *contentTypeActivationTestHandler) rawRequestHistory() []contentTypeRawR
 	}
 
 	return requests
+}
+
+func TestContentTypeRawRequestHistoryIsDetached(t *testing.T) {
+	t.Parallel()
+
+	handler := new(contentTypeActivationTestHandler)
+	handler.rawRequests = []contentTypeRawRequest{{VersionValues: []string{"3"}, Body: []byte("original")}}
+
+	first := handler.rawRequestHistory()
+	require.Len(t, first, 1)
+	first[0].VersionValues[0] = "4"
+	first[0].Body[0] = 'X'
+
+	second := handler.rawRequestHistory()
+	require.Len(t, second, 1)
+	require.Equal(t, []string{"3"}, second[0].VersionValues)
+	require.Equal(t, []byte("original"), second[0].Body)
 }
 
 func (h *contentTypeActivationTestHandler) eventCount(operation contentTypeOperation) int {
