@@ -41,12 +41,12 @@ func TestContentfulRateLimitDelayUsesResetAsLowerBoundWithoutMultiplication(t *t
 func TestContentfulRateLimitLinearJitterBackoffDoesNotMultiplyLargeReset(t *testing.T) {
 	t.Parallel()
 
+	header := http.Header{"Retry-After": []string{"9223372037"}}
+	header.Set("X-Contentful-Ratelimit-Reset", "900")
+
 	resp := &http.Response{
 		StatusCode: http.StatusTooManyRequests,
-		Header: http.Header{
-			"X-Contentful-RateLimit-Reset": []string{"900"},
-			"Retry-After":                  []string{"9223372037"},
-		},
+		Header:     header,
 	}
 
 	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 20, resp)
@@ -92,14 +92,15 @@ func TestContentfulRateLimitLinearJitterBackoffFallsBackForUnusableContentfulRes
 	}
 }
 
-func TestContentfulRateLimitLinearJitterBackoffAcceptsRatelimitHeaderCasingVariant(t *testing.T) {
+func TestContentfulRateLimitLinearJitterBackoffPrefersResetOverRetryAfter(t *testing.T) {
 	t.Parallel()
+
+	header := http.Header{"Retry-After": []string{"2"}}
+	header.Set("X-Contentful-Ratelimit-Reset", "1")
 
 	resp := &http.Response{
 		StatusCode: http.StatusTooManyRequests,
-		Header: http.Header{
-			"X-Contentful-Ratelimit-Reset": []string{"1"},
-		},
+		Header:     header,
 	}
 
 	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)

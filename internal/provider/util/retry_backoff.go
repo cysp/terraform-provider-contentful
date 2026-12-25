@@ -14,13 +14,11 @@ import (
 )
 
 const (
-	contentfulRateLimitResetHeader          = "X-Contentful-RateLimit-Reset"
-	contentfulRatelimitResetCanonicalHeader = "X-Contentful-Ratelimit-Reset"
-	rateLimitPostResetFloor                 = 100 * time.Millisecond
-	rateLimitContentionWindowBase           = 500 * time.Millisecond
-	rateLimitContentionWindowMultiplier     = 2
-	rateLimitContentionWindowMax            = 4 * time.Second
-	maxRateLimitResetSecondsForDuration     = int64(math.MaxInt64-rateLimitPostResetFloor-rateLimitContentionWindowMax) / int64(time.Second)
+	rateLimitPostResetFloor             = 100 * time.Millisecond
+	rateLimitContentionWindowBase       = 500 * time.Millisecond
+	rateLimitContentionWindowMultiplier = 2
+	rateLimitContentionWindowMax        = 4 * time.Second
+	maxRateLimitResetSecondsForDuration = int64(math.MaxInt64-rateLimitPostResetFloor-rateLimitContentionWindowMax) / int64(time.Second)
 )
 
 // ContentfulRateLimitLinearJitterBackoff treats Contentful's valid reset value
@@ -28,7 +26,8 @@ const (
 // full jitter for contention. Otherwise it uses Retry-After or linear jitter.
 func ContentfulRateLimitLinearJitterBackoff(minDelay, maxDelay time.Duration, attemptNum int, resp *http.Response) time.Duration {
 	if resp != nil && resp.StatusCode == http.StatusTooManyRequests {
-		if seconds, ok := parseContentfulRateLimitReset(resp.Header); ok && seconds <= maxRateLimitResetSecondsForDuration {
+		seconds, err := strconv.ParseInt(resp.Header.Get("X-Contentful-Ratelimit-Reset"), 10, 64)
+		if err == nil && seconds >= 0 && seconds <= maxRateLimitResetSecondsForDuration {
 			window := contentfulRateLimitContentionWindow(attemptNum)
 
 			return contentfulRateLimitDelay(seconds, contentfulRateLimitFullJitter(window))
@@ -53,38 +52,6 @@ func retryAfterExceedsDuration(value string) bool {
 
 	// ParseInt can report overflow before reaching a malformed suffix.
 	return errors.Is(err, strconv.ErrRange) && strings.TrimLeft(value, "0123456789") == ""
-}
-
-func parseContentfulRateLimitReset(headers http.Header) (int64, bool) {
-	if headers == nil {
-		return 0, false
-	}
-
-	reset := firstHeaderValue(headers, contentfulRatelimitResetCanonicalHeader, contentfulRateLimitResetHeader)
-	if reset == "" {
-		return 0, false
-	}
-
-	resetSeconds, err := strconv.ParseInt(reset, 10, 64)
-	if err != nil || resetSeconds < 0 {
-		return 0, false
-	}
-
-	return resetSeconds, true
-}
-
-func firstHeaderValue(headers http.Header, keys ...string) string {
-	for _, key := range keys {
-		if value := headers.Get(key); value != "" {
-			return value
-		}
-
-		if values, ok := headers[key]; ok && len(values) > 0 && values[0] != "" {
-			return values[0]
-		}
-	}
-
-	return ""
 }
 
 func contentfulRateLimitContentionWindow(attemptNum int) time.Duration {
