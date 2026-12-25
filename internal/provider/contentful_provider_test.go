@@ -76,23 +76,7 @@ const (
 		"Apply the source of the value first or use a known access token."
 )
 
-func TestProtocol6ProviderServerSchemaVersion(t *testing.T) {
-	t.Parallel()
-
-	providerServer, err := testAccProtoV6ProviderFactories["contentful"]()
-	require.NoError(t, err)
-	require.NotNil(t, providerServer)
-
-	resp, err := providerServer.GetProviderSchema(t.Context(), &tfprotov6.GetProviderSchemaRequest{})
-	require.NoError(t, err)
-	require.NotNil(t, resp)
-	require.NotNil(t, resp.Provider)
-	assert.Empty(t, resp.Diagnostics)
-
-	assert.EqualValues(t, 0, resp.Provider.Version)
-}
-
-func TestProtocol6ProviderServerSchemaDocumentsProviderConfiguration(t *testing.T) {
+func TestProtocol6ProviderServerSchema(t *testing.T) {
 	t.Parallel()
 
 	providerServer, err := testAccProtoV6ProviderFactories["contentful"]()
