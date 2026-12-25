@@ -28,25 +28,17 @@ func (s rateLimitState) writeHeaders(header http.Header) {
 
 type secondRateLimiter struct {
 	limit int
-	now   func() time.Time
 
 	mu           sync.Mutex
 	windowSecond int64
 	usedInWindow int
 }
 
-func newSecondRateLimiter(limit int, now func() time.Time) *secondRateLimiter {
-	return &secondRateLimiter{
-		limit: limit,
-		now:   now,
-	}
-}
-
 func (l *secondRateLimiter) currentRateLimitState() rateLimitState {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	currentSecond := l.now().Unix()
+	currentSecond := time.Now().Unix()
 	if currentSecond != l.windowSecond {
 		l.windowSecond = currentSecond
 		l.usedInWindow = 0

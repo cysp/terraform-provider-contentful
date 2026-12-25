@@ -40,7 +40,7 @@ func NewContentfulManagementServer(opts ...ServerOption) (*Server, error) {
 	return &Server{
 		server:      server,
 		h:           handler,
-		rateLimiter: newSecondRateLimiter(cfg.rateLimitPerSecond, cfg.rateLimitNow),
+		rateLimiter: &secondRateLimiter{limit: cfg.rateLimitPerSecond},
 	}, nil
 }
 
