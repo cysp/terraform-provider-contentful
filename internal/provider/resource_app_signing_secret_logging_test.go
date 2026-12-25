@@ -214,11 +214,8 @@ func TestAppSigningSecretLifecycleErrorOutputRedactsValues(t *testing.T) {
 
 			require.True(t, diagnostics.HasError())
 
-			if test.message != "" {
-				assertAppSigningSecretOperationLogs(t, logOutput.Bytes(), test.message)
-				assert.Contains(t, logOutput.String(), "***", "the actual logged error must be masked")
-			}
-
+			assertAppSigningSecretOperationLogs(t, logOutput.Bytes(), test.message)
+			assert.Contains(t, logOutput.String(), "***", "the actual logged error must be masked")
 			assertAppSigningSecretRuntimeOutputExcludes(t, logOutput.String(), []diag.Diagnostics{diagnostics}, value, priorSecret)
 		})
 	}

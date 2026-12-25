@@ -33,7 +33,6 @@ import (
 var (
 	errUnexpectedExtensionResponse = errors.New("unexpected extension response")
 	errExtensionSourceMismatch     = errors.New("extension source mismatch")
-	errResolvedSrcdocOmitted       = errors.New("resolved srcdoc was omitted from Contentful request")
 	errMissingExtensionPut         = errors.New("no extension PUT request was recorded")
 )
 
@@ -514,32 +513,15 @@ resource "contentful_extension" "test" {
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("contentful_extension.test", tfjsonpath.New("extension").AtMapKey("srcdoc"), knownvalue.StringExact(resolvedSrcdoc)),
 				},
-				Check: func(*terraform.State) error {
-					response, err := server.Handler().GetExtension(t.Context(), cm.GetExtensionParams{
-						SpaceID:       "space",
-						EnvironmentID: "environment",
-						ExtensionID:   "resolved-dependency",
-					})
-					if err != nil {
-						return fmt.Errorf("get extension from mock Contentful: %w", err)
-					}
-
-					extension, ok := response.(*cm.Extension)
-					if !ok {
-						return fmt.Errorf("%w: %T", errUnexpectedExtensionResponse, response)
-					}
-
-					actual, ok := extension.Extension.Srcdoc.Get()
-					if !ok {
-						return errResolvedSrcdocOmitted
-					}
-
-					if actual != resolvedSrcdoc {
-						return fmt.Errorf("%w: Contentful received srcdoc %q, want %q", errExtensionSourceMismatch, actual, resolvedSrcdoc)
-					}
-
-					return nil
-				},
+				Check: testContentfulExtensionSources(
+					t.Context(),
+					server.Handler().GetExtension,
+					"space",
+					"environment",
+					"resolved-dependency",
+					cm.OptString{},
+					cm.NewOptString(resolvedSrcdoc),
+				),
 			},
 		},
 	})
