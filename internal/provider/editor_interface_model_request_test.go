@@ -278,221 +278,94 @@ func TestEditorInterfaceLayoutItemRequiresExactlyOneAlternative(t *testing.T) {
 	}
 }
 
-func TestEditorInterfaceTopLevelGroupRejectsInvalidValues(t *testing.T) {
-	t.Parallel()
-
-	valuePath := path.Root("editor_layout").AtListIndex(0).AtName("group")
-
-	tests := map[string]struct {
-		value        EditorInterfaceEditorLayoutItemGroupValue
-		expectedPath string
-	}{
-		"group ID": {
-			value: EditorInterfaceEditorLayoutItemGroupValue{
-				GroupID: types.StringUnknown(),
-				Name:    types.StringValue("Group"),
-				Items:   NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{}),
-			},
-			expectedPath: "editor_layout[0].group.group_id",
-		},
-		"name": {
-			value: EditorInterfaceEditorLayoutItemGroupValue{
-				GroupID: types.StringValue("group"),
-				Name:    types.StringNull(),
-				Items:   NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]{}),
-			},
-			expectedPath: "editor_layout[0].group.name",
-		},
-		"items": {
-			value: EditorInterfaceEditorLayoutItemGroupValue{
-				GroupID: types.StringValue("group"),
-				Name:    types.StringValue("Group"),
-				Items:   NewTypedListNull[TypedObject[EditorInterfaceEditorLayoutItemGroupItemValue]](),
-			},
-			expectedPath: "editor_layout[0].group.items",
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, diags := test.value.ToEditorInterfaceEditorLayoutItem(t.Context(), valuePath)
-
-			assert.Zero(t, actual)
-			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, diags))
-		})
-	}
-}
-
-func TestEditorInterfaceRequestProjectsValues(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-
-	controlValue1 := NewTypedObject(EditorInterfaceControlValue{
-		FieldID:         types.StringValue("field_id"),
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(testJSON(map[string]any{"foo": "bar"})),
-	})
-
-	controls := NewTypedList([]TypedObject[EditorInterfaceControlValue]{
-		controlValue1,
-	})
-
-	sidebarValue1 := NewTypedObject(EditorInterfaceWidgetValue{
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(testJSON(map[string]any{"foo": "bar"})),
-		Disabled:        types.BoolNull(),
-	})
-
-	sidebar := NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
-		sidebarValue1,
-	})
-
-	model := EditorInterfaceModel{
-		SpaceID:       types.StringValue("space_id"),
-		EnvironmentID: types.StringValue("environment_id"),
-		ContentTypeID: types.StringValue("content_type_id"),
-
-		Controls: controls,
-		Sidebar:  sidebar,
-	}
-
-	req, diags := model.ToEditorInterfaceData(ctx)
-
-	assert.Empty(t, diags)
-
-	assert.Equal(t, cm.EditorInterfaceData{
-		Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{
-			{
-				FieldId:         "field_id",
-				WidgetNamespace: cm.NewOptString("widget_namespace"),
-				WidgetId:        cm.NewOptString("widget_id"),
-				Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
-			},
-		}),
-		Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{
-			{
-				WidgetNamespace: "widget_namespace",
-				WidgetId:        "widget_id",
-				Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
-			},
-		}),
-	}, req)
-}
-
 func TestEditorInterfaceRequestPreservesOpaqueSettings(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-
-	controlValue1 := NewTypedObject(EditorInterfaceControlValue{
-		FieldID:         types.StringValue("field_id"),
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedNull(),
-	})
-
-	controlValue2 := NewTypedObject(EditorInterfaceControlValue{
-		FieldID:         types.StringValue("field_id"),
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
-	})
-
-	controlValue3 := NewTypedObject(EditorInterfaceControlValue{
-		FieldID:         types.StringValue("field_id"),
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(testJSON(map[string]any{"foo": "bar"})),
-	})
-
-	controls := NewTypedList([]TypedObject[EditorInterfaceControlValue]{
-		controlValue1,
-		controlValue2,
-		controlValue3,
-	})
-
-	sidebarValue1 := NewTypedObject(EditorInterfaceWidgetValue{
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedNull(),
-		Disabled:        types.BoolNull(),
-	})
-
-	sidebarValue2 := NewTypedObject(EditorInterfaceWidgetValue{
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
-		Disabled:        types.BoolNull(),
-	})
-
-	sidebarValue3 := NewTypedObject(EditorInterfaceWidgetValue{
-		WidgetNamespace: types.StringValue("widget_namespace"),
-		WidgetID:        types.StringValue("widget_id"),
-		Settings:        jsontypes.NewNormalizedValue(testJSON(map[string]any{"foo": "bar"})),
-		Disabled:        types.BoolNull(),
-	})
-
-	sidebar := NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{
-		sidebarValue1,
-		sidebarValue2,
-		sidebarValue3,
-	})
-
-	model := EditorInterfaceModel{
-		SpaceID:       types.StringValue("space_id"),
-		EnvironmentID: types.StringValue("environment_id"),
-		ContentTypeID: types.StringValue("content_type_id"),
-
-		Controls: controls,
-		Sidebar:  sidebar,
+	control := func(settings jsontypes.Normalized) TypedObject[EditorInterfaceControlValue] {
+		return NewTypedObject(EditorInterfaceControlValue{
+			FieldID:         types.StringValue("field"),
+			WidgetNamespace: types.StringValue("builtin"),
+			WidgetID:        types.StringValue("singleLine"),
+			Settings:        settings,
+		})
+	}
+	sidebar := func(settings jsontypes.Normalized) TypedObject[EditorInterfaceWidgetValue] {
+		return NewTypedObject(EditorInterfaceWidgetValue{
+			WidgetNamespace: types.StringValue("extension"),
+			WidgetID:        types.StringValue("sidebar"),
+			Settings:        settings,
+			Disabled:        types.BoolNull(),
+		})
 	}
 
-	req, diags := model.ToEditorInterfaceData(ctx)
+	simple := jsontypes.NewNormalizedValue(testJSON(map[string]any{"foo": "bar"}))
+	wantControl := cm.EditorInterfaceControlsItem{
+		FieldId:         "field",
+		WidgetNamespace: cm.NewOptString("builtin"),
+		WidgetId:        cm.NewOptString("singleLine"),
+		Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
+	}
+	wantSidebar := cm.EditorInterfaceWidget{
+		WidgetNamespace: "extension",
+		WidgetId:        "sidebar",
+		Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
+	}
 
-	assert.Equal(t, cm.EditorInterfaceData{
-		Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{
-			{
-				FieldId:         "field_id",
-				WidgetNamespace: cm.NewOptString("widget_namespace"),
-				WidgetId:        cm.NewOptString("widget_id"),
-			},
-			{
-				FieldId:         "field_id",
-				WidgetNamespace: cm.NewOptString("widget_namespace"),
-				WidgetId:        cm.NewOptString("widget_id"),
-				Settings:        []byte(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
-			},
-			{
-				FieldId:         "field_id",
-				WidgetNamespace: cm.NewOptString("widget_namespace"),
-				WidgetId:        cm.NewOptString("widget_id"),
-				Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
-			},
-		}),
-		Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{
-			{
-				WidgetNamespace: "widget_namespace",
-				WidgetId:        "widget_id",
-			},
-			{
-				WidgetNamespace: "widget_namespace",
-				WidgetId:        "widget_id",
-				Settings:        []byte(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
-			},
-			{
-				WidgetNamespace: "widget_namespace",
-				WidgetId:        "widget_id",
-				Settings:        []byte(testJSON(map[string]any{"foo": "bar"})),
-			},
-		}),
-	}, req)
+	t.Run("single element", func(t *testing.T) {
+		t.Parallel()
 
-	assert.Empty(t, diags)
+		model := EditorInterfaceModel{
+			SpaceID:       types.StringValue("space"),
+			EnvironmentID: types.StringValue("environment"),
+			ContentTypeID: types.StringValue("article"),
+			Controls:      NewTypedList([]TypedObject[EditorInterfaceControlValue]{control(simple)}),
+			Sidebar:       NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{sidebar(simple)}),
+		}
+
+		req, diags := model.ToEditorInterfaceData(t.Context())
+
+		assert.Empty(t, diags)
+		assert.Equal(t, cm.EditorInterfaceData{
+			Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{wantControl}),
+			Sidebar:  cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{wantSidebar}),
+		}, req)
+	})
+
+	t.Run("mixed settings", func(t *testing.T) {
+		t.Parallel()
+
+		absent := jsontypes.NewNormalizedNull()
+		opaque := jsontypes.NewNormalizedValue(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`)
+		model := EditorInterfaceModel{
+			Controls: NewTypedList([]TypedObject[EditorInterfaceControlValue]{control(absent), control(opaque), control(simple)}),
+			Sidebar:  NewTypedList([]TypedObject[EditorInterfaceWidgetValue]{sidebar(absent), sidebar(opaque), sidebar(simple)}),
+		}
+
+		req, diags := model.ToEditorInterfaceData(t.Context())
+
+		assert.Empty(t, diags)
+		assert.Equal(t, cm.EditorInterfaceData{
+			Controls: cm.NewOptNilEditorInterfaceControlsItemArray([]cm.EditorInterfaceControlsItem{
+				{FieldId: "field", WidgetNamespace: cm.NewOptString("builtin"), WidgetId: cm.NewOptString("singleLine")},
+				{
+					FieldId:         "field",
+					WidgetNamespace: cm.NewOptString("builtin"),
+					WidgetId:        cm.NewOptString("singleLine"),
+					Settings:        []byte(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
+				},
+				wantControl,
+			}),
+			Sidebar: cm.NewOptNilEditorInterfaceWidgetArray([]cm.EditorInterfaceWidget{
+				{WidgetNamespace: "extension", WidgetId: "sidebar"},
+				{
+					WidgetNamespace: "extension",
+					WidgetId:        "sidebar",
+					Settings:        []byte(`{"futureSetting":{"value":9007199254740993,"enabled":false}}`),
+				},
+				wantSidebar,
+			}),
+		}, req)
+	})
 }
 
 func TestEditorInterfaceRequestPreservesOptionalListStates(t *testing.T) {
@@ -809,6 +682,15 @@ func TestEditorInterfaceEditorLayoutRejectsUnresolvedNestedValues(t *testing.T) 
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
+
+			if group, known := test.item.Group.GetValue(); known {
+				groupPath := path.Root("editor_layout").AtListIndex(0).AtName("group")
+				child, groupDiags := group.ToEditorInterfaceEditorLayoutItem(t.Context(), groupPath)
+
+				assert.Zero(t, child)
+				require.True(t, groupDiags.HasError())
+				assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, groupDiags))
+			}
 
 			model := newNullEditorInterfaceModel()
 			model.EditorLayout = NewTypedList([]TypedObject[EditorInterfaceEditorLayoutItemValue]{NewTypedObject(test.item)})

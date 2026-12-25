@@ -17,22 +17,29 @@ func TestContentfulContentTypeCounterUnknown(t *testing.T) {
 	assert.Equal(t, 0, counter.Get("non-existent", "non-existent", "non-existent"))
 }
 
-func TestContentfulContentTypeCounterSingleThreaded(t *testing.T) {
+func TestContentfulContentTypeCounterIsolatesActivations(t *testing.T) {
 	t.Parallel()
 
 	counter := ContentfulContentTypeCounter{}
-	contentTypeID := "test-id"
+	counter.Increment("space-a", "environment-a", "article")
+	assert.Equal(t, 1, counter.Get("space-a", "environment-a", "article"))
 
-	counter.Increment("spaceID", "environmentID", contentTypeID)
+	counter.Increment("space-a", "environment-b", "article")
+	counter.Increment("space-a", "environment-a", "article")
 
-	assert.Equal(t, 1, counter.Get("spaceID", "environmentID", contentTypeID))
+	assert.Equal(t, 2, counter.Get("space-a", "environment-a", "article"))
+	assert.Equal(t, 1, counter.Get("space-a", "environment-b", "article"))
+	assert.Zero(t, counter.Get("space-b", "environment-a", "article"))
+	assert.Zero(t, counter.Get("space-a", "environment-a", "author"))
 
-	counter.Increment("spaceID", "environmentID", contentTypeID)
-	assert.Equal(t, 2, counter.Get("spaceID", "environmentID", contentTypeID))
+	counter.Increment("space-b", "environment-a", "article")
+	counter.Increment("space-a", "environment-a", "author")
+	counter.Reset("space-a", "environment-a", "article")
 
-	counter.Reset("spaceID", "environmentID", contentTypeID)
-
-	assert.Equal(t, 0, counter.Get("spaceID", "environmentID", contentTypeID))
+	assert.Zero(t, counter.Get("space-a", "environment-a", "article"))
+	assert.Equal(t, 1, counter.Get("space-a", "environment-b", "article"))
+	assert.Equal(t, 1, counter.Get("space-b", "environment-a", "article"))
+	assert.Equal(t, 1, counter.Get("space-a", "environment-a", "author"))
 }
 
 func TestContentfulContentTypeCounterConcurrent(t *testing.T) {
