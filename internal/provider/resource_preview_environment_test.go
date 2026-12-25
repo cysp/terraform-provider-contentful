@@ -3,6 +3,7 @@ package provider_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -82,48 +83,109 @@ func registerLivePreviewEnvironmentCleanup(t *testing.T, ids *[]string) {
 			return
 		}
 
-		client := livePreviewEnvironmentClient(t)
-
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), time.Minute)
-		defer cancel()
-
-		seen := make(map[string]struct{}, len(*ids))
-		for _, previewEnvironmentID := range *ids {
-			if _, ok := seen[previewEnvironmentID]; ok {
-				continue
-			}
-
-			seen[previewEnvironmentID] = struct{}{}
-
-			deleteResponse, err := client.DeletePreviewEnvironment(ctx, cm.DeletePreviewEnvironmentParams{
-				SpaceID:              "0p38pssr0fi3",
-				PreviewEnvironmentID: previewEnvironmentID,
-			})
-			require.NoError(t, err)
-
-			if _, ok := deleteResponse.(*cm.NoContent); !ok {
-				statusResponse, statusOK := deleteResponse.(cm.StatusCodeResponse)
-				require.True(t, statusOK && statusResponse.GetStatusCode() == http.StatusNotFound, "unexpected cleanup delete response: %T", deleteResponse)
-			}
-
-			waitForPreviewEnvironmentDeletion(ctx, t, client, "0p38pssr0fi3", previewEnvironmentID)
-		}
+		err := cleanupPreviewEnvironments(context.WithoutCancel(t.Context()), livePreviewEnvironmentClient(t), *ids)
+		require.NoError(t, err)
 	})
 }
 
-func waitForPreviewEnvironmentDeletion(ctx context.Context, t *testing.T, client *cm.Client, spaceID, previewEnvironmentID string) {
-	t.Helper()
+var (
+	errEmptyPreviewEnvironmentID = errors.New("empty preview environment ID during cleanup")
+	errPreviewEnvironmentDelete  = errors.New("unexpected preview environment cleanup DELETE result")
+)
 
-	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+func cleanupPreviewEnvironments(ctx context.Context, client *cm.Client, ids []string) error {
+	var failures error
+
+	seen := make(map[string]struct{}, len(ids))
+	for _, previewEnvironmentID := range ids {
+		if _, ok := seen[previewEnvironmentID]; ok {
+			continue
+		}
+
+		seen[previewEnvironmentID] = struct{}{}
+
+		if previewEnvironmentID == "" {
+			failures = errors.Join(failures, errEmptyPreviewEnvironmentID)
+
+			continue
+		}
+
+		// A failed deletion must not consume another platform's cleanup budget.
+		attempt, cancel := context.WithTimeout(ctx, time.Minute)
+		err := cleanupPreviewEnvironment(attempt, client, previewEnvironmentID)
+
+		cancel()
+
+		if err != nil {
+			failures = errors.Join(failures, fmt.Errorf("cleanup of content preview platform %q: %w", previewEnvironmentID, err))
+		}
+	}
+
+	return failures
+}
+
+func cleanupPreviewEnvironment(ctx context.Context, client *cm.Client, previewEnvironmentID string) error {
+	const spaceID = "0p38pssr0fi3"
+
+	response, err := client.DeletePreviewEnvironment(ctx, cm.DeletePreviewEnvironmentParams{
+		SpaceID:              spaceID,
+		PreviewEnvironmentID: previewEnvironmentID,
+	})
+	if err != nil {
+		return fmt.Errorf("%w: %T", errPreviewEnvironmentDelete, err)
+	}
+
+	if _, deleted := response.(*cm.NoContent); !deleted {
+		status, ok := response.(cm.StatusCodeResponse)
+		if !ok || status.GetStatusCode() != http.StatusNotFound {
+			return fmt.Errorf("%w: %s", errPreviewEnvironmentDelete, previewEnvironmentResult(response))
+		}
+	}
+
+	return waitForPreviewEnvironmentDeletion(ctx, client, spaceID, previewEnvironmentID)
+}
+
+func previewEnvironmentResult(response any) string {
+	switch result := response.(type) {
+	case cm.StatusCodeResponse:
+		return fmt.Sprintf("HTTP %d (%T)", result.GetStatusCode(), result)
+	case *cm.PreviewEnvironment:
+		return "HTTP 200 (PreviewEnvironment)"
+	case *cm.ApplicationJSONError:
+		return "HTTP 401 (ApplicationJSONError)"
+	default:
+		return fmt.Sprintf("%T", response)
+	}
+}
+
+func waitForPreviewEnvironmentDeletion(ctx context.Context, client *cm.Client, spaceID, previewEnvironmentID string) error {
+	last := "no completed request"
+
+	for {
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for HTTP 404 (last GET: %s): %w", last, ctx.Err())
+		case <-time.After(time.Second):
+		}
+
 		response, err := client.GetPreviewEnvironment(ctx, cm.GetPreviewEnvironmentParams{
 			SpaceID:              spaceID,
 			PreviewEnvironmentID: previewEnvironmentID,
 		})
-		assert.NoError(collect, err)
+		if err != nil {
+			if ctx.Err() == nil {
+				last = fmt.Sprintf("request failed (%T)", err)
+			}
 
-		statusResponse, ok := response.(cm.StatusCodeResponse)
-		assert.True(collect, ok && statusResponse.GetStatusCode() == http.StatusNotFound)
-	}, time.Minute, time.Second, "content preview platform %q still exists after deletion", previewEnvironmentID)
+			continue
+		}
+
+		if status, ok := response.(cm.StatusCodeResponse); ok && status.GetStatusCode() == http.StatusNotFound {
+			return nil
+		}
+
+		last = previewEnvironmentResult(response)
+	}
 }
 
 //nolint:paralleltest
@@ -347,8 +409,6 @@ func TestAccPreviewEnvironmentResourceOutOfBandDeletionRecreates(t *testing.T) {
 	resourceName := "acctest_preview_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
 	testConfig := previewEnvironmentResourceConfig(resourceName, "", "page")
 
-	var previewEnvironmentID string
-
 	var cleanupIDs []string
 	registerLivePreviewEnvironmentCleanup(t, &cleanupIDs)
 
@@ -356,22 +416,13 @@ func TestAccPreviewEnvironmentResourceOutOfBandDeletionRecreates(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testConfig,
-				Check: resource.ComposeTestCheckFunc(
-					capturePreviewEnvironmentID(&cleanupIDs),
-					resource.TestCheckResourceAttrWith(
-						"contentful_preview_environment.test",
-						"preview_environment_id",
-						func(value string) error {
-							previewEnvironmentID = value
-
-							return nil
-						},
-					),
-				),
+				Check:  capturePreviewEnvironmentID(&cleanupIDs),
 			},
 			{
 				PreConfig: func() {
-					deletePreviewEnvironmentOutOfBand(t, server, "0p38pssr0fi3", previewEnvironmentID)
+					require.Len(t, cleanupIDs, 1)
+					require.NotEmpty(t, cleanupIDs[0])
+					deletePreviewEnvironmentOutOfBand(t, server, "0p38pssr0fi3", cleanupIDs[0])
 				},
 				Config: testConfig,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -408,7 +459,7 @@ func TestAccPreviewEnvironmentResourceStaleVersionConflict(t *testing.T) {
 						}),
 					},
 				},
-				ExpectError: regexp.MustCompile("Failed to update content preview platform"),
+				ExpectError: regexp.MustCompile(`(?s)Failed to update content preview platform.*Error: Conflict\b`),
 			},
 		},
 	})
@@ -436,7 +487,7 @@ func deletePreviewEnvironmentOutOfBand(t *testing.T, server *cmt.Server, spaceID
 	_, ok := response.(*cm.NoContent)
 	require.True(t, ok, "unexpected out-of-band delete response: %T", response)
 
-	waitForPreviewEnvironmentDeletion(ctx, t, client, spaceID, previewEnvironmentID)
+	require.NoError(t, waitForPreviewEnvironmentDeletion(ctx, client, spaceID, previewEnvironmentID), "out-of-band deletion of content preview platform %q", previewEnvironmentID)
 }
 
 func incrementPreviewEnvironmentVersionOutOfBand(ctx context.Context, t *testing.T, server *cmt.Server, spaceID, previewEnvironmentID string) {
@@ -458,20 +509,10 @@ func incrementPreviewEnvironmentVersionOutOfBand(ctx context.Context, t *testing
 	previewEnvironment, ok := getResponse.(*cm.PreviewEnvironment)
 	require.True(t, ok, "unexpected out-of-band read response: %T", getResponse)
 
-	configurations := make([]cm.PreviewEnvironmentConfigurationData, 0, len(previewEnvironment.Configurations))
-	for _, configuration := range previewEnvironment.Configurations {
-		configurations = append(configurations, cm.PreviewEnvironmentConfigurationData{
-			URL:        configuration.URL,
-			EntityType: configuration.EntityType.Or("ContentType"),
-			EntityId:   configuration.EntityId.Or(configuration.ContentType.Or("")),
-			Enabled:    configuration.Enabled,
-		})
-	}
-
 	updateResponse, err := client.PutPreviewEnvironment(ctx, &cm.PreviewEnvironmentData{
 		Name:           previewEnvironment.Name + " out-of-band",
 		Description:    previewEnvironment.Description,
-		Configurations: configurations,
+		Configurations: []cm.PreviewEnvironmentConfigurationData{},
 	}, cm.PutPreviewEnvironmentParams{
 		SpaceID:              spaceID,
 		PreviewEnvironmentID: previewEnvironmentID,
@@ -479,8 +520,9 @@ func incrementPreviewEnvironmentVersionOutOfBand(ctx context.Context, t *testing
 	})
 	require.NoError(t, err)
 
-	_, ok = updateResponse.(*cm.PreviewEnvironment)
+	updated, ok := updateResponse.(*cm.PreviewEnvironment)
 	require.True(t, ok, "unexpected out-of-band update response: %T", updateResponse)
+	require.Greater(t, updated.Sys.Version, previewEnvironment.Sys.Version)
 }
 
 func livePreviewEnvironmentClient(t *testing.T) *cm.Client {
