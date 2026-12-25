@@ -3,14 +3,12 @@ package provider_test
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"strconv"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
-	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -89,24 +87,7 @@ func TestPreviewEnvironmentMutationConsistencyErrorCheckpointsResponseStateIdent
 				response["name"] = "Returned"
 			})
 
-			testServer := httptest.NewServer(adapter)
-			t.Cleanup(testServer.Close)
-
-			providerServer, err := makeTestAccProtoV6ProviderFactories(
-				WithContentfulURL(testServer.URL),
-				WithAccessToken(cmt.ValidAccessToken),
-			)["contentful"]()
-			require.NoError(t, err)
-
-			providerConfig, err := providerConfigDynamicValue(map[string]any{
-				"url":          testServer.URL,
-				"access_token": cmt.ValidAccessToken,
-			})
-			require.NoError(t, err)
-			configureResponse, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{Config: &providerConfig})
-			require.NoError(t, err)
-			require.Empty(t, configureResponse.Diagnostics)
-
+			providerServer := configuredProtocolServer(t, adapter)
 			resourceSchema := PreviewEnvironmentResourceSchema(t.Context())
 			plannedState := resourceModelDynamicValue(t, resourceSchema, test.plan)
 			configValue := resourceModelDynamicValue(t, resourceSchema, test.config)
@@ -125,6 +106,7 @@ func TestPreviewEnvironmentMutationConsistencyErrorCheckpointsResponseStateIdent
 			})
 			require.NoError(t, err)
 			require.Len(t, applyResponse.Diagnostics, 1)
+			assert.Equal(t, tfprotov6.DiagnosticSeverityError, applyResponse.Diagnostics[0].Severity)
 			assert.Equal(t, "Contentful returned a different content preview platform name", applyResponse.Diagnostics[0].Summary)
 
 			require.NotNil(t, applyResponse.NewState)
@@ -140,9 +122,10 @@ func TestPreviewEnvironmentMutationConsistencyErrorCheckpointsResponseStateIdent
 				assert.Equal(t, types.StringValue(test.expectedID), state.PreviewEnvironmentID)
 			}
 
-			identity := previewEnvironmentIdentityFromApplyResponse(t, applyResponse)
-			assert.Equal(t, state.SpaceID, identity.SpaceID)
-			assert.Equal(t, state.PreviewEnvironmentID, identity.PreviewEnvironmentID)
+			assertProtocolIdentity(t, applyResponse.NewIdentity, map[string]string{
+				"space_id":               "space",
+				"preview_environment_id": state.PreviewEnvironmentID.ValueString(),
+			})
 			assertPreviewEnvironmentPrivateVersion(t, applyResponse.Private, test.expectedVersion)
 		})
 	}
@@ -173,32 +156,6 @@ func previewEnvironmentModelFromDynamicValue(t *testing.T, dynamicValue tfprotov
 	var model PreviewEnvironmentModel
 
 	diagnostics := state.Get(ctx, &model)
-	require.False(t, diagnostics.HasError(), diagnostics.Errors())
-
-	return model
-}
-
-func previewEnvironmentIdentityFromApplyResponse(
-	t *testing.T,
-	response *tfprotov6.ApplyResourceChangeResponse,
-) PreviewEnvironmentIdentityModel {
-	t.Helper()
-	require.NotNil(t, response.NewIdentity)
-	require.NotNil(t, response.NewIdentity.IdentityData)
-
-	ctx := t.Context()
-	identitySchema := identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-		"space_id":               identityschema.StringAttribute{RequiredForImport: true},
-		"preview_environment_id": identityschema.StringAttribute{RequiredForImport: true},
-	}}
-	terraformValue, err := response.NewIdentity.IdentityData.Unmarshal(identitySchema.Type().TerraformType(ctx))
-	require.NoError(t, err)
-
-	identity := tfsdk.ResourceIdentity{Raw: terraformValue, Schema: identitySchema}
-
-	var model PreviewEnvironmentIdentityModel
-
-	diagnostics := identity.Get(ctx, &model)
 	require.False(t, diagnostics.HasError(), diagnostics.Errors())
 
 	return model
