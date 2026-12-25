@@ -23,7 +23,7 @@ import (
 
 var (
 	errEntryPublishResponseSysObject = errors.New("publish response sys is not an object")
-	errEntryPublishResponseFields    = errors.New("publish response omitted fields")
+	errEntryResponseFields           = errors.New("entry response requires a fields object")
 	errUnexpectedEntryResponseType   = errors.New("unexpected entry response type")
 )
 
@@ -269,14 +269,15 @@ func (h *entryCommittedPublishFailureAdapter) ServeHTTP(responseWriter http.Resp
 	h.delegate.ServeHTTP(responseWriter, request)
 }
 
-type entryAdditionalUpdateFieldAdapter struct {
+type entryAdditionalFieldAdapter struct {
+	path      string
 	delegate  http.Handler
 	shot      entryOneShot
 	errorSink *entryFixtureErrorSink
 }
 
-func (h *entryAdditionalUpdateFieldAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method != http.MethodPut || !strings.HasSuffix(request.URL.Path, "/entries/entry") || !h.shot.take() {
+func (h *entryAdditionalFieldAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
+	if request.Method != http.MethodPut || request.URL.Path != h.path || !h.shot.take() {
 		h.delegate.ServeHTTP(responseWriter, request)
 
 		return
@@ -298,6 +299,10 @@ func (h *entryAdditionalUpdateFieldAdapter) ServeHTTP(responseWriter http.Respon
 	var responseFields map[string]json.RawMessage
 
 	err = json.Unmarshal(responsePayload["fields"], &responseFields)
+	if err == nil && responseFields == nil {
+		err = errEntryResponseFields
+	}
+
 	if err != nil {
 		h.errorSink.record(err)
 		replayEntryAdapterResponse(responseWriter, recorder, h.errorSink)
@@ -395,14 +400,6 @@ type entryVersionObservation struct {
 	draftVersion     int
 	publishedVersion int
 	responseVersion  int
-}
-
-// entryAdditionalPublishFieldAdapter injects one response-only field into one
-// otherwise successful publication response.
-type entryAdditionalPublishFieldAdapter struct {
-	delegate  http.Handler
-	shot      entryOneShot
-	errorSink *entryFixtureErrorSink
 }
 
 // entryReorderedMetadataReadAdapter is a named adversarial CMA mode based on a
@@ -643,41 +640,6 @@ func (h *entryVersionOffsetAdapter) snapshotObservation() entryVersionObservatio
 	return h.observation
 }
 
-func (h *entryAdditionalPublishFieldAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method != http.MethodPut || !strings.HasSuffix(request.URL.Path, "/entries/entry/published") || !h.shot.take() {
-		h.delegate.ServeHTTP(responseWriter, request)
-
-		return
-	}
-
-	recorder := httptest.NewRecorder()
-	h.delegate.ServeHTTP(recorder, request)
-
-	var entry cm.Entry
-
-	err := json.Unmarshal(recorder.Body.Bytes(), &entry)
-	if err != nil {
-		h.errorSink.record(err)
-		replayEntryAdapterResponse(responseWriter, recorder, h.errorSink)
-
-		return
-	}
-
-	responseFields, ok := entry.Fields.Get()
-	if !ok {
-		h.errorSink.record(errEntryPublishResponseFields)
-		replayEntryAdapterResponse(responseWriter, recorder, h.errorSink)
-
-		return
-	}
-
-	fields := maps.Clone(responseFields)
-	fields["response-only"] = jx.Raw(testJSON(map[string]any{"en-US": "unexpected"}))
-	entry.Fields = cm.NewOptEntryFields(fields)
-
-	writeEntryAdapterResponse(responseWriter, recorder, &entry, h.errorSink)
-}
-
 func writeEntryAdapterResponse(
 	responseWriter http.ResponseWriter,
 	recorder *httptest.ResponseRecorder,
@@ -753,4 +715,37 @@ func TestEntryFaultAdapterReportsFixtureErrorOutsideHandlerGoroutine(t *testing.
 	t.Cleanup(func() { require.NoError(t, response.Body.Close()) })
 	require.Equal(t, http.StatusOK, response.StatusCode)
 	require.Error(t, recorder.handlerError())
+}
+
+func TestEntryAdditionalFieldAdapterReplaysInvalidFields(t *testing.T) {
+	t.Parallel()
+
+	for name, body := range map[string]string{
+		"missing":    testJSON(map[string]any{}),
+		"null":       testJSON(map[string]any{"fields": nil}),
+		"wrong type": testJSON(map[string]any{"fields": []any{}}),
+		"malformed":  `{"fields":`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fault := &entryAdditionalFieldAdapter{
+				path: entryTestUpdatePath,
+				delegate: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusOK)
+					_, _ = w.Write([]byte(body))
+				}),
+				errorSink: new(entryFixtureErrorSink),
+			}
+			fault.shot.arm()
+
+			response := httptest.NewRecorder()
+			fault.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPut, entryTestUpdatePath, nil))
+			require.Error(t, fault.errorSink.error())
+			require.Equal(t, http.StatusOK, response.Code)
+			require.Equal(t, "application/json", response.Header().Get("Content-Type"))
+			require.Equal(t, body, response.Body.String())
+		})
+	}
 }

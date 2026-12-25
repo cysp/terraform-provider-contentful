@@ -335,7 +335,7 @@ func TestAccEntryResourceUpdateRejectsResponseOnlyField(t *testing.T) {
 
 	fixture := newEntryAcceptanceFixture(t)
 	server, recorder := fixture.server, fixture.recorder
-	fault := &entryAdditionalUpdateFieldAdapter{delegate: server, errorSink: fixture.errorSink}
+	fault := &entryAdditionalFieldAdapter{path: entryTestUpdatePath, delegate: server, errorSink: fixture.errorSink}
 	recorder.delegate = fault
 	config := managedEntryConfig
 
@@ -377,7 +377,7 @@ func TestAccEntryResourceUpdatePublishRejectsResponseOnlyField(t *testing.T) {
 
 	fixture := newEntryAcceptanceFixture(t)
 	server, recorder := fixture.server, fixture.recorder
-	fault := &entryAdditionalPublishFieldAdapter{delegate: server, errorSink: fixture.errorSink}
+	fault := &entryAdditionalFieldAdapter{path: entryTestPublishPath, delegate: server, errorSink: fixture.errorSink}
 	recorder.delegate = fault
 	config := managedEntryConfig
 
