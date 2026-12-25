@@ -147,29 +147,21 @@ func ToContentTypeRequestDataFieldsItem(
 		defaultValue = jx.Raw(v.DefaultValue.ValueString())
 	}
 
-	allowedResources := cm.OptNilResourceLinkArray{}
-
-	if v.AllowedResources.IsUnknown() {
-		diags.AddAttributeError(
-			valuePath.AtName("allowed_resources"),
-			"Unexpected unknown allowed resources",
-			"Allowed resources must be known before they can be sent to Contentful.",
-		)
-	} else if !v.AllowedResources.IsNull() {
-		resourceLinks, resourceLinkDiags := AllowedResourceListToContentTypeRequestDataFieldAllowedResources(
-			ctx,
-			valuePath.AtName("allowed_resources"),
-			v.AllowedResources,
-		)
-		diags.Append(resourceLinkDiags...)
-
-		if !resourceLinkDiags.HasError() {
-			allowedResources.SetTo(resourceLinks)
-		}
-	}
+	resourceLinks, resourceLinkDiags := AllowedResourceListToContentTypeRequestDataFieldAllowedResources(
+		ctx,
+		valuePath.AtName("allowed_resources"),
+		v.AllowedResources,
+	)
+	diags.Append(resourceLinkDiags...)
 
 	if diags.HasError() {
 		return cm.ContentTypeRequestDataFieldsItem{}, diags
+	}
+
+	allowedResources := cm.OptNilResourceLinkArray{}
+
+	if resourceLinks != nil {
+		allowedResources.SetTo(resourceLinks)
 	}
 
 	return cm.ContentTypeRequestDataFieldsItem{
