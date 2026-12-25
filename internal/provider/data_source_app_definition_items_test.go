@@ -95,9 +95,6 @@ output "asset_item_link_type" {
 					statecheck.ExpectKnownValue(address, parameters.AtMapKey("installation").AtSliceIndex(0).AtMapKey("required"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue(address, parameters.AtMapKey("instance"), knownvalue.ListExact([]knownvalue.Check{})),
 				},
-			},
-			{
-				Config: config,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckOutput("symbol_item_type", "Symbol"),
 					resource.TestCheckOutput("asset_item_link_type", "Asset"),
@@ -148,10 +145,7 @@ output "marketplace_item_link_type" {
 					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(0).AtMapKey("items"), knownvalue.ObjectPartial(map[string]knownvalue.Check{"type": knownvalue.StringExact("Link"), "link_type": knownvalue.StringExact("Asset")})),
 					statecheck.ExpectKnownValue(address, fieldTypes.AtSliceIndex(1).AtMapKey("items"), knownvalue.Null()),
 				},
-			},
-			{
-				Config: config,
-				Check:  resource.TestCheckOutput("marketplace_item_link_type", "Asset"),
+				Check: resource.TestCheckOutput("marketplace_item_link_type", "Asset"),
 			},
 		},
 	})

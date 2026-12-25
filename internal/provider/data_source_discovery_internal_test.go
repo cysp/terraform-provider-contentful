@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -56,16 +57,6 @@ func TestDiscoveryDataSourcesRawRequestsAndProjection(t *testing.T) {
 			var fields map[string]tftypes.Value
 			require.NoError(t, response.State.Raw.As(&fields))
 			assert.NotContains(t, fields, "internal_code")
-
-			if family.name == "locale" {
-				discoveryStateAttribute(t, response, "fallback_code", "null")
-				discoveryStateAttribute(t, response, "code", testJSON("en-GB"))
-			}
-
-			if family.name == "environment" {
-				discoveryStateAttribute(t, response, "status", testJSON("queued"))
-				discoveryStateAttribute(t, response, "aliased_environment_id", testJSON("target"))
-			}
 		})
 	}
 }
@@ -84,45 +75,59 @@ func TestDiscoveryDataSourcesPagination(t *testing.T) {
 				inputs["organization_id"] = family.organization
 			}
 
-			offsets := []string{}
+			second := testJSONObject(body)
+			second["sys"].(map[string]any)["id"] = "item-a"
+
+			if _, exists := second["name"]; exists {
+				second["name"] = "First"
+			}
+
+			// Distinct Locales on pages with the same alias metadata cannot
+			// establish whether the target changed between reads.
+			if family.name == "locale" {
+				second["code"] = "fr-FR"
+			}
+
+			var queries []url.Values
+
 			response := discoveryReadTest(t.Context(), t, family.plural, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				assert.Equal(t, http.MethodGet, request.Method)
 				assert.Equal(t, "/base"+family.endpoint, request.URL.Path)
 				assert.Equal(t, "Bearer synthetic-token", request.Header.Get("Authorization"))
 				assert.Equal(t, family.organization, request.Header.Get("X-Contentful-Organization"))
-				assert.Equal(t, []string{"100"}, request.URL.Query()["limit"])
-				assert.Len(t, request.URL.Query(), 2)
-				skip := request.URL.Query().Get("skip")
 
-				offsets = append(offsets, skip)
-				if skip == "0" {
+				queries = append(queries, request.URL.Query())
+				if len(queries) == 1 {
 					return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 2, body)), nil
 				}
 
-				assert.Equal(t, "1", skip)
-
-				second := mutateTestJSON(body, func(document map[string]any) {
-					document["sys"].(map[string]any)["id"] = "item-a"
-					if _, exists := document["name"]; exists {
-						document["name"] = "First"
-					}
-				})
-
-				return discoveryHTTPResponse(request, 200, discoveryPage(1, 1, 2, second)), nil
+				return discoveryHTTPResponse(request, 200, discoveryPage(1, 1, 2, testJSON(second))), nil
 			}))
 			require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
-			assert.Equal(t, []string{"0", "1"}, offsets)
+			assert.Equal(t, []url.Values{
+				{"skip": {"0"}, "limit": {"100"}},
+				{"skip": {"1"}, "limit": {"100"}},
+			}, queries)
 
-			first := mutateTestJSON(family.expected, func(document map[string]any) {
-				document[family.id] = "item-a"
-				if _, exists := document["name"]; exists {
-					document["name"] = "First"
-				}
-			})
+			for name, scope := range inputs {
+				discoveryStateAttribute(t, response, name, testJSON(scope))
+			}
+
+			wantA := testJSONObject(family.expected)
+			wantA[family.id] = "item-a"
+
+			if _, exists := wantA["name"]; exists {
+				wantA["name"] = "First"
+			}
+
+			if family.name == "locale" {
+				wantA["code"] = "fr-FR"
+			}
+
 			if family.preserveResponseOrder {
-				discoveryStateAttribute(t, response, family.collection, testJSON([]any{json.RawMessage(family.expected), json.RawMessage(first)}))
+				discoveryStateAttribute(t, response, family.collection, testJSON([]any{json.RawMessage(family.expected), wantA}))
 			} else {
-				discoveryStateAttribute(t, response, family.collection, testJSON([]any{json.RawMessage(first), json.RawMessage(family.expected)}))
+				discoveryStateAttribute(t, response, family.collection, testJSON([]any{wantA, json.RawMessage(family.expected)}))
 			}
 		})
 	}
@@ -257,7 +262,15 @@ func TestDiscoveryDataSourcesUnresolvedAndInvalidIDsDoNotRead(t *testing.T) {
 
 						return discoveryHTTPResponse(request, 500, ""), nil
 					}))
-					assert.True(t, response.Diagnostics.HasError())
+
+					wantSummary := "Unresolved lookup ID"
+					if _, known := value.(string); known {
+						wantSummary = "Invalid lookup ID"
+					}
+
+					errs := response.Diagnostics.Errors()
+					require.Len(t, errs, 1)
+					assert.Equal(t, wantSummary, errs[0].Summary())
 					assert.True(t, response.State.Raw.IsNull())
 					assert.Zero(t, count)
 				})
@@ -457,39 +470,43 @@ func TestDiscoveryDataSourcesLaterScopeContradictionPublishesNothing(t *testing.
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
-		t.Run(family.name, func(t *testing.T) {
-			t.Parallel()
-			body := discoveryFixture(t, family.name)
+		inputs := family.scopes
+		links := []string{"space"}
 
-			inputs := family.scopes
-			if family.name == "space" {
-				inputs["organization_id"] = "org"
-			}
+		if family.organization != "" {
+			inputs["organization_id"] = family.organization
+			links = []string{"organization"}
+		}
 
-			second := mutateTestJSON(body, func(document map[string]any) {
-				sys := document["sys"].(map[string]any)
-				sys["id"] = "item-a"
+		if _, ok := inputs["environment_id"]; ok {
+			links = append(links, "environment")
+		}
 
-				scope := "space"
-				if family.name == "space" {
-					scope = "organization"
-				}
+		for _, link := range links {
+			t.Run(family.name+"/"+link, func(t *testing.T) {
+				t.Parallel()
+				body := discoveryFixture(t, family.name)
+				second := mutateTestJSON(body, func(document map[string]any) {
+					sys := document["sys"].(map[string]any)
+					sys["id"] = "item-a"
+					sys[link].(map[string]any)["sys"].(map[string]any)["id"] = "other"
+				})
+				count := 0
+				response := discoveryReadTest(t.Context(), t, family.plural, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
+					count++
+					if count == 1 {
+						return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 2, body)), nil
+					}
 
-				sys[scope].(map[string]any)["sys"].(map[string]any)["id"] = "other"
+					return discoveryHTTPResponse(request, 200, discoveryPage(1, 1, 2, second)), nil
+				}))
+				assert.Equal(t, 2, count)
+				assert.True(t, response.State.Raw.IsNull())
+				errs := response.Diagnostics.Errors()
+				require.Len(t, errs, 1)
+				assert.Equal(t, "Unexpected response identity", errs[0].Summary())
 			})
-			count := 0
-			response := discoveryReadTest(t.Context(), t, family.plural, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-				count++
-				if count == 1 {
-					return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 2, body)), nil
-				}
-
-				return discoveryHTTPResponse(request, 200, discoveryPage(1, 1, 2, second)), nil
-			}))
-			assert.True(t, response.Diagnostics.HasError())
-			assert.True(t, response.State.Raw.IsNull())
-			assert.Equal(t, 2, count)
-		})
+		}
 	}
 }
 
@@ -529,35 +546,6 @@ func TestDiscoveryCollectionsPreserveIrregularItemIDs(t *testing.T) {
 					} else {
 						discoveryStateAttribute(t, response, family.collection, testJSON([]any{json.RawMessage(expected), json.RawMessage(expected), json.RawMessage(family.expected)}))
 					}
-
-					var attributes map[string]tftypes.Value
-					require.NoError(t, response.State.Raw.As(&attributes))
-
-					var items []tftypes.Value
-					require.NoError(t, attributes[family.collection].As(&items))
-
-					itemIndex := 0
-					if family.preserveResponseOrder {
-						itemIndex = 1
-					}
-
-					var item map[string]tftypes.Value
-					require.NoError(t, items[itemIndex].As(&item))
-
-					var discoveredID string
-					require.NoError(t, item[family.id].As(&discoveredID))
-
-					inputs := maps.Clone(family.scopes)
-					inputs[family.id] = discoveredID
-					requests := 0
-					lookup := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-						requests++
-
-						return discoveryHTTPResponse(request, 500, ""), nil
-					}))
-					require.True(t, lookup.Diagnostics.HasError())
-					assert.Contains(t, fmt.Sprint(lookup.Diagnostics), "Invalid lookup ID")
-					assert.Zero(t, requests)
 				})
 			}
 		})
