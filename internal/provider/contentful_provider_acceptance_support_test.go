@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -30,6 +31,17 @@ func newTestCMAServer(t *testing.T, options ...cmt.ServerOption) *cmt.Server {
 	require.NoError(t, err)
 
 	return server
+}
+
+func newTestCMAClient(t *testing.T, handler http.Handler) *cm.Client {
+	t.Helper()
+
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource(cmt.ValidAccessToken), cm.WithClient(cm.NewTransportClient(server.Client(), "acceptance-test")))
+	require.NoError(t, err)
+
+	return client
 }
 
 func makeTestAccProtoV6ProviderFactories(options ...Option) map[string]func() (tfprotov6.ProviderServer, error) {

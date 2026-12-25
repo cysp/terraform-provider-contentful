@@ -493,13 +493,13 @@ func deletePreviewEnvironmentOutOfBand(t *testing.T, server *cmt.Server, spaceID
 func incrementPreviewEnvironmentVersionOutOfBand(ctx context.Context, t *testing.T, server *cmt.Server, spaceID, previewEnvironmentID string) {
 	t.Helper()
 
+	var client *cm.Client
 	if os.Getenv("TF_ACC_MOCKED") != "" {
-		server.IncrementPreviewEnvironmentVersion(spaceID, previewEnvironmentID)
-
-		return
+		client = newTestCMAClient(t, server)
+	} else {
+		client = livePreviewEnvironmentClient(t)
 	}
 
-	client := livePreviewEnvironmentClient(t)
 	getResponse, err := client.GetPreviewEnvironment(ctx, cm.GetPreviewEnvironmentParams{
 		SpaceID:              spaceID,
 		PreviewEnvironmentID: previewEnvironmentID,
