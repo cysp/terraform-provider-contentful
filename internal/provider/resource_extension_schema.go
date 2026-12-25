@@ -158,15 +158,9 @@ func ExtensionResourceExtensionSchemaAttributes(ctx context.Context) map[string]
 	}
 }
 
-//nolint:forcetypeassert // The shared schema builder declares these concrete attribute types.
 func extensionParameterSchemaAttributes(ctx context.Context) map[string]schema.Attribute {
-	attributes := AppDefinitionParameterSchemaAttributes(ctx)
-	defaultValue := attributes["default"].(schema.StringAttribute)
-	defaultValue.Description = "Default parameter value encoded as JSON. For Symbol, Enum, and Secret, use a JSON string; for Number, a JSON number; for Boolean, a JSON boolean. An Enum default must match an option value. Omit this attribute to leave the default unspecified."
-	attributes["default"] = defaultValue
-	options := attributes["options"].(schema.ListAttribute)
-	options.Description = "Required nonempty choices for Enum parameters; omit for other recognized parameter types. Each option is encoded as JSON. Use all nonempty JSON strings, or all single-member JSON objects mapping option values to string labels."
-	attributes["options"] = options
-
-	return attributes
+	return parameterDefinitionSchemaAttributes(ctx,
+		"Default parameter value encoded as JSON. For Symbol, Enum, and Secret, use a JSON string; for Number, a JSON number; for Boolean, a JSON boolean. An Enum default must match an option value. Omit this attribute to leave the default unspecified.",
+		"Required nonempty choices for Enum parameters; omit for other recognized parameter types. Each option is encoded as JSON. Use all nonempty JSON strings, or all single-member JSON objects mapping option values to string labels.",
+	)
 }
