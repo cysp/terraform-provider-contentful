@@ -9,7 +9,10 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/http/httptest"
+	"reflect"
 	"regexp"
+	"slices"
 	"sync"
 	"testing"
 
@@ -70,7 +73,7 @@ func TestAccSpaceEnablementsResourceRejectsOneSidedCreate(t *testing.T) {
 	testAccMockedResource(t, recorder, resource.TestCase{
 		Steps: []resource.TestStep{{
 			PreConfig: func() {
-				recorder.expectNextRequestFields(map[string]bool{"crossSpaceLinks": true})
+				recorder.expectNextRequestFields("1", map[string]bool{"crossSpaceLinks": true})
 			},
 			Config:      spaceEnablementsTestConfig("cross_space_links = true"),
 			ExpectError: regexp.MustCompile(`Failed to create space enablements(?s:.*)Error: ValidationFailed`),
@@ -89,7 +92,7 @@ func TestAccSpaceEnablementsResourceRejectsOneSidedUpdateWithoutMutationAndConve
 		Steps: []resource.TestStep{
 			{
 				PreConfig: func() {
-					recorder.expectNextRequestFields(map[string]bool{
+					recorder.expectNextRequestFields("1", map[string]bool{
 						"crossSpaceLinks": false,
 						"spaceTemplates":  false,
 					})
@@ -99,7 +102,7 @@ func TestAccSpaceEnablementsResourceRejectsOneSidedUpdateWithoutMutationAndConve
 			},
 			{
 				PreConfig: func() {
-					recorder.expectNextRequestFields(map[string]bool{
+					recorder.expectNextRequestFields("2", map[string]bool{
 						"crossSpaceLinks": true,
 						"spaceTemplates":  false,
 					})
@@ -110,7 +113,7 @@ func TestAccSpaceEnablementsResourceRejectsOneSidedUpdateWithoutMutationAndConve
 			{
 				PreConfig: func() {
 					require.NoError(t, requireStoredSpaceEnablementsFields(t.Context(), server.Handler(), 2, false))
-					recorder.expectNextRequestFields(map[string]bool{
+					recorder.expectNextRequestFields("2", map[string]bool{
 						"crossSpaceLinks": true,
 						"spaceTemplates":  true,
 					})
@@ -148,7 +151,7 @@ func TestAccSpaceEnablementsResourceRetransmitsImportedKnownValues(t *testing.T)
 			},
 			{
 				PreConfig: func() {
-					recorder.expectNextRequestFields(map[string]bool{
+					recorder.expectNextRequestFields("1", map[string]bool{
 						"crossSpaceLinks": true,
 						"spaceTemplates":  true,
 						"suggestConcepts": true,
@@ -173,41 +176,59 @@ type spaceEnablementsPutRecorder struct {
 	next http.Handler
 	mu   sync.Mutex
 
-	expectedFields  map[string]bool
-	requestObserved bool
+	expectedVersion string
+	expectedFields  map[string]any
 	validationError error
 }
 
 func (r *spaceEnablementsPutRecorder) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method == http.MethodPut && request.URL.Path == "/spaces/space/enablements" {
-		body, err := io.ReadAll(request.Body)
-		if err == nil {
-			request.Body = io.NopCloser(bytes.NewReader(body))
+	if request.Method != http.MethodPut {
+		r.next.ServeHTTP(responseWriter, request)
 
-			var decoded map[string]json.RawMessage
-			if json.Unmarshal(body, &decoded) == nil {
-				r.mu.Lock()
-				r.validateRequestLocked(decoded)
-				r.mu.Unlock()
-			}
-		}
+		return
 	}
 
-	r.next.ServeHTTP(responseWriter, request)
+	body, err := io.ReadAll(request.Body)
+	if err != nil {
+		r.recordError(fmt.Errorf("read space enablements PUT: %w", err))
+		responseWriter.WriteHeader(http.StatusBadRequest)
+
+		return
+	}
+
+	request.Body = io.NopCloser(bytes.NewReader(body))
+	response := httptest.NewRecorder()
+	r.next.ServeHTTP(response, request)
+	r.observePut(request, body, response.Code)
+
+	maps.Copy(responseWriter.Header(), response.Header())
+	responseWriter.WriteHeader(response.Code)
+
+	_, err = responseWriter.Write(response.Body.Bytes())
+	if err != nil {
+		r.recordError(fmt.Errorf("write space enablements response: %w", err))
+	}
 }
 
-func (r *spaceEnablementsPutRecorder) expectNextRequestFields(expected map[string]bool) {
+func (r *spaceEnablementsPutRecorder) recordError(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.validationError = errors.Join(r.validationError, err)
+}
+
+func (r *spaceEnablementsPutRecorder) expectNextRequestFields(version string, expected map[string]bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	r.validateExpectedRequestLocked()
 
-	if r.validationError != nil {
-		return
-	}
+	r.expectedVersion = version
 
-	r.expectedFields = expected
-	r.requestObserved = false
+	r.expectedFields = make(map[string]any, len(expected))
+	for key, enabled := range expected {
+		r.expectedFields[key] = map[string]any{"enabled": enabled}
+	}
 }
 
 func (r *spaceEnablementsPutRecorder) handlerError() error {
@@ -219,59 +240,42 @@ func (r *spaceEnablementsPutRecorder) handlerError() error {
 	return r.validationError
 }
 
-func (r *spaceEnablementsPutRecorder) validateRequestLocked(actual map[string]json.RawMessage) {
+func (r *spaceEnablementsPutRecorder) observePut(request *http.Request, body []byte, status int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	if r.validationError != nil {
 		return
 	}
 
-	if r.expectedFields == nil || r.requestObserved {
-		r.validationError = fmt.Errorf("%w: recorded more PUTs than expected", errSpaceEnablementsRequestMismatch)
+	var actual map[string]any
+
+	err := json.Unmarshal(body, &actual)
+	if err != nil {
+		r.validationError = fmt.Errorf("decode space enablements PUT: %w", err)
 
 		return
 	}
 
-	r.requestObserved = true
-	r.validationError = compareSpaceEnablementsRequestFields(actual, r.expectedFields)
+	switch {
+	case request.URL.RequestURI() != "/spaces/space/enablements":
+		r.validationError = fmt.Errorf("%w: unexpected PUT to %s", errSpaceEnablementsRequestMismatch, request.URL.RequestURI())
+	case r.expectedFields == nil:
+		r.validationError = fmt.Errorf("%w: recorded more PUTs than expected", errSpaceEnablementsRequestMismatch)
+	case !slices.Equal(request.Header.Values("X-Contentful-Version"), []string{r.expectedVersion}):
+		r.validationError = fmt.Errorf("%w: PUT sent versions %q, want %s", errSpaceEnablementsRequestMismatch, request.Header.Values("X-Contentful-Version"), r.expectedVersion)
+	case !reflect.DeepEqual(actual, r.expectedFields):
+		r.validationError = fmt.Errorf("%w: PUT sent %v, want %v", errSpaceEnablementsRequestMismatch, actual, r.expectedFields)
+	case status != http.StatusTooManyRequests:
+		// A rate-limited attempt must match, but only a handled PUT consumes the expectation.
+		r.expectedFields = nil
+	}
 }
 
 func (r *spaceEnablementsPutRecorder) validateExpectedRequestLocked() {
-	if r.expectedFields == nil || r.requestObserved || r.validationError != nil {
-		return
+	if r.expectedFields != nil && r.validationError == nil {
+		r.validationError = fmt.Errorf("%w: expected PUT was not recorded", errSpaceEnablementsRequestMismatch)
 	}
-
-	r.validationError = fmt.Errorf("%w: expected PUT was not recorded", errSpaceEnablementsRequestMismatch)
-}
-
-func compareSpaceEnablementsRequestFields(actual map[string]json.RawMessage, expected map[string]bool) error {
-	if len(actual) != len(expected) {
-		return fmt.Errorf("%w: PUT sent %d fields, want %d", errSpaceEnablementsRequestMismatch, len(actual), len(expected))
-	}
-
-	for key, expectedEnabled := range expected {
-		body, ok := actual[key]
-		if !ok {
-			return fmt.Errorf("%w: PUT omitted %s", errSpaceEnablementsRequestMismatch, key)
-		}
-
-		var field struct {
-			Enabled *bool `json:"enabled"`
-		}
-
-		err := json.Unmarshal(body, &field)
-		if err != nil {
-			return fmt.Errorf("decode %s: %w", key, err)
-		}
-
-		if field.Enabled == nil {
-			return fmt.Errorf("%w: PUT omitted %s.enabled", errSpaceEnablementsRequestMismatch, key)
-		}
-
-		if *field.Enabled != expectedEnabled {
-			return fmt.Errorf("%w: PUT sent %s.enabled=%t, want %t", errSpaceEnablementsRequestMismatch, key, *field.Enabled, expectedEnabled)
-		}
-	}
-
-	return nil
 }
 
 func requireStoredSpaceEnablements(
