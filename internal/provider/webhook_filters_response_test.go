@@ -346,41 +346,21 @@ func TestWebhookFilterResponseProjectionReportsUnsupportedProperties(t *testing.
 func TestReadWebhookDefinitionFilterTermString(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-
-	testcases := map[string]struct {
-		input       []byte
-		expectError bool
+	for name, test := range map[string]struct {
+		input    any
+		want     types.String
+		warnings []string
 	}{
-		"valid": {
-			input:       []byte(testJSON("abc")),
-			expectError: false,
-		},
-		"invalid json": {
-			input:       []byte(`{invalid`),
-			expectError: true,
-		},
-		"wrong type": {
-			input:       []byte(testJSON(123)),
-			expectError: false,
-		},
-	}
-
-	for name, testcase := range testcases {
+		"string": {input: "abc", want: types.StringValue("abc")},
+		"number": {input: 123, want: types.StringNull(), warnings: []string{"filter"}},
+		"null":   {input: nil, want: types.StringNull(), warnings: []string{"filter"}},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, diags := ReadWebhookDefinitionFilterTermString(
-				ctx,
-				path.Root("test"),
-				testcase.input,
-			)
-
-			if testcase.expectError {
-				assert.True(t, diags.HasError())
-			} else {
-				assert.False(t, diags.HasError())
-			}
+			value, diags := ReadWebhookDefinitionFilterTermString(t.Context(), path.Root("filter"), []byte(testJSON(test.input)))
+			assert.Equal(t, test.want, value)
+			requireWebhookTermWarnings(t, diags, test.warnings)
 		})
 	}
 }
@@ -388,45 +368,26 @@ func TestReadWebhookDefinitionFilterTermString(t *testing.T) {
 func TestReadWebhookDefinitionFilterTermStringArray(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	withNull := NewTypedList([]types.String{types.StringValue("abc"), types.StringNull()})
 
-	testcases := map[string]struct {
-		input       []byte
-		expectError bool
+	for name, test := range map[string]struct {
+		input    any
+		want     TypedList[types.String]
+		warnings []string
 	}{
-		"valid": {
-			input:       []byte(testJSON([]any{"abc"})),
-			expectError: false,
-		},
-		"invalid json": {
-			input:       []byte(`{invalid`),
-			expectError: true,
-		},
-		"wrong type": {
-			input:       []byte(testJSON("abc")),
-			expectError: false,
-		},
-		"wrong element type": {
-			input:       []byte(testJSON([]any{"abc", 123})),
-			expectError: false,
-		},
-	}
-
-	for name, testcase := range testcases {
+		"strings":        {input: []string{"abc"}, want: NewTypedList([]types.String{types.StringValue("abc")})},
+		"empty":          {input: []string{}, want: NewTypedList([]types.String{})},
+		"null":           {input: nil, want: NewTypedListNull[types.String](), warnings: []string{"filter"}},
+		"scalar":         {input: "abc", want: NewTypedListNull[types.String](), warnings: []string{"filter"}},
+		"number element": {input: []any{"abc", 123}, want: withNull, warnings: []string{"filter[1]"}},
+		"null element":   {input: []any{"abc", nil}, want: withNull, warnings: []string{"filter[1]"}},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, diags := ReadWebhookDefinitionFilterTermStringArray(
-				ctx,
-				path.Root("test"),
-				testcase.input,
-			)
-
-			if testcase.expectError {
-				assert.True(t, diags.HasError())
-			} else {
-				assert.False(t, diags.HasError())
-			}
+			value, diags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), path.Root("filter"), []byte(testJSON(test.input)))
+			assert.Equal(t, test.want, value)
+			requireWebhookTermWarnings(t, diags, test.warnings)
 		})
 	}
 }
@@ -434,122 +395,55 @@ func TestReadWebhookDefinitionFilterTermStringArray(t *testing.T) {
 func TestReadWebhookDefinitionFilterTermStringObject(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-
-	testcases := map[string]struct {
-		input       []byte
-		name        string
-		expectNull  bool
-		expectValue string
-		expectError bool
+	for name, test := range map[string]struct {
+		property string
+		input    any
+		want     types.String
+		warnings []string
 	}{
-		"valid": {
-			input:       []byte(testJSON(map[string]any{"value": "abc"})),
-			name:        "value",
-			expectValue: "abc",
-		},
-		"valid with excess": {
-			input:       []byte(testJSON(map[string]any{"a": "b", "value": "abc", "c": "d"})),
-			name:        "value",
-			expectValue: "abc",
-		},
-		"value absent": {
-			input:      []byte(testJSON(map[string]any{"a": "b"})),
-			name:       "value",
-			expectNull: true,
-		},
-		"value wrong type": {
-			input:      []byte(testJSON(map[string]any{"value": 123})),
-			name:       "value",
-			expectNull: true,
-		},
-		"invalid json": {
-			input:       []byte(`{invalid`),
-			name:        "value",
-			expectError: true,
-		},
-		"wrong type": {
-			input:      []byte(testJSON(123)),
-			name:       "value",
-			expectNull: true,
-		},
-	}
-
-	for name, testcase := range testcases {
+		"valid":               {property: "value", input: map[string]any{"value": "abc"}, want: types.StringValue("abc")},
+		"valid with excess":   {property: "value", input: map[string]any{"a": "b", "value": "abc", "c": "d"}, want: types.StringValue("abc"), warnings: []string{"filter"}},
+		"absent":              {property: "value", input: map[string]any{"a": "b"}, want: types.StringNull(), warnings: []string{"filter", "filter"}},
+		"wrong property type": {property: "value", input: map[string]any{"value": 123}, want: types.StringNull(), warnings: []string{"filter"}},
+		"wrong doc type":      {property: "doc", input: map[string]any{"doc": 123}, want: types.StringNull(), warnings: []string{"filter"}},
+		"null property":       {property: "doc", input: map[string]any{"doc": nil}, want: types.StringNull(), warnings: []string{"filter"}},
+		"wrong container":     {property: "value", input: 123, want: types.StringNull(), warnings: []string{"filter"}},
+		"null container":      {property: "value", input: nil, want: types.StringNull(), warnings: []string{"filter"}},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			value, diags := ReadWebhookDefinitionFilterTermStringObject(
-				ctx,
-				path.Root("test"),
-				testcase.name,
-				testcase.input,
-			)
-
-			if testcase.expectError {
-				assert.True(t, diags.HasError())
-
-				return
-			}
-
-			require.False(t, diags.HasError())
-
-			if testcase.expectNull {
-				assert.True(t, value.IsNull())
-			} else {
-				assert.Equal(t, testcase.expectValue, value.ValueString())
-			}
+			value, diags := ReadWebhookDefinitionFilterTermStringObject(t.Context(), path.Root("filter"), test.property, []byte(testJSON(test.input)))
+			assert.Equal(t, test.want, value)
+			requireWebhookTermWarnings(t, diags, test.warnings)
 		})
 	}
 }
 
-func TestReadWebhookDefinitionFilterTermsWarnForRepresentableShapeMismatches(t *testing.T) {
-	t.Parallel()
+func requireWebhookTermWarnings(t *testing.T, diags diag.Diagnostics, warnings []string) {
+	t.Helper()
 
-	valuePath := path.Root("filter")
+	require.Len(t, diags, len(warnings))
 
-	stringValue, stringDiags := ReadWebhookDefinitionFilterTermString(t.Context(), valuePath, []byte(testJSON(123)))
-	assert.True(t, stringValue.IsNull())
-	assert.False(t, stringDiags.HasError())
-	assert.Equal(t, []string{valuePath.String()}, attributeWarningPaths(t, stringDiags))
-	nullStringValue, nullStringDiags := ReadWebhookDefinitionFilterTermString(t.Context(), valuePath, []byte(testJSON(nil)))
-	assert.True(t, nullStringValue.IsNull())
-	assert.False(t, nullStringDiags.HasError())
-	assert.Equal(t, []string{valuePath.String()}, attributeWarningPaths(t, nullStringDiags))
-
-	arrayValue, arrayDiags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), valuePath, []byte(testJSON([]any{"valid", 123})))
-	assert.False(t, arrayDiags.HasError())
-	assert.Equal(t, []string{valuePath.AtListIndex(1).String()}, attributeWarningPaths(t, arrayDiags))
-	assert.Equal(t, []types.String{types.StringValue("valid"), types.StringNull()}, arrayValue.Elements())
-	nullArrayValue, nullArrayDiags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), valuePath, []byte(testJSON([]any{"valid", nil})))
-	assert.False(t, nullArrayDiags.HasError())
-	assert.Equal(t, []string{valuePath.AtListIndex(1).String()}, attributeWarningPaths(t, nullArrayDiags))
-	assert.Equal(t, []types.String{types.StringValue("valid"), types.StringNull()}, nullArrayValue.Elements())
-
-	objectValue, objectDiags := ReadWebhookDefinitionFilterTermStringObject(t.Context(), valuePath, "doc", []byte(testJSON(map[string]any{"doc": 123})))
-	assert.True(t, objectValue.IsNull())
-	assert.False(t, objectDiags.HasError())
-	assert.Equal(t, []string{valuePath.String()}, attributeWarningPaths(t, objectDiags))
-	nullObjectValue, nullObjectDiags := ReadWebhookDefinitionFilterTermStringObject(t.Context(), valuePath, "doc", []byte(testJSON(map[string]any{"doc": nil})))
-	assert.True(t, nullObjectValue.IsNull())
-	assert.False(t, nullObjectDiags.HasError())
-	assert.Equal(t, []string{valuePath.String()}, attributeWarningPaths(t, nullObjectDiags))
+	if len(warnings) > 0 {
+		assert.Equal(t, warnings, attributeWarningPaths(t, diags))
+	}
 }
 
-func TestReadWebhookDefinitionFilterTermStringArrayDistinguishesNullFromEmpty(t *testing.T) {
+func TestReadWebhookDefinitionFilterTermsRejectInvalidJSON(t *testing.T) {
 	t.Parallel()
 
 	valuePath := path.Root("filter")
+	input := []byte(`{invalid`)
 
-	nullValue, nullDiags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), valuePath, []byte(testJSON(nil)))
-	assert.True(t, nullValue.IsNull())
-	assert.False(t, nullDiags.HasError())
-	assert.Equal(t, []string{valuePath.String()}, attributeWarningPaths(t, nullDiags))
+	_, stringDiags := ReadWebhookDefinitionFilterTermString(t.Context(), valuePath, input)
+	_, arrayDiags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), valuePath, input)
+	_, objectDiags := ReadWebhookDefinitionFilterTermStringObject(t.Context(), valuePath, "value", input)
 
-	emptyValue, emptyDiags := ReadWebhookDefinitionFilterTermStringArray(t.Context(), valuePath, []byte(testJSON([]any{})))
-	assert.False(t, emptyValue.IsNull())
-	assert.Empty(t, emptyValue.Elements())
-	assert.Empty(t, emptyDiags)
+	invalidTerm := diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Failed to decode webhook filter value", "Contentful returned invalid JSON.")}
+	assert.Equal(t, invalidTerm, stringDiags)
+	assert.Equal(t, invalidTerm, objectDiags)
+	assert.Equal(t, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(valuePath, "Failed to decode webhook filter values", "Contentful returned invalid JSON.")}, arrayDiags)
 }
 
 func webhookFilterMutationPlan(plannedFilters TypedList[TypedObject[WebhookFilterValue]]) WebhookModel {

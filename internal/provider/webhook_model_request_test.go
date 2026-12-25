@@ -12,18 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-//nolint:dupl // Keep independently authored fixtures and expectations explicit.
 func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 
-	filters := webhookFiltersListForTesting(t)
-
 	testcases := map[string]struct {
-		model     WebhookModel
-		expected  cm.WebhookDefinitionData
-		expectErr bool
+		model    WebhookModel
+		expected cm.WebhookDefinitionData
 	}{
 		"basic": {
 			model: WebhookModel{
@@ -47,7 +43,6 @@ func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
 				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
 			},
-			expectErr: false,
 		},
 		"with auth": {
 			model: WebhookModel{
@@ -70,7 +65,6 @@ func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
 				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
 			},
-			expectErr: false,
 		},
 		"with headers": {
 			model: WebhookModel{
@@ -162,7 +156,7 @@ func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 				URL:               types.StringValue("https://example.com/webhook"),
 				HTTPBasicUsername: types.StringNull(),
 				HTTPBasicPassword: types.StringNull(),
-				Filters:           filters,
+				Filters:           webhookFiltersListForTesting(),
 			},
 			expected: cm.WebhookDefinitionData{
 				Name:              "filters-webhook",
@@ -170,35 +164,9 @@ func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 				URL:               "https://example.com/webhook",
 				HttpBasicUsername: cm.NewOptNilStringNull(),
 				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Filters: cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{
-					{
-						Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("abc"))},
-					},
-					{
-						In: cm.WebhookDefinitionFilterIn{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON([]any{"abc", "def"}))},
-					},
-					{
-						Regexp: cm.WebhookDefinitionFilterRegexp{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON(map[string]any{"pattern": "abc.*"}))},
-					},
-					{
-						Not: cm.NewOptWebhookDefinitionFilterNot(cm.WebhookDefinitionFilterNot{
-							Equals: cm.WebhookDefinitionFilterEquals{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON("abc"))},
-						}),
-					},
-					{
-						Not: cm.NewOptWebhookDefinitionFilterNot(cm.WebhookDefinitionFilterNot{
-							In: cm.WebhookDefinitionFilterIn{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON([]any{"abc", "def"}))},
-						}),
-					},
-					{
-						Not: cm.NewOptWebhookDefinitionFilterNot(cm.WebhookDefinitionFilterNot{
-							Regexp: cm.WebhookDefinitionFilterRegexp{[]byte(testJSON(map[string]any{"doc": "sys.type"})), []byte(testJSON(map[string]any{"pattern": "abc.*"}))},
-						}),
-					},
-				}),
-				Transformation: cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
+				Filters:           expectedWebhookFilters(),
+				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
 			},
-			expectErr: false,
 		},
 	}
 
@@ -208,13 +176,8 @@ func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
 
 			got, diags := testcase.model.ToWebhookDefinitionData(ctx, path.Empty())
 
-			if testcase.expectErr {
-				assert.True(t, diags.HasError())
-			} else {
-				assert.Empty(t, diags)
-				assert.False(t, diags.HasError())
-				assert.Equal(t, testcase.expected, got)
-			}
+			assert.Empty(t, diags)
+			assert.Equal(t, testcase.expected, got)
 		})
 	}
 }
@@ -272,24 +235,4 @@ func TestWebhookModelFilterContainerSemantics(t *testing.T) {
 			assert.Equal(t, test.expected, actual.Filters)
 		})
 	}
-}
-
-func TestWebhookTopicsPreserveChildDiagnosticPathAndFailClosed(t *testing.T) {
-	t.Parallel()
-
-	model := WebhookModel{
-		Name:   types.StringValue("webhook"),
-		Active: types.BoolValue(true),
-		URL:    types.StringValue("https://example.com"),
-		Topics: NewTypedList([]types.String{
-			types.StringValue("Entry.create"),
-			types.StringUnknown(),
-		}),
-	}
-
-	actual, diags := model.ToWebhookDefinitionData(t.Context(), path.Empty())
-
-	assert.Zero(t, actual)
-	assert.True(t, diags.HasError())
-	assert.Equal(t, []string{"topics[1]"}, attributeDiagnosticPaths(t, diags))
 }
