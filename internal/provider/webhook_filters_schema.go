@@ -18,7 +18,7 @@ import (
 const webhookFilterDocDescription = "Webhook payload property path to evaluate, such as `sys.id` or `sys.environment.sys.id`."
 
 //nolint:ireturn
-func WebhookFiltersSchema(ctx context.Context, optional bool) schema.Attribute {
+func WebhookFiltersSchema(ctx context.Context) schema.Attribute {
 	return schema.ListNestedAttribute{
 		Description: "Filtering constraints applied after `topics`. Contentful combines filters with logical AND; each filter configures exactly one of `equals`, `in`, `regexp`, or `not`. Null or omitted filters default to the `master` environment; `filters = []` sends no constraints. Supported payload paths and event restrictions are defined by [Contentful webhook filters](https://www.contentful.com/developers/docs/extensibility/webhooks/filters/).",
 		NestedObject: schema.NestedAttributeObject{
@@ -26,7 +26,7 @@ func WebhookFiltersSchema(ctx context.Context, optional bool) schema.Attribute {
 			CustomType: NewTypedObjectNull[WebhookFilterValue]().CustomType(ctx),
 		},
 		CustomType: NewTypedListNull[TypedObject[WebhookFilterValue]]().CustomType(ctx),
-		Optional:   optional,
+		Optional:   true,
 		Validators: []validator.List{
 			listvalidator.NoNullValues(),
 		},
