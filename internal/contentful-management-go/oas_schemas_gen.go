@@ -2666,7 +2666,6 @@ func (*ApplicationJSONError) createWebhookDefinitionRes()        {}
 func (*ApplicationJSONError) deactivateContentTypeRes()          {}
 func (*ApplicationJSONError) deleteAppActionRes()                {}
 func (*ApplicationJSONError) deleteAppDefinitionRes()            {}
-func (*ApplicationJSONError) deleteAppEventSubscriptionRes()     {}
 func (*ApplicationJSONError) deleteAppInstallationRes()          {}
 func (*ApplicationJSONError) deleteAppKeyRes()                   {}
 func (*ApplicationJSONError) deleteAppSigningSecretRes()         {}
@@ -2691,7 +2690,6 @@ func (*ApplicationJSONError) deleteWebhookSigningSecretRes()     {}
 func (*ApplicationJSONError) getAppActionRes()                   {}
 func (*ApplicationJSONError) getAppActionsRes()                  {}
 func (*ApplicationJSONError) getAppDefinitionRes()               {}
-func (*ApplicationJSONError) getAppEventSubscriptionRes()        {}
 func (*ApplicationJSONError) getAppInstallationRes()             {}
 func (*ApplicationJSONError) getAppKeyRes()                      {}
 func (*ApplicationJSONError) getAppKeysRes()                     {}
@@ -2733,7 +2731,6 @@ func (*ApplicationJSONError) patchTaxonomyConceptRes()           {}
 func (*ApplicationJSONError) patchTaxonomyConceptSchemeRes()     {}
 func (*ApplicationJSONError) publishEntryRes()                   {}
 func (*ApplicationJSONError) putAppDefinitionRes()               {}
-func (*ApplicationJSONError) putAppEventSubscriptionRes()        {}
 func (*ApplicationJSONError) putAppInstallationRes()             {}
 func (*ApplicationJSONError) putAppSigningSecretRes()            {}
 func (*ApplicationJSONError) putContentTypeRes()                 {}

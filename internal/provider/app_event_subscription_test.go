@@ -114,9 +114,10 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 			},
 			"topics": nil,
 		}), "Failed to upsert", false},
-		"malformed":      {201, `{"sentinel":`, "Failed to upsert", false},
-		"unauthorized":   {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
-		"server failure": {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
+		"malformed":            {201, `{"sentinel":`, "Failed to upsert", false},
+		"unauthorized":         {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
+		"invalid access token": {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessTokenInvalid"}, "message": "sentinel"}), "Failed to upsert", false},
+		"server failure":       {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -152,9 +153,16 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 			} else {
 				require.True(t, response.Diagnostics.HasError())
 				assert.Contains(t, response.Diagnostics.Errors()[0].Summary(), test.errorText)
+
+				if test.status == http.StatusUnauthorized {
+					detail := response.Diagnostics.Errors()[0].Detail()
+					assert.Contains(t, detail, "Contentful returned HTTP 401.")
+					assert.NotContains(t, detail, "AccessTokenInvalid")
+				}
 			}
 
 			for _, d := range response.Diagnostics {
+				assert.NotContains(t, d.Summary(), "sentinel")
 				assert.NotContains(t, d.Detail(), "sentinel")
 			}
 
@@ -171,6 +179,9 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 				if name == "different topics" {
 					assert.Contains(t, state.Topics.Elements(), types.StringValue("Entry.save"))
 				}
+			} else {
+				assert.True(t, response.State.Raw.IsNull())
+				assert.True(t, response.Identity.Raw.IsNull())
 			}
 		})
 	}
@@ -284,6 +295,8 @@ func TestAppEventSubscriptionInvalidValuesBlockMutation(t *testing.T) {
 			response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}, Identity: appEventTestIdentity()}
 			implementation.Create(t.Context(), resource.CreateRequest{Plan: plan}, &response)
 			assert.Zero(t, count.Load())
+			assert.True(t, response.State.Raw.IsNull())
+			assert.True(t, response.Identity.Raw.IsNull())
 			prior := appEventTestPlan(t, appEventTestModel())
 			update := resource.UpdateResponse{State: tfsdk.State{Schema: plan.Schema, Raw: prior.Raw}, Identity: appEventTestIdentity()}
 			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: tfsdk.Config(prior), State: tfsdk.State(prior)}, &update)
@@ -306,21 +319,22 @@ func TestAppEventSubscriptionInvalidValuesBlockMutation(t *testing.T) {
 func TestAppEventSubscriptionErrorRedaction(t *testing.T) {
 	t.Parallel()
 
-	for _, id := range []string{"ValidationFailed", "sentinel"} {
+	for id, expected := range map[string]string{
+		"ValidationFailed": "Contentful returned HTTP 422. ValidationFailed.",
+		"sentinel":         "Contentful returned HTTP 422.",
+	} {
 		response := &cm.ErrorStatusCode{StatusCode: 422, Response: cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.ErrorSys{Type: cm.ErrorSysTypeError, ID: id}, Message: cm.NewOptString("sentinel"), Details: []byte(testJSON(map[string]any{"value": "sentinel"}))})}
-		detail := appEventSubscriptionErrorDetail(response, errAppEventTestTransport)
-		assert.NotContains(t, detail, "sentinel")
-		assert.Contains(t, detail, "422")
+		assert.Equal(t, expected, appEventSubscriptionErrorDetail(response, errAppEventTestTransport))
 	}
 
-	assert.NotContains(t, appEventSubscriptionErrorDetail(nil, errAppEventTestTransport), "sentinel")
+	assert.Equal(t, "Contentful did not return a usable app event subscription response.", appEventSubscriptionErrorDetail(nil, errAppEventTestTransport))
 }
 
 func TestAppEventSubscriptionReadDeleteFailures(t *testing.T) {
 	t.Parallel()
 
 	for _, method := range []string{http.MethodGet, http.MethodDelete} {
-		for _, status := range []int{204, 404, 403, 503, 429} {
+		for _, status := range []int{204, 401, 404, 403, 503, 429} {
 			if method == http.MethodGet && status == 204 {
 				continue
 			}
@@ -339,10 +353,12 @@ func TestAppEventSubscriptionReadDeleteFailures(t *testing.T) {
 				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 				defer cancel()
 
+				var diagnostics diag.Diagnostics
+
 				if method == http.MethodGet {
 					response := resource.ReadResponse{State: state, Identity: appEventTestIdentity()}
 					implementation.Read(ctx, resource.ReadRequest{State: state}, &response)
-					assert.Equal(t, status == 403, response.Diagnostics.HasError(), response.Diagnostics)
+					diagnostics = response.Diagnostics
 
 					if status == 404 {
 						assert.True(t, response.State.Raw.IsNull())
@@ -350,7 +366,14 @@ func TestAppEventSubscriptionReadDeleteFailures(t *testing.T) {
 				} else {
 					response := resource.DeleteResponse{State: state}
 					implementation.Delete(ctx, resource.DeleteRequest{State: state}, &response)
-					assert.Equal(t, status == 403 || status == 503, response.Diagnostics.HasError(), response.Diagnostics)
+					diagnostics = response.Diagnostics
+				}
+
+				if status == 401 || status == 403 || (method == http.MethodDelete && status == 503) {
+					require.Len(t, diagnostics.Errors(), 1)
+					assert.Equal(t, fmt.Sprintf("Contentful returned HTTP %d.", status), diagnostics.Errors()[0].Detail())
+				} else {
+					assert.False(t, diagnostics.HasError(), diagnostics)
 				}
 
 				expected := int64(1)

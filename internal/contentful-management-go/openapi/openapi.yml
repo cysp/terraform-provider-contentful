@@ -631,8 +631,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-event-subscription/app-event-subscription.yml#/AppEventSubscription"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -660,8 +658,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-event-subscription/app-event-subscription.yml#/AppEventSubscription"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -670,8 +666,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/signing_secret:
