@@ -2,9 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/cysp/terraform-provider-contentful/internal/provider"
@@ -38,45 +36,11 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 				sys["version"] = 9
 			}
 
-			responseJSON := testJSON(map[string]any{
+			api := &protocolResponses{bodies: []map[string]any{{
 				"name": "Returned", "code": "en-AU", "fallbackCode": nil,
 				"contentDeliveryApi": true, "contentManagementApi": true, "optional": false, "default": false, "sys": sys,
-			})
-
-			var method, target, version, body string
-
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				method, target, version = r.Method, r.URL.Path, r.Header.Get("X-Contentful-Version")
-
-				data, err := io.ReadAll(r.Body)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-
-					return
-				}
-
-				body = string(data)
-
-				w.Header().Set("Content-Type", "application/json")
-
-				if testcase.update {
-					w.WriteHeader(http.StatusOK)
-				} else {
-					w.WriteHeader(http.StatusCreated)
-				}
-
-				_, _ = io.WriteString(w, responseJSON)
-			}))
-			t.Cleanup(server.Close)
-			factories := makeTestAccProtoV6ProviderFactories(provider.WithContentfulURL(server.URL), provider.WithAccessToken("test"))
-			protocol, err := factories["contentful"]()
-			require.NoError(t, err)
-			config, err := providerConfigDynamicValue(map[string]any{"url": server.URL, "access_token": "test"})
-			require.NoError(t, err)
-			configured, err := protocol.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{Config: &config})
-			require.NoError(t, err)
-			require.Empty(t, configured.Diagnostics)
-
+			}}}
+			protocol := configuredProtocolServer(t, api)
 			model := validLocaleRequestModel()
 			model.Name = types.StringValue("Planned")
 			model.ID, model.LocaleID, model.Default = types.StringUnknown(), types.StringUnknown(), types.BoolUnknown()
@@ -92,22 +56,19 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 				priorModel.Name = types.StringValue("Original")
 				prior = resourceModelDynamicValue(t, schema, priorModel)
 				// The returned version must be stored, not inferred as 7 + 1.
-				private, err = json.Marshal(map[string][]byte{"version": []byte("7")})
-				require.NoError(t, err)
+				private = privateVersionBytes(t, 7)
 			}
 
 			plan := resourceModelDynamicValue(t, schema, model)
 			applied, err := protocol.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: "contentful_locale", PriorState: &prior, PlannedState: &plan, Config: &plan, PlannedPrivate: private})
 			require.NoError(t, err)
 
+			var body []byte
+
 			if testcase.update {
-				assert.Equal(t, http.MethodPut, method)
-				assert.Equal(t, "/spaces/space/environments/environment/locales/locale", target)
-				assert.Equal(t, "7", version)
+				body = api.requireRequest(t, http.MethodPut, "/spaces/space/environments/environment/locales/locale", "7")
 			} else {
-				assert.Equal(t, http.MethodPost, method)
-				assert.Equal(t, "/spaces/space/environments/environment/locales", target)
-				assert.Empty(t, version)
+				body = api.requireRequest(t, http.MethodPost, "/spaces/space/environments/environment/locales", "")
 			}
 
 			assert.JSONEq(t, testJSON(map[string]any{
@@ -117,7 +78,7 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 				"contentDeliveryApi":   true,
 				"contentManagementApi": true,
 				"optional":             false,
-			}), body)
+			}), string(body))
 
 			expectedDiagnostics := 1
 			if testcase.missingVersion {
@@ -137,7 +98,9 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 			require.Empty(t, state.Get(t.Context(), &result))
 			assert.Equal(t, types.StringValue("Returned"), result.Name)
 			assert.Equal(t, types.StringValue("space/environment/locale"), result.ID)
-			require.NotNil(t, applied.NewIdentity)
+			assertProtocolIdentity(t, applied.NewIdentity, map[string]string{
+				"space_id": "space", "environment_id": "environment", "locale_id": "locale",
+			})
 
 			var values map[string][]byte
 			if len(applied.Private) > 0 {
@@ -145,7 +108,7 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 			}
 
 			if testcase.missingVersion {
-				assert.Empty(t, values["version"])
+				assert.NotContains(t, values, "version")
 				assert.Equal(t, "Missing locale version", applied.Diagnostics[0].Summary)
 			} else {
 				assert.Equal(t, []byte("9"), values["version"])
