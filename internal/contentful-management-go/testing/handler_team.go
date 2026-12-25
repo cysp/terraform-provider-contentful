@@ -102,6 +102,7 @@ func (ts *Handler) PutTeam(_ context.Context, req *cm.TeamData, params cm.PutTea
 	}
 
 	UpdateTeamFromFields(team, params.OrganizationID, params.TeamID, *req)
+	team.Sys.Version++
 
 	return snapshotResponse(&cm.TeamStatusCode{
 		StatusCode: http.StatusOK,

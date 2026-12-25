@@ -1,7 +1,10 @@
 package cmtesting_test
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -9,6 +12,59 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestTeamHTTPVersionPreconditions(t *testing.T) {
+	t.Parallel()
+
+	server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(100))
+	require.NoError(t, err)
+
+	const path = "/organizations/organization/teams/team"
+
+	request := func(req *http.Request, status int) map[string]any {
+		t.Helper()
+		req.Header.Set("Authorization", "Bearer "+cmt.ValidAccessToken)
+
+		response := httptest.NewRecorder()
+		server.ServeHTTP(response, req)
+		assert.Equal(t, status, response.Code, response.Body.String())
+
+		return testJSONObject(response.Body.String())
+	}
+	put := func(name, description, version string, status int) map[string]any {
+		t.Helper()
+
+		body := testJSON(map[string]any{"name": name, "description": description})
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/vnd.contentful.management.v1+json")
+		req.Header.Set("X-Contentful-Version", version)
+
+		return request(req, status)
+	}
+
+	assertTeam := func(team map[string]any, name, description string, version json.Number) {
+		t.Helper()
+		assert.Equal(t, name, team["name"])
+		assert.Equal(t, description, team["description"])
+		sys, ok := team["sys"].(map[string]any)
+		require.True(t, ok)
+		assert.Equal(t, version, sys["version"])
+	}
+
+	created := put("Original", "First", "0", http.StatusCreated)
+	assertTeam(created, "Original", "First", "0")
+
+	updated := put("Updated", "Second", "0", http.StatusOK)
+	assertTeam(updated, "Updated", "Second", "1")
+
+	stale := put("Stale", "Rejected", "0", http.StatusConflict)
+	assert.Equal(t, map[string]any{"type": "Error", "id": "VersionMismatch"}, stale["sys"])
+	stored := request(httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil), http.StatusOK)
+	assert.Equal(t, updated, stored)
+
+	latest := put("Latest", "Third", "1", http.StatusOK)
+	assertTeam(latest, "Latest", "Third", "2")
+}
 
 func TestGetTeamsReturnsDocumentedPagination(t *testing.T) {
 	t.Parallel()
