@@ -5,26 +5,20 @@ import (
 	"strings"
 	"testing"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-//nolint:maintidx // One table intentionally covers every hardened Create converter and its diagnostic path.
 func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 	t.Parallel()
-
-	ctx := t.Context()
 
 	webhook := WebhookModel{
 		SpaceID: types.StringValue("space"), Name: types.StringValue("Webhook"), URL: types.StringValue("https://example.com/webhook"),
@@ -34,24 +28,15 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 		}),
 	}
 
-	for name, test := range map[string]struct {
-		model          any
-		config         any
-		resourceSchema schema.Schema
-		create         func(*cm.Client, resource.CreateRequest, *resource.CreateResponse)
-		expectedPath   string
-		omitSource     bool
-	}{
+	for name, test := range map[string]mutationConversionCase{
 		"webhook initial header value": {
-			model: webhook, config: webhook, resourceSchema: WebhookResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := webhookResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			expectedPath: `headers["X-Token"].value`, omitSource: true,
+			plan:         webhook,
+			newResource:  NewWebhookResource,
+			expectedPath: `headers["X-Token"].value`,
+			omitSource:   true,
 		},
 		"app signing secret": {
-			model: AppSigningSecretModel{
+			plan: AppSigningSecretModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				AppSigningSecretIdentityModel: AppSigningSecretIdentityModel{
 					OrganizationID:  types.StringValue("organization"),
@@ -60,15 +45,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Value:    types.StringUnknown(),
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: AppSigningSecretResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := appSigningSecretResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewAppSigningSecretResource,
 			expectedPath: "value",
 		},
 		"delivery API key": {
-			model: DeliveryAPIKeyModel{
+			plan: DeliveryAPIKeyModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				DeliveryAPIKeyIdentityModel: DeliveryAPIKeyIdentityModel{
 					SpaceID:  types.StringValue("space"),
@@ -94,15 +75,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				PreviewAPIKeyID: types.StringNull(),
 				Timeouts:        TimeoutsNull(),
 			},
-			resourceSchema: DeliveryAPIKeyResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := deliveryAPIKeyResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewDeliveryAPIKeyResource,
 			expectedPath: "name",
 		},
 		"personal access token": {
-			model: PersonalAccessTokenModel{
+			plan: PersonalAccessTokenModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				Name:            types.StringUnknown(),
 				ExpiresIn:       types.Int64Null(),
@@ -112,15 +89,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Token:           types.StringUnknown(),
 				Timeouts:        personalAccessTokenTimeoutsNull(),
 			},
-			resourceSchema: PersonalAccessTokenResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := personalAccessTokenResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewPersonalAccessTokenResource,
 			expectedPath: "name",
 		},
 		"environment": {
-			model: EnvironmentModel{
+			plan: EnvironmentModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				EnvironmentIdentityModel: EnvironmentIdentityModel{
 					SpaceID:       types.StringValue("space"),
@@ -131,15 +104,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				SourceEnvironmentID: types.StringUnknown(),
 				Timeouts:            TimeoutsNull(),
 			},
-			resourceSchema: EnvironmentResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := environmentResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewEnvironmentResource,
 			expectedPath: "source_environment_id",
 		},
 		"environment alias": {
-			model: EnvironmentAliasModel{
+			plan: EnvironmentAliasModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				EnvironmentAliasIdentityModel: EnvironmentAliasIdentityModel{
 					SpaceID:            types.StringValue("space"),
@@ -148,15 +117,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				TargetEnvironmentID: types.StringUnknown(),
 				Timeouts:            TimeoutsNull(),
 			},
-			resourceSchema: EnvironmentAliasResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := environmentAliasResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewEnvironmentAliasResource,
 			expectedPath: "target_environment_id",
 		},
 		"entry": {
-			model: EntryModel{
+			plan: EntryModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				EntryIdentityModel: EntryIdentityModel{
 					SpaceID:       types.StringValue("space"),
@@ -171,15 +136,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				}),
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: EntryResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := entryResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewEntryResource,
 			expectedPath: "fields",
 		},
 		"resource provider": {
-			model: ResourceProviderModel{
+			plan: ResourceProviderModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				ResourceProviderIdentityModel: ResourceProviderIdentityModel{
 					OrganizationID:  types.StringValue("organization"),
@@ -189,15 +150,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				FunctionID:         types.StringUnknown(),
 				Timeouts:           TimeoutsNull(),
 			},
-			resourceSchema: ResourceProviderResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := appDefinitionResourceProviderResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewResourceProviderResource,
 			expectedPath: "function_id",
 		},
 		"resource type": {
-			model: ResourceTypeModel{
+			plan: ResourceTypeModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				ResourceTypeIdentityModel: ResourceTypeIdentityModel{
 					OrganizationID:  types.StringValue("organization"),
@@ -214,15 +171,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				},
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: ResourceTypeResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := appDefinitionResourceTypeResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewResourceTypeResource,
 			expectedPath: "name",
 		},
 		"role": {
-			model: RoleModel{
+			plan: RoleModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				RoleIdentityModel: RoleIdentityModel{
 					SpaceID: types.StringValue("space"),
@@ -236,15 +189,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Policies: []*RolePolicyValue{},
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: RoleResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := roleResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewRoleResource,
 			expectedPath: `permissions["ContentModel"]`,
 		},
 		"tag": {
-			model: TagModel{
+			plan: TagModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				TagIdentityModel: TagIdentityModel{
 					SpaceID:       types.StringValue("space"),
@@ -255,15 +204,11 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Visibility: types.StringValue("private"),
 				Timeouts:   TimeoutsNull(),
 			},
-			resourceSchema: TagResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := tagResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewTagResource,
 			expectedPath: "name",
 		},
 		"team space membership": {
-			model: TeamSpaceMembershipModel{
+			plan: TeamSpaceMembershipModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringUnknown()},
 				TeamSpaceMembershipIdentityModel: TeamSpaceMembershipIdentityModel{
 					SpaceID:               types.StringValue("space"),
@@ -274,39 +219,14 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Roles:    []types.String{},
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: TeamSpaceMembershipResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := teamSpaceMembershipResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
+			newResource:  NewTeamSpaceMembershipResource,
 			expectedPath: "admin",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			client, requestCount := mutationRequestCountingClient(t)
-
-			plan := tfsdk.Plan{Schema: test.resourceSchema}
-			planDiags := plan.Set(ctx, test.model)
-			require.False(t, planDiags.HasError(), planDiags.Errors())
-
-			request := resource.CreateRequest{Plan: plan, Config: tfsdk.Config(plan)}
-
-			if test.config != nil {
-				configPlan := tfsdk.Plan{Schema: test.resourceSchema}
-				configDiags := configPlan.Set(ctx, test.config)
-				require.False(t, configDiags.HasError(), configDiags.Errors())
-
-				request.Config = tfsdk.Config{Raw: configPlan.Raw, Schema: test.resourceSchema}
-			}
-
-			response := resource.CreateResponse{State: tfsdk.State{Schema: test.resourceSchema}}
-			test.create(client, request, &response)
-
-			require.True(t, response.Diagnostics.HasError())
-			assertMutationDiagnosticLocation(t, response.Diagnostics, test.expectedPath, test.omitSource)
-			assert.Zero(t, requestCount.Load())
+			test.check(t, false)
 		})
 	}
 }
@@ -314,40 +234,30 @@ func TestCreateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	signingConfig := AppSigningSecretModel{
+		ID:              types.StringValue("organization/app"),
+		OrganizationID:  types.StringValue("organization"),
+		AppDefinitionID: types.StringValue("app"),
+		Value:           types.StringUnknown(),
+		Timeouts:        TimeoutsNull(),
+	}
+	signingPlan := signingConfig
+	signingPlan.UpdatedAt = types.StringUnknown()
 
-	for name, test := range map[string]struct {
-		model          any
-		config         any
-		resourceSchema schema.Schema
-		update         func(*cm.Client, resource.UpdateRequest, *resource.UpdateResponse)
-		expectedPath   string
-	}{
+	// A known prior secret must not make an unknown planned value a no-op.
+	signingPrior := signingConfig
+	signingPrior.Value = types.StringValue("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+
+	for name, test := range map[string]mutationConversionCase{
 		"app signing secret": {
-			model: AppSigningSecretModel{
-				IDIdentityModel: IDIdentityModel{ID: types.StringValue("organization/app")},
-				AppSigningSecretIdentityModel: AppSigningSecretIdentityModel{
-					OrganizationID:  types.StringValue("organization"),
-					AppDefinitionID: types.StringValue("app"),
-				},
-				Value:    types.StringUnknown(),
-				Timeouts: TimeoutsNull(),
-			},
-			resourceSchema: AppSigningSecretResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				require.Empty(t, request.Plan.SetAttribute(ctx, path.Root("updated_at"), types.StringUnknown()))
-				// Prior state contains a known secret; the unknown plan must be
-				// rejected as a mutation rather than treated as an unchanged value.
-				stateDiags := request.State.SetAttribute(ctx, path.Root("value"), types.StringValue("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"))
-				require.False(t, stateDiags.HasError(), stateDiags.Errors())
-
-				implementation := appSigningSecretResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         signingPlan,
+			config:       signingConfig,
+			prior:        signingPrior,
+			newResource:  NewAppSigningSecretResource,
 			expectedPath: "value",
 		},
 		"delivery API key": {
-			model: DeliveryAPIKeyModel{
+			plan: DeliveryAPIKeyModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("space/key")},
 				DeliveryAPIKeyIdentityModel: DeliveryAPIKeyIdentityModel{
 					SpaceID:  types.StringValue("space"),
@@ -373,15 +283,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				PreviewAPIKeyID: types.StringNull(),
 				Timeouts:        TimeoutsNull(),
 			},
-			resourceSchema: DeliveryAPIKeyResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := deliveryAPIKeyResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewDeliveryAPIKeyResource,
 			expectedPath: "name",
 		},
 		"environment": {
-			model: EnvironmentModel{
+			plan: EnvironmentModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("space/environment")},
 				EnvironmentIdentityModel: EnvironmentIdentityModel{
 					SpaceID:       types.StringValue("space"),
@@ -392,15 +298,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				SourceEnvironmentID: types.StringNull(),
 				Timeouts:            TimeoutsNull(),
 			},
-			resourceSchema: EnvironmentResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := environmentResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewEnvironmentResource,
 			expectedPath: "name",
 		},
 		"environment alias": {
-			model: EnvironmentAliasModel{
+			plan: EnvironmentAliasModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("space/alias")},
 				EnvironmentAliasIdentityModel: EnvironmentAliasIdentityModel{
 					SpaceID:            types.StringValue("space"),
@@ -409,15 +311,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				TargetEnvironmentID: types.StringUnknown(),
 				Timeouts:            TimeoutsNull(),
 			},
-			resourceSchema: EnvironmentAliasResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := environmentAliasResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewEnvironmentAliasResource,
 			expectedPath: "target_environment_id",
 		},
 		"resource provider": {
-			model: ResourceProviderModel{
+			plan: ResourceProviderModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("organization/app")},
 				ResourceProviderIdentityModel: ResourceProviderIdentityModel{
 					OrganizationID:  types.StringValue("organization"),
@@ -427,15 +325,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				FunctionID:         types.StringUnknown(),
 				Timeouts:           TimeoutsNull(),
 			},
-			resourceSchema: ResourceProviderResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := appDefinitionResourceProviderResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewResourceProviderResource,
 			expectedPath: "function_id",
 		},
 		"resource type": {
-			model: ResourceTypeModel{
+			plan: ResourceTypeModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("organization/app/type")},
 				ResourceTypeIdentityModel: ResourceTypeIdentityModel{
 					OrganizationID:  types.StringValue("organization"),
@@ -452,15 +346,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				},
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: ResourceTypeResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := appDefinitionResourceTypeResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewResourceTypeResource,
 			expectedPath: "name",
 		},
 		"tag": {
-			model: TagModel{
+			plan: TagModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("space/environment/tag")},
 				TagIdentityModel: TagIdentityModel{
 					SpaceID:       types.StringValue("space"),
@@ -471,15 +361,11 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Visibility: types.StringValue("private"),
 				Timeouts:   TimeoutsNull(),
 			},
-			resourceSchema: TagResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := tagResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewTagResource,
 			expectedPath: "name",
 		},
 		"team space membership": {
-			model: TeamSpaceMembershipModel{
+			plan: TeamSpaceMembershipModel{
 				IDIdentityModel: IDIdentityModel{ID: types.StringValue("space/membership")},
 				TeamSpaceMembershipIdentityModel: TeamSpaceMembershipIdentityModel{
 					SpaceID:               types.StringValue("space"),
@@ -490,43 +376,14 @@ func TestUpdateRequestConversionErrorsStopBeforeAPIRequest(t *testing.T) {
 				Roles:    []types.String{},
 				Timeouts: TimeoutsNull(),
 			},
-			resourceSchema: TeamSpaceMembershipResourceSchema(ctx),
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := teamSpaceMembershipResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			newResource:  NewTeamSpaceMembershipResource,
 			expectedPath: "admin",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			client, requestCount := mutationRequestCountingClient(t)
-
-			plan := tfsdk.Plan{Schema: test.resourceSchema}
-			planDiags := plan.Set(ctx, test.model)
-			require.False(t, planDiags.HasError(), planDiags.Errors())
-
-			request := resource.UpdateRequest{
-				Config: tfsdk.Config(plan),
-				Plan:   plan,
-				State:  tfsdk.State{Raw: plan.Raw, Schema: test.resourceSchema},
-			}
-
-			if test.config != nil {
-				configPlan := tfsdk.Plan{Schema: test.resourceSchema}
-				configDiags := configPlan.Set(ctx, test.config)
-				require.False(t, configDiags.HasError(), configDiags.Errors())
-
-				request.Config = tfsdk.Config{Raw: configPlan.Raw, Schema: test.resourceSchema}
-			}
-
-			response := resource.UpdateResponse{State: tfsdk.State{Schema: test.resourceSchema}}
-			test.update(client, request, &response)
-
-			require.True(t, response.Diagnostics.HasError())
-			assert.Contains(t, mutationDiagnosticPaths(t, response.Diagnostics), test.expectedPath)
-			assert.Zero(t, requestCount.Load())
+			test.check(t, true)
 		})
 	}
 }
@@ -582,11 +439,8 @@ func TestEntryUpdateRequestConversionErrorStopsBeforeAPIRequest(t *testing.T) {
 	assert.Zero(t, requestCount.Load())
 }
 
-//nolint:maintidx // One table intentionally verifies both lifecycles for every configuration-aware converter.
 func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 	t.Parallel()
-
-	ctx := t.Context()
 
 	deliveryAPIKeyPlan := DeliveryAPIKeyModel{
 		ID:              types.StringUnknown(),
@@ -698,129 +552,123 @@ func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 	spaceEnablementsConfig.ID = types.StringNull()
 	spaceEnablementsConfig.CrossSpaceLinks = types.BoolValue(false)
 
-	for name, test := range map[string]struct {
-		plan           any
-		config         any
-		resourceSchema schema.Schema
-		create         func(*cm.Client, resource.CreateRequest, *resource.CreateResponse)
-		update         func(*cm.Client, resource.UpdateRequest, *resource.UpdateResponse)
-		expectedPath   string
-		omitSource     bool
-	}{
+	for name, test := range map[string]mutationConversionCase{
 		"delivery API key": {
-			plan:           deliveryAPIKeyPlan,
-			config:         deliveryAPIKeyConfig,
-			resourceSchema: DeliveryAPIKeyResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := deliveryAPIKeyResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := deliveryAPIKeyResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         deliveryAPIKeyPlan,
+			config:       deliveryAPIKeyConfig,
+			newResource:  NewDeliveryAPIKeyResource,
 			expectedPath: "environments",
 		},
 		"app definition": {
-			plan:           appDefinitionPlan,
-			config:         appDefinitionConfig,
-			resourceSchema: AppDefinitionResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := appDefinitionResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := appDefinitionResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         appDefinitionPlan,
+			config:       appDefinitionConfig,
+			newResource:  NewAppDefinitionResource,
 			expectedPath: "src",
 		},
 		"content type": {
-			plan:           contentTypePlan,
-			config:         contentTypeConfig,
-			resourceSchema: ContentTypeResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := contentTypeResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := contentTypeResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         contentTypePlan,
+			config:       contentTypeConfig,
+			newResource:  NewContentTypeResource,
 			expectedPath: "metadata",
 		},
 		"extension": {
-			plan:           extensionPlan,
-			config:         extensionConfig,
-			resourceSchema: ExtensionResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := extensionResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := extensionResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         extensionPlan,
+			config:       extensionConfig,
+			newResource:  NewExtensionResource,
 			expectedPath: "extension.srcdoc",
 		},
 		"webhook": {
-			plan:           webhookPlan,
-			config:         webhookConfig,
-			resourceSchema: WebhookResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := webhookResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := webhookResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
-			expectedPath: "headers", omitSource: true,
+			plan:         webhookPlan,
+			config:       webhookConfig,
+			newResource:  NewWebhookResource,
+			expectedPath: "headers",
+			omitSource:   true,
 		},
 		"space enablements": {
-			plan:           spaceEnablementsPlan,
-			config:         spaceEnablementsConfig,
-			resourceSchema: SpaceEnablementsResourceSchema(ctx),
-			create: func(client *cm.Client, request resource.CreateRequest, response *resource.CreateResponse) {
-				implementation := spaceEnablementsResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Create(ctx, request, response)
-			},
-			update: func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
-				implementation := spaceEnablementsResource{providerData: ContentfulProviderData{client: client}}
-				implementation.Update(ctx, request, response)
-			},
+			plan:         spaceEnablementsPlan,
+			config:       spaceEnablementsConfig,
+			newResource:  NewSpaceEnablementsResource,
 			expectedPath: "cross_space_links",
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
+		test.prior = test.config
+
+		t.Run(name+"/create", func(t *testing.T) {
 			t.Parallel()
 
-			plan := tfsdk.Plan{Schema: test.resourceSchema}
-			planDiags := plan.Set(ctx, test.plan)
-			require.False(t, planDiags.HasError(), planDiags.Errors())
+			test.check(t, false)
+		})
+		t.Run(name+"/update", func(t *testing.T) {
+			t.Parallel()
 
-			configPlan := tfsdk.Plan{Schema: test.resourceSchema}
-			configDiags := configPlan.Set(ctx, test.config)
-			require.False(t, configDiags.HasError(), configDiags.Errors())
-
-			config := tfsdk.Config{Raw: configPlan.Raw, Schema: test.resourceSchema}
-
-			client, requestCount := mutationRequestCountingClient(t)
-			createResponse := resource.CreateResponse{State: tfsdk.State{Schema: test.resourceSchema}}
-			test.create(client, resource.CreateRequest{Config: config, Plan: plan}, &createResponse)
-
-			require.True(t, createResponse.Diagnostics.HasError())
-			assertMutationDiagnosticLocation(t, createResponse.Diagnostics, test.expectedPath, test.omitSource)
-			assert.Zero(t, requestCount.Load())
-
-			updateResponse := resource.UpdateResponse{State: tfsdk.State{Schema: test.resourceSchema}}
-			test.update(client, resource.UpdateRequest{Config: config, Plan: plan, State: tfsdk.State(config)}, &updateResponse)
-
-			require.True(t, updateResponse.Diagnostics.HasError())
-			assertMutationDiagnosticLocation(t, updateResponse.Diagnostics, test.expectedPath, test.omitSource)
-			assert.Zero(t, requestCount.Load())
+			test.check(t, true)
 		})
 	}
+}
+
+type mutationConversionCase struct {
+	newResource  func() resource.Resource
+	plan         any
+	config       any
+	prior        any
+	expectedPath string
+	omitSource   bool
+}
+
+func (test mutationConversionCase) check(t *testing.T, update bool) {
+	t.Helper()
+
+	ctx := t.Context()
+	client, requestCount := mutationRequestCountingClient(t)
+	implementation, ok := test.newResource().(resource.ResourceWithConfigure)
+	require.True(t, ok)
+
+	var configured resource.ConfigureResponse
+
+	implementation.Configure(ctx, resource.ConfigureRequest{ProviderData: ContentfulProviderData{client: client}}, &configured)
+	require.Empty(t, configured.Diagnostics)
+
+	var schemaResponse resource.SchemaResponse
+
+	implementation.Schema(ctx, resource.SchemaRequest{}, &schemaResponse)
+	require.Empty(t, schemaResponse.Diagnostics)
+
+	encode := func(model any) tfsdk.Plan {
+		t.Helper()
+
+		plan := tfsdk.Plan{Schema: schemaResponse.Schema}
+		require.Empty(t, plan.Set(ctx, model))
+
+		return plan
+	}
+
+	plan := encode(test.plan)
+
+	config := tfsdk.Config(plan)
+	if test.config != nil {
+		config = tfsdk.Config(encode(test.config))
+	}
+
+	var diagnostics diag.Diagnostics
+
+	if update {
+		prior := tfsdk.State(plan)
+		if test.prior != nil {
+			prior = tfsdk.State(encode(test.prior))
+		}
+
+		response := resource.UpdateResponse{State: tfsdk.State{Schema: schemaResponse.Schema}}
+		implementation.Update(ctx, resource.UpdateRequest{Config: config, Plan: plan, State: prior}, &response)
+		diagnostics = response.Diagnostics
+	} else {
+		response := resource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema}}
+		implementation.Create(ctx, resource.CreateRequest{Config: config, Plan: plan}, &response)
+		diagnostics = response.Diagnostics
+	}
+
+	assert.Zero(t, requestCount.Load())
+	require.True(t, diagnostics.HasError())
+	assertMutationDiagnosticLocation(t, diagnostics, test.expectedPath, test.omitSource)
 }
 
 func mutationDiagnosticPaths(t *testing.T, diags diag.Diagnostics) []string {
@@ -862,11 +710,10 @@ func assertMutationDiagnosticLocation(t *testing.T, diagnostics diag.Diagnostics
 		return
 	}
 
+	assert.Empty(t, mutationDiagnosticPaths(t, diagnostics), "credential diagnostic attached an HCL source expression")
+
 	for _, diagnostic := range diagnostics.Errors() {
 		if strings.HasPrefix(diagnostic.Detail(), expectedPath+": ") {
-			_, attached := diagnostic.(diag.DiagnosticWithPath)
-			assert.False(t, attached, "credential diagnostic attached an HCL source expression")
-
 			return
 		}
 	}
