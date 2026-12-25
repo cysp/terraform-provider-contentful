@@ -413,9 +413,9 @@ func TestAccEditorInterfaceResourceUpdateWithContentTypeMultipleSpaceEnvironment
 
 	server := newTestCMAServer(t)
 
-	server.RegisterSpaceEnvironment("space-a", "environment-a-a")
-	server.RegisterSpaceEnvironment("space-a", "environment-a-b")
-	server.RegisterSpaceEnvironment("space-b", "environment-b-a")
+	server.RegisterSpaceEnvironment("space-a", "environment-a")
+	server.RegisterSpaceEnvironment("space-a", "environment-b")
+	server.RegisterSpaceEnvironment("space-b", "environment-a")
 
 	contentTypeID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
 
@@ -423,33 +423,25 @@ func TestAccEditorInterfaceResourceUpdateWithContentTypeMultipleSpaceEnvironment
 		"content_type_id": config.StringVariable(contentTypeID),
 	}
 
-	configVariables1 := maps.Clone(configVariables)
+	addField := maps.Clone(configVariables)
+	addField["content_type_additional_fields"] = config.ListVariable(config.StringVariable("a"))
+	addAnotherField := maps.Clone(configVariables)
+	addAnotherField["content_type_additional_fields"] = config.ListVariable(config.StringVariable("a"), config.StringVariable("b"))
 
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["content_type_additional_fields"] = config.ListVariable(
-		config.StringVariable("a"),
-	)
-
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["content_type_additional_fields"] = config.ListVariable(
-		config.StringVariable("a"),
-		config.StringVariable("b"),
-	)
+	updateWithActivation := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("contentful_content_type.test_a_a", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction("contentful_editor_interface.test_a_a", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction("contentful_content_type.test_a_b", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction("contentful_editor_interface.test_a_b", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction("contentful_content_type.test_b_a", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction("contentful_editor_interface.test_b_a", plancheck.ResourceActionUpdate),
+	}}
 
 	testAccMockedResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables1,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables2,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables3,
-			},
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: configVariables},
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: addField, ConfigPlanChecks: updateWithActivation},
+			{ConfigDirectory: config.TestNameDirectory(), ConfigVariables: addAnotherField, ConfigPlanChecks: updateWithActivation},
 		},
 	})
 }
