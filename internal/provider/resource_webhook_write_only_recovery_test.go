@@ -248,6 +248,33 @@ func TestAccWebhookResourceIgnoreChangesByHeaderName(t *testing.T) {
 	fixture.requirePuts(t, first, webhookExpectedRecoveryPut("2", webhookPriorPassword, webhookRotatedHeader, true), webhookExpectedRecoveryPut("3", webhookRotatedPassword, webhookPriorHeader, true))
 }
 
+func requireRedactedWebhookResponse(t *testing.T, response webhookProtocolResult, operation string) {
+	t.Helper()
+
+	require.Contains(t, response.logs, operation)
+	requireNoWebhookRecoverySecrets(t, response.logs)
+	requireNoWebhookRecoverySecrets(t, testJSON(response.diagnostics))
+
+	for _, field := range response.privateFields(t) {
+		requireNoWebhookRecoverySecrets(t, string(field))
+	}
+
+	model := response.model(t)
+	require.True(t, model.HTTPBasicPassword.IsNull() && model.HTTPBasicPasswordWO.IsNull())
+
+	headers := model.Headers.Elements()
+	require.Len(t, headers, 2)
+
+	for _, key := range []string{"X-Managed", "X-Sibling"} {
+		require.Contains(t, headers, key)
+
+		header := headers[key].Value()
+		require.True(t, header.Secret.ValueBool(), key)
+		require.True(t, header.Value.IsNull(), key)
+		require.True(t, header.ValueWO.IsNull(), key)
+	}
+}
+
 func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 	t.Parallel()
 
@@ -276,26 +303,13 @@ func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 				fault.PreConfig = func() { webhookReplyFields(fixture, method, echo) }
 				fault.ExpectError = diagnostic
 				steps := []resource.TestStep{initial, fault}
-				checkSafe := func(response webhookProtocolResult, operation string) {
-					require.Contains(t, response.logs, operation)
-					requireNoWebhookRecoverySecrets(t, response.logs)
-					requireNoWebhookRecoverySecrets(t, testJSON(response.diagnostics))
-
-					for _, field := range response.privateFields(t) {
-						requireNoWebhookRecoverySecrets(t, string(field))
-					}
-
-					model := response.model(t)
-					require.True(t, model.HTTPBasicPassword.IsNull() && model.HTTPBasicPasswordWO.IsNull())
-					requireNoWebhookRecoverySecrets(t, model.Headers.String())
-				}
 
 				if method == http.MethodPut {
 					repeat := webhookRecoveryStep(config, webhookRotatedPassword, webhookRotatedHeader)
 					repeat.ExpectError = diagnostic
 					repeat.PreConfig = func() {
 						response := observations.lastApply()
-						checkSafe(response, "webhook.update")
+						requireRedactedWebhookResponse(t, response, "webhook.update")
 
 						expected := observations.firstApply().verifiers(t)
 						if name == "x-managed" {
@@ -315,7 +329,7 @@ func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 
 				repair.PreConfig = func() {
 					failedRead := observations.lastRead()
-					checkSafe(failedRead, "webhook.read")
+					requireRedactedWebhookResponse(t, failedRead, "webhook.read")
 					priorPrivate = failedRead.priorPrivate
 					require.NotEmpty(t, priorPrivate)
 
