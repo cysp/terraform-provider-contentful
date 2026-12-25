@@ -192,9 +192,21 @@ func TestLivePreviewVariablesMockLifecycle(t *testing.T) {
 	putParams := cm.PutLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"}
 	deleteParams := cm.DeleteLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"}
 
-	response, err := client.GetLivePreviewVariables(t.Context(), getParams)
-	require.NoError(t, err)
-	require.IsType(t, &cm.LivePreviewVariablesErrorStatusCode{}, response)
+	requireMissingDocument := func() {
+		t.Helper()
+
+		response, err := client.GetLivePreviewVariables(t.Context(), getParams)
+		require.NoError(t, err)
+
+		failure, ok := response.(*cm.LivePreviewVariablesErrorStatusCode)
+		require.True(t, ok)
+		require.Equal(t, http.StatusNotFound, failure.StatusCode)
+		cmaError, ok := failure.GetError()
+		require.True(t, ok)
+		require.Equal(t, "NotFound", cmaError.Sys.ID)
+		require.Empty(t, cmaError.Details) // A missing Environment has details identifying the parent.
+	}
+	requireMissingDocument()
 
 	created, err := client.PutLivePreviewVariables(t.Context(), &cm.LivePreviewVariablesData{Variables: []byte(testJSON(map[string]any{"remove": "value", "localized": map[string]any{"en-US": "value"}}))}, putParams)
 	require.NoError(t, err)
@@ -261,11 +273,9 @@ func TestLivePreviewVariablesMockLifecycle(t *testing.T) {
 	require.Equal(t, 2, reusedDocument.Sys.Version)
 	require.JSONEq(t, testJSON(map[string]any{"reused": "version"}), string(reusedDocument.Variables))
 
-	_, err = client.DeleteEnvironment(t.Context(), cm.DeleteEnvironmentParams{SpaceID: "space", EnvironmentID: "environment"})
+	deletedEnvironment, err := client.DeleteEnvironment(t.Context(), cm.DeleteEnvironmentParams{SpaceID: "space", EnvironmentID: "environment"})
 	require.NoError(t, err)
+	require.IsType(t, &cm.NoContent{}, deletedEnvironment)
 	server.RegisterSpaceEnvironment("space", "environment")
-
-	read, err = client.GetLivePreviewVariables(t.Context(), getParams)
-	require.NoError(t, err)
-	require.IsType(t, &cm.LivePreviewVariablesErrorStatusCode{}, read)
+	requireMissingDocument()
 }

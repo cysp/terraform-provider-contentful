@@ -68,7 +68,8 @@ func TestLivePreviewVariablesHTTPFailures(t *testing.T) {
 			require.NoError(t, err)
 			server.RegisterSpaceEnvironment("space", "environment")
 
-			request := httptest.NewRequestWithContext(t.Context(), test.method, "/spaces/space/environments/"+test.environment+"/live_preview/variables", strings.NewReader(test.body))
+			path := "/spaces/space/environments/" + test.environment + "/live_preview/variables"
+			request := httptest.NewRequestWithContext(t.Context(), test.method, path, strings.NewReader(test.body))
 			request.Header.Set("Authorization", "Bearer "+cmt.ValidAccessToken)
 			request.Header.Set("Content-Type", "application/vnd.contentful.management.v1+json")
 
@@ -80,13 +81,25 @@ func TestLivePreviewVariablesHTTPFailures(t *testing.T) {
 			server.ServeHTTP(response, request)
 			require.Equal(t, test.status, response.Code)
 			require.JSONEq(t, test.response, response.Body.String())
-			// A rejected write must not create a variables document.
-			read := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spaces/space/environments/environment/live_preview/variables", nil)
+
+			if test.environment == "missing" {
+				sibling := requestLivePreviewVariables(t, server, http.MethodGet, "", "")
+				require.Equal(t, http.StatusNotFound, sibling.Code)
+
+				// A missing parent would hide a document stored by a rejected PUT.
+				server.RegisterSpaceEnvironment("space", test.environment)
+			}
+
+			read := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 			read.Header.Set("Authorization", "Bearer "+cmt.ValidAccessToken)
 
 			result := httptest.NewRecorder()
 			server.ServeHTTP(result, read)
 			require.Equal(t, http.StatusNotFound, result.Code)
+			require.JSONEq(t, testJSON(map[string]any{
+				"sys":     map[string]any{"type": "Error", "id": "NotFound"},
+				"message": "The resource could not be found.",
+			}), result.Body.String())
 		})
 	}
 }

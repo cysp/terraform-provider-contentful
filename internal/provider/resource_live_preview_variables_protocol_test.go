@@ -319,7 +319,9 @@ func TestLivePreviewVariablesUnknownInputsDoNotMutate(t *testing.T) {
 
 				response, err := providerServer.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: "contentful_live_preview_variables", PriorState: &prior, PlannedState: &planned, Config: &planned, PlannedPrivate: privateVersionBytes(t, 17)})
 				require.NoError(t, err)
-				require.NotEmpty(t, response.Diagnostics)
+				require.Len(t, response.Diagnostics, 1)
+				require.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+				require.Equal(t, tftypes.NewAttributePath().WithAttributeName(attribute), response.Diagnostics[0].Attribute)
 				require.Zero(t, requests.Load())
 			})
 		}
