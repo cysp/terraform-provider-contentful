@@ -109,6 +109,7 @@ func (r *deliveryAPIKeyResource) Read(ctx context.Context, req resource.ReadRequ
 	var state DeliveryAPIKeyModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "api_key_id", state.APIKeyID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -169,6 +170,7 @@ func (r *deliveryAPIKeyResource) Update(ctx context.Context, req resource.Update
 
 	request, requestDiags := plan.ToDeliveryAPIKeyRequestData(ctx, config)
 	resp.Diagnostics.Append(requestDiags...)
+	checkResourceID(&resp.Diagnostics, "api_key_id", plan.APIKeyID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -224,6 +226,7 @@ func (r *deliveryAPIKeyResource) Delete(ctx context.Context, req resource.Delete
 	var state DeliveryAPIKeyModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "api_key_id", state.APIKeyID)
 
 	if resp.Diagnostics.HasError() {
 		return

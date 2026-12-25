@@ -56,6 +56,17 @@ The provider retries rate-limited requests (HTTP 429) within the operation timeo
 
 Inspect the object in Contentful and review a new `terraform plan`. If you find the object created by the failed request and Terraform has no record of it, follow its resource page to import it. Retrying creation can produce a duplicate when Contentful assigns the ID.
 
+### Missing resource ID
+
+Older state can contain an empty ID after creation. If Terraform reports **Missing resource ID**, it cannot check whether the object exists or delete it.
+
+1. Pause other runs and secure a backup of the state. Identify the object and its actual ID in Contentful. If you cannot tell which object Terraform created, stop before changing state.
+2. Preserve any credentials that import cannot recover. For a [Personal Access Token](../resources/personal_access_token#import), save the secret securely and omit `expires_in` to avoid replacing the imported token.
+3. Run `terraform state rm -dry-run ADDRESS` with the exact instance address, including its index or key for `count` or `for_each`. Confirm that only the affected instance is listed.
+4. Run `terraform state rm ADDRESS` with that same address. If the object exists, import it at that address using the resource's documented import ID before applying again. Review a fresh plan.
+
+### Credentials and drafts
+
 Before importing a credential, check what import can recover. Importing a [Personal Access Token](secrets-and-state#personal-access-tokens) recovers its ID, but Contentful returns the credential only at creation. Applying an import block for an [app or webhook signing secret](secrets-and-state#importing-signing-secrets) can rotate the existing secret.
 
 If Terraform saved a draft, follow the recovery steps for [Entry publication](../resources/entry#publication-recovery) or [Content Type activation](../resources/content_type#activation-recovery).

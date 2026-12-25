@@ -118,6 +118,7 @@ func (r *teamSpaceMembershipResource) Read(ctx context.Context, req resource.Rea
 	var state TeamSpaceMembershipModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "team_space_membership_id", state.TeamSpaceMembershipID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -193,6 +194,12 @@ func (r *teamSpaceMembershipResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
+	checkResourceID(&resp.Diagnostics, "team_space_membership_id", plan.TeamSpaceMembershipID)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	params := cm.PutTeamSpaceMembershipParams{
 		SpaceID:               plan.SpaceID.ValueString(),
 		TeamSpaceMembershipID: plan.TeamSpaceMembershipID.ValueString(),
@@ -233,6 +240,7 @@ func (r *teamSpaceMembershipResource) Delete(ctx context.Context, req resource.D
 	var state TeamSpaceMembershipModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "team_space_membership_id", state.TeamSpaceMembershipID)
 
 	if resp.Diagnostics.HasError() {
 		return

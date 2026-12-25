@@ -114,6 +114,7 @@ func (r *localeResource) Read(ctx context.Context, req resource.ReadRequest, res
 	var state LocaleModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "locale_id", state.LocaleID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -195,6 +196,7 @@ func (r *localeResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	request, requestDiagnostics := plan.ToLocaleData()
 	resp.Diagnostics.Append(requestDiagnostics...)
+	checkResourceID(&resp.Diagnostics, "locale_id", plan.LocaleID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -237,6 +239,7 @@ func (r *localeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	var state LocaleModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "locale_id", state.LocaleID)
 
 	if resp.Diagnostics.HasError() {
 		return

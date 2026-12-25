@@ -106,6 +106,7 @@ func (r *teamResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	var state TeamModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "team_id", state.TeamID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -185,6 +186,7 @@ func (r *teamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	request, requestDiags := plan.ToTeamData(path.Empty())
 	resp.Diagnostics.Append(requestDiags...)
+	checkResourceID(&resp.Diagnostics, "team_id", plan.TeamID)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -218,6 +220,7 @@ func (r *teamResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	var state TeamModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	checkResourceID(&resp.Diagnostics, "team_id", state.TeamID)
 
 	if resp.Diagnostics.HasError() {
 		return
