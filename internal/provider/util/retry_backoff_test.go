@@ -90,20 +90,41 @@ func TestContentfulRateLimitLinearJitterBackoffFallsBackForUnusableContentfulRes
 	}
 }
 
-func TestContentfulRateLimitLinearJitterBackoffAcceptsRatelimitHeaderCasingVariant(t *testing.T) {
+func TestContentfulRateLimitResetHeaderPrecedence(t *testing.T) {
 	t.Parallel()
 
-	resp := &http.Response{
-		StatusCode: http.StatusTooManyRequests,
-		Header: http.Header{
-			"X-Contentful-Ratelimit-Reset": []string{"1"},
-		},
+	for name, test := range map[string]struct {
+		canonical, raw []string
+		fallback       bool
+	}{
+		"canonical":     {canonical: []string{"1"}, raw: []string{"3"}},
+		"empty first":   {canonical: []string{"", "3"}, raw: []string{"+1"}},
+		"invalid first": {canonical: []string{"bad", "1"}, raw: []string{"1"}, fallback: true},
+		"empty raw":     {raw: []string{"", "1"}, fallback: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := &http.Response{
+				StatusCode: http.StatusTooManyRequests,
+				Header: http.Header{
+					"X-Contentful-Ratelimit-Reset": test.canonical,
+					"X-Contentful-RateLimit-Reset": test.raw,
+					"Retry-After":                  []string{"2"},
+				},
+			}
+
+			delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)
+			if test.fallback {
+				assert.Equal(t, 2*time.Second, delay)
+
+				return
+			}
+
+			assert.GreaterOrEqual(t, delay, 1100*time.Millisecond)
+			assert.Less(t, delay, 1600*time.Millisecond)
+		})
 	}
-
-	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)
-
-	assert.GreaterOrEqual(t, delay, 1100*time.Millisecond)
-	assert.Less(t, delay, 1600*time.Millisecond)
 }
 
 func TestContentfulRateLimitLinearJitterBackoffDelegatesToFallbackForNon429Responses(t *testing.T) {
