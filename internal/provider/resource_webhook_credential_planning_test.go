@@ -236,7 +236,7 @@ variable "replacement_password" {
 	require.Len(t, recorder.matchingRequests(http.MethodPost, ""), 1)
 }
 
-func TestAccWebhookResourceUnknownBasicPasswordSelection(t *testing.T) {
+func TestAccWebhookResourceUnknownCredentialSelection(t *testing.T) {
 	t.Parallel()
 
 	const conditional = `terraform_data.choice.output ? "selected" : null`
@@ -248,72 +248,61 @@ func TestAccWebhookResourceUnknownBasicPasswordSelection(t *testing.T) {
 		{name: "write-only", ordinary: conditional, writeOnly: `"selected"`},
 		{name: "conflicting", ordinary: `"selected"`, writeOnly: conditional, wantConflict: true},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
+		for _, credential := range []struct {
+			name, config, conflict string
+			want                   map[string]any
+		}{
+			{
+				name:     "basic",
+				config:   webhookBasicAuthConfig("Webhook", `"user"`, test.ordinary, "http_basic_password_wo = "+test.writeOnly),
+				conflict: "Conflicting webhook Basic passwords",
+				want: map[string]any{
+					"name": "Webhook", "url": "https://example.com/webhook", "topics": []string{"Entry.publish"},
+					"active": true, "filters": nil, "transformation": nil,
+					"httpBasicUsername": "user", "httpBasicPassword": "selected",
+				},
+			},
+			{
+				name:     "header",
+				config:   webhookBasicAuthConfig("Webhook", "null", "null", fmt.Sprintf("headers = { X = { secret = true, value = %s, value_wo = %s } }", test.ordinary, test.writeOnly)),
+				conflict: "Conflicting webhook header values",
+				want: map[string]any{
+					"name": "Webhook", "url": "https://example.com/webhook", "topics": []string{"Entry.publish"},
+					"active": true, "filters": nil, "transformation": nil,
+					"httpBasicUsername": nil, "httpBasicPassword": nil,
+					"headers": []any{map[string]any{"key": "X", "secret": true, "value": "selected"}},
+				},
+			},
+		} {
+			t.Run(credential.name+"/"+test.name, func(t *testing.T) {
+				t.Parallel()
 
-			server := newTestCMAServer(t)
-			server.RegisterSpaceEnvironment("space", "master")
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+				server := newTestCMAServer(t)
+				server.RegisterSpaceEnvironment("space", "master")
+				recorder := &taxonomyRequestBodyRecorder{next: server}
 
-			step := resource.TestStep{Config: webhookBasicAuthConfig("Webhook", `"user"`, test.ordinary, "http_basic_password_wo = "+test.writeOnly) +
-				fmt.Sprintf("\nresource \"terraform_data\" \"choice\" { input = %t }\n", test.wantConflict)}
-			if test.wantConflict {
-				step.ExpectError = regexp.MustCompile("(?s)Error running apply:.*Conflicting webhook Basic passwords")
-			}
+				step := resource.TestStep{Config: credential.config +
+					fmt.Sprintf("\nresource \"terraform_data\" \"choice\" { input = %t }\n", test.wantConflict)}
+				if test.wantConflict {
+					step.ExpectError = regexp.MustCompile("(?s)Error running apply:.*" + credential.conflict)
+				}
 
-			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{step}})
+				testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{step}})
 
-			posts := recorder.matchingRequests(http.MethodPost, "")
-			if test.wantConflict {
-				require.Empty(t, posts)
+				require.Empty(t, recorder.matchingRequests(http.MethodPut, ""))
 
-				return
-			}
+				posts := recorder.matchingRequests(http.MethodPost, "")
+				if test.wantConflict {
+					require.Empty(t, posts)
 
-			require.Len(t, posts, 1)
-			require.Equal(t, "selected", testJSONObject(string(posts[0].body))["httpBasicPassword"])
-		})
-	}
-}
+					return
+				}
 
-func TestAccWebhookResourceUnknownHeaderValueSelection(t *testing.T) {
-	t.Parallel()
-
-	const conditional = `terraform_data.choice.output ? "selected" : null`
-	for _, test := range []struct {
-		name, ordinary, writeOnly string
-		wantConflict              bool
-	}{
-		{name: "ordinary", ordinary: `"selected"`, writeOnly: conditional},
-		{name: "write-only", ordinary: conditional, writeOnly: `"selected"`},
-		{name: "conflicting", ordinary: `"selected"`, writeOnly: conditional, wantConflict: true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-
-			server := newTestCMAServer(t)
-			server.RegisterSpaceEnvironment("space", "master")
-			recorder := &taxonomyRequestBodyRecorder{next: server}
-
-			step := resource.TestStep{Config: webhookBasicAuthConfig("Webhook", "null", "null", fmt.Sprintf("headers = { X = { secret = true, value = %s, value_wo = %s } }", test.ordinary, test.writeOnly)) +
-				fmt.Sprintf("\nresource \"terraform_data\" \"choice\" { input = %t }\n", test.wantConflict)}
-			if test.wantConflict {
-				step.ExpectError = regexp.MustCompile("(?s)Error running apply:.*Conflicting webhook header values")
-			}
-
-			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{step}})
-
-			posts := recorder.matchingRequests(http.MethodPost, "")
-			if test.wantConflict {
-				require.Empty(t, posts)
-
-				return
-			}
-
-			require.Len(t, posts, 1)
-			require.Equal(t, []any{map[string]any{"key": "X", "secret": true, "value": "selected"}}, testJSONObject(string(posts[0].body))["headers"])
-			require.Empty(t, recorder.matchingRequests(http.MethodPut, ""))
-		})
+				require.Len(t, posts, 1)
+				require.Equal(t, "/spaces/space/webhook_definitions", posts[0].path)
+				require.JSONEq(t, testJSON(credential.want), string(posts[0].body))
+			})
+		}
 	}
 }
 
