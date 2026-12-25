@@ -16,6 +16,18 @@ import (
 
 const taxonomyConceptRequestPath = "/organizations/organization/taxonomy/concepts/concept"
 
+func newTaxonomyHTTPServer(t *testing.T, options ...cmt.ServerOption) *httptest.Server {
+	t.Helper()
+
+	server, err := cmt.NewContentfulManagementServer(options...)
+	require.NoError(t, err)
+
+	testServer := httptest.NewServer(server)
+	t.Cleanup(testServer.Close)
+
+	return testServer
+}
+
 func TestContentfulManagementServerMatchesObservedTaxonomyDeleteVersionBehavior(t *testing.T) {
 	t.Parallel()
 
@@ -26,11 +38,7 @@ func TestContentfulManagementServerMatchesObservedTaxonomyDeleteVersionBehavior(
 		t.Run(resourceType, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := cmt.NewContentfulManagementServer(cmt.WithRateLimitPerSecond(100))
-			require.NoError(t, err)
-
-			testServer := httptest.NewServer(server)
-			t.Cleanup(testServer.Close)
+			testServer := newTaxonomyHTTPServer(t, cmt.WithRateLimitPerSecond(100))
 
 			correctPath := collectionPath + "/correct"
 			status, body := taxonomyHTTPRequestAt(t, testServer, correctPath, http.MethodPut, 0, testJSON(map[string]any{"prefLabel": map[string]any{"en-US": "Correct"}}))
@@ -130,22 +138,35 @@ func TestContentfulManagementServerRejectsIncompleteConceptLabelMaps(t *testing.
 			t.Run(shape+"_"+field, func(t *testing.T) {
 				t.Parallel()
 
-				server, err := cmt.NewContentfulManagementServer()
-				require.NoError(t, err)
-
-				testServer := httptest.NewServer(server)
-				t.Cleanup(testServer.Close)
+				testServer := newTaxonomyHTTPServer(t)
 
 				status, responseBody := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{"prefLabel": map[string]any{"en-US": "Concept"}, field: json.RawMessage(labelMap)}))
 
 				assert.Equal(t, http.StatusUnprocessableEntity, status)
-				assertTaxonomyLabelValidationError(t, responseBody, field, "en-US")
+				assertTaxonomyLabelValidationError(t, responseBody, "Invalid input: expected array, received undefined", []string{field, "en-US"})
 
 				status, _ = taxonomyHTTPRequest(t, testServer, http.MethodGet, 0, "")
 				assert.Equal(t, http.StatusNotFound, status, "a rejected PUT must not create the concept")
 			})
 		}
 	}
+}
+
+func TestContentfulManagementServerRejectsBothIncompleteConceptLabelMaps(t *testing.T) {
+	t.Parallel()
+
+	testServer := newTaxonomyHTTPServer(t)
+	status, body := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{
+		"prefLabel":    map[string]string{"en-US": "Concept"},
+		"altLabels":    map[string][]string{},
+		"hiddenLabels": map[string][]string{"fr-FR": {}},
+	}))
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
+	assertTaxonomyLabelValidationError(t, body, "Invalid input: expected array, received undefined",
+		[]string{"altLabels", "en-US"}, []string{"hiddenLabels", "en-US"})
+
+	status, _ = taxonomyHTTPRequest(t, testServer, http.MethodGet, 0, "")
+	assert.Equal(t, http.StatusNotFound, status)
 }
 
 func TestContentfulManagementServerRejectsIncompletePatchedConceptLabelMaps(t *testing.T) {
@@ -157,11 +178,7 @@ func TestContentfulManagementServerRejectsIncompletePatchedConceptLabelMaps(t *t
 				t.Run(shape+"_"+operation+"_"+field, func(t *testing.T) {
 					t.Parallel()
 
-					server, err := cmt.NewContentfulManagementServer()
-					require.NoError(t, err)
-
-					testServer := httptest.NewServer(server)
-					t.Cleanup(testServer.Close)
+					testServer := newTaxonomyHTTPServer(t)
 
 					status, _ := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{"prefLabel": map[string]any{"en-US": "Concept"}}))
 					require.Equal(t, http.StatusCreated, status)
@@ -169,27 +186,7 @@ func TestContentfulManagementServerRejectsIncompletePatchedConceptLabelMaps(t *t
 					status, responseBody := taxonomyHTTPRequest(t, testServer, http.MethodPatch, 1, testJSON([]any{map[string]any{"op": operation, "path": "/" + field, "value": json.RawMessage(labelMap)}}))
 
 					assert.Equal(t, http.StatusUnprocessableEntity, status)
-					assertTaxonomyLabelValidationError(t, responseBody, field, "en-US")
-
-					if shape == "empty" && operation == "add" && field == "altLabels" {
-						assert.JSONEq(t, testJSON(map[string]any{
-							"sys":     map[string]any{"type": "Error", "id": "ValidationFailed"},
-							"message": "Validation error",
-							"details": map[string]any{
-								"flatten": map[string]any{
-									"formErrors":  []any{},
-									"fieldErrors": map[string]any{field: []any{"Invalid input: expected array, received undefined"}},
-								},
-								"errors": []any{
-									map[string]any{
-										"name":    "invalid_type",
-										"path":    []any{field, "en-US"},
-										"details": "Invalid input: expected array, received undefined",
-									},
-								},
-							},
-						}), string(responseBody))
-					}
+					assertTaxonomyLabelValidationError(t, responseBody, "Invalid input: expected array, received undefined", []string{field, "en-US"})
 
 					status, responseBody = taxonomyHTTPRequest(t, testServer, http.MethodGet, 0, "")
 					require.Equal(t, http.StatusOK, status)
@@ -213,11 +210,7 @@ func TestContentfulManagementServerAcceptsCompletePatchedConceptLabelMaps(t *tes
 			t.Run(operation+"_"+field, func(t *testing.T) {
 				t.Parallel()
 
-				server, err := cmt.NewContentfulManagementServer()
-				require.NoError(t, err)
-
-				testServer := httptest.NewServer(server)
-				t.Cleanup(testServer.Close)
+				testServer := newTaxonomyHTTPServer(t)
 
 				status, _ := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{"prefLabel": map[string]any{"en-US": "Concept"}}))
 				require.Equal(t, http.StatusCreated, status)
@@ -268,11 +261,7 @@ func TestContentfulManagementServerCanonicalizesOmittedAndAcceptsCompleteConcept
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := cmt.NewContentfulManagementServer()
-			require.NoError(t, err)
-
-			testServer := httptest.NewServer(server)
-			t.Cleanup(testServer.Close)
+			testServer := newTaxonomyHTTPServer(t)
 
 			status, responseBody := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, test.request)
 			require.Equal(t, http.StatusCreated, status)
@@ -296,15 +285,11 @@ func TestContentfulManagementServerRejectsTaxonomyPreferredLabelWithoutEnUS(t *t
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := cmt.NewContentfulManagementServer()
-			require.NoError(t, err)
-
-			testServer := httptest.NewServer(server)
-			t.Cleanup(testServer.Close)
+			testServer := newTaxonomyHTTPServer(t)
 
 			status, responseBody := taxonomyHTTPRequestAt(t, testServer, requestPath, http.MethodPut, 0, testJSON(map[string]any{"prefLabel": map[string]any{"fr-FR": "Concept"}}))
 			assert.Equal(t, http.StatusUnprocessableEntity, status)
-			assertTaxonomyPrefLabelValidationError(t, responseBody)
+			assertTaxonomyLabelValidationError(t, responseBody, "Invalid input: expected string, received undefined", []string{"prefLabel", "en-US"})
 
 			status, _ = taxonomyHTTPRequestAt(t, testServer, requestPath, http.MethodGet, 0, "")
 			assert.Equal(t, http.StatusNotFound, status)
@@ -313,7 +298,7 @@ func TestContentfulManagementServerRejectsTaxonomyPreferredLabelWithoutEnUS(t *t
 			require.Equal(t, http.StatusCreated, status)
 			status, responseBody = taxonomyHTTPRequestAt(t, testServer, requestPath, http.MethodPatch, 1, testJSON([]any{map[string]any{"op": "replace", "path": "/prefLabel", "value": map[string]any{"fr-FR": "Concept"}}}))
 			assert.Equal(t, http.StatusUnprocessableEntity, status)
-			assertTaxonomyPrefLabelValidationError(t, responseBody)
+			assertTaxonomyLabelValidationError(t, responseBody, "Invalid input: expected string, received undefined", []string{"prefLabel", "en-US"})
 
 			status, responseBody = taxonomyHTTPRequestAt(t, testServer, requestPath, http.MethodGet, 0, "")
 			require.Equal(t, http.StatusOK, status)
@@ -327,11 +312,7 @@ func TestContentfulManagementServerRejectsTaxonomyPreferredLabelWithoutEnUS(t *t
 func TestContentfulManagementServerFiltersConceptSchemePreferredLabelLocales(t *testing.T) {
 	t.Parallel()
 
-	server, err := cmt.NewContentfulManagementServer()
-	require.NoError(t, err)
-
-	testServer := httptest.NewServer(server)
-	t.Cleanup(testServer.Close)
+	testServer := newTaxonomyHTTPServer(t)
 
 	path := "/organizations/organization/taxonomy/concept-schemes/scheme"
 
@@ -378,11 +359,7 @@ func TestContentfulManagementServerFiltersAllObservedTaxonomyLocalizedFields(t *
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := cmt.NewContentfulManagementServer()
-			require.NoError(t, err)
-
-			testServer := httptest.NewServer(server)
-			t.Cleanup(testServer.Close)
+			testServer := newTaxonomyHTTPServer(t)
 
 			document := map[string]any{"prefLabel": map[string]any{"en-US": "US", "fr-FR": "FR"}}
 			for _, field := range test.fields {
@@ -437,11 +414,7 @@ func TestContentfulManagementServerCanonicalizesEmptyLocalizedFieldsToNull(t *te
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			server, err := cmt.NewContentfulManagementServer()
-			require.NoError(t, err)
-
-			testServer := httptest.NewServer(server)
-			t.Cleanup(testServer.Close)
+			testServer := newTaxonomyHTTPServer(t)
 
 			document := map[string]any{"prefLabel": map[string]any{"en-US": "US"}}
 			for _, field := range test.fields {
@@ -484,11 +457,7 @@ func assertTaxonomyResponseFieldNull(t *testing.T, body []byte, field string) {
 func TestContentfulManagementServerFiltersTaxonomyLocalesAndRejectsLabelRemoval(t *testing.T) {
 	t.Parallel()
 
-	server, err := cmt.NewContentfulManagementServer()
-	require.NoError(t, err)
-
-	testServer := httptest.NewServer(server)
-	t.Cleanup(testServer.Close)
+	testServer := newTaxonomyHTTPServer(t)
 
 	status, responseBody := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{
 		"prefLabel": map[string]any{"en-US": "Concept", "fr-FR": "Concept"},
@@ -502,7 +471,7 @@ func TestContentfulManagementServerFiltersTaxonomyLocalesAndRejectsLabelRemoval(
 	for _, field := range []string{"altLabels", "hiddenLabels"} {
 		status, responseBody = taxonomyHTTPRequest(t, testServer, http.MethodPatch, 1, testJSON([]any{map[string]any{"op": "remove", "path": "/" + field}}))
 		assert.Equal(t, http.StatusUnprocessableEntity, status, field)
-		assertTaxonomyLabelRemovalValidationError(t, responseBody, field)
+		assertTaxonomyLabelValidationError(t, responseBody, "Invalid input: expected object, received null", []string{field})
 		status, responseBody = taxonomyHTTPRequest(t, testServer, http.MethodGet, 0, "")
 		require.Equal(t, http.StatusOK, status)
 		current := decodeTaxonomyConceptResponse(t, responseBody)
@@ -515,11 +484,7 @@ func TestContentfulManagementServerFiltersTaxonomyLocalesAndRejectsLabelRemoval(
 func TestContentfulManagementServerAllowsTaxonomyLabelRemoveThenAdd(t *testing.T) {
 	t.Parallel()
 
-	server, err := cmt.NewContentfulManagementServer()
-	require.NoError(t, err)
-
-	testServer := httptest.NewServer(server)
-	t.Cleanup(testServer.Close)
+	testServer := newTaxonomyHTTPServer(t)
 
 	status, responseBody := taxonomyHTTPRequest(t, testServer, http.MethodPut, 0, testJSON(map[string]any{
 		"prefLabel":    map[string]any{"en-US": "Concept"},
@@ -559,24 +524,6 @@ type taxonomyConceptWireResponse struct {
 	HiddenLabels map[string][]string `json:"hiddenLabels"`
 }
 
-type taxonomyLabelValidationErrorWireResponse struct {
-	Sys struct {
-		ID string `json:"id"`
-	} `json:"sys"`
-	Message string `json:"message"`
-	Details struct {
-		Flatten struct {
-			FormErrors  []string            `json:"formErrors"`
-			FieldErrors map[string][]string `json:"fieldErrors"`
-		} `json:"flatten"`
-		Errors []struct {
-			Name    string   `json:"name"`
-			Path    []string `json:"path"`
-			Details string   `json:"details"`
-		} `json:"errors"`
-	} `json:"details"`
-}
-
 func decodeTaxonomyConceptResponse(t *testing.T, body []byte) taxonomyConceptWireResponse {
 	t.Helper()
 
@@ -586,41 +533,25 @@ func decodeTaxonomyConceptResponse(t *testing.T, body []byte) taxonomyConceptWir
 	return response
 }
 
-func assertTaxonomyLabelValidationError(t *testing.T, body []byte, field, locale string) {
+func assertTaxonomyLabelValidationError(t *testing.T, body []byte, detail string, paths ...[]string) {
 	t.Helper()
 
-	const detail = "Invalid input: expected array, received undefined"
+	fieldErrors := map[string][]string{}
 
-	var response taxonomyLabelValidationErrorWireResponse
-	require.NoError(t, json.Unmarshal(body, &response))
-	assert.Equal(t, "ValidationFailed", response.Sys.ID)
-	assert.Equal(t, "Validation error", response.Message)
-	assert.Empty(t, response.Details.Flatten.FormErrors)
-	assert.Equal(t, map[string][]string{field: {detail}}, response.Details.Flatten.FieldErrors)
-	require.Len(t, response.Details.Errors, 1)
-	assert.Equal(t, "invalid_type", response.Details.Errors[0].Name)
-	assert.Equal(t, []string{field, locale}, response.Details.Errors[0].Path)
-	assert.Equal(t, detail, response.Details.Errors[0].Details)
-}
+	errors := make([]map[string]any, 0, len(paths))
+	for _, path := range paths {
+		fieldErrors[path[0]] = []string{detail}
+		errors = append(errors, map[string]any{"name": "invalid_type", "path": path, "details": detail})
+	}
 
-func assertTaxonomyPrefLabelValidationError(t *testing.T, body []byte) {
-	t.Helper()
-
-	var response taxonomyLabelValidationErrorWireResponse
-	require.NoError(t, json.Unmarshal(body, &response))
-	assert.Equal(t, map[string][]string{"prefLabel": {"Invalid input: expected string, received undefined"}}, response.Details.Flatten.FieldErrors)
-	require.Len(t, response.Details.Errors, 1)
-	assert.Equal(t, []string{"prefLabel", "en-US"}, response.Details.Errors[0].Path)
-}
-
-func assertTaxonomyLabelRemovalValidationError(t *testing.T, body []byte, field string) {
-	t.Helper()
-
-	var response taxonomyLabelValidationErrorWireResponse
-	require.NoError(t, json.Unmarshal(body, &response))
-	assert.Equal(t, map[string][]string{field: {"Invalid input: expected object, received null"}}, response.Details.Flatten.FieldErrors)
-	require.Len(t, response.Details.Errors, 1)
-	assert.Equal(t, []string{field}, response.Details.Errors[0].Path)
+	assert.JSONEq(t, testJSON(map[string]any{
+		"sys":     map[string]string{"type": "Error", "id": "ValidationFailed"},
+		"message": "Validation error",
+		"details": map[string]any{
+			"flatten": map[string]any{"formErrors": []string{}, "fieldErrors": fieldErrors},
+			"errors":  errors,
+		},
+	}), string(body))
 }
 
 func taxonomyHTTPRequest(t *testing.T, server *httptest.Server, method string, version int, body string) (int, []byte) {
