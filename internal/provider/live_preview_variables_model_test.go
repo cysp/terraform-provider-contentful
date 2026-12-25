@@ -135,7 +135,8 @@ func TestLivePreviewVariablesResponseReconciliation(t *testing.T) {
 		"explicit remote null preserved":         {unknown: true, remote: testJSON(nil)},
 		"missing JSON":                           {planned: testJSON(map[string]any{}), projectionError: true},
 		"invalid JSON":                           {planned: testJSON(map[string]any{}), remote: `{`, projectionError: true},
-		"space mismatch":                         {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), spaceID: "other", consistencyError: true, paths: []string{"space_id"}},
+		"trailing JSON":                          {planned: testJSON(map[string]any{}), remote: `{"a":"VALUE_DO_NOT_ECHO"} {}`, projectionError: true},
+		"space mismatch":                         {planned: ` { "a": "value" } `, remote: testJSON(map[string]any{"a": "value"}), spaceID: "other", consistencyError: true, paths: []string{"space_id"}},
 		"environment mismatch":                   {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), environmentID: "other", consistencyError: true, paths: []string{"environment_id"}},
 		"legacy ID mismatch":                     {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), plannedID: "other/identity", consistencyError: true, paths: []string{"id"}},
 		"identity and variables mismatch":        {planned: testJSON(map[string]any{"a": "planned"}), remote: testJSON(map[string]any{"a": "remote"}), spaceID: "other", environmentID: "other", consistencyError: true, paths: []string{"space_id", "environment_id", "variables"}},
@@ -175,6 +176,10 @@ func TestLivePreviewVariablesResponseReconciliation(t *testing.T) {
 			}
 
 			if test.projectionError {
+				require.Equal(t, []string{"variables"}, attributeDiagnosticPaths(t, diagnostics))
+				require.Equal(t, "Invalid live preview variables response", diagnostics[0].Summary())
+				require.NotContains(t, diagnostics[0].Detail(), "VALUE_DO_NOT_ECHO")
+
 				return
 			}
 
