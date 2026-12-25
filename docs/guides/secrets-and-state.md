@@ -208,6 +208,8 @@ Inspect the installation before retrying a failed write. Contentful may have acc
 
 If a create response was lost and no consumer has the credential, identify and revoke the unusable token and issue a new one for the consumer. If consumers already have the credential, [import the existing token](../resources/personal_access_token#import) to manage it without interrupting them.
 
+If Terraform reports that it could not confirm revocation during destroy or replacement, it keeps the token in state. Check the token's system ID and revocation status in Contentful before retrying. A revocation timestamp for a different ID does not confirm that the requested token was revoked.
+
 ## App keys
 
 [`contentful_app_key`](../resources/app_key) manages public JWK material that you supply. The corresponding private key is not sent to Contentful and is not stored by this resource.

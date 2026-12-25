@@ -22,18 +22,37 @@ import (
 func TestPersonalAccessTokenDeleteRequiresRevocationConfirmation(t *testing.T) {
 	t.Parallel()
 
+	const (
+		missingTimestamp = "Contentful returned a token without a revocation timestamp, so the provider could not confirm revocation."
+		wrongID          = "The response did not identify the requested personal access token, so the provider could not confirm revocation."
+	)
+
 	for name, test := range map[string]struct {
+		responseID     string
 		responseFields map[string]any
-		wantError      bool
+		wantError      string
 	}{
 		"omitted timestamp": {
-			wantError: true,
+			responseID: "token-id",
+			wantError:  missingTimestamp,
 		},
 		"null timestamp": {
+			responseID:     "token-id",
 			responseFields: map[string]any{"revokedAt": nil},
-			wantError:      true,
+			wantError:      missingTimestamp,
+		},
+		"different token revoked": {
+			responseID:     "other-id",
+			responseFields: map[string]any{"revokedAt": "2026-01-01T00:00:00Z"},
+			wantError:      wrongID,
+		},
+		"empty token ID": {
+			responseID:     "",
+			responseFields: map[string]any{"revokedAt": "2026-01-01T00:00:00Z"},
+			wantError:      wrongID,
 		},
 		"revocation timestamp": {
+			responseID:     "token-id",
 			responseFields: map[string]any{"revokedAt": "2026-01-01T00:00:00Z"},
 		},
 	} {
@@ -41,7 +60,7 @@ func TestPersonalAccessTokenDeleteRequiresRevocationConfirmation(t *testing.T) {
 			t.Parallel()
 
 			responseBody := map[string]any{
-				"sys":    map[string]any{"id": "token-id", "type": "PersonalAccessToken"},
+				"sys":    map[string]any{"id": test.responseID, "type": "PersonalAccessToken"},
 				"name":   "Test token",
 				"scopes": []string{"content_management_read"},
 			}
@@ -83,11 +102,11 @@ func TestPersonalAccessTokenDeleteRequiresRevocationConfirmation(t *testing.T) {
 			assert.Equal(t, http.MethodPut, requests[0].Method)
 			assert.Equal(t, "/users/me/access_tokens/token-id/revoked", requests[0].URL.Path)
 
-			if test.wantError {
+			if test.wantError != "" {
 				require.Len(t, response.Diagnostics, 1)
 				assert.Equal(t, diag.SeverityError, response.Diagnostics[0].Severity())
 				assert.Equal(t, "Failed to revoke personal access token", response.Diagnostics[0].Summary())
-				assert.Equal(t, "Contentful returned a token without a revocation timestamp, so the provider could not confirm revocation.", response.Diagnostics[0].Detail())
+				assert.Equal(t, test.wantError, response.Diagnostics[0].Detail())
 				assert.True(t, state.Raw.Equal(response.State.Raw), "unconfirmed revocation must retain the resource state")
 			} else {
 				require.Empty(t, response.Diagnostics)
