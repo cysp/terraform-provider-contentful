@@ -296,3 +296,49 @@ func TestAccWebhookResourceRecoveryForeignBasicUsername(t *testing.T) {
 	refresh.ConfigPlanChecks = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionNoop)}}
 	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{initial, update, read, refresh})
 }
+
+func TestAccWebhookResourceDuplicateOrdinaryHeaderOnRotation(t *testing.T) {
+	t.Parallel()
+
+	fixture := newSeededWebhookFixture(t)
+
+	var observations webhookProtocolObservations
+
+	config := webhookRecoveryHeaderConfig(`"X-Ordinary" = { secret=false, value="expected" }`, "", "")
+	rotate := webhookRecoveryStep(config, webhookRotatedPassword, webhookRotatedHeader)
+	rotate.PreConfig = func() {
+		webhookReplyFields(fixture, http.MethodPut, func(doc map[string]any) {
+			doc["headers"] = []map[string]any{
+				{"key": "X-Managed", "secret": true},
+				{"key": "X-Ordinary", "value": "unexpected"},
+				{"key": "X-Ordinary", "value": "expected"},
+			}
+		})
+	}
+	rotate.ExpectError = regexp.MustCompile("Provider cannot fully represent webhook headers")
+
+	retry := webhookRecoveryStep(config, webhookRotatedPassword, webhookRotatedHeader)
+	retry.PreConfig = func() {
+		failed := observations.lastApply()
+		require.Equal(t, "2", string(failed.privateFields(t)["version"]))
+		require.Equal(t, int64(2), failed.model(t).Version.ValueInt64())
+
+		prior := observations.firstApply().verifiers(t)
+		require.NotNil(t, prior.Basic)
+		require.NotEmpty(t, prior.Headers["X-Managed"])
+		require.Equal(t, prior, failed.verifiers(t))
+		requireNoWebhookRecoverySecrets(t, testJSON(failed.diagnostics))
+	}
+	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{
+		importedWebhookRecoveryStep(t, fixture), rotate, retry,
+	})
+
+	headers := []map[string]any{
+		{"key": "X-Managed", "secret": true, "value": webhookRotatedHeader},
+		{"key": "X-Ordinary", "secret": false, "value": "expected"},
+	}
+	attempt := webhookPUTWithFields("1", webhookRotatedPassword, "", map[string]any{"headers": headers})
+	repeated := attempt
+	repeated.version = "2"
+	fixture.requirePuts(t, webhookExpectedRecoveryPut("0", webhookPriorPassword, webhookPriorHeader, true), attempt, repeated)
+}

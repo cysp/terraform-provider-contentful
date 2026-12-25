@@ -15,7 +15,13 @@ func (m *WebhookModel) identifiesWebhook(sys cm.WebhookDefinitionSys) bool {
 }
 
 func NewWebhookResourceModelFromResponse(ctx context.Context, webhookDefinition cm.WebhookDefinition, fallback WebhookModel) (WebhookModel, diag.Diagnostics) {
-	var filterDiags diag.Diagnostics
+	model, filterDiags, headerDiags := projectWebhookResponse(ctx, webhookDefinition, fallback)
+
+	return model, append(filterDiags, headerDiags...)
+}
+
+func projectWebhookResponse(ctx context.Context, webhookDefinition cm.WebhookDefinition, fallback WebhookModel) (WebhookModel, diag.Diagnostics, diag.Diagnostics) {
+	var filterDiags, headerDiags diag.Diagnostics
 
 	spaceID := webhookDefinition.Sys.Space.Sys.ID
 	webhookID := webhookDefinition.Sys.ID
@@ -43,13 +49,13 @@ func NewWebhookResourceModelFromResponse(ctx context.Context, webhookDefinition 
 		model.HTTPBasicPassword = fallback.HTTPBasicPassword
 	}
 
-	model.Headers = webhookResponseHeaders(webhookDefinition.Headers, fallback.Headers)
+	model.Headers, headerDiags = webhookResponseHeaders(webhookDefinition.Headers, fallback.Headers)
 
 	model.Transformation = ReadWebhookTransformationValueFromResponse(webhookDefinition.Transformation)
 
 	model.Active = util.OptBoolToBoolValue(webhookDefinition.Active)
 
-	return model, filterDiags
+	return model, filterDiags, headerDiags
 }
 
 // ReconcileWebhookMutationResponse projects the complete mutation response and
@@ -58,7 +64,7 @@ func NewWebhookResourceModelFromResponse(ctx context.Context, webhookDefinition 
 // always remains the requested Terraform target. Password and secret-header
 // response omissions retain their established narrow fallbacks.
 func ReconcileWebhookMutationResponse(ctx context.Context, webhookDefinition cm.WebhookDefinition, plan WebhookModel, endpointID types.String) (WebhookModel, diag.Diagnostics, diag.Diagnostics, bool) {
-	state, filterDiags := NewWebhookResourceModelFromResponse(ctx, webhookDefinition, plan)
+	state, filterDiags, headerDiags := projectWebhookResponse(ctx, webhookDefinition, plan)
 	reconciler := mutationResponseReconciler{resourceName: "webhook"}
 	reconciler.pinIdentity(path.Root("space_id"), plan.SpaceID, state.SpaceID, &state.SpaceID)
 	reconciler.pinCreatedIdentity(path.Root("webhook_id"), endpointID, plan.WebhookID, state.WebhookID, &state.WebhookID)
@@ -102,7 +108,11 @@ func ReconcileWebhookMutationResponse(ctx context.Context, webhookDefinition cm.
 		candidateState.Filters = plan.Filters
 	}
 
-	if reconciler.compareExact(path.Root("headers"), "Contentful returned different webhook headers", plan.Headers, state.Headers) {
+	if reconciler.compareSemantic(
+		path.Root("headers"), "webhook headers", "Contentful returned different webhook headers",
+		plan.Headers.IsUnknown(), headerDiags,
+		func() (bool, diag.Diagnostics) { return plan.Headers.Equal(state.Headers), nil },
+	) {
 		candidateState.Headers = plan.Headers
 	}
 
@@ -124,7 +134,7 @@ func ReconcileWebhookMutationResponse(ctx context.Context, webhookDefinition cm.
 		state = candidateState
 	}
 
-	return state, filterDiags, reconciler.diagnostics, !reconciler.identityMismatch
+	return state, append(filterDiags, headerDiags...), reconciler.diagnostics, !reconciler.identityMismatch
 }
 
 func webhookFiltersEquivalent(planned, response TypedList[TypedObject[WebhookFilterValue]]) bool {
