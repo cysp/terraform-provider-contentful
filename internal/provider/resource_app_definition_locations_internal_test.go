@@ -3,10 +3,8 @@ package provider
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -209,44 +207,6 @@ func TestAppDefinitionLocationsUnknownValues(t *testing.T) {
 	assert.Equal(t, "Navigation item name must not be empty.", diags[0].Detail())
 }
 
-func appDefinitionLocationsTestResource(t *testing.T, method, expectedBody, responseBody string) (*appDefinitionResource, *atomic.Int64) {
-	t.Helper()
-
-	var calls atomic.Int64
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls.Add(1)
-		assert.Equal(t, method, r.Method)
-		assert.Empty(t, r.Header.Get("X-Contentful-Version"))
-
-		expectedPath := "/organizations/org/app_definitions"
-		if method == http.MethodPut {
-			expectedPath += "/app"
-		}
-
-		assert.Equal(t, expectedPath, r.URL.Path)
-
-		body, err := io.ReadAll(r.Body)
-		if !assert.NoError(t, err) {
-			return
-		}
-
-		assert.JSONEq(t, expectedBody, string(body))
-		w.Header().Set("Content-Type", "application/json")
-
-		if method == http.MethodPost {
-			w.WriteHeader(http.StatusCreated)
-		}
-
-		fmt.Fprint(w, responseBody)
-	}))
-	t.Cleanup(server.Close)
-	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource("test-token"))
-	require.NoError(t, err)
-
-	return &appDefinitionResource{providerData: ContentfulProviderData{client: client}}, &calls
-}
-
 func TestAppDefinitionLocationsMutationUsesPlan(t *testing.T) {
 	t.Parallel()
 
@@ -350,7 +310,7 @@ func TestAppDefinitionLocationsMutationUsesPlan(t *testing.T) {
 		} {
 			t.Run(method+"/"+test.name, func(t *testing.T) {
 				t.Parallel()
-				implementation, calls := appDefinitionLocationsTestResource(t, method, test.body, test.response)
+				implementation, calls := appDefinitionTestResource(t, method, test.body, test.response)
 
 				plan := appDefinitionLocationsTestPlan(t, test.locations)
 				if test.unknown {
@@ -364,23 +324,10 @@ func TestAppDefinitionLocationsMutationUsesPlan(t *testing.T) {
 				}
 
 				state := tfsdk.State(appDefinitionLocationsTestPlan(t, testJSON([]any{})))
-				identitySchema := resourceIdentitySchema(appDefinitionIdentityAttributeNames())
-				identity := &tfsdk.ResourceIdentity{Schema: identitySchema, Raw: tftypes.NewValue(identitySchema.Type().TerraformType(t.Context()), nil)}
 
-				var diags diag.Diagnostics
-
-				if method == http.MethodPost {
-					response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}, Identity: identity}
-					implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: config}, &response)
-					diags = response.Diagnostics
-				} else {
-					response := resource.UpdateResponse{State: state, Identity: identity}
-					implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: state}, &response)
-
-					diags = response.Diagnostics
-					if !test.accepted {
-						assert.True(t, state.Raw.Equal(response.State.Raw))
-					}
+				result, diags := applyAppDefinitionMutation(t, implementation, method, plan, config, state)
+				if method == http.MethodPut && !test.accepted {
+					assert.True(t, state.Raw.Equal(result.Raw))
 				}
 
 				if test.accepted {
