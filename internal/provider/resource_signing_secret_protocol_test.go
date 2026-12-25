@@ -19,23 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-//nolint:ireturn
-func signingSecretProtocolServer(t *testing.T, handler http.Handler) tfprotov6.ProviderServer {
-	t.Helper()
-
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	providerServer, err := makeTestAccProtoV6ProviderFactories(WithContentfulURL(server.URL), WithAccessToken(cmt.ValidAccessToken))["contentful"]()
-	require.NoError(t, err)
-	config, err := providerConfigDynamicValue(map[string]any{"url": server.URL, "access_token": cmt.ValidAccessToken})
-	require.NoError(t, err)
-	response, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{Config: &config})
-	require.NoError(t, err)
-	require.Empty(t, response.Diagnostics)
-
-	return providerServer
-}
-
 func signingSecretDynamicValue(t *testing.T, kind string, valueWO any) (schema.Schema, tfprotov6.DynamicValue) {
 	t.Helper()
 	resourceSchema := AppSigningSecretResourceSchema(t.Context())
@@ -94,7 +77,7 @@ func testSigningSecretWriteOnlyAcknowledgement(t *testing.T, kind string) {
 	fault := failureCase{}
 	requests := 0
 	expected := initial
-	providerServer := signingSecretProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	providerServer := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
 
 		assert.Equal(t, http.MethodPut, r.Method)
