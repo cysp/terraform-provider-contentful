@@ -1,14 +1,11 @@
 package provider_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
-	"sync"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -24,93 +21,8 @@ const (
 	contentTypeTestActivatePath = contentTypeTestPutPath + "/published"
 )
 
-type contentTypeMutationRequest struct {
-	method         string
-	path           string
-	version        string
-	versionPresent bool
-	body           []byte
-}
-
-type contentTypeMutationRecorder struct {
-	delegate http.Handler
-
-	mu       sync.Mutex
-	requests []contentTypeMutationRequest
-	err      error
-}
-
-func (h *contentTypeMutationRecorder) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method == http.MethodPut && request.URL.Path == contentTypeTestPutPath {
-		body, err := io.ReadAll(request.Body)
-		if err != nil {
-			h.recordError(err)
-		} else {
-			request.Body = io.NopCloser(bytes.NewReader(body))
-			h.record(contentTypeMutationRequest{
-				method: request.Method, path: request.URL.Path,
-				version:        request.Header.Get("X-Contentful-Version"),
-				versionPresent: len(request.Header.Values("X-Contentful-Version")) > 0,
-				body:           body,
-			})
-		}
-	}
-
-	if request.Method == http.MethodPut && request.URL.Path == contentTypeTestActivatePath {
-		h.record(contentTypeMutationRequest{
-			method: request.Method, path: request.URL.Path,
-			version:        request.Header.Get("X-Contentful-Version"),
-			versionPresent: len(request.Header.Values("X-Contentful-Version")) > 0,
-		})
-	}
-
-	h.delegate.ServeHTTP(responseWriter, request)
-}
-
-func (h *contentTypeMutationRecorder) record(request contentTypeMutationRequest) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	h.requests = append(h.requests, request)
-}
-
-func (h *contentTypeMutationRecorder) recordError(err error) {
-	if err == nil {
-		return
-	}
-
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if h.err == nil {
-		h.err = err
-	}
-}
-
-func (h *contentTypeMutationRecorder) reset() {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	h.requests = nil
-}
-
-func (h *contentTypeMutationRecorder) snapshot() []contentTypeMutationRequest {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	return append([]contentTypeMutationRequest(nil), h.requests...)
-}
-
-func (h *contentTypeMutationRecorder) handlerError() error {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	return h.err
-}
-
 type contentTypeCollisionObservationAdapter struct {
-	delegate  http.Handler
-	errorSink *contentTypeMutationRecorder
+	*contentTypeActivationTestHandler
 }
 
 // ServeHTTP turns an unsafe successful collision into the rejection the
@@ -120,34 +32,24 @@ type contentTypeCollisionObservationAdapter struct {
 // unchanged.
 func (h *contentTypeCollisionObservationAdapter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodPut || request.URL.Path != contentTypeTestPutPath {
-		h.delegate.ServeHTTP(responseWriter, request)
+		h.contentTypeActivationTestHandler.ServeHTTP(responseWriter, request)
 
 		return
 	}
 
 	recorder := httptest.NewRecorder()
-	h.delegate.ServeHTTP(recorder, request)
+	h.contentTypeActivationTestHandler.ServeHTTP(recorder, request)
 
 	if recorder.Code >= http.StatusOK && recorder.Code < http.StatusMultipleChoices {
 		message := "Version mismatch"
-		h.errorSink.recordError(cmt.WriteContentfulManagementErrorResponse(
+		h.recordError(cmt.WriteContentfulManagementErrorResponse(
 			responseWriter, http.StatusConflict, string(cm.ErrorSysIDVersionMismatch), &message, nil,
 		))
 
 		return
 	}
 
-	replayContentTypeAdapterResponse(responseWriter, recorder, h.errorSink)
-}
-
-func replayContentTypeAdapterResponse(responseWriter http.ResponseWriter, recorder *httptest.ResponseRecorder, errors *contentTypeMutationRecorder) {
-	for name, values := range recorder.Header() {
-		responseWriter.Header()[name] = append([]string(nil), values...)
-	}
-
-	responseWriter.WriteHeader(recorder.Code)
-	_, err := responseWriter.Write(recorder.Body.Bytes())
-	errors.recordError(err)
+	h.writeResponse(responseWriter, recorder, recorder.Body.Bytes())
 }
 
 func TestAccContentTypeResourceSpecifiedIDCreateUsesCreateOnlyRequest(t *testing.T) {
@@ -161,11 +63,13 @@ func TestAccContentTypeResourceSpecifiedIDCreateUsesCreateOnlyRequest(t *testing
 			Check: func(*terraform.State) error {
 				require.NoError(t, recorder.handlerError())
 
-				draft, activation := requireContentTypePutThenActivate(t, recorder.snapshot())
-				require.Equal(t, http.MethodPut, draft.method)
-				require.Equal(t, contentTypeTestPutPath, draft.path)
-				require.False(t, draft.versionPresent, "specified-ID Create must omit X-Contentful-Version")
-				require.Empty(t, draft.version)
+				requests := recorder.rawRequestHistory()
+				require.Len(t, requests, 2, "expected one Content Type draft PUT followed by one activation")
+
+				draft, activation := requests[0], requests[1]
+				require.Equal(t, http.MethodPut, draft.Method)
+				require.Equal(t, contentTypeTestPutPath, draft.Path)
+				require.Empty(t, draft.VersionValues, "specified-ID Create must omit X-Contentful-Version")
 				require.JSONEq(t, testJSON(map[string]any{
 					"name":         "Created",
 					"description":  "Managed Content Type",
@@ -182,12 +86,12 @@ func TestAccContentTypeResourceSpecifiedIDCreateUsesCreateOnlyRequest(t *testing
 							"validations": []any{},
 						},
 					},
-				}), string(draft.body))
+				}), string(draft.Body))
 
-				require.Equal(t, http.MethodPut, activation.method)
-				require.Equal(t, contentTypeTestActivatePath, activation.path)
-				require.True(t, activation.versionPresent)
-				require.Equal(t, "1", activation.version, "Create must activate the exact version returned by the draft PUT")
+				require.Equal(t, http.MethodPut, activation.Method)
+				require.Equal(t, contentTypeTestActivatePath, activation.Path)
+				require.Empty(t, activation.Body)
+				require.Equal(t, []string{"1"}, activation.VersionValues, "Create must activate the exact version returned by the draft PUT")
 
 				contentType := getSpecifiedIDContentType(t, server)
 				require.Equal(t, 2, contentType.Sys.Version)
@@ -198,14 +102,14 @@ func TestAccContentTypeResourceSpecifiedIDCreateUsesCreateOnlyRequest(t *testing
 			},
 		},
 		{
-			PreConfig: recorder.reset,
+			PreConfig: recorder.resetRequestHistory,
 			Config:    managedContentTypeConfig("Created"),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 			}},
 			Check: func(*terraform.State) error {
 				require.NoError(t, recorder.handlerError())
-				require.Empty(t, recorder.snapshot(), "a stable refresh and plan must not mutate the Content Type")
+				require.Empty(t, recorder.rawRequestHistory(), "a stable refresh and plan must not mutate the Content Type")
 
 				return nil
 			},
@@ -229,7 +133,7 @@ func TestAccContentTypeResourceSpecifiedIDCollisionDoesNotMutateActivateOrAdopt(
 	})
 	beforeCollision := snapshotSpecifiedIDContentType(t, server)
 
-	adapter := &contentTypeCollisionObservationAdapter{delegate: recorder, errorSink: recorder}
+	adapter := &contentTypeCollisionObservationAdapter{recorder}
 
 	testAccMockedResource(t, adapter, resource.TestCase{Steps: []resource.TestStep{
 		{
@@ -250,11 +154,11 @@ func TestAccContentTypeResourceSpecifiedIDCollisionDoesNotMutateActivateOrAdopt(
 				require.Len(t, contentType.Fields, 1)
 				require.Equal(t, "sentinel", contentType.Fields[0].ID)
 
-				requests := recorder.snapshot()
+				requests := recorder.rawRequestHistory()
 				require.Len(t, requests, 1, "collision must not be followed by activation")
-				require.Equal(t, contentTypeTestPutPath, requests[0].path)
-				require.False(t, requests[0].versionPresent, "collision request must be create-only")
-				require.Empty(t, requests[0].version, "collision request must be create-only")
+				require.Equal(t, http.MethodPut, requests[0].Method)
+				require.Equal(t, contentTypeTestPutPath, requests[0].Path)
+				require.Empty(t, requests[0].VersionValues, "collision request must be create-only")
 			},
 			Config:      managedContentTypeConfig("Must not replace sentinel"),
 			ExpectError: regexp.MustCompile(`(?s)Failed to create content type.*VersionMismatch.*version precondition was not\s+satisfied`),
@@ -263,15 +167,20 @@ func TestAccContentTypeResourceSpecifiedIDCollisionDoesNotMutateActivateOrAdopt(
 			}},
 		},
 	}})
+
+	requests := recorder.rawRequestHistory()
+	require.Len(t, requests, 2)
+	require.Equal(t, requests[0], requests[1], "both create attempts must be identical")
+	require.JSONEq(t, string(beforeCollision), string(snapshotSpecifiedIDContentType(t, server)))
 }
 
-func newContentTypeSpecifiedIDFixture(t *testing.T) (*cmt.Server, *contentTypeMutationRecorder) {
+func newContentTypeSpecifiedIDFixture(t *testing.T) (*cmt.Server, *contentTypeActivationTestHandler) {
 	t.Helper()
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
 
-	return server, &contentTypeMutationRecorder{delegate: server}
+	return server, &contentTypeActivationTestHandler{delegate: server}
 }
 
 func managedContentTypeConfig(name string) string {
@@ -317,14 +226,4 @@ func snapshotSpecifiedIDContentType(t *testing.T, server *cmt.Server) []byte {
 	require.NoError(t, err)
 
 	return snapshot
-}
-
-func requireContentTypePutThenActivate(t *testing.T, requests []contentTypeMutationRequest) (contentTypeMutationRequest, contentTypeMutationRequest) {
-	t.Helper()
-
-	require.Len(t, requests, 2, "expected one Content Type draft PUT followed by one activation")
-	require.Equal(t, contentTypeTestPutPath, requests[0].path)
-	require.Equal(t, contentTypeTestActivatePath, requests[1].path)
-
-	return requests[0], requests[1]
 }

@@ -21,8 +21,9 @@ func TestAccContentTypeResourceCreateUsesExactPositiveReturnedVersion(t *testing
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
-	offset := &contentTypeVersionOffsetAdapter{delegate: server, offset: 3}
-	handler := &contentTypeActivationTestHandler{delegate: offset}
+	handler := &contentTypeActivationTestHandler{delegate: server}
+	handler.overrideVersionOnce("create-positive-version", 4)
+
 	variables := contentTypeActivationConfigVariables("create-positive-version")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
@@ -89,14 +90,16 @@ func TestAccContentTypeResourceUpdateUsesExactArbitraryPositiveReturnedVersion(t
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
-	offset := &contentTypeVersionOffsetAdapter{delegate: server, jumpOnDraftUpdate: 40}
-	handler := &contentTypeActivationTestHandler{delegate: offset}
+	handler := &contentTypeActivationTestHandler{delegate: server}
 	variables := contentTypeActivationConfigVariables("update-arbitrary-positive-version")
 
 	testAccMockedResource(t, handler, resource.TestCase{Steps: []resource.TestStep{
 		{ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir), ConfigVariables: variables},
 		{
-			PreConfig:       handler.resetRequestHistory,
+			PreConfig: func() {
+				handler.resetRequestHistory()
+				handler.overrideVersionOnce("update-arbitrary-positive-version", 43)
+			},
 			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(43)),
@@ -106,6 +109,11 @@ func TestAccContentTypeResourceUpdateUsesExactArbitraryPositiveReturnedVersion(t
 					{Operation: contentTypeOperationPut, Method: http.MethodPut, Path: "/spaces/space/environments/environment/content_types/update-arbitrary-positive-version", Version: 2, VersionPresent: true},
 					{Operation: contentTypeOperationActivate, Method: http.MethodPut, Path: "/spaces/space/environments/environment/content_types/update-arbitrary-positive-version/published", Version: 43, VersionPresent: true},
 				}, handler.eventHistory())
+
+				raw := handler.rawRequestHistory()
+				require.Len(t, raw, 2)
+				require.Equal(t, []string{"2"}, raw[0].VersionValues)
+				require.Equal(t, []string{"43"}, raw[1].VersionValues)
 
 				return nil
 			},
@@ -126,8 +134,7 @@ func TestAccContentTypeResourceHigherPostActivationVersionIsAccepted(t *testing.
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
-	higher := &contentTypeHigherPostActivationVersionAdapter{delegate: server, server: server}
-	handler := &contentTypeActivationTestHandler{delegate: higher}
+	handler := &contentTypeActivationTestHandler{delegate: server}
 	variables := contentTypeActivationConfigVariables("higher-post-activation-version")
 
 	testAccMockedResource(t, handler, resource.TestCase{
@@ -137,7 +144,7 @@ func TestAccContentTypeResourceHigherPostActivationVersionIsAccepted(t *testing.
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
-					higher.shot.arm()
+					handler.overrideVersionOnce("higher-post-activation-version/published", 6)
 				},
 				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ConfigStateChecks: []statecheck.StateCheck{
