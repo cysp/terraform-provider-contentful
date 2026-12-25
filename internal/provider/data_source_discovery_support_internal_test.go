@@ -167,17 +167,7 @@ func discoveryPlainValue(t *testing.T, value tftypes.Value) any {
 	}
 
 	switch value.Type().(type) {
-	case tftypes.Object:
-		var fields map[string]tftypes.Value
-		require.NoError(t, value.As(&fields))
-
-		result := make(map[string]any, len(fields))
-		for name, field := range fields {
-			result[name] = discoveryPlainValue(t, field)
-		}
-
-		return result
-	case tftypes.Map:
+	case tftypes.Object, tftypes.Map:
 		var fields map[string]tftypes.Value
 		require.NoError(t, value.As(&fields))
 
