@@ -98,6 +98,12 @@ func (r *roleResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	switch response := response.(type) {
 	case *cm.RoleStatusCode:
+		if response.Response.Sys.ID == "" {
+			addMissingGeneratedIDError(&resp.Diagnostics, "role_id")
+
+			return
+		}
+
 		var responseDiags diag.Diagnostics
 
 		data, responseDiags, consistencyDiags, identityConfirmed = ReconcileRoleMutationResponse(ctx, response.Response, plan, types.StringNull())

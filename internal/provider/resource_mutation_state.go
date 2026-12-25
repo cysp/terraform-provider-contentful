@@ -9,6 +9,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+func addMissingGeneratedIDError(diags *diag.Diagnostics, attribute string) {
+	diags.AddAttributeError(path.Root(attribute), "Missing generated resource ID",
+		"Contentful returned an empty ID. Terraform cannot track the new resource. Check Contentful for the resource before retrying creation.")
+}
+
 // setResourceMutationState sets representable response values while retaining
 // the endpoint actually mutated. endpoint contains addressed path components and
 // supplied creation IDs; generated IDs and related-resource references remain
@@ -51,6 +56,10 @@ func setResourceMutationState(
 			if diags.HasError() {
 				return diags, nil
 			}
+		} else if value.ValueString() == "" {
+			addMissingGeneratedIDError(&diags, attributeName)
+
+			return diags, nil
 		}
 
 		components = append(components, value.ValueString())

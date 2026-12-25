@@ -145,6 +145,11 @@ reconciliation follows the resource-specific contract. The requested environment
 or alias remains the address; the provider does not infer alias resolution from
 a contradictory response.
 
+A POST that relies on a server-generated ID cannot establish a recovery target
+when Contentful returns an empty `sys.id`. Report an error without saving
+state, identity or a private version. For an Entry, stop before publication.
+The POST may have succeeded, so check for the created object before retrying.
+
 A version belongs to the response's identified object. An identity contradiction
 therefore clears the existing private `version` after state/identity encoding
 succeeds; neither the returned version nor the stale pre-mutation version may

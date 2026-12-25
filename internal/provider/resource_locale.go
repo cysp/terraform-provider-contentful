@@ -101,6 +101,12 @@ func (r *localeResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
+	if locale.Response.Sys.ID == "" {
+		addMissingGeneratedIDError(&resp.Diagnostics, "locale_id")
+
+		return
+	}
+
 	resp.Diagnostics.Append(setLocaleMutationState(ctx, resp.Identity, &resp.State, resp.Private, locale.Response, plan, types.StringNull())...)
 }
 
