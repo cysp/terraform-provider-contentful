@@ -11,16 +11,21 @@ import (
 )
 
 func NewPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.PreviewEnvironment) (PreviewEnvironmentModel, diag.Diagnostics) {
-	model, diagnostics, _ := newPreviewEnvironmentResourceModelFromResponse(previewEnvironment)
+	model, configurationDiagnostics := projectPreviewEnvironment(previewEnvironment)
+	diagnostics := model.setResponseID()
+	diagnostics.Append(configurationDiagnostics...)
 
 	return model, diagnostics
 }
 
-func newPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.PreviewEnvironment) (PreviewEnvironmentModel, diag.Diagnostics, diag.Diagnostics) {
-	spaceID := previewEnvironment.Sys.Space.Sys.ID
-	previewEnvironmentID := previewEnvironment.Sys.ID
-	diagnostics := diag.Diagnostics{}
-	configurationDiagnostics := diag.Diagnostics{}
+// On mutation, pin the requested IDs before checking the recovery target.
+// Reads and generated IDs rely on the response alone.
+func (model *PreviewEnvironmentModel) setResponseID() diag.Diagnostics {
+	spaceID := model.SpaceID.ValueString()
+	previewEnvironmentID := model.PreviewEnvironmentID.ValueString()
+	model.IDIdentityModel = NewIDIdentityModelFromMultipartID(spaceID, previewEnvironmentID)
+
+	var diagnostics diag.Diagnostics
 
 	if spaceID == "" {
 		diagnostics.AddAttributeError(
@@ -38,6 +43,12 @@ func newPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.Previe
 		)
 	}
 
+	return diagnostics
+}
+
+func projectPreviewEnvironment(previewEnvironment cm.PreviewEnvironment) (PreviewEnvironmentModel, diag.Diagnostics) {
+	var diagnostics diag.Diagnostics
+
 	configurations := make(map[string]TypedObject[PreviewEnvironmentContentTypeConfigurationValue], len(previewEnvironment.Configurations))
 	for index, configuration := range previewEnvironment.Configurations {
 		if !configuration.Enabled {
@@ -46,7 +57,6 @@ func newPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.Previe
 
 		contentTypeID, identityDiagnostics := previewEnvironmentContentTypeIDFromResponse(index, configuration)
 		diagnostics.Append(identityDiagnostics...)
-		configurationDiagnostics.Append(identityDiagnostics...)
 
 		if len(identityDiagnostics) != 0 {
 			continue
@@ -54,13 +64,11 @@ func newPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.Previe
 
 		configurationPath := path.Root("content_type_configurations").AtMapKey(contentTypeID)
 		if _, exists := configurations[contentTypeID]; exists {
-			duplicateDiagnostic := diag.NewAttributeWarningDiagnostic(
+			diagnostics.AddAttributeWarning(
 				configurationPath,
 				"Duplicate content preview configuration response",
 				fmt.Sprintf("Contentful returned more than one active configuration for content type %q. Terraform retained the first configuration and omitted the duplicate.", contentTypeID),
 			)
-			diagnostics.Append(duplicateDiagnostic)
-			configurationDiagnostics.Append(duplicateDiagnostic)
 
 			continue
 		}
@@ -71,13 +79,12 @@ func newPreviewEnvironmentResourceModelFromResponse(previewEnvironment cm.Previe
 	}
 
 	return PreviewEnvironmentModel{
-		IDIdentityModel:           NewIDIdentityModelFromMultipartID(spaceID, previewEnvironmentID),
-		SpaceID:                   types.StringValue(spaceID),
-		PreviewEnvironmentID:      types.StringValue(previewEnvironmentID),
+		SpaceID:                   types.StringValue(previewEnvironment.Sys.Space.Sys.ID),
+		PreviewEnvironmentID:      types.StringValue(previewEnvironment.Sys.ID),
 		Name:                      types.StringValue(previewEnvironment.Name),
 		Description:               types.StringValue(previewEnvironment.Description),
 		ContentTypeConfigurations: NewTypedMap(configurations),
-	}, diagnostics, configurationDiagnostics
+	}, diagnostics
 }
 
 func previewEnvironmentContentTypeIDFromResponse(
@@ -144,12 +151,13 @@ func ReconcilePreviewEnvironmentMutationResponse(
 	plan PreviewEnvironmentModel,
 	ownedIdentity PreviewEnvironmentIdentityModel,
 ) (PreviewEnvironmentModel, diag.Diagnostics, diag.Diagnostics, bool) {
-	state, responseDiagnostics, configurationDiagnostics := newPreviewEnvironmentResourceModelFromResponse(previewEnvironment)
+	state, configurationDiagnostics := projectPreviewEnvironment(previewEnvironment)
 	reconciler := mutationResponseReconciler{resourceName: "content preview platform"}
 	reconciler.pinIdentity(path.Root("space_id"), ownedIdentity.SpaceID, state.SpaceID, &state.SpaceID)
 	reconciler.pinCreatedIdentity(path.Root("preview_environment_id"), ownedIdentity.PreviewEnvironmentID, plan.PreviewEnvironmentID, state.PreviewEnvironmentID, &state.PreviewEnvironmentID)
 
-	state.IDIdentityModel = NewIDIdentityModelFromMultipartID(state.SpaceID.ValueString(), state.PreviewEnvironmentID.ValueString())
+	responseDiagnostics := state.setResponseID()
+	responseDiagnostics.Append(configurationDiagnostics...)
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(state.ID) {
 		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Content preview platform identity is inconsistent with its endpoint", "The planned legacy ID differs from the content preview platform endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the content preview platform before applying again.")
