@@ -247,8 +247,14 @@ func TestPreviewEnvironmentModelRequestRejectsUnknownNestedValues(t *testing.T) 
 		}),
 	}
 
-	_, diagnostics := model.ToPreviewEnvironmentData(t.Context(), path.Empty())
-	require.True(t, diagnostics.HasError())
+	request, diagnostics := model.ToPreviewEnvironmentData(t.Context(), path.Empty())
+	require.Equal(t, cm.PreviewEnvironmentData{}, request)
+	require.Equal(t, []string{`content_type_configurations["page"].url`}, attributeDiagnosticPaths(t, diagnostics))
+
+	plan := previewEnvironmentModel(map[string]string{})
+	request, diagnostics = plan.ToPreviewEnvironmentUpdateData(t.Context(), path.Empty(), &model)
+	require.Equal(t, cm.PreviewEnvironmentData{}, request)
+	require.Equal(t, []string{`content_type_configurations["page"].url`}, attributeDiagnosticPaths(t, diagnostics))
 }
 
 func TestPreviewEnvironmentModelRequestRejectsNullConfiguration(t *testing.T) {
@@ -359,8 +365,9 @@ func TestPreviewEnvironmentUpdateDataUsesStateToPlanDelta(t *testing.T) {
 		},
 		"mixed sorted delta": {
 			state: map[string]string{
-				"page":   "https://preview.invalid/page",
-				"author": "https://preview.invalid/author",
+				"article": "https://preview.invalid/article",
+				"page":    "https://preview.invalid/page",
+				"author":  "https://preview.invalid/author",
 			},
 			plan: map[string]string{
 				"author":   "https://preview.invalid/author-new",
@@ -369,6 +376,7 @@ func TestPreviewEnvironmentUpdateDataUsesStateToPlanDelta(t *testing.T) {
 			expected: []cm.PreviewEnvironmentConfigurationData{
 				previewEnvironmentConfigurationData("author", "https://preview.invalid/author-new", true),
 				previewEnvironmentConfigurationData("category", "https://preview.invalid/category", true),
+				previewEnvironmentConfigurationData("article", "https://preview.invalid/article", false),
 				previewEnvironmentConfigurationData("page", "https://preview.invalid/page", false),
 			},
 		},

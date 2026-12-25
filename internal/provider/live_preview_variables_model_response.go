@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"encoding/json"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -13,18 +12,18 @@ import (
 func NewLivePreviewVariablesResourceModelFromResponse(response cm.LivePreviewVariables) (LivePreviewVariablesModel, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
 
+	variables, err := parseNormalizedJSONValue(response.Variables)
+	if err != nil {
+		diagnostics.AddAttributeError(path.Root("variables"), "Invalid live preview variables response", "Contentful returned missing or invalid JSON variables; Terraform cannot publish this response.")
+	}
+
 	spaceID := response.Sys.Space.Sys.ID
 	environmentID := response.Sys.Environment.Sys.ID
 	model := LivePreviewVariablesModel{
 		IDIdentityModel: NewIDIdentityModelFromMultipartID(spaceID, environmentID),
 		SpaceID:         types.StringValue(spaceID),
 		EnvironmentID:   types.StringValue(environmentID),
-	}
-
-	if !json.Valid(response.Variables) {
-		diagnostics.AddAttributeError(path.Root("variables"), "Invalid live preview variables response", "Contentful returned missing or invalid JSON variables; Terraform cannot publish this response.")
-	} else {
-		model.Variables = NewNormalizedJSONValue(response.Variables)
+		Variables:       variables,
 	}
 
 	return model, diagnostics
@@ -42,17 +41,13 @@ func ReconcileLivePreviewVariablesMutationResponse(ctx context.Context, response
 		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Live preview variables identity is inconsistent with its endpoint", "The planned legacy ID differs from the requested live preview variables endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the live preview variables before applying again.")
 	}
 
-	candidateModel := model
-	if !diagnostics.HasError() && reconciler.compareSemantic(
+	equivalent := !diagnostics.HasError() && reconciler.compareSemantic(
 		path.Root("variables"), "live preview variables", "Contentful returned different live preview variables",
 		plan.Variables.IsUnknown(), nil,
 		func() (bool, diag.Diagnostics) { return normalizedJSONEquivalent(ctx, plan.Variables, model.Variables) },
-	) {
-		candidateModel.Variables = plan.Variables
-	}
-
-	if !reconciler.diagnostics.HasError() {
-		model = candidateModel
+	)
+	if equivalent && !reconciler.diagnostics.HasError() {
+		model.Variables = plan.Variables
 	}
 
 	return model, diagnostics, reconciler.diagnostics, !reconciler.identityMismatch
