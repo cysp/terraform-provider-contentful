@@ -6,4 +6,4 @@ AppKey:
           $ref: "./sys.yml#/AppKeySys"
       required:
         - sys
-    - $ref: "./data.yml#/AppKeyData"
+    - $ref: "./request-data.yml#/AppKeyRequestData"
