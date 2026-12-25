@@ -502,7 +502,6 @@ func (r *entryResource) publishAndCheckpointEntry(
 
 	diags.Append(checkpointDiags...)
 	diags.Append(consistencyDiags...)
-	appendNonErrorDiagnostics(diags, publicationDiags)
 
 	if checkpointDiags.HasError() || consistencyDiags.HasError() {
 		return nil

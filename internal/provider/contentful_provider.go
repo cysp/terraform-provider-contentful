@@ -179,7 +179,6 @@ func (p *ContentfulProvider) Configure(ctx context.Context, req provider.Configu
 		editorInterfaceVersionOffset: &ContentfulContentTypeCounter{},
 	}
 
-	resp.ActionData = providerData
 	resp.DataSourceData = providerData
 	resp.EphemeralResourceData = providerData
 	resp.ListResourceData = providerData
