@@ -127,7 +127,7 @@ func contentTypeResponseMutator(t *testing.T, mutate func(map[string]any)) func(
 type contentTypeActivationTestHandler struct {
 	delegate                            http.Handler
 	failActivation                      atomic.Bool
-	activationVersionMismatch           atomic.Bool
+	activationVersionMismatchStatus     atomic.Int64
 	rateLimitPut                        atomic.Bool
 	rateLimitActivation                 atomic.Bool
 	activationFailureAfterSuccessStatus atomic.Int64
@@ -400,9 +400,9 @@ func (h *contentTypeActivationTestHandler) serveActivation(responseWriter http.R
 		beforeActivation(request)
 	}
 
-	if h.activationVersionMismatch.Swap(false) {
+	if status := h.activationVersionMismatchStatus.Swap(0); status != 0 {
 		message := "Injected initial content type activation VersionMismatch"
-		_ = cmt.WriteContentfulManagementErrorResponse(responseWriter, http.StatusConflict, "VersionMismatch", &message, nil)
+		_ = cmt.WriteContentfulManagementErrorResponse(responseWriter, int(status), "VersionMismatch", &message, nil)
 
 		return
 	}

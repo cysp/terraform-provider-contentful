@@ -42,7 +42,7 @@ Destroy deactivates the Content Type before deleting it. If deactivation fails f
 
 ## Activation recovery
 
-If activation fails after Contentful accepts a draft, inspect the Content Type and run `terraform plan`. Creation can finish with a warning. A `VersionMismatch` ends automatic recovery immediately, including on the first activation attempt. An unchanged apply then leaves the draft alone.
+If activation fails after Contentful accepts a draft, inspect the Content Type and run `terraform plan`. Creation can finish with a warning. An HTTP 409 `VersionMismatch` ends automatic recovery immediately, including on the first activation attempt. An unchanged apply then leaves the draft alone.
 
 For other activation request failures, Terraform can retry the recorded draft version without writing it again. Refresh checks that the same draft still needs activation. If the original draft write was never confirmed, Terraform has no version it can safely activate. See [recovery after a failed write](../guides/operation-timeouts#recover-after-a-failed-write).
 

@@ -89,7 +89,7 @@ func (r *livePreviewVariablesResource) Create(ctx context.Context, req resource.
 	variables, ok := response.(*cm.LivePreviewVariables)
 	if !ok {
 		detail := livePreviewVariablesMutationErrorDetail(response, err)
-		if livePreviewVariablesResponseIsError(response, http.StatusConflict, cm.ErrorSysIDVersionMismatch) {
+		if util.IsVersionMismatch(response) {
 			detail += "\n\nAn existing live preview variables document cannot be overwritten during creation. Inspect it and import it using the space_id/environment_id identifier before managing it with Terraform."
 		}
 
@@ -261,8 +261,8 @@ func livePreviewVariablesResponseIsError(response any, status int, errorID strin
 
 func livePreviewVariablesErrorDetail(response any, err error) string {
 	if failure, ok := response.(*cm.LivePreviewVariablesErrorStatusCode); ok {
-		if cmaError, isCMAError := failure.GetError(); isCMAError {
-			return fmt.Sprintf("HTTP %d: %s", failure.StatusCode, util.ErrorDetailFromContentfulManagementError(cmaError))
+		if _, isCMAError := failure.GetError(); isCMAError {
+			return fmt.Sprintf("HTTP %d: %s", failure.StatusCode, util.ErrorDetailFromContentfulManagementResponse(failure, err))
 		}
 
 		if serviceError, isServiceError := failure.Response.GetLivePreviewVariablesServiceError(); isServiceError {

@@ -2,6 +2,7 @@ package util_test
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -61,8 +62,23 @@ func TestErrorDetailFromContentfulManagementResponse(t *testing.T) {
 			},
 			expected: "Error: UnknownError: Error message",
 		},
+		"unauthorized with conflicting body": {
+			response: &cm.ErrorStatusCode{
+				StatusCode: http.StatusUnauthorized,
+				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDVersionMismatch)}),
+			},
+			expected: "Error: VersionMismatch",
+		},
+		"conflict with another ID": {
+			response: &cm.ErrorStatusCode{
+				StatusCode: http.StatusConflict,
+				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDConflict)}),
+			},
+			expected: "Error: Conflict",
+		},
 		"VersionMismatch": {
 			response: &cm.ErrorStatusCode{
+				StatusCode: http.StatusConflict,
 				Response: cm.NewErrorApplicationJSONError(cm.Error{
 					Sys:     cm.NewErrorSys(cm.ErrorSysIDVersionMismatch),
 					Message: cm.NewOptString("Version mismatch"),

@@ -223,12 +223,6 @@ components:
   responses:
     no-content:
       description: No content
-    unauthorized:
-      description: Unauthorized
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ApplicationJSONError"
     error:
       description: An error
       content:
@@ -278,8 +272,6 @@ paths:
                   - sys
                   - total
                   - items
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions:
@@ -303,8 +295,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-definition/app-definition.yml#/AppDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}:
@@ -321,8 +311,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-definition/app-definition.yml#/AppDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -344,8 +332,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-definition/app-definition.yml#/AppDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -354,8 +340,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/keys:
@@ -375,8 +359,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-key/collection.yml#/AppKeyCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -395,8 +377,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-key/app-key.yml#/AppKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/keys/{key_kid}:
@@ -414,8 +394,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-key/app-key.yml#/AppKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -424,8 +402,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider:
@@ -442,8 +418,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/resource-provider/resource-provider.yml#/ResourceProvider"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -465,8 +439,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/resource-provider/resource-provider.yml#/ResourceProvider"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -475,8 +447,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/resource_provider/resource_types/{resource_type_id}:
@@ -494,8 +464,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/resource-type/resource-type.yml#/ResourceType"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -518,8 +486,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/resource-type/resource-type.yml#/ResourceType"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -528,8 +494,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/actions:
@@ -548,8 +512,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-action/collection.yml#/AppActionCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -567,8 +529,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-action/app-action.yml#/AppAction"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}:
@@ -585,8 +545,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-action/app-action.yml#/AppAction"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -604,8 +562,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-action/app-action.yml#/AppAction"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -613,8 +569,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/app_definitions/{app_definition_id}/event_subscription:
@@ -682,8 +636,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-signing-secret/app-signing-secret.yml#/AppSigningSecret"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -705,8 +657,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-signing-secret/app-signing-secret.yml#/AppSigningSecret"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -715,8 +665,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/taxonomy/concept-schemes/{taxonomy_concept_scheme_id}:
@@ -733,8 +681,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept-scheme/taxonomy-concept-scheme.yml#/TaxonomyConceptScheme"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -753,8 +699,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept-scheme/taxonomy-concept-scheme.yml#/TaxonomyConceptScheme"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     patch:
@@ -775,8 +719,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept-scheme/taxonomy-concept-scheme.yml#/TaxonomyConceptScheme"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -787,8 +729,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/taxonomy/concepts/{taxonomy_concept_id}:
@@ -805,8 +745,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept/taxonomy-concept.yml#/TaxonomyConcept"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -825,8 +763,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept/taxonomy-concept.yml#/TaxonomyConcept"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     patch:
@@ -847,8 +783,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/taxonomy-concept/taxonomy-concept.yml#/TaxonomyConcept"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -859,8 +793,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/teams:
@@ -879,8 +811,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team/collection.yml#/TeamCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -901,8 +831,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team/team.yml#/Team"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /organizations/{organization_id}/teams/{team_id}:
@@ -919,8 +847,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team/team.yml#/Team"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -943,8 +869,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team/team.yml#/Team"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -953,8 +877,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces:
@@ -972,8 +894,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/space/collection.yml#/SpaceCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}:
@@ -989,8 +909,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/space/space.yml#/Space"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments:
@@ -1009,8 +927,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment/collection.yml#/EnvironmentCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environment_aliases:
@@ -1029,8 +945,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment-alias/collection.yml#/EnvironmentAliasCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/locales:
@@ -1050,8 +964,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/locale/collection.yml#/LocaleCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -1070,8 +982,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/locale/locale.yml#/Locale"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/locales/{locale_id}:
@@ -1089,8 +999,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/locale/locale.yml#/Locale"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1111,8 +1019,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/locale/locale.yml#/Locale"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1121,8 +1027,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/team_space_memberships:
@@ -1151,8 +1055,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team-space-membership/team-space-membership.yml#/TeamSpaceMembership"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/team_space_memberships/{team_space_membership_id}:
@@ -1169,8 +1071,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team-space-membership/team-space-membership.yml#/TeamSpaceMembership"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1192,8 +1092,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/team-space-membership/team-space-membership.yml#/TeamSpaceMembership"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1202,8 +1100,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/api_keys:
@@ -1225,8 +1121,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/api-key/api-key.yml#/ApiKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/api_keys/{api_key_id}:
@@ -1243,8 +1137,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/api-key/api-key.yml#/ApiKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1267,8 +1159,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/api-key/api-key.yml#/ApiKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1277,8 +1167,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/enablements:
@@ -1294,8 +1182,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/space-enablement/space-enablement.yml#/SpaceEnablement"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1317,8 +1203,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/space-enablement/space-enablement.yml#/SpaceEnablement"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environment_aliases/{environment_alias_id}:
@@ -1335,8 +1219,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment-alias/environment-alias.yml#/EnvironmentAlias"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1357,8 +1239,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment-alias/environment-alias.yml#/EnvironmentAlias"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1367,8 +1247,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}:
@@ -1385,8 +1263,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment/environment.yml#/Environment"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1408,8 +1284,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/environment/environment.yml#/Environment"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1418,8 +1292,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/live_preview/variables:
@@ -1493,8 +1365,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-installation/app-installation.yml#/AppInstallation"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1521,8 +1391,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/app-installation/app-installation.yml#/AppInstallation"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1531,8 +1399,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/app_installations/{app_definition_id}/access_tokens:
@@ -1580,8 +1446,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/content-type/collection.yml#/ContentTypeCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}:
@@ -1599,8 +1463,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/content-type/content-type.yml#/ContentType"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1624,8 +1486,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/content-type/content-type.yml#/ContentType"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1634,8 +1494,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/editor_interface:
@@ -1653,8 +1511,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/editor-interface/editor-interface.yml#/EditorInterface"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1678,8 +1534,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/editor-interface/editor-interface.yml#/EditorInterface"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/content_types/{content_type_id}/published:
@@ -1702,8 +1556,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/content-type/content-type.yml#/ContentType"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1718,8 +1570,6 @@ paths:
                 $ref: "./schemas/content-type/content-type.yml#/ContentType"
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/entries:
@@ -1748,8 +1598,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/entry/collection.yml#/EntryCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -1772,8 +1620,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/entry/entry.yml#/Entry"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}:
@@ -1791,8 +1637,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/entry/entry.yml#/Entry"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1817,8 +1661,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/entry/entry.yml#/Entry"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1827,8 +1669,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/entries/{entry_id}/published:
@@ -1851,8 +1691,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/entry/entry.yml#/Entry"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1867,8 +1705,6 @@ paths:
                 $ref: "./schemas/entry/entry.yml#/Entry"
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/extensions/{extension_id}:
@@ -1886,8 +1722,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/extension/extension.yml#/Extension"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1911,8 +1745,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/extension/extension.yml#/Extension"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1921,8 +1753,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/environments/{environment_id}/tags/{tag_id}:
@@ -1940,8 +1770,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/tag/tag.yml#/Tag"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -1966,8 +1794,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/tag/tag.yml#/Tag"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -1981,8 +1807,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/preview_api_keys/{preview_api_key_id}:
@@ -1999,8 +1823,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/preview-api-key/preview-api-key.yml#/PreviewApiKey"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/roles:
@@ -2019,8 +1841,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/role/collection.yml#/RoleCollection"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     post:
@@ -2039,8 +1859,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/role/role.yml#/Role"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/roles/{role_id}:
@@ -2057,8 +1875,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/role/role.yml#/Role"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -2081,8 +1897,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/role/role.yml#/Role"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -2091,8 +1905,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/webhook_settings/signing_secret:
@@ -2108,8 +1920,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/webhook-signing-secret/webhook-signing-secret.yml#/WebhookSigningSecret"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -2134,8 +1944,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/webhook-signing-secret/webhook-signing-secret.yml#/WebhookSigningSecret"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -2144,8 +1952,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/webhook_definitions:
@@ -2167,8 +1973,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/webhook-definition/webhook-definition.yml#/WebhookDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/webhook_definitions/{webhook_definition_id}:
@@ -2185,8 +1989,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/webhook-definition/webhook-definition.yml#/WebhookDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -2210,8 +2012,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/webhook-definition/webhook-definition.yml#/WebhookDefinition"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -2220,8 +2020,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/preview_environments:
@@ -2243,8 +2041,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/preview-environment/preview-environment.yml#/PreviewEnvironment"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /spaces/{space_id}/preview_environments/{preview_environment_id}:
@@ -2261,8 +2057,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/preview-environment/preview-environment.yml#/PreviewEnvironment"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     put:
@@ -2285,8 +2079,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/preview-environment/preview-environment.yml#/PreviewEnvironment"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
     delete:
@@ -2295,8 +2087,6 @@ paths:
       responses:
         204:
           $ref: "#/components/responses/no-content"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /users/me:
@@ -2310,8 +2100,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/user/user.yml#/User"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /users/me/access_tokens:
@@ -2331,8 +2119,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/personal-access-token/personal-access-token.yml#/PersonalAccessToken"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /users/me/access_tokens/{access_token_id}:
@@ -2348,8 +2134,6 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/personal-access-token/personal-access-token.yml#/PersonalAccessToken"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"
   /users/me/access_tokens/{access_token_id}/revoked:
@@ -2365,7 +2149,5 @@ paths:
             application/json:
               schema:
                 $ref: "./schemas/personal-access-token/personal-access-token.yml#/PersonalAccessToken"
-        401:
-          $ref: "#/components/responses/unauthorized"
         default:
           $ref: "#/components/responses/error"

@@ -12,18 +12,6 @@ import (
 
 func encodeActivateContentTypeResponse(response ActivateContentTypeRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ContentTypeStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -134,18 +122,6 @@ func encodeCreateAppActionResponse(response CreateAppActionRes, w http.ResponseW
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -173,18 +149,6 @@ func encodeCreateAppActionResponse(response CreateAppActionRes, w http.ResponseW
 
 func encodeCreateAppDefinitionResponse(response CreateAppDefinitionRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *AppDefinitionStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -244,18 +208,6 @@ func encodeCreateAppKeyResponse(response CreateAppKeyRes, w http.ResponseWriter)
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -283,18 +235,6 @@ func encodeCreateAppKeyResponse(response CreateAppKeyRes, w http.ResponseWriter)
 
 func encodeCreateDeliveryAPIKeyResponse(response CreateDeliveryAPIKeyRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ApiKeyStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -342,18 +282,6 @@ func encodeCreateDeliveryAPIKeyResponse(response CreateDeliveryAPIKeyRes, w http
 
 func encodeCreateEntryResponse(response CreateEntryRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EntryStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -401,18 +329,6 @@ func encodeCreateEntryResponse(response CreateEntryRes, w http.ResponseWriter) e
 
 func encodeCreateLocaleResponse(response CreateLocaleRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -460,18 +376,6 @@ func encodeCreateLocaleResponse(response CreateLocaleRes, w http.ResponseWriter)
 
 func encodeCreateOrUpdateEnvironmentResponse(response CreateOrUpdateEnvironmentRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EnvironmentStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -519,18 +423,6 @@ func encodeCreateOrUpdateEnvironmentResponse(response CreateOrUpdateEnvironmentR
 
 func encodeCreateOrUpdateEnvironmentAliasResponse(response CreateOrUpdateEnvironmentAliasRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EnvironmentAliasStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -578,18 +470,6 @@ func encodeCreateOrUpdateEnvironmentAliasResponse(response CreateOrUpdateEnviron
 
 func encodeCreatePersonalAccessTokenResponse(response CreatePersonalAccessTokenRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -649,18 +529,6 @@ func encodeCreatePreviewEnvironmentResponse(response CreatePreviewEnvironmentRes
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -688,18 +556,6 @@ func encodeCreatePreviewEnvironmentResponse(response CreatePreviewEnvironmentRes
 
 func encodeCreateRoleResponse(response CreateRoleRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -747,18 +603,6 @@ func encodeCreateRoleResponse(response CreateRoleRes, w http.ResponseWriter) err
 
 func encodeCreateTeamResponse(response CreateTeamRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -806,18 +650,6 @@ func encodeCreateTeamResponse(response CreateTeamRes, w http.ResponseWriter) err
 
 func encodeCreateTeamSpaceMembershipResponse(response CreateTeamSpaceMembershipRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -865,18 +697,6 @@ func encodeCreateTeamSpaceMembershipResponse(response CreateTeamSpaceMembershipR
 
 func encodeCreateWebhookDefinitionResponse(response CreateWebhookDefinitionRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -941,18 +761,6 @@ func encodeDeactivateContentTypeResponse(response DeactivateContentTypeRes, w ht
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -985,18 +793,6 @@ func encodeDeleteAppActionResponse(response DeleteAppActionRes, w http.ResponseW
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1026,18 +822,6 @@ func encodeDeleteAppDefinitionResponse(response DeleteAppDefinitionRes, w http.R
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1105,18 +889,6 @@ func encodeDeleteAppInstallationResponse(response DeleteAppInstallationRes, w ht
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1146,18 +918,6 @@ func encodeDeleteAppKeyResponse(response DeleteAppKeyRes, w http.ResponseWriter)
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1193,18 +953,6 @@ func encodeDeleteAppSigningSecretResponse(response DeleteAppSigningSecretRes, w 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1234,18 +982,6 @@ func encodeDeleteContentTypeResponse(response DeleteContentTypeRes, w http.Respo
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1281,18 +1017,6 @@ func encodeDeleteDeliveryAPIKeyResponse(response DeleteDeliveryAPIKeyRes, w http
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1322,18 +1046,6 @@ func encodeDeleteEntryResponse(response DeleteEntryRes, w http.ResponseWriter) e
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1369,18 +1081,6 @@ func encodeDeleteEnvironmentResponse(response DeleteEnvironmentRes, w http.Respo
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1413,18 +1113,6 @@ func encodeDeleteEnvironmentAliasResponse(response DeleteEnvironmentAliasRes, w 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1454,18 +1142,6 @@ func encodeDeleteExtensionResponse(response DeleteExtensionRes, w http.ResponseW
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1533,18 +1209,6 @@ func encodeDeleteLocaleResponse(response DeleteLocaleRes, w http.ResponseWriter)
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1574,18 +1238,6 @@ func encodeDeletePreviewEnvironmentResponse(response DeletePreviewEnvironmentRes
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1621,18 +1273,6 @@ func encodeDeleteResourceProviderResponse(response DeleteResourceProviderRes, w 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1662,18 +1302,6 @@ func encodeDeleteResourceTypeResponse(response DeleteResourceTypeRes, w http.Res
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1709,18 +1337,6 @@ func encodeDeleteRoleResponse(response DeleteRoleRes, w http.ResponseWriter) err
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1750,18 +1366,6 @@ func encodeDeleteTagResponse(response DeleteTagRes, w http.ResponseWriter) error
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1797,18 +1401,6 @@ func encodeDeleteTaxonomyConceptResponse(response DeleteTaxonomyConceptRes, w ht
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1838,18 +1430,6 @@ func encodeDeleteTaxonomyConceptSchemeResponse(response DeleteTaxonomyConceptSch
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1885,18 +1465,6 @@ func encodeDeleteTeamResponse(response DeleteTeamRes, w http.ResponseWriter) err
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -1926,18 +1494,6 @@ func encodeDeleteTeamSpaceMembershipResponse(response DeleteTeamSpaceMembershipR
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -1973,18 +1529,6 @@ func encodeDeleteWebhookDefinitionResponse(response DeleteWebhookDefinitionRes, 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2014,18 +1558,6 @@ func encodeDeleteWebhookSigningSecretResponse(response DeleteWebhookSigningSecre
 	switch response := response.(type) {
 	case *NoContent:
 		w.WriteHeader(204)
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
 
 		return nil
 
@@ -2059,18 +1591,6 @@ func encodeGetAppActionResponse(response GetAppActionRes, w http.ResponseWriter)
 	case *AppAction:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2119,18 +1639,6 @@ func encodeGetAppActionsResponse(response GetAppActionsRes, w http.ResponseWrite
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2161,18 +1669,6 @@ func encodeGetAppDefinitionResponse(response GetAppDefinitionRes, w http.Respons
 	case *AppDefinition:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2260,18 +1756,6 @@ func encodeGetAppInstallationResponse(response GetAppInstallationRes, w http.Res
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2302,18 +1786,6 @@ func encodeGetAppKeyResponse(response GetAppKeyRes, w http.ResponseWriter) error
 	case *AppKey:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2362,18 +1834,6 @@ func encodeGetAppKeysResponse(response GetAppKeysRes, w http.ResponseWriter) err
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2404,18 +1864,6 @@ func encodeGetAppSigningSecretResponse(response GetAppSigningSecretRes, w http.R
 	case *AppSigningSecret:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2464,18 +1912,6 @@ func encodeGetAuthenticatedUserResponse(response GetAuthenticatedUserRes, w http
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2506,18 +1942,6 @@ func encodeGetContentTypeResponse(response GetContentTypeRes, w http.ResponseWri
 	case *ContentType:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2566,18 +1990,6 @@ func encodeGetContentTypesResponse(response GetContentTypesRes, w http.ResponseW
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2608,18 +2020,6 @@ func encodeGetDeliveryAPIKeyResponse(response GetDeliveryAPIKeyRes, w http.Respo
 	case *ApiKey:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2668,18 +2068,6 @@ func encodeGetEditorInterfaceResponse(response GetEditorInterfaceRes, w http.Res
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2710,18 +2098,6 @@ func encodeGetEntriesResponse(response GetEntriesRes, w http.ResponseWriter) err
 	case *EntryCollection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2770,18 +2146,6 @@ func encodeGetEntryResponse(response GetEntryRes, w http.ResponseWriter) error {
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2812,18 +2176,6 @@ func encodeGetEnvironmentResponse(response GetEnvironmentRes, w http.ResponseWri
 	case *Environment:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2872,18 +2224,6 @@ func encodeGetEnvironmentAliasResponse(response GetEnvironmentAliasRes, w http.R
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -2914,18 +2254,6 @@ func encodeGetEnvironmentAliasesResponse(response GetEnvironmentAliasesRes, w ht
 	case *EnvironmentAliasCollection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -2974,18 +2302,6 @@ func encodeGetEnvironmentsResponse(response GetEnvironmentsRes, w http.ResponseW
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3016,18 +2332,6 @@ func encodeGetExtensionResponse(response GetExtensionRes, w http.ResponseWriter)
 	case *Extension:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3115,18 +2419,6 @@ func encodeGetLocaleResponse(response GetLocaleRes, w http.ResponseWriter) error
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3157,18 +2449,6 @@ func encodeGetLocalesResponse(response GetLocalesRes, w http.ResponseWriter) err
 	case *LocaleCollection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3217,18 +2497,6 @@ func encodeGetMarketplaceAppDefinitionsResponse(response GetMarketplaceAppDefini
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3259,18 +2527,6 @@ func encodeGetPersonalAccessTokenResponse(response GetPersonalAccessTokenRes, w 
 	case *PersonalAccessToken:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3319,18 +2575,6 @@ func encodeGetPreviewAPIKeyResponse(response GetPreviewAPIKeyRes, w http.Respons
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3361,18 +2605,6 @@ func encodeGetPreviewEnvironmentResponse(response GetPreviewEnvironmentRes, w ht
 	case *PreviewEnvironment:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3421,18 +2653,6 @@ func encodeGetResourceProviderResponse(response GetResourceProviderRes, w http.R
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3463,18 +2683,6 @@ func encodeGetResourceTypeResponse(response GetResourceTypeRes, w http.ResponseW
 	case *ResourceType:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3523,18 +2731,6 @@ func encodeGetRoleResponse(response GetRoleRes, w http.ResponseWriter) error {
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3565,18 +2761,6 @@ func encodeGetRolesResponse(response GetRolesRes, w http.ResponseWriter) error {
 	case *RoleCollection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3625,18 +2809,6 @@ func encodeGetSpaceResponse(response GetSpaceRes, w http.ResponseWriter) error {
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3667,18 +2839,6 @@ func encodeGetSpaceEnablementsResponse(response GetSpaceEnablementsRes, w http.R
 	case *SpaceEnablement:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3727,18 +2887,6 @@ func encodeGetSpacesResponse(response GetSpacesRes, w http.ResponseWriter) error
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3769,18 +2917,6 @@ func encodeGetTagResponse(response GetTagRes, w http.ResponseWriter) error {
 	case *Tag:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3829,18 +2965,6 @@ func encodeGetTaxonomyConceptResponse(response GetTaxonomyConceptRes, w http.Res
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3871,18 +2995,6 @@ func encodeGetTaxonomyConceptSchemeResponse(response GetTaxonomyConceptSchemeRes
 	case *TaxonomyConceptScheme:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -3931,18 +3043,6 @@ func encodeGetTeamResponse(response GetTeamRes, w http.ResponseWriter) error {
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -3973,18 +3073,6 @@ func encodeGetTeamSpaceMembershipResponse(response GetTeamSpaceMembershipRes, w 
 	case *TeamSpaceMembership:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -4033,18 +3121,6 @@ func encodeGetTeamsResponse(response GetTeamsRes, w http.ResponseWriter) error {
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4075,18 +3151,6 @@ func encodeGetWebhookDefinitionResponse(response GetWebhookDefinitionRes, w http
 	case *WebhookDefinition:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -4135,18 +3199,6 @@ func encodeGetWebhookSigningSecretResponse(response GetWebhookSigningSecretRes, 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4177,18 +3229,6 @@ func encodePatchTaxonomyConceptResponse(response PatchTaxonomyConceptRes, w http
 	case *TaxonomyConcept:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
 
 		e := new(jx.Encoder)
 		response.Encode(e)
@@ -4237,18 +3277,6 @@ func encodePatchTaxonomyConceptSchemeResponse(response PatchTaxonomyConceptSchem
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4276,18 +3304,6 @@ func encodePatchTaxonomyConceptSchemeResponse(response PatchTaxonomyConceptSchem
 
 func encodePublishEntryResponse(response PublishEntryRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EntryStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4335,18 +3351,6 @@ func encodePublishEntryResponse(response PublishEntryRes, w http.ResponseWriter)
 
 func encodePutAppDefinitionResponse(response PutAppDefinitionRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *AppDefinitionStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4445,18 +3449,6 @@ func encodePutAppEventSubscriptionResponse(response PutAppEventSubscriptionRes, 
 
 func encodePutAppInstallationResponse(response PutAppInstallationRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *AppInstallationStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4504,18 +3496,6 @@ func encodePutAppInstallationResponse(response PutAppInstallationRes, w http.Res
 
 func encodePutAppSigningSecretResponse(response PutAppSigningSecretRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *AppSigningSecretStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4563,18 +3543,6 @@ func encodePutAppSigningSecretResponse(response PutAppSigningSecretRes, w http.R
 
 func encodePutContentTypeResponse(response PutContentTypeRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ContentTypeStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4622,18 +3590,6 @@ func encodePutContentTypeResponse(response PutContentTypeRes, w http.ResponseWri
 
 func encodePutEditorInterfaceResponse(response PutEditorInterfaceRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EditorInterfaceStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4681,18 +3637,6 @@ func encodePutEditorInterfaceResponse(response PutEditorInterfaceRes, w http.Res
 
 func encodePutEntryResponse(response PutEntryRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *EntryStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4740,18 +3684,6 @@ func encodePutEntryResponse(response PutEntryRes, w http.ResponseWriter) error {
 
 func encodePutExtensionResponse(response PutExtensionRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4838,18 +3770,6 @@ func encodePutLivePreviewVariablesResponse(response PutLivePreviewVariablesRes, 
 
 func encodePutLocaleResponse(response PutLocaleRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4909,18 +3829,6 @@ func encodePutPreviewEnvironmentResponse(response PutPreviewEnvironmentRes, w ht
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -4948,18 +3856,6 @@ func encodePutPreviewEnvironmentResponse(response PutPreviewEnvironmentRes, w ht
 
 func encodePutResourceProviderResponse(response PutResourceProviderRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5007,18 +3903,6 @@ func encodePutResourceProviderResponse(response PutResourceProviderRes, w http.R
 
 func encodePutResourceTypeResponse(response PutResourceTypeRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5066,18 +3950,6 @@ func encodePutResourceTypeResponse(response PutResourceTypeRes, w http.ResponseW
 
 func encodePutSpaceEnablementsResponse(response PutSpaceEnablementsRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5125,18 +3997,6 @@ func encodePutSpaceEnablementsResponse(response PutSpaceEnablementsRes, w http.R
 
 func encodePutTagResponse(response PutTagRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5196,18 +4056,6 @@ func encodePutTaxonomyConceptResponse(response PutTaxonomyConceptRes, w http.Res
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5247,18 +4095,6 @@ func encodePutTaxonomyConceptSchemeResponse(response PutTaxonomyConceptSchemeRes
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5286,18 +4122,6 @@ func encodePutTaxonomyConceptSchemeResponse(response PutTaxonomyConceptSchemeRes
 
 func encodePutTeamResponse(response PutTeamRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5345,18 +4169,6 @@ func encodePutTeamResponse(response PutTeamRes, w http.ResponseWriter) error {
 
 func encodePutTeamSpaceMembershipResponse(response PutTeamSpaceMembershipRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5428,18 +4240,6 @@ func encodePutWebhookSigningSecretResponse(response PutWebhookSigningSecretRes, 
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5467,18 +4267,6 @@ func encodePutWebhookSigningSecretResponse(response PutWebhookSigningSecretRes, 
 
 func encodeRevokePersonalAccessTokenResponse(response RevokePersonalAccessTokenRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5543,18 +4331,6 @@ func encodeUnpublishEntryResponse(response UnpublishEntryRes, w http.ResponseWri
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5594,18 +4370,6 @@ func encodeUpdateAppActionResponse(response UpdateAppActionRes, w http.ResponseW
 
 		return nil
 
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5633,18 +4397,6 @@ func encodeUpdateAppActionResponse(response UpdateAppActionRes, w http.ResponseW
 
 func encodeUpdateDeliveryAPIKeyResponse(response UpdateDeliveryAPIKeyRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ApiKeyStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5692,18 +4444,6 @@ func encodeUpdateDeliveryAPIKeyResponse(response UpdateDeliveryAPIKeyRes, w http
 
 func encodeUpdateRoleResponse(response UpdateRoleRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode
@@ -5751,18 +4491,6 @@ func encodeUpdateRoleResponse(response UpdateRoleRes, w http.ResponseWriter) err
 
 func encodeUpdateWebhookDefinitionResponse(response UpdateWebhookDefinitionRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
-	case *ApplicationJSONError:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(401)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
 	case *ErrorStatusCode:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		code := response.StatusCode

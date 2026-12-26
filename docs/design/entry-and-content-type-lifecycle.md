@@ -22,7 +22,7 @@ See the [Entry lifecycle observations](../research/entry-lifecycle.md) for the C
    clears the pending marker.
 
 Confirmed activation or publication clears the marker. A terminal
-`VersionMismatch` on a draft update, activation or publication also clears the
+HTTP 409 `VersionMismatch` on a draft update, activation or publication also clears the
 marker, whether it occurs on the first attempt or after a 429 retry. A later
 apply with unchanged configuration and no drift leaves the draft alone.
 
@@ -145,7 +145,7 @@ nor establish that the provider wrote the draft.
 
 The computed `published_version` exposes Contentful's `sys.publishedVersion`. Save a private `version` only when the response confirms the endpoint under the [identity policy](terraform-value-semantics.md#mutation-endpoint-identity).
 
-## Entry destroy lifecycle
+## Entry and Content Type destroy
 
 Entry destroy consumes no private `version`, performs no recovery GET, and
 sends neither `X-Contentful-Version` nor `If-Match`. It always requests
@@ -154,8 +154,8 @@ HTTP 400 response with `sys.id` `BadRequest` and message `Not published`;
 destroy continues to delete after either result. Any other unpublish error
 stops destroy before delete. Because Contentful does not enforce preconditions
 on these operations, an Entry changed outside Terraform can still be deleted.
-This policy is limited to Entry destroy; Entry update, Entry publish, and other
-endpoints are out of scope.
+Content Type destroy follows the same error rules when deactivating before
+deletion. An HTTP 401 stops either operation even if the body says `Not published`.
 
 See [Entry unpublish and delete evidence](../research/entry-lifecycle.md#unpublish-and-delete-preconditions).
 

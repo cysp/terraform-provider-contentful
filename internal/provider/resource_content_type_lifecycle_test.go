@@ -2,14 +2,20 @@
 package provider
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestContentTypeDraftMutationRequired(t *testing.T) {
@@ -294,6 +300,62 @@ func TestContentTypeDraftMutationRequiredUnknownMetadataWithState(t *testing.T) 
 	plan.Metadata = NewTypedObjectUnknown[ContentTypeMetadataValue]()
 
 	assert.True(t, contentTypeDraftMutationRequired(NewTypedObjectUnknown[ContentTypeMetadataValue](), plan, state))
+}
+
+func TestContentTypeDeleteAfterDeactivationError(t *testing.T) {
+	t.Parallel()
+
+	const target = "/spaces/space/environments/environment/content_types/content-type"
+
+	for name, test := range map[string]struct {
+		status  int
+		id      string
+		message string
+		proceed bool
+	}{
+		"unpublished":  {status: http.StatusBadRequest, id: "BadRequest", message: "Not published", proceed: true},
+		"absent":       {status: http.StatusNotFound, id: "NotFound", message: "Not found", proceed: true},
+		"unauthorized": {status: http.StatusUnauthorized, id: "BadRequest", message: "Not published", proceed: false},
+		"other ID":     {status: http.StatusBadRequest, id: "Other", message: "Not published", proceed: false},
+		"other error":  {status: http.StatusBadRequest, id: "BadRequest", message: "Invalid request", proceed: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var requests []string
+
+			transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				requests = append(requests, req.Method+" "+req.URL.RequestURI())
+
+				recorder := httptest.NewRecorder()
+				if req.URL.Path == target+"/published" {
+					err := cmt.WriteContentfulManagementErrorResponse(recorder, test.status, test.id, &test.message, nil)
+					require.NoError(t, err)
+				} else {
+					recorder.WriteHeader(http.StatusNoContent)
+				}
+
+				return recorder.Result(), nil
+			})
+			client, err := cm.NewClient("https://example.invalid", cm.NewAccessTokenSecuritySource(cmt.ValidAccessToken), cm.WithClient(cm.NewTransportClient(&http.Client{Transport: transport}, "test")))
+			require.NoError(t, err)
+
+			implementation := contentTypeResource{providerData: ContentfulProviderData{client: client}}
+			state := tfsdk.State{Schema: ContentTypeResourceSchema(t.Context())}
+			require.Empty(t, state.Set(t.Context(), contentTypeLifecycleTestModel()))
+			response := resource.DeleteResponse{State: state}
+			implementation.Delete(t.Context(), resource.DeleteRequest{State: state}, &response)
+
+			if test.proceed {
+				assert.False(t, response.Diagnostics.HasError(), response.Diagnostics)
+				assert.Equal(t, []string{"DELETE " + target + "/published", "DELETE " + target}, requests)
+			} else {
+				assert.Equal(t, []string{"DELETE " + target + "/published"}, requests)
+				require.Len(t, response.Diagnostics.Errors(), 1)
+				assert.Equal(t, "Failed to deactivate content type", response.Diagnostics.Errors()[0].Summary())
+			}
+		})
+	}
 }
 
 func contentTypeLifecycleTestModel() ContentTypeModel {

@@ -48,7 +48,7 @@ Destroy unpublishes the Entry, then deletes it. If unpublishing fails for a reas
 
 ## Publication recovery
 
-If publication fails after Contentful accepts a draft, inspect the Entry and run `terraform plan`. Creation can finish with a warning. A `VersionMismatch` ends automatic recovery immediately, including on the first publication attempt. An unchanged apply then leaves the draft alone.
+If publication fails after Contentful accepts a draft, inspect the Entry and run `terraform plan`. Creation can finish with a warning. An HTTP 409 `VersionMismatch` ends automatic recovery immediately, including on the first publication attempt. An unchanged apply then leaves the draft alone.
 
 For other publication request failures, Terraform can retry the recorded draft version without writing it again. Refresh checks that the same draft still needs publication. If the original draft write was never confirmed, Terraform has no version it can safely publish. See [recovery after a failed write](../guides/operation-timeouts#recover-after-a-failed-write).
 

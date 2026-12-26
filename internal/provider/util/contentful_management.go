@@ -3,28 +3,42 @@ package util
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+func IsVersionMismatch(response any) bool {
+	failure, ok := response.(cm.ErrorStatusCodeResponse)
+	if !ok || failure.GetStatusCode() != http.StatusConflict {
+		return false
+	}
+
+	remote, ok := failure.GetError()
+
+	return ok && remote.Sys.ID == cm.ErrorSysIDVersionMismatch
+}
+
 func ErrorDetailFromContentfulManagementResponse(response any, err error) string {
-	if response, ok := response.(cm.ErrorResponse); ok {
+	switch response := response.(type) {
+	case cm.ErrorResponse:
 		responseError, responseErrorOk := response.GetError()
 		if responseErrorOk {
-			if detail := ErrorDetailFromContentfulManagementError(responseError); detail != "" {
+			if detail := errorDetailFromContentfulManagementError(responseError); detail != "" {
+				if IsVersionMismatch(response) {
+					return detail + "\n\nContentful rejected the request because its version precondition was not satisfied."
+				}
+
 				return detail
 			}
 		}
-	}
-
-	switch response := response.(type) {
 	case cm.Error:
-		return ErrorDetailFromContentfulManagementError(response)
+		return errorDetailFromContentfulManagementError(response)
 	case *cm.Error:
 		if response != nil {
-			return ErrorDetailFromContentfulManagementError(*response)
+			return errorDetailFromContentfulManagementError(*response)
 		}
 	}
 
@@ -35,7 +49,7 @@ func ErrorDetailFromContentfulManagementResponse(response any, err error) string
 	return fmt.Sprintf("%v", response)
 }
 
-func ErrorDetailFromContentfulManagementError(response cm.Error) string {
+func errorDetailFromContentfulManagementError(response cm.Error) string {
 	responseType, err := response.Sys.Type.MarshalText()
 	if err != nil {
 		return ""
@@ -51,10 +65,6 @@ func ErrorDetailFromContentfulManagementError(response cm.Error) string {
 
 	if reasons := ContentfulManagementErrorDetailReasons(response.Details); reasons != "" {
 		detailStringBuilder.WriteString(": " + reasons)
-	}
-
-	if response.Sys.ID == cm.ErrorSysIDVersionMismatch {
-		detailStringBuilder.WriteString("\n\nContentful rejected the request because its version precondition was not satisfied.")
 	}
 
 	if response.Sys.ID == "ValidationFailed" {

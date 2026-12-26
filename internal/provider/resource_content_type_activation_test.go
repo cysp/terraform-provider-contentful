@@ -184,7 +184,7 @@ func TestAccContentTypeResourceInitialActivationVersionMismatchRevokesAuthority(
 			{
 				PreConfig: func() {
 					handler.resetRequestHistory()
-					handler.activationVersionMismatch.Store(true)
+					handler.activationVersionMismatchStatus.Store(http.StatusConflict)
 				},
 				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 				ExpectError: regexp.MustCompile(`(?s)VersionMismatch.*Automatic\s+recovery\s+stopped`),
