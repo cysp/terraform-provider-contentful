@@ -2,6 +2,7 @@
 package provider
 
 import (
+	"context"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -12,10 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestListResultProjectionErrorLeavesIdentityAndResourceUnset(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
+func contentTypeListRequest(ctx context.Context) list.ListRequest {
 	implementation := contentTypeResource{}
 
 	schemaResponse := resource.SchemaResponse{}
@@ -24,14 +22,20 @@ func TestListResultProjectionErrorLeavesIdentityAndResourceUnset(t *testing.T) {
 	identityResponse := resource.IdentitySchemaResponse{}
 	implementation.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identityResponse)
 
-	req := list.ListRequest{
+	return list.ListRequest{
 		IncludeResource:        true,
 		ResourceSchema:         schemaResponse.Schema,
 		ResourceIdentitySchema: identityResponse.IdentitySchema,
 	}
+}
+
+func TestListResultProjectionErrorLeavesIdentityAndResourceUnset(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
 	result := newListResultFromResponse(
 		ctx,
-		req,
+		contentTypeListRequest(ctx),
 		"malformed",
 		ContentTypeIdentityModel{
 			SpaceID:       types.StringValue("space"),
@@ -52,25 +56,12 @@ func TestListResultProjectionWarningSetsIdentityAndResource(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	implementation := contentTypeResource{}
-
-	schemaResponse := resource.SchemaResponse{}
-	implementation.Schema(ctx, resource.SchemaRequest{}, &schemaResponse)
-
-	identityResponse := resource.IdentitySchemaResponse{}
-	implementation.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identityResponse)
-
-	req := list.ListRequest{
-		IncludeResource:        true,
-		ResourceSchema:         schemaResponse.Schema,
-		ResourceIdentitySchema: identityResponse.IdentitySchema,
-	}
 	conversionDiags := diag.Diagnostics{
 		diag.NewWarningDiagnostic("Incomplete Contentful response", "conversion warning"),
 	}
 	result := newListResultFromResponse(
 		ctx,
-		req,
+		contentTypeListRequest(ctx),
 		"content-type",
 		ContentTypeIdentityModel{
 			SpaceID:       types.StringValue("space"),
@@ -101,19 +92,6 @@ func TestListResultEncodingErrorLeavesIdentityAndResourceUnset(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	implementation := contentTypeResource{}
-
-	schemaResponse := resource.SchemaResponse{}
-	implementation.Schema(ctx, resource.SchemaRequest{}, &schemaResponse)
-
-	identityResponse := resource.IdentitySchemaResponse{}
-	implementation.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identityResponse)
-
-	req := list.ListRequest{
-		IncludeResource:        true,
-		ResourceSchema:         schemaResponse.Schema,
-		ResourceIdentitySchema: identityResponse.IdentitySchema,
-	}
 
 	for name, test := range map[string]struct {
 		identity        any
@@ -139,7 +117,7 @@ func TestListResultEncodingErrorLeavesIdentityAndResourceUnset(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			result := newListResultFromResponse(ctx, req, "malformed", test.identity, test.projectResource)
+			result := newListResultFromResponse(ctx, contentTypeListRequest(ctx), "malformed", test.identity, test.projectResource)
 
 			require.True(t, result.Diagnostics.HasError())
 			assert.True(t, result.Identity.Raw.IsNull())
