@@ -7,10 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestAccAppInstallationResourceTimeoutOnlyPreservesRemoteRotation(t *testing.T) {
@@ -76,14 +73,11 @@ func TestAccAppInstallationResourceImportedTimeoutOnlyPreservesRemoteRotation(t 
 		{
 			Config:       appInstallationSecretConfig(ignored, `lifecycle { ignore_changes = [parameters] }`),
 			ResourceName: appInstallationTestAddress, ImportState: true, ImportStateId: "space/master/app", ImportStatePersist: true,
-			ImportStateCheck: func(states []*terraform.InstanceState) error {
-				require.Len(t, states, 1)
-				assert.Equal(t, "0", states[0].Attributes["marketplace.#"], "import records an empty set")
-				assert.Equal(t, `"******"`, states[0].Attributes["parameters.secret"], "import retains original mask")
-				assert.Equal(t, `"one"`, states[0].Attributes["parameters.visible"])
-
-				return nil
-			},
+			ImportStateCheck: testAccImportAttributes(map[string]string{
+				"marketplace.#":      "0",
+				"parameters.secret":  `"******"`,
+				"parameters.visible": `"one"`,
+			}),
 		},
 		{
 			PreConfig: func() { fixture.setStored(external) },

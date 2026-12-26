@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -97,13 +96,10 @@ func TestAccAppInstallationResourceSecretsImportAndEffectivePlan(t *testing.T) {
 	testAccMockedResource(t, fixture, resource.TestCase{CheckDestroy: fixture.checkDestroyed(t), Steps: []resource.TestStep{
 		{
 			Config: appInstallationSecretConfig(configured, ""), ResourceName: appInstallationTestAddress, ImportState: true, ImportStateId: "space/master/app", ImportStatePersist: true,
-			ImportStateCheck: func(states []*terraform.InstanceState) error {
-				require.Len(t, states, 1)
-				assert.Equal(t, `"******"`, states[0].Attributes["parameters.secret"], "import retains returned mask")
-				assert.Equal(t, `"one"`, states[0].Attributes["parameters.visible"])
-
-				return nil
-			},
+			ImportStateCheck: testAccImportAttributes(map[string]string{
+				"parameters.secret":  `"******"`,
+				"parameters.visible": `"one"`,
+			}),
 		},
 		{
 			Config: appInstallationSecretConfig(configured, `marketplace = ["terms"]

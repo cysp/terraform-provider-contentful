@@ -115,10 +115,6 @@ resource "contentful_app_definition" "test" {
 				server.ServeHTTP(responseWriter, request)
 			})
 
-			if name == "update" {
-				test.steps[1].PreConfig = func() { mutationCount.Store(0) }
-			}
-
 			testAccMockedResource(t, handler, resource.TestCase{Steps: test.steps})
 
 			require.Zero(t, mutationCount.Load())
