@@ -50,7 +50,7 @@ func TestLivePreviewVariablesHTTPFailures(t *testing.T) {
 			"message": "The resource could not be found.",
 			"details": map[string]any{"type": "Environment", "id": "missing"},
 		})},
-		"missing parent update": {method: http.MethodPut, environment: "missing", version: "0", body: testJSON(map[string]any{"variables": map[string]any{}}), status: http.StatusNotFound, response: testJSON(map[string]any{
+		"missing parent update": {method: http.MethodPut, environment: "missing", version: "1", body: testJSON(map[string]any{"variables": map[string]any{}}), status: http.StatusNotFound, response: testJSON(map[string]any{
 			"sys":     map[string]any{"type": "Error", "id": "NotFound"},
 			"message": "The resource could not be found.",
 			"details": map[string]any{"type": "Environment", "id": "missing"},
@@ -68,6 +68,12 @@ func TestLivePreviewVariablesHTTPFailures(t *testing.T) {
 			require.NoError(t, err)
 			server.RegisterSpaceEnvironment("space", "environment")
 
+			var sibling *httptest.ResponseRecorder
+			if test.environment == "missing" {
+				sibling = requestLivePreviewVariables(t, server, http.MethodPut, "0", testJSON(map[string]any{"variables": map[string]any{"keep": "original"}}))
+				require.Equal(t, http.StatusOK, sibling.Code)
+			}
+
 			path := "/spaces/space/environments/" + test.environment + "/live_preview/variables"
 			request := httptest.NewRequestWithContext(t.Context(), test.method, path, strings.NewReader(test.body))
 			request.Header.Set("Authorization", "Bearer "+cmt.ValidAccessToken)
@@ -82,9 +88,10 @@ func TestLivePreviewVariablesHTTPFailures(t *testing.T) {
 			require.Equal(t, test.status, response.Code)
 			require.JSONEq(t, test.response, response.Body.String())
 
-			if test.environment == "missing" {
-				sibling := requestLivePreviewVariables(t, server, http.MethodGet, "", "")
-				require.Equal(t, http.StatusNotFound, sibling.Code)
+			if sibling != nil {
+				after := requestLivePreviewVariables(t, server, http.MethodGet, "", "")
+				require.Equal(t, http.StatusOK, after.Code)
+				require.JSONEq(t, sibling.Body.String(), after.Body.String())
 
 				// A missing parent would hide a document stored by a rejected PUT.
 				server.RegisterSpaceEnvironment("space", test.environment)
