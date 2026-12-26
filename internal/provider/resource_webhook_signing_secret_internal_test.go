@@ -291,10 +291,17 @@ func TestWebhookSigningSecretFailuresRetainStateAndRedactKnownValues(t *testing.
 				assert.NotContains(t, logs.String(), webhookSigningSecretTestValue)
 				assert.NotContains(t, logs.String(), webhookSigningSecretTestUpdatedValue)
 
+				hasRecovery := false
+
 				for _, diagnostic := range diagnostics {
-					assert.NotContains(t, diagnostic.Detail(), webhookSigningSecretTestValue)
-					assert.NotContains(t, diagnostic.Detail(), webhookSigningSecretTestUpdatedValue)
+					message := diagnostic.Summary() + "\n" + diagnostic.Detail()
+					assert.NotContains(t, message, webhookSigningSecretTestValue)
+					assert.NotContains(t, message, webhookSigningSecretTestUpdatedValue)
+
+					hasRecovery = hasRecovery || strings.Contains(diagnostic.Detail(), strings.TrimSpace(recovery))
 				}
+
+				assert.Equal(t, operation != "read", hasRecovery, "mutation recovery guidance")
 
 				if test.wantDetail != nil {
 					assert.Equal(t, test.wantDetail[operation], diagnostics[0].Detail())
