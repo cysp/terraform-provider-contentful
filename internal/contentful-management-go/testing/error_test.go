@@ -26,7 +26,7 @@ func TestCreatePersonalAccessTokenReturnsBadRequestForInvalidRequest(t *testing.
 	assert.Equal(t, "BadRequest", errResponse.Sys.ID)
 }
 
-func TestPutTeamReturnsVersionMismatchForStaleVersion(t *testing.T) {
+func TestPutTeamReturnsVersionMismatchForFutureVersion(t *testing.T) {
 	t.Parallel()
 
 	handler := cmt.NewHandler()

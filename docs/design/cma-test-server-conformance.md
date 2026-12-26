@@ -433,11 +433,19 @@ team
 [`getMany`](https://github.com/contentful/contentful-management.js/blob/cc096a337f0e1db6114e8da645d69bb6eb90f11c/lib/adapters/REST/endpoints/team.ts#L25-L31)
 returns
 [`CollectionProp`](https://github.com/contentful/contentful-management.js/blob/cc096a337f0e1db6114e8da645d69bb6eb90f11c/lib/common-types.ts#L566-L574).
+The [Team update adapter](https://github.com/contentful/contentful-management.js/blob/cc096a337f0e1db6114e8da645d69bb6eb90f11c/lib/adapters/REST/endpoints/team.ts#L51-L65)
+sends `sys.version` in `X-Contentful-Version` by default.
 
 **Default fake behavior:** The generated response type represents all five members while
 tolerating omitted pagination metadata. The fake validates the User Management API
 limit, reports the requested skip even when its slice start is beyond the collection,
 and returns a stable ID-ordered page.
+
+The fake creates Teams at version zero. Each accepted PUT to an existing Team
+advances its version by one. A mismatched version returns HTTP 409
+`VersionMismatch` and leaves the Team unchanged. The initial version, increment
+and error response are fixture conventions. Live Team update behavior for
+identical payloads remains unverified.
 
 **Provider boundary:** Provider reads remain tolerant of a missing `total` and continue
 until an empty page.
