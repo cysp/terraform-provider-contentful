@@ -27,7 +27,7 @@ func TestTeamHTTPVersionPreconditions(t *testing.T) {
 
 		response := httptest.NewRecorder()
 		server.ServeHTTP(response, req)
-		assert.Equal(t, status, response.Code, response.Body.String())
+		require.Equal(t, status, response.Code, response.Body.String())
 
 		return testJSONObject(response.Body.String())
 	}
@@ -51,16 +51,26 @@ func TestTeamHTTPVersionPreconditions(t *testing.T) {
 		assert.Equal(t, version, sys["version"])
 	}
 
+	assertRejected := func(version string, unchanged map[string]any) {
+		t.Helper()
+
+		response := put("Rejected", "Not stored", version, http.StatusConflict)
+		assert.Equal(t, map[string]any{"type": "Error", "id": "VersionMismatch"}, response["sys"])
+		message, ok := response["message"].(string)
+		require.True(t, ok)
+		assert.NotEmpty(t, message)
+
+		stored := request(httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil), http.StatusOK)
+		assert.Equal(t, unchanged, stored)
+	}
+
 	created := put("Original", "First", "0", http.StatusCreated)
 	assertTeam(created, "Original", "First", "0")
+	assertRejected("1", created)
 
 	updated := put("Updated", "Second", "0", http.StatusOK)
 	assertTeam(updated, "Updated", "Second", "1")
-
-	stale := put("Stale", "Rejected", "0", http.StatusConflict)
-	assert.Equal(t, map[string]any{"type": "Error", "id": "VersionMismatch"}, stale["sys"])
-	stored := request(httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil), http.StatusOK)
-	assert.Equal(t, updated, stored)
+	assertRejected("0", updated)
 
 	latest := put("Latest", "Third", "1", http.StatusOK)
 	assertTeam(latest, "Latest", "Third", "2")
