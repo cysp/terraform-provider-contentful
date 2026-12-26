@@ -1,16 +1,12 @@
 package provider_test
 
 import (
-	"context"
 	"fmt"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"testing"
 
-	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -194,105 +190,6 @@ func TestAccWebhookResourceLifecycleLogsAndOutputExcludeBasicPassword(t *testing
 	for _, sentinel := range sentinels {
 		assert.NotContains(t, logs, sentinel)
 	}
-}
-
-type terraformTestRuntime struct {
-	terraformPath    string
-	workingDirectory string
-	cliConfigPath    string
-	providerURL      string
-	logPath          string
-}
-
-func newTerraformTestRuntime(t *testing.T) *terraformTestRuntime {
-	t.Helper()
-	skipWhenNotMocked(t)
-
-	if os.Getenv("TF_ACC") == "" {
-		t.Skip("TF_ACC must be set for Terraform acceptance tests")
-	}
-
-	terraformPath := os.Getenv("TF_ACC_TERRAFORM_PATH")
-	if terraformPath == "" {
-		var err error
-
-		terraformPath, err = exec.LookPath("terraform")
-		require.NoError(t, err, "Terraform CLI must be on PATH or set with TF_ACC_TERRAFORM_PATH")
-	}
-
-	_, filename, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-
-	repositoryRoot := filepath.Clean(filepath.Join(filepath.Dir(filename), "..", ".."))
-	workingDirectory := t.TempDir()
-	providerDirectory := filepath.Join(workingDirectory, "providers")
-	require.NoError(t, os.Mkdir(providerDirectory, 0o700))
-
-	providerPath := filepath.Join(providerDirectory, "terraform-provider-contentful")
-	build := exec.CommandContext(t.Context(), "go", "build", "-o", providerPath, ".")
-	build.Dir = repositoryRoot
-	buildOutput, err := build.CombinedOutput()
-	require.NoError(t, err, string(buildOutput))
-
-	cliConfigPath := filepath.Join(workingDirectory, "terraform.rc")
-	require.NoError(t, os.WriteFile(cliConfigPath, fmt.Appendf(nil, `
-provider_installation {
-  dev_overrides {
-    "registry.terraform.io/cysp/contentful" = %q
-  }
-  direct {}
-}
-`, providerDirectory), 0o600))
-
-	return &terraformTestRuntime{
-		terraformPath:    terraformPath,
-		workingDirectory: workingDirectory,
-		cliConfigPath:    cliConfigPath,
-		providerURL:      "https://contentful.invalid",
-	}
-}
-
-func (runtime *terraformTestRuntime) writeConfig(t *testing.T, resources string) {
-	t.Helper()
-
-	configuration := fmt.Sprintf(`
-terraform {
-  required_providers {
-    contentful = {
-      source = "cysp/contentful"
-    }
-  }
-}
-
-provider "contentful" {
-  access_token = %q
-  url          = %q
-}
-%s
-`, cmt.ValidAccessToken, runtime.providerURL, resources)
-	// #nosec G703 -- The sole constructor assigns t.TempDir() to workingDirectory; the filename is constant.
-	require.NoError(t, os.WriteFile(filepath.Join(runtime.workingDirectory, "main.tf"), []byte(configuration), 0o600))
-}
-
-func (runtime *terraformTestRuntime) run(ctx context.Context, arguments ...string) (string, error) {
-	//nolint:gosec // Test-only Terraform CLI path and arguments are fixed by the caller.
-	command := exec.CommandContext(ctx, runtime.terraformPath, arguments...)
-	command.Dir = runtime.workingDirectory
-
-	command.Env = append(os.Environ(),
-		"TF_CLI_CONFIG_FILE="+runtime.cliConfigPath,
-		"TF_IN_AUTOMATION=1",
-	)
-	if runtime.logPath != "" {
-		command.Env = append(command.Env,
-			"TF_LOG_PROVIDER=INFO",
-			"TF_LOG_PATH="+runtime.logPath,
-		)
-	}
-
-	output, err := command.CombinedOutput()
-
-	return string(output), err
 }
 
 func extensionLoggingTestConfig(sentinel, name string) string {
