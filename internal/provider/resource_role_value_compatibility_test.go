@@ -3,11 +3,9 @@ package provider_test
 import (
 	"maps"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 
-	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
@@ -68,18 +66,10 @@ func TestRoleUnknownContainersStopBeforeMutation(t *testing.T) {
 
 				var requests atomic.Int64
 
-				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				providerServer := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 					requests.Add(1)
 					w.WriteHeader(http.StatusBadRequest)
 				}))
-				t.Cleanup(server.Close)
-				providerServer, err := makeTestAccProtoV6ProviderFactories(WithContentfulURL(server.URL), WithAccessToken("test-token"))["contentful"]()
-				require.NoError(t, err)
-				providerConfig, err := providerConfigDynamicValue(map[string]any{"url": server.URL, "access_token": "test-token"})
-				require.NoError(t, err)
-				configured, err := providerServer.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{Config: &providerConfig})
-				require.NoError(t, err)
-				require.Empty(t, configured.Diagnostics)
 
 				wireType := roleCompatibilityResourceType()
 				priorValues := roleCompatibilityItem(map[string]tftypes.Value{}, []tftypes.Value{})
