@@ -242,8 +242,13 @@ func appEventSubscriptionErrorDetail(response any, err error) string {
 	}
 
 	detail := "Contentful did not return a usable app event subscription response."
-	if status, ok := response.(interface{ GetStatusCode() int }); ok {
+
+	switch status := response.(type) {
+	case cm.StatusCodeResponse:
 		detail = fmt.Sprintf("Contentful returned HTTP %d.", status.GetStatusCode())
+	case *cm.ApplicationJSONError:
+		// Only HTTP 401 returns the bare error union on subscription GET, PUT and DELETE.
+		detail = "Contentful returned HTTP 401."
 	}
 
 	if errorResponse, ok := response.(cm.ErrorResponse); ok {
