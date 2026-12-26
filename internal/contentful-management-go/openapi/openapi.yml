@@ -288,8 +288,6 @@ paths:
     post:
       operationId: createAppDefinition
       summary: Create an app definition
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
       requestBody:
         required: true
         content:
@@ -328,9 +326,6 @@ paths:
     put:
       operationId: putAppDefinition
       summary: Create or update an app definition
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
-        - $ref: "#/components/parameters/app_definition_id"
       requestBody:
         required: true
         content:
@@ -449,9 +444,6 @@ paths:
     put:
       operationId: putResourceProvider
       summary: Create or update a resource provider definition
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
-        - $ref: "#/components/parameters/app_definition_id"
       requestBody:
         required: true
         content:
@@ -501,10 +493,6 @@ paths:
     put:
       operationId: putResourceType
       summary: Create or update a resource type definition
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
-        - $ref: "#/components/parameters/app_definition_id"
-        - $ref: "#/components/parameters/resource_type_id"
       requestBody:
         required: true
         content:
@@ -638,9 +626,6 @@ paths:
     put:
       operationId: putAppEventSubscription
       summary: Create or update an app event subscription
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
-        - $ref: "#/components/parameters/app_definition_id"
       requestBody:
         required: true
         content:
@@ -695,9 +680,6 @@ paths:
     put:
       operationId: putAppSigningSecret
       summary: Create or update an app signing secret
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
-        - $ref: "#/components/parameters/app_definition_id"
       requestBody:
         required: true
         content:
@@ -892,8 +874,6 @@ paths:
     post:
       operationId: createTeam
       summary: Create a team
-      parameters:
-        - $ref: "#/components/parameters/organization_id"
       requestBody:
         required: true
         content:
@@ -1182,9 +1162,6 @@ paths:
     put:
       operationId: putTeamSpaceMembership
       summary: Update a single team space membership
-      parameters:
-        - $ref: "#/components/parameters/space_id"
-        - $ref: "#/components/parameters/team_space_membership_id"
       requestBody:
         required: true
         content:

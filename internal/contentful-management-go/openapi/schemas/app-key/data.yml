@@ -1,7 +1,0 @@
-AppKeyData:
-  type: object
-  properties:
-    jwk:
-      $ref: "./jwk.yml#/AppKeyJWK"
-  required:
-    - jwk
