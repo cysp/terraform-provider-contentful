@@ -33,17 +33,20 @@ func TestAccEntryResourceImportedPendingDraftIsNotPublished(t *testing.T) {
 	require.NoError(t, publishErr)
 	require.IsType(t, &cm.EntryStatusCode{}, publishResponse)
 
-	entry := getTestEntry(t, server)
+	published := getTestEntry(t, server)
+	require.True(t, published.Sys.PublishedVersion.IsSet())
+
 	putResponse, putErr := server.Handler().PutEntry(t.Context(), &cm.EntryRequest{
-		Fields: entry.Fields, Metadata: entry.Metadata,
+		Fields: published.Fields, Metadata: published.Metadata,
 	}, cm.PutEntryParams{
-		SpaceID: "space", EnvironmentID: "environment", EntryID: "entry", XContentfulVersion: cm.NewOptInt(entry.Sys.Version),
+		SpaceID: "space", EnvironmentID: "environment", EntryID: "entry", XContentfulVersion: cm.NewOptInt(published.Sys.Version),
 	})
 	require.NoError(t, putErr)
 	require.IsType(t, &cm.EntryStatusCode{}, putResponse)
 
-	version := getTestEntry(t, server).Sys.Version
-	require.Positive(t, version)
+	draft := getTestEntry(t, server)
+	require.Greater(t, draft.Sys.Version, published.Sys.Version)
+	require.Equal(t, published.Sys.PublishedVersion, draft.Sys.PublishedVersion)
 
 	counter := &entryImportMutationCounter{handler: server}
 	additionalCLIOptions := &resource.AdditionalCLIOptions{}
@@ -73,9 +76,8 @@ resource "contentful_entry" "test" {
 			Check: func(*terraform.State) error {
 				assert.Zero(t, counter.mutations.Load(), "import and refresh must only read the Entry")
 				entry := getTestEntry(t, server)
-				require.Equal(t, version, entry.Sys.Version)
-				require.True(t, entry.Sys.PublishedVersion.IsSet())
-				require.Less(t, entry.Sys.PublishedVersion.Or(0), entry.Sys.Version)
+				require.Equal(t, draft.Sys.Version, entry.Sys.Version)
+				require.Equal(t, draft.Sys.PublishedVersion, entry.Sys.PublishedVersion)
 
 				return nil
 			},
@@ -90,7 +92,7 @@ resource "contentful_entry" "test" {
 			}},
 			Check: func(*terraform.State) error {
 				assert.Zero(t, counter.mutations.Load(), "import and Read must not serialize publication authority")
-				require.Equal(t, version, getTestEntry(t, server).Sys.Version)
+				require.Equal(t, draft.Sys.Version, getTestEntry(t, server).Sys.Version)
 
 				return nil
 			},
