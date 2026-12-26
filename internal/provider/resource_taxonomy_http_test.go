@@ -17,7 +17,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func deleteTaxonomyConceptRemote(ctx context.Context, server *cmt.Server, organizationID, conceptID string) error {
+func deleteTaxonomyConceptRemote(ctx context.Context, server *cmt.Server, conceptID string) error {
+	const organizationID = "organization-id"
+
 	response, err := server.Handler().GetTaxonomyConcept(ctx, cm.GetTaxonomyConceptParams{
 		OrganizationID: organizationID, TaxonomyConceptID: conceptID,
 	})
@@ -84,11 +86,10 @@ type taxonomyRequestHook struct {
 type taxonomyResponseFailure struct {
 	next http.Handler
 
-	mu               sync.Mutex
-	method           string
-	path             string
-	remainingMatches int
-	called           bool
+	mu     sync.Mutex
+	method string
+	path   string
+	called bool
 }
 
 type taxonomyRequestBodyRecorder struct {
@@ -206,11 +207,11 @@ func (f *taxonomyResponseFailure) ServeHTTP(responseWriter http.ResponseWriter, 
 	f.next.ServeHTTP(responseWriter, request)
 }
 
-func (f *taxonomyResponseFailure) failOnce(method, path string, occurrence int) {
+func (f *taxonomyResponseFailure) failOnce(method, path string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.method, f.path, f.remainingMatches, f.called = method, path, occurrence, false
+	f.method, f.path, f.called = method, path, false
 }
 
 func (f *taxonomyResponseFailure) consume(method, path string) bool {
@@ -218,11 +219,6 @@ func (f *taxonomyResponseFailure) consume(method, path string) bool {
 	defer f.mu.Unlock()
 
 	if method != f.method || !strings.HasSuffix(path, f.path) || f.called {
-		return false
-	}
-
-	f.remainingMatches--
-	if f.remainingMatches > 0 {
 		return false
 	}
 
@@ -283,14 +279,26 @@ func (h *taxonomyRequestHook) wasCalled() bool {
 type taxonomyResponseMutator struct {
 	next http.Handler
 
-	mu             sync.Mutex
-	method         string
-	path           string
-	locale         string
-	add            bool
-	organizationID string
-	resourceID     string
-	removeIdentity bool
+	mu     sync.Mutex
+	method string
+	path   string
+	mutate func(map[string]any) error
+	err    error
+}
+
+func newTaxonomyResponseMutator(t *testing.T, next http.Handler) *taxonomyResponseMutator {
+	t.Helper()
+
+	mutator := &taxonomyResponseMutator{next: next}
+
+	t.Cleanup(func() {
+		mutator.mu.Lock()
+		defer mutator.mu.Unlock()
+
+		require.NoError(t, mutator.err)
+	})
+
+	return mutator
 }
 
 func (m *taxonomyResponseMutator) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
@@ -314,244 +322,115 @@ func (m *taxonomyResponseMutator) ServeHTTP(responseWriter http.ResponseWriter, 
 }
 
 func (m *taxonomyResponseMutator) mutateResponse(method, path string, body []byte) []byte {
-	locale, add, organizationID, resourceID, removeIdentity, mutate := m.consumeMutation(method, path)
-	if !mutate {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.mutate == nil || method != m.method || path != m.path || m.err != nil {
 		return body
 	}
 
-	switch {
-	case organizationID != "":
-		return replaceTaxonomyResponseIdentity(body, organizationID, resourceID)
-	case removeIdentity:
-		return removeTaxonomyResponseIdentity(body)
-	case add:
-		return addEmptyLabelLocale(body, locale)
-	default:
-		return removePreferredLabelLocale(body, locale)
+	mutate := m.mutate
+	m.mutate = nil
+
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+
+	var document map[string]any
+
+	err := decoder.Decode(&document)
+	if err != nil {
+		m.err = fmt.Errorf("decode taxonomy response for %s %s: %w", method, path, err)
+
+		return body
 	}
+
+	if !json.Valid(body) {
+		m.err = fmt.Errorf("%w: trailing data for %s %s", errUnexpectedTaxonomyResponse, method, path)
+
+		return body
+	}
+
+	err = mutate(document)
+	if err != nil {
+		m.err = fmt.Errorf("mutate taxonomy response for %s %s: %w", method, path, err)
+
+		return body
+	}
+
+	return []byte(testJSON(document))
+}
+
+func (m *taxonomyResponseMutator) mutateOnce(method, path string, mutate func(map[string]any) error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.method, m.path, m.mutate = method, "/organizations/organization-id"+path, mutate
 }
 
 func (m *taxonomyResponseMutator) replaceIdentityOnce(method, path, organizationID, resourceID string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mutateOnce(method, path, func(document map[string]any) error {
+		sys, _ := document["sys"].(map[string]any)
+		organization, _ := sys["organization"].(map[string]any)
 
-	m.method, m.path, m.locale, m.add, m.removeIdentity = method, path, "", false, false
-	m.organizationID, m.resourceID = organizationID, resourceID
+		organizationSys, ok := organization["sys"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%w: missing sys.organization.sys", errUnexpectedTaxonomyResponse)
+		}
+
+		organizationSys["id"] = organizationID
+		sys["id"] = resourceID
+
+		return nil
+	})
 }
 
 func (m *taxonomyResponseMutator) removeIdentityOnce(method, path string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mutateOnce(method, path, func(document map[string]any) error {
+		sys, ok := document["sys"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%w: missing sys", errUnexpectedTaxonomyResponse)
+		}
 
-	m.method, m.path, m.locale, m.add, m.removeIdentity = method, path, "", false, true
-	m.organizationID, m.resourceID = "", ""
+		delete(sys, "id")
+		delete(sys, "organization")
+
+		return nil
+	})
 }
 
 func (m *taxonomyResponseMutator) dropPreferredLabelOnce(method, path, locale string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mutateOnce(method, path, func(document map[string]any) error {
+		labels, ok := document["prefLabel"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%w: missing prefLabel", errUnexpectedTaxonomyResponse)
+		}
 
-	m.method, m.path, m.locale, m.add = method, path, locale, false
-}
+		delete(labels, locale)
 
-func (m *taxonomyResponseMutator) consumeMutation(method, path string) (string, bool, string, string, bool, bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if method != m.method || !strings.Contains(path, m.path) {
-		return "", false, "", "", false, false
-	}
-
-	locale := m.locale
-	add := m.add
-	organizationID, resourceID := m.organizationID, m.resourceID
-	removeIdentity := m.removeIdentity
-	m.method, m.path, m.locale, m.add = "", "", "", false
-	m.organizationID, m.resourceID = "", ""
-
-	return locale, add, organizationID, resourceID, removeIdentity, true
-}
-
-func removeTaxonomyResponseIdentity(body []byte) []byte {
-	var document map[string]json.RawMessage
-
-	if json.Unmarshal(body, &document) != nil {
-		return body
-	}
-
-	var sys map[string]json.RawMessage
-
-	if json.Unmarshal(document["sys"], &sys) != nil {
-		return body
-	}
-
-	delete(sys, "id")
-	delete(sys, "organization")
-
-	encoded, err := json.Marshal(sys)
-	if err != nil {
-		return body
-	}
-
-	document["sys"] = encoded
-
-	result, err := json.Marshal(document)
-	if err != nil {
-		return body
-	}
-
-	return result
-}
-
-func replaceTaxonomyResponseIdentity(body []byte, organizationID, resourceID string) []byte {
-	document := map[string]json.RawMessage{}
-
-	err := json.Unmarshal(body, &document)
-	if err != nil {
-		return body
-	}
-
-	sys := map[string]json.RawMessage{}
-
-	err = json.Unmarshal(document["sys"], &sys)
-	if err != nil {
-		return body
-	}
-
-	organization := map[string]json.RawMessage{}
-
-	err = json.Unmarshal(sys["organization"], &organization)
-	if err != nil {
-		return body
-	}
-
-	organizationSys := map[string]json.RawMessage{}
-
-	err = json.Unmarshal(organization["sys"], &organizationSys)
-	if err != nil {
-		return body
-	}
-
-	encodedOrganizationID, err := json.Marshal(organizationID)
-	if err != nil {
-		return body
-	}
-
-	encodedResourceID, err := json.Marshal(resourceID)
-	if err != nil {
-		return body
-	}
-
-	organizationSys["id"] = encodedOrganizationID
-
-	organization["sys"], err = json.Marshal(organizationSys)
-	if err != nil {
-		return body
-	}
-
-	sys["organization"] = mustMarshalTaxonomyResponseValue(organization)
-	if sys["organization"] == nil {
-		return body
-	}
-
-	sys["id"] = encodedResourceID
-
-	document["sys"] = mustMarshalTaxonomyResponseValue(sys)
-	if document["sys"] == nil {
-		return body
-	}
-
-	result, err := json.Marshal(document)
-	if err != nil {
-		return body
-	}
-
-	return result
-}
-
-func mustMarshalTaxonomyResponseValue(value any) json.RawMessage {
-	encoded, err := json.Marshal(value)
-	if err != nil {
 		return nil
-	}
-
-	return encoded
+	})
 }
 
-func addEmptyLabelLocale(body []byte, locale string) []byte {
-	document := map[string]json.RawMessage{}
+func TestTaxonomyResponseMutatorReplacesPendingIdentityFault(t *testing.T) {
+	t.Parallel()
 
-	err := json.Unmarshal(body, &document)
-	if err != nil {
-		return body
+	const (
+		path     = "/taxonomy/concepts/furniture"
+		endpoint = "/organizations/organization-id" + path
+	)
+
+	identity := map[string]any{
+		"id":           "furniture",
+		"organization": map[string]any{"sys": map[string]any{"id": "organization-id"}},
 	}
+	body := testJSON(map[string]any{"sys": identity, "prefLabel": map[string]string{"en-US": "Furniture"}})
+	want := testJSON(map[string]any{"sys": identity, "prefLabel": map[string]string{}})
 
-	for _, field := range []string{"altLabels", "hiddenLabels"} {
-		labels := map[string][]string{}
+	mutator := &taxonomyResponseMutator{}
+	mutator.replaceIdentityOnce(http.MethodGet, path, "other-organization", "other-resource")
+	mutator.dropPreferredLabelOnce(http.MethodGet, path, "en-US")
 
-		err = json.Unmarshal(document[field], &labels)
-		if err != nil {
-			return body
-		}
-
-		labels[locale] = []string{}
-
-		document[field], err = json.Marshal(labels)
-		if err != nil {
-			return body
-		}
-	}
-
-	result, err := json.Marshal(document)
-	if err != nil {
-		return body
-	}
-
-	return result
-}
-
-func removePreferredLabelLocale(body []byte, locale string) []byte {
-	document := map[string]json.RawMessage{}
-
-	err := json.Unmarshal(body, &document)
-	if err != nil {
-		return body
-	}
-
-	labels := map[string]string{}
-
-	err = json.Unmarshal(document["prefLabel"], &labels)
-	if err != nil {
-		return body
-	}
-
-	delete(labels, locale)
-
-	encodedLabels, err := json.Marshal(labels)
-	if err != nil {
-		return body
-	}
-
-	document["prefLabel"] = encodedLabels
-
-	result, err := json.Marshal(document)
-	if err != nil {
-		return body
-	}
-
-	return result
-}
-
-func deleteTaxonomyConceptOutOfBand(t *testing.T, server *cmt.Server, organizationID, conceptID string) {
-	t.Helper()
-
-	err := deleteTaxonomyConceptRemote(t.Context(), server, organizationID, conceptID)
-	require.NoError(t, err)
-}
-
-func deleteTaxonomyConceptSchemeOutOfBand(t *testing.T, server *cmt.Server, organizationID, schemeID string) {
-	t.Helper()
-
-	err := deleteTaxonomyConceptSchemeRemote(t.Context(), server, organizationID, schemeID)
-	require.NoError(t, err)
+	got := mutator.mutateResponse(http.MethodGet, endpoint, []byte(body))
+	require.JSONEq(t, want, string(got))
+	require.Equal(t, []byte(body), mutator.mutateResponse(http.MethodGet, endpoint, []byte(body)))
 }
