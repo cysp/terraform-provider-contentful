@@ -384,7 +384,7 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 				PreConfig: func() {
 					handler.resetRequestHistory()
 					handler.rateLimitActivation.Store(true)
-					handler.activationVersionMismatch.Store(true)
+					handler.activationVersionMismatchStatus.Store(http.StatusConflict)
 					handler.activationFailureReturned.Store(true)
 				},
 				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),

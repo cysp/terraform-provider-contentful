@@ -16,6 +16,17 @@ func contentfulResponseIsNotFound(response any) bool {
 	return ok && status.GetStatusCode() == http.StatusNotFound
 }
 
+func contentfulResponseIsUnpublished(response any) bool {
+	failure, ok := response.(cm.ErrorStatusCodeResponse)
+	if !ok || failure.GetStatusCode() != http.StatusBadRequest {
+		return false
+	}
+
+	remote, ok := failure.GetError()
+
+	return ok && remote.Sys.ID == "BadRequest" && remote.Message.Value == "Not published"
+}
+
 func deleteResponseDiagnostics(response any, err error, alreadyDeletedSummary, failureSummary string) diag.Diagnostics {
 	if _, ok := response.(*cm.NoContent); ok {
 		return nil

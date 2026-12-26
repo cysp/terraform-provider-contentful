@@ -121,7 +121,7 @@ For POST, PUT, PATCH, and DELETE generally, this policy prevents transparent
 replay after transport failures and ordinary 5xx responses while retaining the
 documented 429 behavior. Entry publication and Content Type activation use
 only the exact version from a validated draft response. Retries never fetch
-a newer version. A terminal `VersionMismatch` stops
+a newer version. A terminal HTTP 409 `VersionMismatch` stops
 [automatic draft recovery](entry-and-content-type-lifecycle.md#draft-versions-and-recovery).
 
 This does not provide at-most-once semantics across separate Terraform

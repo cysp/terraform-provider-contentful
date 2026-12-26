@@ -436,22 +436,11 @@ func (r *contentTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 	})
 
 	switch response := deactivateContentTypeResponse.(type) {
-	case *cm.NoContent:
-	case *cm.ContentType:
-
+	case *cm.NoContent, *cm.ContentType:
 	default:
-		handled := false
-
-		if response, ok := response.(cm.ErrorStatusCodeResponse); ok {
-			responseError, _ := response.GetError()
-			if contentfulResponseIsNotFound(response) || (responseError.Sys.ID == "BadRequest" && responseError.Message.Value == "Not published") {
-				resp.Diagnostics.AddWarning("Content type already deactivated", "")
-
-				handled = true
-			}
-		}
-
-		if !handled {
+		if contentfulResponseIsNotFound(response) || contentfulResponseIsUnpublished(response) {
+			resp.Diagnostics.AddWarning("Content type already deactivated", "")
+		} else {
 			resp.Diagnostics.AddError("Failed to deactivate content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
 	}
@@ -648,7 +637,7 @@ func (r *contentTypeResource) updateContentType(
 	var diagnostics diag.Diagnostics
 	diagnostics.AddError("Failed to update content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
-	return contentTypeMutationResult{}, diagnostics, contentfulResponseIsVersionMismatch(response)
+	return contentTypeMutationResult{}, diagnostics, util.IsVersionMismatch(response)
 }
 
 func projectContentTypeDraftMutationResponse(
@@ -712,7 +701,7 @@ func (r *contentTypeResource) activateContentType(
 			expectedVersion,
 		)
 
-		versionMismatch := contentfulResponseIsVersionMismatch(response)
+		versionMismatch := util.IsVersionMismatch(response)
 		if versionMismatch {
 			recoveryDetail = fmt.Sprintf(
 				"Contentful rejected activation of Content Type draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or activate a newer version to recover this draft.",

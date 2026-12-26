@@ -174,14 +174,3 @@ func optionalPendingLifecycleVersion(
 
 	return version, true, diagnostics
 }
-
-func contentfulResponseIsVersionMismatch(response any) bool {
-	errorResponse, ok := response.(cm.ErrorStatusCodeResponse)
-	if !ok {
-		return false
-	}
-
-	responseError, ok := errorResponse.GetError()
-
-	return ok && responseError.Sys.ID == cm.ErrorSysIDVersionMismatch
-}

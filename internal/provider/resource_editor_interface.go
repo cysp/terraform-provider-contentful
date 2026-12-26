@@ -208,7 +208,7 @@ func (r *editorInterfaceResource) put(ctx context.Context, plan EditorInterfaceM
 
 	result, ok := response.(*cm.EditorInterfaceStatusCode)
 	if !ok {
-		if contentfulResponseIsVersionMismatch(response) {
+		if util.IsVersionMismatch(response) {
 			detail := editorInterfaceVersionMismatchDetail
 			if operation == "create" {
 				detail += " To adopt an existing modified Editor Interface, import it into this resource."

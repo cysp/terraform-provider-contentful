@@ -38,17 +38,10 @@ func TestGetAuthenticatedUser(t *testing.T) {
 			require.NotNil(t, response)
 
 			if test.errorID != "" {
-				if test.status == http.StatusUnauthorized {
-					// The generated client uses a dedicated variant for HTTP 401.
-					require.IsType(t, &cm.ApplicationJSONError{}, response)
-				} else {
-					failure, ok := response.(cm.StatusCodeResponse)
-					require.True(t, ok, "expected a StatusCodeResponse, got %T", response)
-					assert.Equal(t, test.status, failure.GetStatusCode())
-				}
+				failure, ok := response.(cm.ErrorStatusCodeResponse)
+				require.True(t, ok, "expected an ErrorStatusCodeResponse, got %T", response)
+				assert.Equal(t, test.status, failure.GetStatusCode())
 
-				failure, ok := response.(cm.ErrorResponse)
-				require.True(t, ok, "expected an ErrorResponse, got %T", response)
 				errorResponse, ok := failure.GetError()
 				require.True(t, ok)
 				assert.Equal(t, test.errorID, errorResponse.Sys.ID)

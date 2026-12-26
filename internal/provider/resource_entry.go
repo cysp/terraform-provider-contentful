@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
@@ -456,7 +455,7 @@ func (r *entryResource) updateEntry(
 	if !ok {
 		diags.AddError("Failed to update entry", util.ErrorDetailFromContentfulManagementResponse(putEntryResponse, err))
 
-		return entry, version, contentfulResponseIsVersionMismatch(putEntryResponse)
+		return entry, version, util.IsVersionMismatch(putEntryResponse)
 	}
 
 	return NewEntryResourceModelFromResponse(result.Response), result.Response.Sys.Version, false
@@ -487,7 +486,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 			version,
 		)
 
-		versionMismatch := contentfulResponseIsVersionMismatch(publishEntryResponse)
+		versionMismatch := util.IsVersionMismatch(publishEntryResponse)
 		if versionMismatch {
 			recoveryDetail = fmt.Sprintf(
 				"Contentful rejected publication of Entry draft version %d with VersionMismatch. Automatic recovery stopped. Terraform will not fetch or publish a newer version to recover this draft.",
@@ -554,23 +553,11 @@ func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, di
 	tflog.Info(ctx, "entry.unpublish", entryOperationLogFields(unpublishEntryParams, unpublishEntryResponse, err))
 
 	switch response := unpublishEntryResponse.(type) {
-	case *cm.NoContent:
-	case *cm.Entry:
-
+	case *cm.NoContent, *cm.Entry:
 	default:
-		handled := false
-
-		if response, ok := response.(cm.ErrorStatusCodeResponse); ok {
-			responseError, _ := response.GetError()
-			if contentfulResponseIsNotFound(response) ||
-				(response.GetStatusCode() == http.StatusBadRequest && responseError.Sys.ID == "BadRequest" && responseError.Message.Value == "Not published") {
-				diags.AddWarning("Entry already unpublished", "")
-
-				handled = true
-			}
-		}
-
-		if !handled {
+		if contentfulResponseIsNotFound(response) || contentfulResponseIsUnpublished(response) {
+			diags.AddWarning("Entry already unpublished", "")
+		} else {
 			diags.AddError("Failed to unpublish entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
 	}

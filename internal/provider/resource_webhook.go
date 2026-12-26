@@ -479,8 +479,7 @@ func (r *webhookResource) Delete(ctx context.Context, req resource.DeleteRequest
 // Free-form response bodies and decoder errors can include remote credential bytes,
 // including credentials that have never appeared in Terraform state.
 func webhookOperationErrorDetail(method string, response any) string {
-	if _, ok := response.(*cm.ApplicationJSONError); ok {
-		// The bare error union represents 401 on all four Webhook operations.
+	if failure, ok := response.(cm.StatusCodeResponse); ok && failure.GetStatusCode() == http.StatusUnauthorized {
 		return "HTTP 401. Contentful rejected authentication. Check the provider's Contentful management access token."
 	}
 

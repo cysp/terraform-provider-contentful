@@ -289,7 +289,8 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftAfterRefr
 		{
 			PreConfig: func() {
 				handler.resetRequestHistory()
-				handler.failActivation.Store(true)
+				// A contradictory error ID on a 401 must not revoke the pending draft.
+				handler.activationVersionMismatchStatus.Store(http.StatusUnauthorized)
 			},
 			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
 			ExpectError: regexp.MustCompile(`Failed to activate content type`),
@@ -298,7 +299,6 @@ func TestAccContentTypeResourceFailedUpdateActivationRecoversExactDraftAfterRefr
 			PreConfig: func() {
 				require.Equal(t, 1, handler.eventCount(contentTypeOperationPut))
 				require.Equal(t, []int64{3}, handler.activationVersionHistory())
-				handler.failActivation.Store(false)
 				handler.resetRequestHistory()
 			},
 			ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir), ConfigVariables: variables,
