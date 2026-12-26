@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -95,16 +96,18 @@ func TestAppActionParameterValidationUnknownConfig(t *testing.T) {
 	assert.Equal(t, []string{"parameters"}, mutationDiagnosticPaths(t, diags))
 }
 
-func TestAppActionParameterRequestRejectsMalformedJSON(t *testing.T) {
+func TestAppActionParameterRequestRequiresJSONArray(t *testing.T) {
 	t.Parallel()
 
-	for _, raw := range []string{"", "[", "[] []", "invalid json"} {
+	for _, raw := range []string{"", "[", "[] []", "invalid json", "null", "{}", "false", "42", `"string"`} {
 		t.Run(raw, func(t *testing.T) {
 			t.Parallel()
 
 			_, diags := appActionRequestJSON(jsontypes.NewNormalizedValue(raw), path.Root("parameters"), true)
-			require.True(t, diags.HasError())
-			assert.Equal(t, []string{"parameters"}, mutationDiagnosticPaths(t, diags))
+			assert.Equal(t, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(
+				path.Root("parameters"), "Invalid App Action JSON",
+				`Provide a JSON array. To omit this attribute, leave it out of the configuration instead of using the JSON string "null".`,
+			)}, diags)
 		})
 	}
 }
