@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -135,28 +134,15 @@ func TestAppDefinitionParametersMutationUsesPlan(t *testing.T) {
 		} {
 			t.Run(method+test.name, func(t *testing.T) {
 				t.Parallel()
-				implementation, calls := appDefinitionLocationsTestResource(t, method, test.body, testJSON(map[string]any{
+				implementation, calls := appDefinitionTestResource(t, method, test.body, testJSON(map[string]any{
 					"sys":  map[string]any{"type": "AppDefinition", "id": "app", "organization": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "org"}}},
 					"name": "App", "locations": []any{}, "parameters": map[string]any{"installation": []any{map[string]any{"id": "x", "name": "X", "type": "Number", "default": "42", "options": []any{map[string]any{"light": false}}}}},
 				}))
 				plan := appDefinitionParametersTestPlan(t, test.parameters)
 				config := tfsdk.Config(appDefinitionParametersTestPlan(t, testJSON(nil)))
 				state := tfsdk.State(appDefinitionParametersTestPlan(t, testJSON(nil)))
-				identitySchema := resourceIdentitySchema(appDefinitionIdentityAttributeNames())
-				identity := &tfsdk.ResourceIdentity{Schema: identitySchema, Raw: tftypes.NewValue(identitySchema.Type().TerraformType(t.Context()), nil)}
 
-				var diags diag.Diagnostics
-
-				if method == http.MethodPost {
-					response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}, Identity: identity}
-					implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: config}, &response)
-					diags = response.Diagnostics
-				} else {
-					response := resource.UpdateResponse{State: state, Identity: identity}
-					implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: state}, &response)
-					diags = response.Diagnostics
-				}
-
+				_, diags := applyAppDefinitionMutation(t, implementation, method, plan, config, state)
 				if test.accepted {
 					require.Empty(t, diags)
 					assert.EqualValues(t, 1, calls.Load())
@@ -234,7 +220,7 @@ func TestAppDefinitionParameterOptionsPreflight(t *testing.T) {
 		} {
 			t.Run(method+"/"+test.name, func(t *testing.T) {
 				t.Parallel()
-				implementation, calls := appDefinitionLocationsTestResource(t, method,
+				implementation, calls := appDefinitionTestResource(t, method,
 					testJSON(map[string]any{"name": "App", "locations": []any{}, "parameters": map[string]any{"installation": []any{map[string]any{"id": "x", "name": "X", "type": "Enum", "options": []any{map[string]any{"choice": false}}}}}}),
 					testJSON(map[string]any{"sys": map[string]any{"type": "AppDefinition", "id": "app", "organization": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "org"}}}, "name": "App", "locations": []any{}, "parameters": map[string]any{"installation": []any{map[string]any{"id": "x", "name": "X", "type": "Enum", "options": []any{map[string]any{"choice": false}}}}}}))
 				plan := appDefinitionParametersTestPlan(t, testJSON(map[string]any{"installation": []any{map[string]any{"id": "x", "name": "X", "type": "Enum"}}}))
@@ -242,21 +228,7 @@ func TestAppDefinitionParameterOptionsPreflight(t *testing.T) {
 				state := tfsdk.State(plan)
 				require.Empty(t, plan.SetAttribute(t.Context(), optionsPath, test.options))
 
-				identitySchema := resourceIdentitySchema(appDefinitionIdentityAttributeNames())
-				identity := &tfsdk.ResourceIdentity{Schema: identitySchema, Raw: tftypes.NewValue(identitySchema.Type().TerraformType(t.Context()), nil)}
-
-				var diags diag.Diagnostics
-
-				if method == http.MethodPost {
-					response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}, Identity: identity}
-					implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: config}, &response)
-					diags = response.Diagnostics
-				} else {
-					response := resource.UpdateResponse{State: state, Identity: identity}
-					implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: state}, &response)
-					diags = response.Diagnostics
-				}
-
+				_, diags := applyAppDefinitionMutation(t, implementation, method, plan, config, state)
 				if test.summary == "" {
 					require.Empty(t, diags)
 					assert.EqualValues(t, 1, calls.Load())

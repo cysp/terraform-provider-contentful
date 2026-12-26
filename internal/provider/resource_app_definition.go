@@ -6,8 +6,10 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -51,27 +53,30 @@ func (r *appDefinitionResource) ImportState(ctx context.Context, req resource.Im
 	ImportStatePassthroughMultipartID(ctx, appDefinitionIdentityAttributeNames(), req, resp)
 }
 
-func (r *appDefinitionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var (
-		plan   AppDefinitionResourceModel
-		config AppDefinitionResourceModel
-	)
+func prepareAppDefinitionRequest(ctx context.Context, rawPlan tfsdk.Plan, rawConfig tfsdk.Config) (AppDefinitionResourceModel, cm.AppDefinitionData, diag.Diagnostics) {
+	diags := validateAppDefinitionPlannedLocations(ctx, rawPlan)
+	diags.Append(validateAppDefinitionPlannedParameters(ctx, rawPlan)...)
 
-	resp.Diagnostics.Append(validateAppDefinitionPlannedLocations(ctx, req.Plan)...)
-	resp.Diagnostics.Append(validateAppDefinitionPlannedParameters(ctx, req.Plan)...)
-
-	if resp.Diagnostics.HasError() {
-		return
+	if diags.HasError() {
+		return AppDefinitionResourceModel{}, cm.AppDefinitionData{}, diags
 	}
 
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	var plan, config AppDefinitionResourceModel
+	diags.Append(rawPlan.Get(ctx, &plan)...)
+	diags.Append(rawConfig.Get(ctx, &config)...)
 
-	if resp.Diagnostics.HasError() {
-		return
+	if diags.HasError() {
+		return AppDefinitionResourceModel{}, cm.AppDefinitionData{}, diags
 	}
 
 	request, requestDiags := plan.ToAppDefinitionData(config.AppDefinitionBaseModel, path.Empty())
+	diags.Append(requestDiags...)
+
+	return plan, request, diags
+}
+
+func (r *appDefinitionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	plan, request, requestDiags := prepareAppDefinitionRequest(ctx, req.Plan, req.Config)
 	resp.Diagnostics.Append(requestDiags...)
 
 	if resp.Diagnostics.HasError() {
@@ -167,26 +172,7 @@ func (r *appDefinitionResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 
-	var (
-		plan   AppDefinitionResourceModel
-		config AppDefinitionResourceModel
-	)
-
-	resp.Diagnostics.Append(validateAppDefinitionPlannedLocations(ctx, req.Plan)...)
-	resp.Diagnostics.Append(validateAppDefinitionPlannedParameters(ctx, req.Plan)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	request, requestDiags := plan.ToAppDefinitionData(config.AppDefinitionBaseModel, path.Empty())
+	plan, request, requestDiags := prepareAppDefinitionRequest(ctx, req.Plan, req.Config)
 	resp.Diagnostics.Append(requestDiags...)
 	checkResourceID(&resp.Diagnostics, "app_definition_id", plan.AppDefinitionID)
 
