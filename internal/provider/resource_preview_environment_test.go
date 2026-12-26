@@ -151,8 +151,6 @@ func previewEnvironmentResult(response any) string {
 		return fmt.Sprintf("HTTP %d (%T)", result.GetStatusCode(), result)
 	case *cm.PreviewEnvironment:
 		return "HTTP 200 (PreviewEnvironment)"
-	case *cm.ApplicationJSONError:
-		return "HTTP 401 (ApplicationJSONError)"
 	default:
 		return fmt.Sprintf("%T", response)
 	}

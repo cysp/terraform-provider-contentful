@@ -82,19 +82,23 @@ func TestPreviewEnvironmentCleanupContinuesAfterTimeout(t *testing.T) {
 
 			if req.Method == http.MethodDelete {
 				deletes = append(deletes, req.URL.Path)
+				if req.URL.Path == prefix+"first" {
+					response.WriteHeader(http.StatusNoContent)
 
-				response.WriteHeader(http.StatusNoContent)
+					return response.Result()
+				}
+			} else {
+				require.Equal(t, http.MethodGet, req.Method)
 
-				return response.Result()
+				if req.URL.Path == prefix+"second" {
+					confirmed = append(confirmed, req.URL.Path)
+				}
 			}
 
-			require.Equal(t, http.MethodGet, req.Method)
 			response.Header().Set("Content-Type", "application/json")
 
 			status, code := http.StatusTooManyRequests, "RateLimitExceeded"
-
 			if req.URL.Path == prefix+"second" {
-				confirmed = append(confirmed, req.URL.Path)
 				status, code = http.StatusNotFound, "NotFound"
 			}
 
