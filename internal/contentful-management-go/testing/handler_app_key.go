@@ -2,8 +2,6 @@ package cmtesting
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 )
@@ -14,12 +12,6 @@ const (
 	maximumAppKeyCollectionLimit   = 1000
 	minimumAppKeyX5CEncodedLength  = 736
 	maximumAppKeyX5CEncodedLength  = 1416
-)
-
-var (
-	errAppKeyX5CEncodedLength = errors.New("invalid x5c encoded length")
-	errAppKeyX5TFingerprint   = errors.New("invalid x5t fingerprint")
-	errAppKeyKIDFingerprint   = errors.New("invalid kid fingerprint")
 )
 
 //nolint:ireturn
@@ -66,8 +58,7 @@ func (ts *Handler) CreateAppKey(_ context.Context, req *cm.AppKeyRequestData, pa
 		return snapshotResponse(appDefinitionDoesNotExistError()), nil
 	}
 
-	err := validateAppKeyRequest(*req)
-	if err != nil {
+	if !validAppKeyRequest(*req) {
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeValidationFailed(new("Validation error"), nil)), nil
 	}
 
@@ -86,31 +77,19 @@ func (ts *Handler) CreateAppKey(_ context.Context, req *cm.AppKeyRequestData, pa
 	return snapshotResponse(&appKey), nil
 }
 
-func validateAppKeyRequest(request cm.AppKeyRequestData) error {
-	err := request.Validate()
-	if err != nil {
-		return fmt.Errorf("validate request structure: %w", err)
+func validAppKeyRequest(request cm.AppKeyRequestData) bool {
+	if request.Validate() != nil {
+		return false
 	}
 
 	x5c := request.Jwk.X5c[0]
 	if len(x5c) < minimumAppKeyX5CEncodedLength || len(x5c) > maximumAppKeyX5CEncodedLength {
-		return errAppKeyX5CEncodedLength
+		return false
 	}
 
 	fingerprint, err := cm.AppKeyJWKFingerprintFromX5C(x5c)
-	if err != nil {
-		return fmt.Errorf("validate x5c encoding: %w", err)
-	}
 
-	if request.Jwk.X5t != fingerprint {
-		return errAppKeyX5TFingerprint
-	}
-
-	if request.Jwk.Kid != fingerprint {
-		return errAppKeyKIDFingerprint
-	}
-
-	return nil
+	return err == nil && request.Jwk.X5t == fingerprint && request.Jwk.Kid == fingerprint
 }
 
 func appDefinitionDoesNotExistError() *cm.ErrorStatusCode {
