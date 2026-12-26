@@ -34,7 +34,6 @@ func TestNewEntryFieldsFromResponsePreservesKnownJSONNull(t *testing.T) {
 	assert.Equal(t, testJSON(nil), fields.Elements()["optional"].ValueString())
 }
 
-//nolint:maintidx // One dense table keeps response projection policies comparable.
 func TestProjectEntryMutationResponse(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +62,16 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 			Concepts: NewTypedListFromStringSlice([]string{}),
 			Tags:     NewTypedListFromStringSlice([]string{"managed"}),
 		}),
-		Timeouts: TimeoutsNull(),
+		Timeouts: resourceTimeoutValue("update", types.StringValue("3m")),
+	}
+
+	response := plan
+	response.Timeouts = TimeoutsNull()
+
+	withFields := func(model EntryModel, fields TypedMap[jsontypes.Normalized]) EntryModel {
+		model.Fields = fields
+
+		return model
 	}
 
 	tests := map[string]struct {
@@ -71,170 +79,94 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 		response              EntryModel
 		policy                entryResponseFieldPolicy
 		hasError              bool
+		identityMismatch      bool
 		expectedFields        TypedMap[jsontypes.Normalized]
 		keepsResponseMetadata bool
 	}{
 		"semantically equal JSON": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": semanticPlanValue})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": semanticResponseValue})
-
-				return value
-			}(),
+			plan:           withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": semanticPlanValue})),
+			response:       withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": semanticResponseValue})),
 			policy:         entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{"managed": semanticPlanValue}),
 		},
 		"whole fields member omitted": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMapNull[jsontypes.Normalized]()
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(response, NewTypedMapNull[jsontypes.Normalized]()),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMapNull[jsontypes.Normalized](),
 		},
 		"present partial response missing nonempty field": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "external": external})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsCreationDefaults, hasError: true, expectedFields: plan.Fields,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "external": external})),
+			response: response,
+			policy:   entryResponseFieldsCreationDefaults, hasError: true, expectedFields: plan.Fields,
 		},
 		"present partial response restores all-empty localized array": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "empty": emptyArray})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsExact,
+			plan:           withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "empty": emptyArray})),
+			response:       response,
+			policy:         entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "empty": emptyArray}),
 		},
 		"additional response field accepted": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsCreationDefaults, expectedFields: plan.Fields,
+			plan:     plan,
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsCreationDefaults, expectedFields: plan.Fields,
 		},
 		"response default for omitted Terraform null accepted on create": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": terraformNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsCreationDefaults,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": terraformNull})),
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsCreationDefaults,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{
 				"managed": managed, "default": terraformNull,
 			}),
 		},
 		"omitted Terraform null accepted by exact response": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": terraformNull})
-
-				return value
-			}(),
-			response: plan, policy: entryResponseFieldsExact,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": terraformNull})),
+			response: response,
+			policy:   entryResponseFieldsExact,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{
 				"managed": managed, "optional": terraformNull,
 			}),
 		},
 		"response value for omitted Terraform null rejected by exact response": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": terraformNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": terraformNull})),
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": defaulted})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{
 				"managed": managed, "optional": defaulted,
 			}),
 		},
 		"missing sent JSON null restored with create default": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": jsonNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsCreationDefaults,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": jsonNull})),
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsCreationDefaults,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{
 				"managed": managed, "optional": jsonNull,
 			}),
 		},
 		"response value for sent JSON null rejected": {
-			plan: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": jsonNull})
-
-				return value
-			}(),
-			response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     withFields(plan, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": jsonNull})),
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "optional": defaulted})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{
 				"managed": managed, "optional": defaulted,
 			}),
 		},
 		"additional response field rejected by exact policy": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{"managed": managed, "default": defaulted}),
 		},
 		"changed managed field": {
-			plan: plan, response: func() EntryModel {
-				value := plan
-				value.Fields = NewTypedMap(map[string]jsontypes.Normalized{"managed": changed})
-
-				return value
-			}(),
-			policy: entryResponseFieldsExact, hasError: true,
+			plan:     plan,
+			response: withFields(response, NewTypedMap(map[string]jsontypes.Normalized{"managed": changed})),
+			policy:   entryResponseFieldsExact, hasError: true,
 			expectedFields: NewTypedMap(map[string]jsontypes.Normalized{"managed": changed}),
 		},
 		"metadata contradiction": {
-			plan: plan, response: func() EntryModel {
-				value := plan
+			plan: plan,
+			response: func() EntryModel {
+				value := response
 				value.Metadata = remoteMetadata
 
 				return value
@@ -252,7 +184,7 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 				return value
 			}(),
 			response: func() EntryModel {
-				value := plan
+				value := response
 				value.Metadata = NewTypedObject(EntryMetadataValue{
 					Concepts: NewTypedListFromStringSlice([]string{"second", "first"}),
 					Tags:     NewTypedListFromStringSlice([]string{"two", "one"}),
@@ -263,8 +195,9 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 			policy: entryResponseFieldsExact, expectedFields: plan.Fields,
 		},
 		"content type contradiction": {
-			plan: plan, response: func() EntryModel {
-				value := plan
+			plan: plan,
+			response: func() EntryModel {
+				value := response
 				value.ContentTypeID = types.StringValue("remote")
 
 				return value
@@ -272,13 +205,15 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 			policy: entryResponseFieldsExact, hasError: true, expectedFields: plan.Fields,
 		},
 		"identity contradiction keeps endpoint identity": {
-			plan: plan, response: func() EntryModel {
-				value := plan
+			plan: plan,
+			response: func() EntryModel {
+				value := response
+				value.IDIdentityModel = NewIDIdentityModelFromMultipartID("remote-space", "remote-environment", "remote-entry")
 				value.EntryIdentityModel = NewEntryIdentityModel("remote-space", "remote-environment", "remote-entry")
 
 				return value
 			}(),
-			policy: entryResponseFieldsExact, hasError: true, expectedFields: plan.Fields,
+			policy: entryResponseFieldsExact, hasError: true, identityMismatch: true, expectedFields: plan.Fields,
 		},
 	}
 
@@ -286,7 +221,7 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			projected, diags, _ := projectEntryMutationResponse(t.Context(), test.plan, test.response, test.policy)
+			projected, diags, identityConfirmed := projectEntryMutationResponse(t.Context(), test.plan, test.response, test.policy)
 
 			assert.Equal(t, test.hasError, diags.HasError(), diags.Errors())
 			assert.Equal(t, test.expectedFields, projected.Fields)
@@ -300,6 +235,8 @@ func TestProjectEntryMutationResponse(t *testing.T) {
 			assert.Equal(t, test.plan.Timeouts, projected.Timeouts)
 			assert.Equal(t, test.response.ContentTypeID, projected.ContentTypeID)
 
+			assert.Equal(t, !test.identityMismatch, identityConfirmed)
+			assert.Equal(t, test.plan.IDIdentityModel, projected.IDIdentityModel)
 			assert.Equal(t, test.plan.EntryIdentityModel, projected.EntryIdentityModel)
 		})
 	}
