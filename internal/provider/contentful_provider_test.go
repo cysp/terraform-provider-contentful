@@ -129,7 +129,7 @@ func TestProtocol6ProviderServerConfigure(t *testing.T) {
 	}{
 		"config: url": {
 			config: map[string]any{
-				"url": "https://api.test.contentful.com",
+				"url": "https://api.test.contentful.com/base?tenant=test",
 			},
 		},
 		"config: access_token": {

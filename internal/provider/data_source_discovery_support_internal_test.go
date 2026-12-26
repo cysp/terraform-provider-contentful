@@ -89,7 +89,7 @@ func discoveryReadTest(ctx context.Context, t *testing.T, factory func() datasou
 		values[name] = tftypes.NewValue(attribute.GetType().TerraformType(ctx), inputs[name])
 	}
 
-	client, err := cm.NewClient("https://example.invalid/base", cm.NewAccessTokenSecuritySource("synthetic-token"), cm.WithClient(&http.Client{Transport: transport}))
+	client, err := cm.NewClient("https://example.invalid/base?tenant=test&limit=1", cm.NewAccessTokenSecuritySource("synthetic-token"), cm.WithClient(&http.Client{Transport: transport}))
 	require.NoError(t, err)
 
 	configurable, ok := implementation.(datasource.DataSourceWithConfigure)

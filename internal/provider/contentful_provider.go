@@ -95,7 +95,7 @@ func (p *ContentfulProvider) Schema(_ context.Context, _ provider.SchemaRequest,
 		Description: "Manage content models, Entries, and settings in existing Contentful spaces. You can also manage organization resources such as teams and App Definitions, and credentials for your account.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				Description: "Content Management API base URL. Defaults to `CONTENTFUL_URL` when omitted or null. An empty resolved URL selects the public Contentful Management API at `https://api.contentful.com`. Use the final endpoint directly because the provider rejects redirects on writes.",
+				Description: "Content Management API base URL. Defaults to `CONTENTFUL_URL` when omitted or null. An empty resolved URL selects the public Contentful Management API at `https://api.contentful.com`. The provider keeps the base path and ignores query parameters in this URL. Use the final endpoint directly because the provider rejects redirects on writes.",
 				Optional:    true,
 			},
 			"access_token": schema.StringAttribute{

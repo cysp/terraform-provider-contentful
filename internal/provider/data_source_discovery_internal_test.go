@@ -90,7 +90,7 @@ func TestDiscoveryDataSourcesPagination(t *testing.T) {
 				assert.Equal(t, "/base"+family.endpoint, request.URL.Path)
 				assert.Equal(t, "Bearer synthetic-token", request.Header.Get("Authorization"))
 				assert.Equal(t, family.organization, request.Header.Get("X-Contentful-Organization"))
-				assert.Equal(t, "100", request.URL.Query().Get("limit"))
+				assert.Equal(t, []string{"100"}, request.URL.Query()["limit"])
 				assert.Len(t, request.URL.Query(), 2)
 				skip := request.URL.Query().Get("skip")
 
