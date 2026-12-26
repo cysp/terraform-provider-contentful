@@ -102,6 +102,13 @@ func TestWebhookModelTopicsRequestValues(t *testing.T) {
 			topics:        NewTypedListUnknown[types.String](),
 			expectedPaths: []string{"topics"},
 		},
+		"unknown child": {
+			topics: NewTypedList([]types.String{
+				types.StringValue("Entry.create"),
+				types.StringUnknown(),
+			}),
+			expectedPaths: []string{"topics[1]"},
+		},
 		"unknown and null children fail atomically": {
 			topics: NewTypedList([]types.String{
 				types.StringValue("Entry.create"),
