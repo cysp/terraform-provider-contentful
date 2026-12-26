@@ -69,20 +69,31 @@ func TestResourceTypeCannotBeReadOrDeletedThroughAnotherAppDefinition(t *testing
 func TestAppDefinitionChildrenRequireTheirParent(t *testing.T) {
 	t.Parallel()
 
-	key := appKeyRequest(t, 0)
+	key, siblingKey := appKeyRequest(t, 0), appKeyRequest(t, 1)
 	for _, child := range []struct {
-		suffix        string
-		needsProvider bool
+		suffix, siblingSuffix string
+		needsProvider         bool
 	}{
-		{suffix: "/resource_provider"},
-		{suffix: "/signing_secret"},
-		{suffix: "/resource_provider/resource_types/provider-a:article", needsProvider: true},
-		{suffix: "/keys/" + key.Jwk.Kid},
+		{suffix: "/resource_provider", siblingSuffix: "/resource_provider"},
+		{suffix: "/signing_secret", siblingSuffix: "/signing_secret"},
+		{suffix: "/resource_provider/resource_types/provider-a:article", siblingSuffix: "/resource_provider/resource_types/provider-b:article", needsProvider: true},
+		{suffix: "/keys/" + key.Jwk.Kid, siblingSuffix: "/keys/" + siblingKey.Jwk.Kid},
 	} {
 		t.Run(child.suffix, func(t *testing.T) {
 			t.Parallel()
 			server := appDefinitionScopeServer(t)
 			server.SetAppKey("org", "app-a", *key)
+			server.SetAppKey("org", "app-b", *siblingKey)
+			server.SetAppSigningSecret("org", "app-b", cm.AppSigningSecretRequestData{Value: strings.Repeat("b", 64)})
+
+			sibling := "/organizations/org/app_definitions/app-b" + child.siblingSuffix
+			if child.needsProvider {
+				appDefinitionScopeHTTP(t, server, http.MethodPut, sibling, testJSON(map[string]any{
+					"name": "Sibling", "defaultFieldMapping": map[string]any{"title": "{ /name }"},
+				}), http.StatusCreated)
+			}
+
+			before := appDefinitionScopeHTTP(t, server, http.MethodGet, sibling, "", http.StatusOK)
 
 			parent := "/organizations/org/app_definitions/app-a"
 			path := parent + child.suffix
@@ -100,7 +111,7 @@ func TestAppDefinitionChildrenRequireTheirParent(t *testing.T) {
 			}
 
 			appDefinitionScopeHTTP(t, server, http.MethodGet, path, "", http.StatusNotFound)
-			appDefinitionScopeHTTP(t, server, http.MethodGet, "/organizations/org/app_definitions/app-b/resource_provider", "", http.StatusOK)
+			assert.Equal(t, before, appDefinitionScopeHTTP(t, server, http.MethodGet, sibling, "", http.StatusOK))
 		})
 	}
 }
