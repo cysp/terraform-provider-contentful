@@ -66,7 +66,7 @@ func WebhookResourceSchema(ctx context.Context) schema.Schema {
 					listvalidator.SizeAtLeast(1),
 				},
 			},
-			"filters": WebhookFiltersSchema(ctx, true),
+			"filters": WebhookFiltersSchema(ctx),
 			"http_basic_password": schema.StringAttribute{
 				MarkdownDescription: "HTTP Basic authentication password. Requires a username in the effective plan. Import leaves an omitted password null. See [Secrets and Terraform state](../guides/secrets-and-state#webhook-credentials-and-secret-headers) for password retention, refresh and recovery.",
 				Optional:            true,
@@ -83,7 +83,7 @@ func WebhookResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"headers":        WebhookHeadersSchema(ctx),
-			"transformation": WebhookTransformationSchema(ctx, true),
+			"transformation": WebhookTransformationSchema(ctx),
 			"timeouts":       timeouts.Attributes(ctx, crudTimeoutOptions()),
 		},
 	}
