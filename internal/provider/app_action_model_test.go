@@ -98,6 +98,12 @@ func TestAppActionResponseReconciliation(t *testing.T) {
 	assert.Equal(t, jsontypes.NewNormalizedValue(`{"properties":{},"type":"object"}`), data.ParametersSchema, "no partial planned JSON overlay after mismatch")
 
 	response.Description.Reset()
+	wrongApp := response
+	wrongApp.Sys.AppDefinition = cm.NewAppDefinitionLink("other-app")
+	data, consistency = reconcileAppActionResponse(t.Context(), wrongApp, plan, plan.AppActionBaseModel)
+	assert.Equal(t, []string{"app_definition_id"}, attributeDiagnosticPaths(t, consistency))
+	assert.Equal(t, "org/app/action", data.ID.ValueString())
+
 	response.Sys.ID = "other"
 	response.Sys.Organization = cm.NewOrganizationLink("other-org")
 	data, consistency = reconcileAppActionResponse(t.Context(), response, plan, plan.AppActionBaseModel)
