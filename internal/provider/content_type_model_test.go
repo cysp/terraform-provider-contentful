@@ -7,64 +7,46 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestContentTypeFieldValueToTerraformValueRoundTrip(t *testing.T) {
+func TestContentTypeFieldValuesToTerraformValueRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 
+	items := DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldItemsValue](ctx, map[string]attr.Value{
+		"type":        types.StringValue("Link"),
+		"link_type":   types.StringValue("Entry"),
+		"validations": NewTypedList([]jsontypes.Normalized{}),
+	}))
+	field := DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldValue](ctx, map[string]attr.Value{
+		"type":              types.StringValue("Link"),
+		"link_type":         types.StringValue("Entry"),
+		"validations":       NewTypedList([]jsontypes.Normalized{}),
+		"id":                types.StringValue("id"),
+		"name":              types.StringValue("name"),
+		"items":             items,
+		"default_value":     jsontypes.NewNormalizedNull(),
+		"localized":         types.BoolValue(true),
+		"disabled":          types.BoolValue(false),
+		"omitted":           types.BoolValue(false),
+		"required":          types.BoolValue(true),
+		"allowed_resources": NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
+	}))
+
 	testcases := map[string]struct {
-		input TypedObject[ContentTypeFieldValue]
-		check func(t *testing.T, v tftypes.Value)
+		input attr.Value
+		known bool
+		null  bool
 	}{
-		"unknown": {
-			input: NewTypedObjectUnknown[ContentTypeFieldValue](),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.False(t, v.IsKnown())
-				assert.False(t, v.IsNull())
-			},
-		},
-		"null": {
-			input: NewTypedObjectNull[ContentTypeFieldValue](),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.True(t, v.IsKnown())
-				assert.True(t, v.IsNull())
-			},
-		},
-		"known": {
-			input: DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldValue](ctx, map[string]attr.Value{
-				"type":        types.StringValue("Link"),
-				"link_type":   types.StringValue("Entry"),
-				"validations": NewTypedList([]jsontypes.Normalized{}),
-				"id":          types.StringValue("id"),
-				"name":        types.StringValue("name"),
-				"items": DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldItemsValue](ctx, map[string]attr.Value{
-					"type":        types.StringValue("Link"),
-					"link_type":   types.StringValue("Entry"),
-					"validations": NewTypedList([]jsontypes.Normalized{}),
-				})),
-				"default_value":     jsontypes.NewNormalizedNull(),
-				"localized":         types.BoolValue(true),
-				"disabled":          types.BoolValue(false),
-				"omitted":           types.BoolValue(false),
-				"required":          types.BoolValue(true),
-				"allowed_resources": NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]](),
-			})),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.True(t, v.IsKnown())
-				assert.False(t, v.IsNull())
-			},
-		},
+		"field unknown": {input: NewTypedObjectUnknown[ContentTypeFieldValue](), known: false, null: false},
+		"field null":    {input: NewTypedObjectNull[ContentTypeFieldValue](), known: true, null: true},
+		"field known":   {input: field, known: true, null: false},
+		"items unknown": {input: NewTypedObjectUnknown[ContentTypeFieldItemsValue](), known: false, null: false},
+		"items null":    {input: NewTypedObjectNull[ContentTypeFieldItemsValue](), known: true, null: true},
+		"items known":   {input: items, known: true, null: false},
 	}
 
 	for name, testcase := range testcases {
@@ -74,66 +56,8 @@ func TestContentTypeFieldValueToTerraformValueRoundTrip(t *testing.T) {
 			actual, err := testcase.input.ToTerraformValue(ctx)
 			require.NoError(t, err)
 
-			testcase.check(t, actual)
-
-			roundtrip, err := testcase.input.Type(ctx).ValueFromTerraform(ctx, actual)
-			require.NoError(t, err)
-
-			assert.True(t, testcase.input.Equal(roundtrip))
-		})
-	}
-}
-
-func TestContentTypeFieldItemsValueToTerraformValueRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-
-	testcases := map[string]struct {
-		input TypedObject[ContentTypeFieldItemsValue]
-		check func(t *testing.T, v tftypes.Value)
-	}{
-		"unknown": {
-			input: NewTypedObjectUnknown[ContentTypeFieldItemsValue](),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.False(t, v.IsKnown())
-				assert.False(t, v.IsNull())
-			},
-		},
-		"null": {
-			input: NewTypedObjectNull[ContentTypeFieldItemsValue](),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.True(t, v.IsKnown())
-				assert.True(t, v.IsNull())
-			},
-		},
-		"known": {
-			input: DiagsNoErrorsMust(NewTypedObjectFromAttributes[ContentTypeFieldItemsValue](ctx, map[string]attr.Value{
-				"type":        types.StringValue("Link"),
-				"link_type":   types.StringValue("Entry"),
-				"validations": NewTypedList([]jsontypes.Normalized{}),
-			})),
-			check: func(t *testing.T, v tftypes.Value) {
-				t.Helper()
-
-				assert.True(t, v.IsKnown())
-				assert.False(t, v.IsNull())
-			},
-		},
-	}
-
-	for name, testcase := range testcases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, err := testcase.input.ToTerraformValue(ctx)
-			require.NoError(t, err)
-
-			testcase.check(t, actual)
+			assert.Equal(t, testcase.known, actual.IsKnown())
+			assert.Equal(t, testcase.null, actual.IsNull())
 
 			roundtrip, err := testcase.input.Type(ctx).ValueFromTerraform(ctx, actual)
 			require.NoError(t, err)
