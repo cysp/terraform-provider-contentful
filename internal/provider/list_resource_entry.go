@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"net/http"
-	"net/url"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -60,7 +59,9 @@ func (r *entryListResource) List(ctx context.Context, req list.ListRequest, stre
 		urlQuery := req.URL.Query()
 
 		for key, value := range request.query {
-			setEntryListQueryParam(urlQuery, key, value)
+			if key != "skip" && key != "limit" {
+				urlQuery.Set(key, value)
+			}
 		}
 
 		req.URL.RawQuery = urlQuery.Encode()
@@ -109,12 +110,4 @@ func (r *entryListResource) List(ctx context.Context, req list.ListRequest, stre
 			)
 		},
 	)
-}
-
-func setEntryListQueryParam(query url.Values, key string, value string) {
-	if key == "skip" || key == "limit" {
-		return
-	}
-
-	query.Set(key, value)
 }
