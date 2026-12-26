@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
@@ -28,16 +27,11 @@ func readRoles(ctx context.Context, client *cm.Client, spaceID string) ([]RoleDa
 	return readContentfulCollection(ctx, errorTitle,
 		func(ctx context.Context, skip int64) (contentfulCollection[cm.Role], diag.Diagnostics) {
 			response, err := client.GetRoles(ctx, cm.GetRolesParams{SpaceID: spaceID, Skip: cm.NewOptInt64(skip), Limit: cm.NewOptInt64(defaultPageLimit)})
-			if err != nil {
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, util.ErrorDetailFromContentfulManagementResponse(response, err))}
+			if collection, ok := response.(*cm.RoleCollection); ok && err == nil {
+				return collection, nil
 			}
 
-			switch response := response.(type) {
-			case *cm.RoleCollection:
-				return response, nil
-			default:
-				return nil, diag.Diagnostics{diag.NewErrorDiagnostic(errorTitle, contentfulListNonCollectionResponseDetail(response))}
-			}
+			return nil, collectionFetchErrorDiagnostics(response, err, errorTitle)
 		},
 		func(index int, entity cm.Role) (RoleDataSourceItemModel, diag.Diagnostics) {
 			if entity.Sys.Space.Sys.ID != spaceID {

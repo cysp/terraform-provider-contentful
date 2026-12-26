@@ -57,14 +57,9 @@ func (d *roleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	defer cancel()
 
 	response, err := d.providerData.client.GetRole(ctx, cm.GetRoleParams{SpaceID: data.SpaceID.ValueString(), RoleID: data.RoleID.ValueString()})
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to read role", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-		return
-	}
 
 	entity, ok := response.(*cm.Role)
-	if !ok {
+	if err != nil || !ok {
 		resp.Diagnostics.AddError("Failed to read role", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return
