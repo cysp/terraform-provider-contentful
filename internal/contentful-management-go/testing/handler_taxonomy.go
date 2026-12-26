@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -126,10 +125,7 @@ type taxonomyConceptLabelMaps struct {
 	hiddenLabels cm.OptLocalizedStringList
 }
 
-func taxonomyConceptLabelValidationResponse(
-	prefLabels cm.LocalizedString,
-	labelMaps taxonomyConceptLabelMaps,
-) (*cm.ErrorStatusCode, error) {
+func taxonomyConceptLabelValidationResponse(labelMaps taxonomyConceptLabelMaps) (*cm.ErrorStatusCode, error) {
 	const detail = "Invalid input: expected array, received undefined"
 
 	details := taxonomyLabelValidationDetails{}
@@ -137,29 +133,19 @@ func taxonomyConceptLabelValidationResponse(
 	details.Flatten.FieldErrors = map[string][]string{}
 
 	appendErrors := func(field string, labels cm.OptLocalizedStringList) {
-		if !labels.IsSet() {
+		configured, supplied := labels.Get()
+		if !supplied {
 			return
 		}
 
-		configured, _ := labels.Get()
-
-		locales := make([]string, 0, len(prefLabels))
-		for locale := range prefLabels {
-			locales = append(locales, locale)
+		if _, ok := configured["en-US"]; ok {
+			return
 		}
 
-		slices.Sort(locales)
-
-		for _, locale := range locales {
-			if _, ok := configured[locale]; ok {
-				continue
-			}
-
-			details.Flatten.FieldErrors[field] = append(details.Flatten.FieldErrors[field], detail)
-			details.Errors = append(details.Errors, taxonomyLabelValidationError{
-				Name: "invalid_type", Path: []string{field, locale}, Details: detail,
-			})
-		}
+		details.Flatten.FieldErrors[field] = []string{detail}
+		details.Errors = append(details.Errors, taxonomyLabelValidationError{
+			Name: "invalid_type", Path: []string{field, "en-US"}, Details: detail,
+		})
 	}
 	appendErrors("altLabels", labelMaps.altLabels)
 	appendErrors("hiddenLabels", labelMaps.hiddenLabels)
@@ -177,7 +163,7 @@ func taxonomyConceptLabelValidationResponse(
 }
 
 func taxonomyPrefLabelValidationResponse(prefLabels cm.LocalizedString) (*cm.ErrorStatusCode, error) {
-	if _, ok := normalizeTaxonomyPrefLabel(prefLabels)["en-US"]; ok {
+	if _, ok := prefLabels["en-US"]; ok {
 		return nil, nil //nolint:nilnil // No validation response is the successful result.
 	}
 
@@ -326,14 +312,7 @@ func (h *Handler) validateSchemeLinks(organizationID string, req *cm.TaxonomyCon
 	return ""
 }
 
-func applyTaxonomyPatch(current any, patch cm.TaxonomyPatch, destination any) error {
-	switch request := current.(type) {
-	case cm.TaxonomyConceptRequest:
-		current = &request
-	case cm.TaxonomyConceptSchemeRequest:
-		current = &request
-	}
-
+func applyTaxonomyPatch(current json.Marshaler, patch cm.TaxonomyPatch, destination any) error {
 	data, err := json.Marshal(current)
 	if err != nil {
 		return fmt.Errorf("encode current taxonomy request: %w", err)
@@ -437,7 +416,7 @@ func (h *Handler) PutTaxonomyConcept(_ context.Context, req *cm.TaxonomyConceptR
 		return snapshotResponse(prefLabelValidationResponse), nil
 	}
 
-	labelValidationResponse, err := taxonomyConceptLabelValidationResponse(normalizeTaxonomyPrefLabel(req.PrefLabel), taxonomyConceptLabelMaps{
+	labelValidationResponse, err := taxonomyConceptLabelValidationResponse(taxonomyConceptLabelMaps{
 		altLabels: req.AltLabels, hiddenLabels: req.HiddenLabels,
 	})
 	if err != nil {
@@ -479,7 +458,7 @@ func (h *Handler) PatchTaxonomyConcept(_ context.Context, req cm.TaxonomyPatch, 
 
 	var updated cm.TaxonomyConceptRequest
 
-	err := applyTaxonomyPatch(current, req, &updated)
+	err := applyTaxonomyPatch(&current, req, &updated)
 	if err != nil {
 		return nil, err
 	}
@@ -516,7 +495,7 @@ func (h *Handler) PatchTaxonomyConcept(_ context.Context, req cm.TaxonomyPatch, 
 		return snapshotResponse(prefLabelValidationResponse), nil
 	}
 
-	labelValidationResponse, err := taxonomyConceptLabelValidationResponse(normalizeTaxonomyPrefLabel(updated.PrefLabel), patchedLabelMaps)
+	labelValidationResponse, err := taxonomyConceptLabelValidationResponse(patchedLabelMaps)
 	if err != nil {
 		return nil, err
 	}
@@ -646,7 +625,7 @@ func (h *Handler) PatchTaxonomyConceptScheme(_ context.Context, req cm.TaxonomyP
 
 	var updated cm.TaxonomyConceptSchemeRequest
 
-	err := applyTaxonomyPatch(current, req, &updated)
+	err := applyTaxonomyPatch(&current, req, &updated)
 	if err != nil {
 		return nil, err
 	}
