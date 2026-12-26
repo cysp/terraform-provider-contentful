@@ -65,7 +65,7 @@ func TestContentfulHTTPClientGeneratedMutationsRetryRateLimits(t *testing.T) {
 
 			var requestCount atomic.Int64
 
-			baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+			baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				attempt := requestCount.Add(1)
 
 				status := http.StatusTooManyRequests
@@ -113,7 +113,7 @@ func TestContentfulHTTPClientWiresSafeReadRetries(t *testing.T) {
 
 			var requestCount atomic.Int64
 
-			baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+			baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				if requestCount.Add(1) == 1 {
 					if test.err != nil {
 						return nil, test.err
@@ -160,7 +160,7 @@ func TestContentfulHTTPClientStopsMutationRetriesAfterUncertainFailures(t *testi
 
 				var requestCount atomic.Int64
 
-				baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+				baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 					requestCount.Add(1)
 					assert.Equal(t, method, request.Method)
 
@@ -205,7 +205,7 @@ func TestContentfulHTTPClientRetriesMoreThanFourConsecutiveRateLimits(t *testing
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		attempt := requestCount.Add(1)
 		if attempt > 6 {
 			return contentfulRetryTestResponse(request, http.StatusOK), nil
@@ -238,7 +238,7 @@ func TestContentfulHTTPClientBackoffAttemptNumbersAndTerminalResponse(t *testing
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		attempt := requestCount.Add(1)
 		response := contentfulRetryTestResponse(request, http.StatusTooManyRequests)
 		response.Header.Set("X-Test-Attempt", strconv.FormatInt(attempt, 10))
@@ -278,7 +278,7 @@ func TestContentfulHTTPClientPreservesTerminalTransportError(t *testing.T) {
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(*http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		return nil, errContentfulRetryTestConnectionLost
@@ -310,7 +310,7 @@ func TestNewContentfulHTTPClientUsesDefaultAndInjectedTransports(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	injectedClient := &http.Client{
-		Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 			return contentfulRetryTestResponse(request, http.StatusCreated), nil
 		}),
 	}

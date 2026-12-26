@@ -389,7 +389,7 @@ func TestWebhookSigningSecretTransportFailureAndCancellation(t *testing.T) {
 
 				var count atomic.Int64
 
-				client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test"), cm.WithClient(newContentfulHTTPClient(&http.Client{Transport: contentfulRetryTestRoundTripper(func(req *http.Request) (*http.Response, error) {
+				client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test"), cm.WithClient(newContentfulHTTPClient(&http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 					count.Add(1)
 
 					deadline, ok := req.Context().Deadline()
@@ -487,7 +487,7 @@ func TestWebhookSigningSecretMutationsRetryRateLimit(t *testing.T) {
 			var bodies []string
 
 			httpClient, retryClient := contentfulRetryTestClient(t, &http.Client{
-				Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 					assert.Equal(t, method, request.Method)
 					assert.Equal(t, "/spaces/space/webhook_settings/signing_secret", request.URL.Path)
 					assert.Empty(t, request.Header.Values("X-Contentful-Version"))

@@ -19,9 +19,9 @@ var errContentfulRetryTestConnectionLost = errors.New("connection lost")
 
 var errContentfulRetryTestLogSentinel = errors.New("ERROR_SENTINEL")
 
-type contentfulRetryTestRoundTripper func(*http.Request) (*http.Response, error)
+type roundTripFunc func(*http.Request) (*http.Response, error)
 
-func (f contentfulRetryTestRoundTripper) RoundTrip(request *http.Request) (*http.Response, error) {
+func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
 	return f(request)
 }
 
@@ -115,7 +115,7 @@ func testContentfulMutationRateLimitRetry(t *testing.T, method string, terminalS
 
 	var observations []contentfulRetryRequestObservation
 
-	client, retryClient := contentfulRetryTestClient(t, &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	client, retryClient := contentfulRetryTestClient(t, &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		body, err := io.ReadAll(request.Body)
 		if err != nil {
 			return nil, fmt.Errorf("read retried request body: %w", err)

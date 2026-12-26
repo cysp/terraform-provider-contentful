@@ -18,7 +18,7 @@ func TestContentfulHTTPClientPreservesAlreadyExpiredDeadline(t *testing.T) {
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		return contentfulRetryTestResponse(request, http.StatusOK), nil
@@ -46,7 +46,7 @@ func TestContentfulHTTPClientDeclinesMutationRateLimitRetryBeyondDeadline(t *tes
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		response := contentfulRetryTestResponse(request, http.StatusTooManyRequests)
@@ -83,7 +83,7 @@ func TestContentfulHTTPClientRetriesWhenRateLimitBackoffFitsDeadline(t *testing.
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		if requestCount.Add(1) == 1 {
 			response := contentfulRetryTestResponse(request, http.StatusTooManyRequests)
 			response.Header.Set("X-Contentful-Ratelimit-Reset", "0")
@@ -117,7 +117,7 @@ func TestContentfulHTTPClientStopsWhenContextIsCancelled(t *testing.T) {
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		return contentfulRetryTestResponse(request, http.StatusTooManyRequests), nil
@@ -171,7 +171,7 @@ func TestContentfulHTTPClientTransportBackoffExpiresAtDeadline(t *testing.T) {
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(*http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		return nil, errContentfulRetryTestConnectionLost
@@ -218,7 +218,7 @@ func TestContentfulHTTPClientDoesNotAttemptAlreadyCancelledRequest(t *testing.T)
 
 	var requestCount atomic.Int64
 
-	baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		requestCount.Add(1)
 
 		return contentfulRetryTestResponse(request, http.StatusOK), nil
@@ -249,7 +249,7 @@ func TestContentfulHTTPClientAppliesDefaultDeadlineOnlyWhenMissing(t *testing.T)
 
 		var observedDeadline time.Time
 
-		baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+		baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 			var ok bool
 
 			observedDeadline, ok = request.Context().Deadline()
@@ -285,7 +285,7 @@ func TestContentfulHTTPClientAppliesDefaultDeadlineOnlyWhenMissing(t *testing.T)
 
 		expectedDeadline := time.Now().Add(5 * time.Minute)
 
-		baseClient := &http.Client{Transport: contentfulRetryTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+		baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 			observedDeadline, ok := request.Context().Deadline()
 			require.True(t, ok)
 			assert.Equal(t, expectedDeadline, observedDeadline)
