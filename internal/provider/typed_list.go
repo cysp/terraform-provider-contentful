@@ -39,9 +39,7 @@ var _ attr.Value = (*TypedList[attr.Value])(nil)
 
 //nolint:ireturn
 func (v TypedList[T]) Type(ctx context.Context) attr.Type {
-	var t T
-
-	return TypedListType[T]{elementType: t.Type(ctx)}
+	return v.CustomType(ctx)
 }
 
 func (v TypedList[T]) CustomType(ctx context.Context) TypedListType[T] {
@@ -89,10 +87,6 @@ func (v TypedList[T]) Equal(o attr.Value) bool {
 
 	if v.state != other.state {
 		return false
-	}
-
-	if v.elements == nil && other.elements == nil {
-		return true
 	}
 
 	if len(v.elements) != len(other.elements) {
