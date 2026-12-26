@@ -12,7 +12,7 @@ func (ts *Handler) resourceProvider(organizationID, appDefinitionID string) *cm.
 		return nil
 	}
 
-	return ts.appDefinitionResourceProviders[appDefinitionID]
+	return ts.appDefinitionResourceProviders.Get(organizationID, appDefinitionID)
 }
 
 //nolint:ireturn
@@ -41,7 +41,7 @@ func (ts *Handler) PutResourceProvider(_ context.Context, req *cm.ResourceProvid
 	appDefinitionResourceProvider := ts.resourceProvider(params.OrganizationID, params.AppDefinitionID)
 	if appDefinitionResourceProvider == nil {
 		appDefinitionResourceProvider := NewResourceProviderFromRequest(params.OrganizationID, params.AppDefinitionID, *req)
-		ts.appDefinitionResourceProviders[params.AppDefinitionID] = &appDefinitionResourceProvider
+		ts.appDefinitionResourceProviders.Set(params.OrganizationID, params.AppDefinitionID, &appDefinitionResourceProvider)
 
 		return snapshotResponse(&cm.ResourceProviderStatusCode{
 			StatusCode: http.StatusCreated,
@@ -67,7 +67,7 @@ func (ts *Handler) DeleteResourceProvider(_ context.Context, params cm.DeleteRes
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeNotFound(new("ResourceProvider not found"), nil)), nil
 	}
 
-	delete(ts.appDefinitionResourceProviders, params.AppDefinitionID)
+	ts.appDefinitionResourceProviders.Delete(params.OrganizationID, params.AppDefinitionID)
 
 	return snapshotResponse(&cm.NoContent{}), nil
 }

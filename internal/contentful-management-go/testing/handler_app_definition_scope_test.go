@@ -69,15 +69,74 @@ func TestResourceTypeCannotBeReadOrDeletedThroughAnotherAppDefinition(t *testing
 func TestAppDefinitionChildrenRequireTheirParent(t *testing.T) {
 	t.Parallel()
 
-	for _, suffix := range []string{"/resource_provider", "/signing_secret", "/resource_provider/resource_types/provider-a:article"} {
+	key := appKeyRequest(t, 0)
+	for _, child := range []struct {
+		suffix        string
+		needsProvider bool
+	}{
+		{suffix: "/resource_provider"},
+		{suffix: "/signing_secret"},
+		{suffix: "/resource_provider/resource_types/provider-a:article", needsProvider: true},
+		{suffix: "/keys/" + key.Jwk.Kid},
+	} {
+		t.Run(child.suffix, func(t *testing.T) {
+			t.Parallel()
+			server := appDefinitionScopeServer(t)
+			server.SetAppKey("org", "app-a", *key)
+
+			parent := "/organizations/org/app_definitions/app-a"
+			path := parent + child.suffix
+			appDefinitionScopeHTTP(t, server, http.MethodGet, path, "", http.StatusOK)
+			appDefinitionScopeHTTP(t, server, http.MethodDelete, parent, "", http.StatusNoContent)
+			appDefinitionScopeHTTP(t, server, http.MethodGet, path, "", http.StatusNotFound)
+			appDefinitionScopeHTTP(t, server, http.MethodDelete, path, "", http.StatusNotFound)
+
+			// Restore every parent so its absence cannot mask a stale child.
+			appDefinitionScopeHTTP(t, server, http.MethodPut, parent, testJSON(map[string]any{"name": "Recreated"}), http.StatusCreated)
+
+			if child.needsProvider {
+				server.SetResourceProvider("org", "app-a", appDefinitionScopeProvider("provider-a"))
+				appDefinitionScopeHTTP(t, server, http.MethodGet, parent+"/resource_provider", "", http.StatusOK)
+			}
+
+			appDefinitionScopeHTTP(t, server, http.MethodGet, path, "", http.StatusNotFound)
+			appDefinitionScopeHTTP(t, server, http.MethodGet, "/organizations/org/app_definitions/app-b/resource_provider", "", http.StatusOK)
+		})
+	}
+}
+
+func TestAppDefinitionSingletonsStayInTheirOrganization(t *testing.T) {
+	t.Parallel()
+
+	for _, suffix := range []string{"/resource_provider", "/signing_secret"} {
 		t.Run(suffix, func(t *testing.T) {
 			t.Parallel()
 			server := appDefinitionScopeServer(t)
-			parentPath := "/organizations/org/app_definitions/app-a"
-			appDefinitionScopeHTTP(t, server, http.MethodDelete, parentPath, "", http.StatusNoContent)
-			appDefinitionScopeHTTP(t, server, http.MethodGet, parentPath+suffix, "", http.StatusNotFound)
-			appDefinitionScopeHTTP(t, server, http.MethodDelete, parentPath+suffix, "", http.StatusNotFound)
+			parent := "/organizations/org/app_definitions/app-a"
+			before := appDefinitionScopeHTTP(t, server, http.MethodGet, parent+suffix, "", http.StatusOK)
+
+			// Direct fixture setup can precede seeding the matching parent.
+			server.SetResourceProvider("other", "app-a", appDefinitionScopeProvider("provider-other"))
+			server.SetAppSigningSecret("other", "app-a", cm.AppSigningSecretRequestData{Value: strings.Repeat("b", 64)})
+			assert.Equal(t, before, appDefinitionScopeHTTP(t, server, http.MethodGet, parent+suffix, "", http.StatusOK))
+
+			appDefinitionScopeHTTP(t, server, http.MethodDelete, parent, "", http.StatusNoContent)
+
+			replacement := "/organizations/new/app_definitions/app-a"
+			appDefinitionScopeHTTP(t, server, http.MethodPut, replacement, testJSON(map[string]any{"name": "New"}), http.StatusCreated)
+			appDefinitionScopeHTTP(t, server, http.MethodGet, replacement+suffix, "", http.StatusNotFound)
+			appDefinitionScopeHTTP(t, server, http.MethodDelete, replacement, "", http.StatusNoContent)
+
+			other := "/organizations/other/app_definitions/app-a"
+			appDefinitionScopeHTTP(t, server, http.MethodPut, other, testJSON(map[string]any{"name": "Other"}), http.StatusCreated)
+			appDefinitionScopeHTTP(t, server, http.MethodGet, other+suffix, "", http.StatusOK)
 		})
+	}
+}
+
+func appDefinitionScopeProvider(id string) cm.ResourceProviderRequest {
+	return cm.ResourceProviderRequest{
+		Sys: cm.NewResourceProviderRequestSys(id), Type: cm.ResourceProviderRequestTypeFunction, Function: cm.NewFunctionLink("function-" + id),
 	}
 }
 
@@ -89,9 +148,7 @@ func appDefinitionScopeServer(t *testing.T) *cmt.Server {
 
 	for _, parent := range []struct{ app, provider string }{{"app-a", "provider-a"}, {"app-b", "provider-b"}} {
 		server.SetAppDefinition("org", parent.app, cm.AppDefinitionData{Name: parent.app})
-		server.SetResourceProvider("org", parent.app, cm.ResourceProviderRequest{
-			Sys: cm.NewResourceProviderRequestSys(parent.provider), Type: cm.ResourceProviderRequestTypeFunction, Function: cm.NewFunctionLink("function-" + parent.app),
-		})
+		server.SetResourceProvider("org", parent.app, appDefinitionScopeProvider(parent.provider))
 	}
 
 	server.SetAppSigningSecret("org", "app-a", cm.AppSigningSecretRequestData{Value: strings.Repeat("a", 64)})

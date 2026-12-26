@@ -112,9 +112,15 @@ The [App Framework endpoint map](../research/app-framework/README.md#api-invento
 and [native external reference representations](../research/app-framework/native-external-references.md)
 identify organization and App Definition as the parent scope for app-owned
 configuration. The fake uses one organization-aware App Definition lookup for
-the definition and its children. Resource Type storage includes the complete
-organization, App Definition, and Resource Type identity, so addressing a type
-through another app cannot read, replace, or delete the original record.
+the definition and its children. Resource Providers and App signing secrets
+are keyed by organization and App Definition even when seeded directly.
+Resource Type storage also includes the Resource Type ID, so addressing a
+type through another app cannot read, replace, or delete the original record.
+
+Deleting an App Definition clears its App Actions, App Event Subscription,
+App Keys, App signing secret, Resource Provider and Resource Types. Recreating
+the same ID starts without those records. This is a fixture convention.
+The live effects of App Definition deletion on child records are unverified.
 
 Wrong-organization requests and children whose App Definition is absent return
 404 without changing stored data. The exact missing-parent error message and
@@ -578,8 +584,8 @@ parents return 404. HTTP topics are nonempty and unique, with no closed vocabula
 The fake accepts documented Function links without modeling deployment or entitlement.
 Function omission/removal and HTTP/handler transitions use complete replacement as
 an explicit fixture assumption; the [configuration observations](../research/app-framework/events.md#subscription-configuration-observations)
-did not verify any successful Function configuration. Parent deletion
-clears the fake's subscription record as a storage convention.
+did not verify any successful Function configuration. See
+[App Definition parent scope](#app-definition-parent-scope) for deletion behavior.
 
 **Provider boundary:** The provider forwards the complete desired document and
 checks returned values. A contradictory or lossy response cannot establish a
