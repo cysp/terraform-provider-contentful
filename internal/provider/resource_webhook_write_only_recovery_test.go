@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -248,12 +249,26 @@ func TestAccWebhookResourceIgnoreChangesByHeaderName(t *testing.T) {
 	fixture.requirePuts(t, first, webhookExpectedRecoveryPut("2", webhookPriorPassword, webhookRotatedHeader, true), webhookExpectedRecoveryPut("3", webhookRotatedPassword, webhookPriorHeader, true))
 }
 
-func requireRedactedWebhookResponse(t *testing.T, response webhookProtocolResult, operation string) {
+func requireRedactedWebhookResponse(t *testing.T, response webhookProtocolResult, operation, summary, attribute string) {
 	t.Helper()
 
 	require.Contains(t, response.logs, operation)
 	requireNoWebhookRecoverySecrets(t, response.logs)
-	requireNoWebhookRecoverySecrets(t, testJSON(response.diagnostics))
+
+	found := false
+
+	for _, diagnostic := range response.diagnostics {
+		requireNoWebhookRecoverySecrets(t, diagnostic.Summary+"\n"+diagnostic.Detail+"\n"+diagnostic.Attribute.String())
+
+		if diagnostic.Severity == tfprotov6.DiagnosticSeverityError && diagnostic.Summary == summary {
+			require.Nil(t, diagnostic.Attribute, "credential diagnostics must omit the HCL source")
+			require.True(t, strings.HasPrefix(diagnostic.Detail, attribute+": "), diagnostic.Detail)
+
+			found = true
+		}
+	}
+
+	require.True(t, found, "expected error %q", summary)
 
 	for _, field := range response.privateFields(t) {
 		requireNoWebhookRecoverySecrets(t, string(field))
@@ -298,7 +313,15 @@ func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 
 					doc["headers"] = []map[string]any{{"key": name, "secret": false, "value": webhookRotatedHeader}, {"key": "X-Sibling", "secret": true}}
 				}
-				diagnostic := regexp.MustCompile("Unexpected webhook (Basic password|secret header) in response")
+				summary := "Unexpected webhook Basic password in response"
+				attribute := "http_basic_password"
+
+				if name != "" {
+					summary = "Unexpected webhook secret header in response"
+					attribute = `headers["` + name + `"]`
+				}
+
+				diagnostic := regexp.MustCompile(summary)
 				fault := webhookRecoveryStep(config, webhookRotatedPassword, webhookRotatedHeader)
 				fault.PreConfig = func() { webhookReplyFields(fixture, method, echo) }
 				fault.ExpectError = diagnostic
@@ -309,7 +332,7 @@ func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 					repeat.ExpectError = diagnostic
 					repeat.PreConfig = func() {
 						response := observations.lastApply()
-						requireRedactedWebhookResponse(t, response, "webhook.update")
+						requireRedactedWebhookResponse(t, response, "webhook.update", summary, attribute)
 
 						expected := observations.firstApply().verifiers(t)
 						if name == "x-managed" {
@@ -329,7 +352,7 @@ func TestAccWebhookResourceWriteOnlyReadableResponse(t *testing.T) {
 
 				repair.PreConfig = func() {
 					failedRead := observations.lastRead()
-					requireRedactedWebhookResponse(t, failedRead, "webhook.read")
+					requireRedactedWebhookResponse(t, failedRead, "webhook.read", summary, attribute)
 					priorPrivate = failedRead.priorPrivate
 					require.NotEmpty(t, priorPrivate)
 
