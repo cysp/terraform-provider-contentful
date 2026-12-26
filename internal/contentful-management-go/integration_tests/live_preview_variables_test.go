@@ -254,6 +254,7 @@ func TestLivePreviewVariablesMockLifecycle(t *testing.T) {
 		deleted, deleteErr := client.DeleteLivePreviewVariables(t.Context(), deleteParams)
 		require.NoError(t, deleteErr)
 		require.IsType(t, &cm.NoContent{}, deleted)
+		requireMissingDocument()
 	}
 	// An absent document accepts the old version and restarts at version 1.
 	recreated, err := client.PutLivePreviewVariables(t.Context(), &cm.LivePreviewVariablesData{Variables: []byte(testJSON(map[string]any{}))}, putParams)
