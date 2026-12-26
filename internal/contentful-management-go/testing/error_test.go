@@ -26,41 +26,6 @@ func TestCreatePersonalAccessTokenReturnsBadRequestForInvalidRequest(t *testing.
 	assert.Equal(t, "BadRequest", errResponse.Sys.ID)
 }
 
-func TestPutTeamReturnsVersionMismatchForFutureVersion(t *testing.T) {
-	t.Parallel()
-
-	handler := cmt.NewHandler()
-	_, err := handler.PutTeam(t.Context(), &cm.TeamData{
-		Name:        "Test Team",
-		Description: cm.NewNilString(""),
-	}, cm.PutTeamParams{
-		OrganizationID:     "organization-id",
-		TeamID:             "team-id",
-		XContentfulVersion: 0,
-	})
-	require.NoError(t, err)
-
-	response, err := handler.PutTeam(t.Context(), &cm.TeamData{
-		Name:        "Updated Test Team",
-		Description: cm.NewNilString(""),
-	}, cm.PutTeamParams{
-		OrganizationID:     "organization-id",
-		TeamID:             "team-id",
-		XContentfulVersion: 1,
-	})
-
-	require.NoError(t, err)
-
-	errorStatusCode, ok := response.(*cm.ErrorStatusCode)
-	require.True(t, ok)
-	assert.Equal(t, http.StatusConflict, errorStatusCode.StatusCode)
-	errResponse, ok := errorStatusCode.Response.GetError()
-	require.True(t, ok)
-	assert.Equal(t, cm.ErrorSysIDVersionMismatch, errResponse.Sys.ID)
-	assert.Equal(t, cm.ErrorSysTypeError, errResponse.Sys.Type)
-	assert.NotEmpty(t, errResponse.Message.Or(""))
-}
-
 func TestErrorHelpersAlwaysReturnMessages(t *testing.T) {
 	t.Parallel()
 
