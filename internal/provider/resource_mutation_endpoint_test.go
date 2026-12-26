@@ -9,6 +9,7 @@ import (
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
@@ -29,6 +30,35 @@ type mutationEndpointCase struct {
 	returned                  map[string]any
 	versioned                 bool
 	sysID                     string
+}
+
+func TestExtensionUpdateCheckpointsReturnedVersion(t *testing.T) {
+	t.Parallel()
+
+	schema := ExtensionResourceSchema(t.Context())
+	model := extensionPlanTestModel(types.StringNull(), types.StringValue("<p>source</p>"))
+	model.ID = types.StringValue("space/environment/extension")
+	prior := resourceModelDynamicValue(t, schema, model)
+	model.Extension.Name = types.StringValue("Updated")
+	planned := resourceModelDynamicValue(t, schema, model)
+
+	identity := map[string]string{"space_id": "space", "environment_id": "environment", "extension_id": "extension"}
+	body := endpointBody("Extension", map[string]any{
+		"extension": map[string]any{"name": "Updated", "srcdoc": "<p>source</p>", "fieldTypes": []any{}, "sidebar": false},
+	})
+	api := &protocolResponses{bodies: []map[string]any{endpointResponse(t, body, identity, "extension_id", "")}}
+	server := configuredProtocolServer(t, api)
+	result, err := server.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: "contentful_extension", PriorState: &prior, PlannedState: &planned, Config: &planned, PlannedPrivate: privateVersionBytes(t, 31),
+	})
+	require.NoError(t, err)
+	api.requireRequest(t, http.MethodPut, "/spaces/space/environments/environment/extensions/extension", "31")
+	require.Empty(t, result.Diagnostics)
+	assertMutationTarget(t, schema, result, identity, "space/environment/extension")
+
+	var private map[string][]byte
+	require.NoError(t, json.Unmarshal(result.Private, &private))
+	require.Equal(t, []byte("73"), private["version"])
 }
 
 func TestResourceMutationsRetainAddressedEndpointAndReturnedValues(t *testing.T) {
