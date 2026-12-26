@@ -142,10 +142,6 @@ resource "contentful_webhook" "test" {
 	require.Equal(t, want, fixture.mutations())
 	state()
 
-	logs, err := os.ReadFile(runtime.logPath)
-	require.NoError(t, err)
-	checkSecrets(string(logs))
-
 	// Migrate two fields in both directions with an independent write-only
 	// sibling. Only ordinary storage contains their acknowledged plaintext.
 	write("Updated", "ignored-blue", "X-Other", fmt.Sprintf("http_basic_password = %q", nextPassword), true)
@@ -191,4 +187,10 @@ resource "contentful_webhook" "test" {
 	want = append(want, webhookMutation{method: http.MethodPut, path: collection + "/" + webhookID, version: "2", body: testJSON(cleared)})
 	require.Equal(t, want, fixture.mutations())
 	require.Empty(t, state().verifiers)
+
+	logs, err := os.ReadFile(runtime.logPath)
+	require.NoError(t, err)
+	require.Contains(t, string(logs), "webhook.create")
+	require.Contains(t, string(logs), "webhook.update")
+	checkSecrets(string(logs))
 }
