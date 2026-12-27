@@ -55,7 +55,7 @@ func TestAppSigningSecretClientTreatsRedactedValueAsOpaqueMetadata(t *testing.T)
 			}))
 			t.Cleanup(testServer.Close)
 
-			client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+			client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 			if test.method == http.MethodGet {
 				response, err := client.GetAppSigningSecret(t.Context(), cm.GetAppSigningSecretParams{OrganizationID: "organization-id", AppDefinitionID: "app-definition-id"})
 				require.NoError(t, err)

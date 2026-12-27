@@ -34,7 +34,7 @@ func TestPreviewEnvironmentLifecycle(t *testing.T) {
 
 	server.RegisterSpaceEnvironment("space", "master")
 
-	client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+	client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 
 	createResponse, err := client.CreatePreviewEnvironment(t.Context(), new(previewEnvironmentData(
 		"preview",
@@ -114,7 +114,7 @@ func TestPreviewEnvironmentConfigurationSemantics(t *testing.T) {
 
 	server.RegisterSpaceEnvironment("space", "master")
 
-	client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+	client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 
 	createResponse, err := client.CreatePreviewEnvironment(t.Context(), new(previewEnvironmentData(
 		"preview",
