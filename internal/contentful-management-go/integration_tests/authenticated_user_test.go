@@ -27,7 +27,7 @@ func TestGetAuthenticatedUser(t *testing.T) {
 			t.Parallel()
 
 			server, testServer := testContentfulManagementHTTPTestServer(t)
-			client := testContentfulManagementClient(t, testServer.URL, test.accessToken)
+			client := testContentfulManagementClient(t, testServer, test.accessToken)
 
 			if test.userID != "" {
 				server.SetMe(cm.NewUser(test.userID))

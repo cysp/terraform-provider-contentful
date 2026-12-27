@@ -116,7 +116,7 @@ func TestLivePreviewVariablesWireContract(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 
-			client := testContentfulManagementClient(t, server.URL, cmt.ValidAccessToken)
+			client := testContentfulManagementClient(t, server, cmt.ValidAccessToken)
 
 			var (
 				response any
@@ -187,7 +187,7 @@ func TestLivePreviewVariablesMockLifecycle(t *testing.T) {
 	server, testServer := testContentfulManagementHTTPTestServer(t, cmt.WithRateLimitPerSecond(100))
 	server.RegisterSpaceEnvironment("space", "environment")
 
-	client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+	client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 	getParams := cm.GetLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"}
 	putParams := cm.PutLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"}
 	deleteParams := cm.DeleteLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "environment"}

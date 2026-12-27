@@ -62,7 +62,7 @@ func TestTeamClientWireContract(t *testing.T) {
 					}))
 					t.Cleanup(testServer.Close)
 
-					client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+					client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 
 					var (
 						response any
@@ -144,7 +144,7 @@ func TestGetTeamsAcceptsListItemsWithoutVersion(t *testing.T) {
 	}))
 	t.Cleanup(testServer.Close)
 
-	client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+	client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 
 	response, err := client.GetTeams(t.Context(), cm.GetTeamsParams{
 		OrganizationID: "organization-id",
@@ -172,7 +172,7 @@ func TestGetTeamsAcceptsCollectionWithoutPaginationMetadata(t *testing.T) {
 	}))
 	t.Cleanup(testServer.Close)
 
-	client := testContentfulManagementClient(t, testServer.URL, cmt.ValidAccessToken)
+	client := testContentfulManagementClient(t, testServer, cmt.ValidAccessToken)
 
 	response, err := client.GetTeams(t.Context(), cm.GetTeamsParams{
 		OrganizationID: "organization-id",
