@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
@@ -328,6 +329,20 @@ func TestAccWebhookResourceDuplicateOrdinaryHeaderOnRotation(t *testing.T) {
 		require.NotEmpty(t, prior.Headers["X-Managed"])
 		require.Equal(t, prior, failed.verifiers(t))
 		requireNoWebhookRecoverySecrets(t, testJSON(failed.diagnostics))
+
+		var sawWarning bool
+
+		for _, diagnostic := range failed.diagnostics {
+			if diagnostic.Summary == "Duplicate webhook header in response" {
+				sawWarning = true
+
+				require.Equal(t, tfprotov6.DiagnosticSeverityWarning, diagnostic.Severity)
+				require.Nil(t, diagnostic.Attribute)
+				require.True(t, strings.HasPrefix(diagnostic.Detail, "headers: "))
+			}
+		}
+
+		require.True(t, sawWarning)
 	}
 	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{
 		importedWebhookRecoveryStep(t, fixture), rotate, retry,
