@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,8 +87,11 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 			}
 
 			require.Len(t, applied.Diagnostics, expectedDiagnostics)
-			assert.Equal(t, "Contentful returned a different locale name", applied.Diagnostics[expectedDiagnostics-1].Summary)
-			assert.Equal(t, "Contentful accepted the request but returned a value that differs from the value Terraform applied. Terraform retained the returned value in state rather than substituting the planned value. Review the locale and configuration before applying again.", applied.Diagnostics[expectedDiagnostics-1].Detail)
+			nameDiagnostic := applied.Diagnostics[expectedDiagnostics-1]
+			assert.Equal(t, tfprotov6.DiagnosticSeverityError, nameDiagnostic.Severity)
+			assert.Equal(t, tftypes.NewAttributePath().WithAttributeName("name"), nameDiagnostic.Attribute)
+			assert.Equal(t, "Contentful returned a different locale name", nameDiagnostic.Summary)
+			assert.Equal(t, "Contentful accepted the request but returned a value that differs from the value Terraform applied. Terraform retained the returned value in state rather than substituting the planned value. Review the locale and configuration before applying again.", nameDiagnostic.Detail)
 			require.NotNil(t, applied.NewState)
 			raw, err := applied.NewState.Unmarshal(schema.Type().TerraformType(t.Context()))
 			require.NoError(t, err)
@@ -109,6 +113,7 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 
 			if testcase.missingVersion {
 				assert.NotContains(t, values, "version")
+				assert.Equal(t, tfprotov6.DiagnosticSeverityError, applied.Diagnostics[0].Severity)
 				assert.Equal(t, "Missing locale version", applied.Diagnostics[0].Summary)
 			} else {
 				assert.Equal(t, []byte("9"), values["version"])
