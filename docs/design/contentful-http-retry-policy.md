@@ -107,6 +107,10 @@ attempt, and caps at four seconds. The reset value itself is never multiplied.
 Missing, invalid, or unrepresentable reset values retain retryablehttp's
 `Retry-After` and linear-jitter fallback behavior.
 
+When a 429 or 503 uses `Retry-After` and its delay in seconds exceeds the
+range of a Go duration, the provider declines the retry and returns the
+response. This prevents an overflow from shortening the wait.
+
 The backoff implementation is
 [`ContentfulRateLimitLinearJitterBackoff`](../../internal/provider/util/retry_backoff.go).
 

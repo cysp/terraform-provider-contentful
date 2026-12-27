@@ -1,6 +1,7 @@
 package util //nolint:testpackage // deterministic tests exercise unexported pure delay arithmetic.
 
 import (
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -44,6 +45,7 @@ func TestContentfulRateLimitLinearJitterBackoffDoesNotMultiplyLargeReset(t *test
 		StatusCode: http.StatusTooManyRequests,
 		Header: http.Header{
 			"X-Contentful-RateLimit-Reset": []string{"900"},
+			"Retry-After":                  []string{"9223372037"},
 		},
 	}
 
@@ -104,6 +106,31 @@ func TestContentfulRateLimitLinearJitterBackoffAcceptsRatelimitHeaderCasingVaria
 
 	assert.GreaterOrEqual(t, delay, 1100*time.Millisecond)
 	assert.Less(t, delay, 1600*time.Millisecond)
+}
+
+func TestContentfulRetryAfterDurationBounds(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		status int
+		header string
+		want   time.Duration
+	}{
+		{http.StatusTooManyRequests, "9223372036", 9223372036 * time.Second},
+		{http.StatusTooManyRequests, "9223372037", math.MaxInt64},
+		{http.StatusServiceUnavailable, "18446744074", math.MaxInt64},
+		{http.StatusTooManyRequests, "999999999999999999999", math.MaxInt64},
+		{http.StatusTooManyRequests, "999999999999999999999x", time.Second},
+		{http.StatusInternalServerError, "9223372037", time.Second},
+	} {
+		resp := &http.Response{
+			StatusCode: test.status,
+			Header:     http.Header{"Retry-After": []string{test.header}},
+		}
+
+		delay := ContentfulRateLimitLinearJitterBackoff(time.Second, time.Second, 0, resp)
+		assert.Equal(t, test.want, delay, "status %d, Retry-After %q", test.status, test.header)
+	}
 }
 
 func TestContentfulRateLimitLinearJitterBackoffDelegatesToFallbackForNon429Responses(t *testing.T) {
