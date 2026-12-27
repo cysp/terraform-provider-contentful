@@ -135,6 +135,8 @@ func (w *taxonomyResponseStatusWriter) Write(body []byte) (int, error) {
 }
 
 func (r *taxonomyRequestBodyRecorder) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
+	version := strings.Join(request.Header.Values("X-Contentful-Version"), ",")
+
 	body, err := io.ReadAll(request.Body)
 	if err == nil {
 		request.Body = io.NopCloser(bytes.NewReader(body))
@@ -148,7 +150,7 @@ func (r *taxonomyRequestBodyRecorder) ServeHTTP(responseWriter http.ResponseWrit
 	// attempts rejected by the outer test-server limiter.
 	if err == nil && statusWriter.statusCode != http.StatusTooManyRequests {
 		r.mu.Lock()
-		r.requests = append(r.requests, taxonomyRequestBody{method: request.Method, path: request.URL.Path, version: request.Header.Get("X-Contentful-Version"), body: append([]byte(nil), body...)})
+		r.requests = append(r.requests, taxonomyRequestBody{method: request.Method, path: request.URL.Path, version: version, body: body})
 		r.mu.Unlock()
 	}
 }
