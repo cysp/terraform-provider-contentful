@@ -30,9 +30,9 @@ func TestAppInstallationParametersReconciliation(t *testing.T) {
 			t.Parallel()
 
 			parametersPath := path.Root("parameters")
-			response, diags := decodeInstallationParameters(parametersPath, []byte(test.response))
+			response, diags := decodeInstallationParameters([]byte(test.response))
 			require.Empty(t, diags)
-			reference, diags := decodeInstallationParameters(parametersPath, []byte(test.reference))
+			reference, diags := decodeInstallationParameters([]byte(test.reference))
 			require.Empty(t, diags)
 
 			actual := reconcileAppInstallationParameters(response, reference)

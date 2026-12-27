@@ -53,7 +53,7 @@ func upgradeAppInstallationStateV0(ctx context.Context, req resource.UpgradeStat
 
 	parametersPath := path.Root("parameters")
 
-	parameters, diags := decodeInstallationParameters(parametersPath, raw)
+	parameters, diags := decodeInstallationParameters(raw)
 	if errors := diags.Errors(); len(errors) > 0 {
 		resp.Diagnostics.AddAttributeError(parametersPath, "Cannot upgrade App Installation parameters", errors[0].Detail()+" If the previous provider can read this state and Contentful holds representable parameters, apply a refresh-only plan with that provider and configuration. See the App Installation resource's upgrade guide for recovery options.")
 

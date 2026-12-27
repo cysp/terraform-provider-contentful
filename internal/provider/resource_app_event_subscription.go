@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -231,29 +230,11 @@ func (r *appEventSubscriptionResource) put(ctx context.Context, plan AppEventSub
 	return AppEventSubscriptionModel{}, diags, nil
 }
 
-// Remote errors may echo sensitive URLs even in sys.id. Only numeric status
-// and allowlisted classifications are exposed, never raw response/error text.
 func appEventSubscriptionErrorDetail(response any, err error) string {
-	switch {
-	case errors.Is(err, context.DeadlineExceeded):
-		return "The Contentful request exceeded its deadline."
-	case errors.Is(err, context.Canceled):
-		return "The Contentful request was canceled."
-	}
-
 	detail := "Contentful did not return a usable app event subscription response."
-	if status, ok := response.(interface{ GetStatusCode() int }); ok {
+	if status, ok := response.(cm.StatusCodeResponse); ok {
 		detail = fmt.Sprintf("Contentful returned HTTP %d.", status.GetStatusCode())
 	}
 
-	if errorResponse, ok := response.(cm.ErrorResponse); ok {
-		if remote, hasError := errorResponse.GetError(); hasError {
-			switch remote.Sys.ID {
-			case "NotFound", "AccessDenied", "ValidationFailed", "UnprocessableEntity", "RateLimitExceeded", "VersionMismatch":
-				detail += " " + remote.Sys.ID + "."
-			}
-		}
-	}
-
-	return detail
+	return redactedContentfulErrorDetail(response, err, detail)
 }

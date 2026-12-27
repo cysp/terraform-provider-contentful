@@ -2,9 +2,9 @@ package provider
 
 import (
 	"context"
+	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
-	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -98,17 +98,16 @@ func (r *appInstallationResource) Read(ctx context.Context, req resource.ReadReq
 		AppDefinitionID: state.AppDefinitionID.ValueString(),
 	}
 
-	response, err := r.providerData.client.GetAppInstallation(ctx, params)
+	var status int
 
-	tflog.Info(ctx, "app_installation.read", map[string]any{
-		"params": params,
-		// "response": response, omitted to avoid logging sensitive values
-		"err": err,
-	})
+	response, err := r.providerData.client.GetAppInstallation(ctx, params, captureAppInstallationStatus(&status))
+
+	tflog.Info(ctx, "app_installation.read", map[string]any{"params": params})
 
 	result, ok := response.(*cm.AppInstallation)
 	if !ok {
-		handleResourceReadFailure(ctx, resp, response, err, "Failed to read app installation")
+		detail := appInstallationErrorDetail(http.MethodGet, status, response, err)
+		handleResourceReadFailureWithDetail(ctx, resp, response, "Failed to read app installation", detail)
 
 		return
 	}
@@ -148,6 +147,12 @@ func (r *appInstallationResource) Update(ctx context.Context, req resource.Updat
 func setAppInstallationMutationState(ctx context.Context, identity *tfsdk.ResourceIdentity, state *tfsdk.State, params cm.PutAppInstallationParams, plan AppInstallationModel, response cm.AppInstallation) diag.Diagnostics {
 	model, diags := NewAppInstallationResourceModelFromResponse(response, plan)
 	if diags.HasError() {
+		for i, d := range diags {
+			if d.Severity() == diag.SeverityError {
+				diags[i] = diag.NewErrorDiagnostic(d.Summary(), d.Detail()+" Contentful accepted the write. Review the installation before applying again.")
+			}
+		}
+
 		return diags
 	}
 
@@ -171,7 +176,6 @@ func setAppInstallationMutationState(ctx context.Context, identity *tfsdk.Resour
 	return diags
 }
 
-//nolint:dupl
 func (r *appInstallationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state AppInstallationModel
 
@@ -196,15 +200,18 @@ func (r *appInstallationResource) Delete(ctx context.Context, req resource.Delet
 		AppDefinitionID: state.AppDefinitionID.ValueString(),
 	}
 
-	response, err := r.providerData.client.DeleteAppInstallation(ctx, params)
+	var status int
 
-	tflog.Info(ctx, "app_installation.delete", map[string]any{
-		"params":   params,
-		"response": response,
-		"err":      err,
-	})
+	response, err := r.providerData.client.DeleteAppInstallation(ctx, params, captureAppInstallationStatus(&status))
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App already uninstalled", "Failed to uninstall app")...)
+	tflog.Info(ctx, "app_installation.delete", map[string]any{"params": params})
+
+	if _, ok := response.(*cm.NoContent); ok {
+		return
+	}
+
+	detail := appInstallationErrorDetail(http.MethodDelete, status, response, err)
+	resp.Diagnostics.Append(deleteFailureDiagnostics(response, "App already uninstalled", "Failed to uninstall app", detail)...)
 }
 
 func (r *appInstallationResource) apply(ctx context.Context, plan AppInstallationModel, prior *AppInstallationModel, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {
@@ -243,17 +250,15 @@ func (r *appInstallationResource) apply(ctx context.Context, plan AppInstallatio
 		XContentfulMarketplace: marketplace,
 	}
 
-	response, err := r.providerData.client.PutAppInstallation(ctx, &request, params)
+	var status int
 
-	// Both the request and response can contain installation secrets.
-	tflog.Info(ctx, "app_installation."+operation, map[string]any{
-		"params": params,
-		"err":    err,
-	})
+	response, err := r.providerData.client.PutAppInstallation(ctx, &request, params, captureAppInstallationStatus(&status))
+
+	tflog.Info(ctx, "app_installation."+operation, map[string]any{"params": params})
 
 	result, ok := response.(*cm.AppInstallationStatusCode)
 	if !ok {
-		diags.AddError("Failed to "+operation+" app installation", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		diags.AddError("Failed to "+operation+" app installation", appInstallationErrorDetail(http.MethodPut, status, response, err))
 
 		return diags
 	}
