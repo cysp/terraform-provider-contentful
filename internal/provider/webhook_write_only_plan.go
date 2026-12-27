@@ -146,19 +146,28 @@ func validateWebhookPasswordLength(password types.String, passwordPath path.Path
 	return nil
 }
 
-// Terraform includes the source expression for attribute errors, including
+// Terraform includes the source expression for attribute diagnostics, including
 // literal passwords and sibling header values. Keep the path in the detail.
 func omitWebhookCredentialSource(diagnostics *diag.Diagnostics) {
 	for i, diagnostic := range *diagnostics {
 		attribute, ok := diagnostic.(diag.DiagnosticWithPath)
-		if !ok || diagnostic.Severity() != diag.SeverityError {
+		if !ok {
 			continue
 		}
 
 		steps := attribute.Path().Steps()
 		if (len(steps) > 0 && steps[0] == path.PathStepAttributeName("headers")) ||
 			attribute.Path().Equal(path.Root("http_basic_password")) || attribute.Path().Equal(path.Root(webhookPasswordWO)) {
-			(*diagnostics)[i] = diag.NewErrorDiagnostic(diagnostic.Summary(), attribute.Path().String()+": "+diagnostic.Detail())
+			detail := attribute.Path().String() + ": " + diagnostic.Detail()
+
+			switch diagnostic.Severity() {
+			case diag.SeverityInvalid:
+				continue
+			case diag.SeverityError:
+				(*diagnostics)[i] = diag.NewErrorDiagnostic(diagnostic.Summary(), detail)
+			case diag.SeverityWarning:
+				(*diagnostics)[i] = diag.NewWarningDiagnostic(diagnostic.Summary(), detail)
+			}
 		}
 	}
 }
