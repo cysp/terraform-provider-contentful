@@ -2,10 +2,12 @@ package util
 
 import (
 	"crypto/rand"
+	"errors"
 	"math"
 	"math/big"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/go-retryablehttp"
@@ -23,26 +25,34 @@ const (
 
 // ContentfulRateLimitLinearJitterBackoff treats Contentful's valid reset value
 // as the earliest retry time, then adds a 100ms floor and bounded exponential
-// full jitter for contention. Missing or invalid reset values retain
-// retryablehttp's Retry-After and linear-jitter fallback behavior.
+// full jitter for contention. Otherwise it uses Retry-After or linear jitter.
 func ContentfulRateLimitLinearJitterBackoff(minDelay, maxDelay time.Duration, attemptNum int, resp *http.Response) time.Duration {
-	if resp == nil || resp.StatusCode != http.StatusTooManyRequests {
-		return retryablehttp.RateLimitLinearJitterBackoff(minDelay, maxDelay, attemptNum, resp)
+	if resp != nil && resp.StatusCode == http.StatusTooManyRequests {
+		if seconds, ok := parseContentfulRateLimitReset(resp.Header); ok && seconds <= maxRateLimitResetSecondsForDuration {
+			window := contentfulRateLimitContentionWindow(attemptNum)
+
+			return contentfulRateLimitDelay(seconds, contentfulRateLimitFullJitter(window))
+		}
 	}
 
-	resetSeconds, ok := parseContentfulRateLimitReset(resp.Header)
-	if !ok {
-		return retryablehttp.RateLimitLinearJitterBackoff(minDelay, maxDelay, attemptNum, resp)
+	// retryablehttp multiplies seconds without checking for overflow. Keep
+	// oversized waits beyond the request deadline instead of retrying early.
+	if resp != nil && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable) &&
+		retryAfterExceedsDuration(resp.Header.Get("Retry-After")) {
+		return math.MaxInt64
 	}
 
-	if resetSeconds > maxRateLimitResetSecondsForDuration {
-		return retryablehttp.RateLimitLinearJitterBackoff(minDelay, maxDelay, attemptNum, resp)
+	return retryablehttp.RateLimitLinearJitterBackoff(minDelay, maxDelay, attemptNum, resp)
+}
+
+func retryAfterExceedsDuration(value string) bool {
+	seconds, err := strconv.ParseInt(value, 10, 64)
+	if err == nil {
+		return seconds > math.MaxInt64/int64(time.Second)
 	}
 
-	contentionWindow := contentfulRateLimitContentionWindow(attemptNum)
-	jitter := contentfulRateLimitFullJitter(contentionWindow)
-
-	return contentfulRateLimitDelay(resetSeconds, jitter)
+	// ParseInt can report overflow before reaching a malformed suffix.
+	return errors.Is(err, strconv.ErrRange) && strings.TrimLeft(value, "0123456789") == ""
 }
 
 func parseContentfulRateLimitReset(headers http.Header) (int64, bool) {
