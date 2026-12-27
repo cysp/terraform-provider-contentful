@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -32,7 +33,10 @@ func deleteResponseDiagnostics(response any, err error, alreadyDeletedSummary, f
 		return nil
 	}
 
-	detail := util.ErrorDetailFromContentfulManagementResponse(response, err)
+	return deleteFailureDiagnostics(response, alreadyDeletedSummary, failureSummary, util.ErrorDetailFromContentfulManagementResponse(response, err))
+}
+
+func deleteFailureDiagnostics(response any, alreadyDeletedSummary, failureSummary, detail string) diag.Diagnostics {
 	if contentfulResponseIsNotFound(response) {
 		return diag.Diagnostics{diag.NewWarningDiagnostic(alreadyDeletedSummary, detail)}
 	}
@@ -41,7 +45,10 @@ func deleteResponseDiagnostics(response any, err error, alreadyDeletedSummary, f
 }
 
 func handleResourceReadFailure(ctx context.Context, resp *resource.ReadResponse, response any, err error, summary string) {
-	detail := util.ErrorDetailFromContentfulManagementResponse(response, err)
+	handleResourceReadFailureWithDetail(ctx, resp, response, summary, util.ErrorDetailFromContentfulManagementResponse(response, err))
+}
+
+func handleResourceReadFailureWithDetail(ctx context.Context, resp *resource.ReadResponse, response any, summary, detail string) {
 	if contentfulResponseIsNotFound(response) {
 		resp.Diagnostics.AddWarning(summary, detail)
 		removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
@@ -50,4 +57,26 @@ func handleResourceReadFailure(ctx context.Context, resp *resource.ReadResponse,
 	}
 
 	resp.Diagnostics.AddError(summary, detail)
+}
+
+// Remote errors may echo secrets even in sys.id. Only numeric status
+// and allowlisted classifications are exposed, never raw response/error text.
+func redactedContentfulErrorDetail(response any, err error, detail string) string {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "The Contentful request exceeded its deadline."
+	case errors.Is(err, context.Canceled):
+		return "The Contentful request was canceled."
+	}
+
+	if errorResponse, ok := response.(cm.ErrorResponse); ok {
+		if remote, hasError := errorResponse.GetError(); hasError {
+			switch remote.Sys.ID {
+			case "NotFound", "AccessDenied", "ValidationFailed", "UnprocessableEntity", "RateLimitExceeded", "VersionMismatch":
+				detail += " " + remote.Sys.ID + "."
+			}
+		}
+	}
+
+	return detail
 }

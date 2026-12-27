@@ -3,7 +3,6 @@ package provider
 import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -24,7 +23,7 @@ func NewAppInstallationResourceModelFromResponse(appInstallation cm.AppInstallat
 		Timeouts:        reference.Timeouts,
 	}
 
-	parameters, diags := decodeInstallationParameters(path.Root("parameters"), appInstallation.Parameters)
+	parameters, diags := decodeInstallationParameters(appInstallation.Parameters)
 	model.Parameters = reconcileAppInstallationParameters(parameters, reference.Parameters)
 
 	return model, diags

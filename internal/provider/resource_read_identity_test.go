@@ -312,6 +312,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 
 			identity:      map[string]string{"space_id": "space", "environment_id": "environment", "app_definition_id": "app"},
 			absentWarning: "Failed to read app installation",
+			absentDetail:  "Contentful returned HTTP 404. NotFound.",
 		},
 		{
 			name:     "app_key",

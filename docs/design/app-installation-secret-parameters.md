@@ -40,6 +40,26 @@ against the plan. A mismatch produces a resource-level error naming `parameters`
 This avoids including either parameter values or their configuration expression
 in the diagnostic. See [Terraform value semantics](terraform-value-semantics.md).
 
+## Failure diagnostics
+
+Keep server text, parameter names and values, and raw client errors out of
+operation logs and remote failure diagnostics. A key can itself contain sensitive
+text. Use resource-level errors for invalid returned parameters so the
+configuration expression stays out of the diagnostic.
+
+For a 422 `ValidationFailed` on PUT, use fixed explanations for recognized
+`details.errors` names and paths. The [installation study](../research/app-framework/configuration.md#installation-parameter-replacement)
+records the object type and missing required parameter shapes. The
+[Secret study](../research/app-framework/secret-installation-parameters.md#replacement-deletion-and-placeholders)
+records additional rejections. The member-level `type` and `unexpected`
+shapes come from the [test server](../../internal/contentful-management-go/testing/app_installation.go).
+For unrecognized validation details, direct the practitioner to the App
+Definition without inferring a specific cause.
+
+Capture HTTP status before decoding for diagnostics only. An unreadable
+404 does not establish absence. After an uncertain mutation, check the
+installation before retrying.
+
 ## Writes and ownership
 
 A PUT with a planned map sends every key, including values retained by

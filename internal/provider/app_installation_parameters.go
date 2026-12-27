@@ -92,7 +92,8 @@ func encodeInstallationParameters(valuePath path.Path, value types.Map) ([]byte,
 }
 
 // Responses and legacy state use the same JSON representation.
-func decodeInstallationParameters(valuePath path.Path, raw []byte) (types.Map, diag.Diagnostics) {
+// Keep response errors off the parameters attribute so Terraform does not print its expression.
+func decodeInstallationParameters(raw []byte) (types.Map, diag.Diagnostics) {
 	elementType := jsontypes.NormalizedType{}
 
 	null := types.MapNull(elementType)
@@ -106,7 +107,7 @@ func decodeInstallationParameters(valuePath path.Path, raw []byte) (types.Map, d
 
 	err := json.Unmarshal(raw, &members)
 	if err != nil {
-		diags.AddAttributeError(valuePath, "Invalid installation parameters", "Expected null or a JSON object keyed by parameter ID.")
+		diags.AddError("Invalid installation parameters", "Expected null or a JSON object keyed by parameter ID.")
 
 		return null, diags
 	}
@@ -118,14 +119,14 @@ func decodeInstallationParameters(valuePath path.Path, raw []byte) (types.Map, d
 	elements := make(map[string]attr.Value, len(members))
 	for parameterID, member := range members {
 		if !norm.NFC.IsNormalString(parameterID) {
-			diags.AddAttributeError(valuePath, "Unrepresentable installation parameter ID", "Terraform would change a parameter ID during Unicode normalization. The Terraform parameters map requires NFC-normalized keys.")
+			diags.AddError("Unrepresentable installation parameter ID", "Terraform would change a parameter ID during Unicode normalization. The Terraform parameters map requires NFC-normalized keys.")
 
 			return null, diags
 		}
 
 		normalized, err := parseNormalizedJSONValue(member)
 		if err != nil {
-			diags.AddAttributeError(valuePath.AtMapKey(parameterID), "Invalid installation parameter", "The parameter value could not be normalized as JSON.")
+			diags.AddError("Invalid installation parameter", "The parameter value could not be normalized as JSON.")
 
 			return null, diags
 		}

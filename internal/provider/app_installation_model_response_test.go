@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -89,7 +90,8 @@ func TestAppInstallationParameterResponseDiagnostics(t *testing.T) {
 			}
 
 			require.Len(t, diags.Errors(), 1)
-			assert.Equal(t, []string{"parameters"}, attributeDiagnosticPaths(t, diags))
+			_, hasPath := diags[0].(diag.DiagnosticWithPath)
+			assert.False(t, hasPath, "an attribute path can expose the parameters expression")
 			assert.Equal(t, test.summary, diags[0].Summary())
 			assert.NotContains(t, diags[0].Detail(), secret)
 		})
