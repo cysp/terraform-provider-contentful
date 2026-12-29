@@ -91,7 +91,7 @@ func TestAccLocalesDataSourceSelectionGuard(t *testing.T) {
 			t.Parallel()
 
 			body, err := json.Marshal(&cm.LocaleCollection{
-				Sys:  cm.LocaleCollectionSys{Type: cm.LocaleCollectionSysTypeArray},
+				Sys:  cm.CollectionSys{Type: cm.CollectionSysTypeArray},
 				Skip: cm.NewOptInt(0), Limit: cm.NewOptInt(100), Total: cm.NewOptInt(len(test.items)), Items: test.items,
 			})
 			require.NoError(t, err)

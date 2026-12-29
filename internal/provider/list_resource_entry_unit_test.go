@@ -59,7 +59,7 @@ func TestEntryListResourceListSendsFiltersAndOwnsPagination(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(w).Encode(cm.EntryCollection{
-			Sys:   cm.EntryCollectionSys{Type: cm.EntryCollectionSysTypeArray},
+			Sys:   cm.CollectionSys{Type: cm.CollectionSysTypeArray},
 			Total: cm.NewOptInt(1),
 			Skip:  cm.NewOptInt(0),
 			Limit: cm.NewOptInt(100),

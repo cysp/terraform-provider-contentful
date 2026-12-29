@@ -120,7 +120,7 @@ func (ts *Handler) GetAppActions(_ context.Context, params cm.GetAppActionsParam
 	end := min(start+limit, int64(len(items)))
 
 	return snapshotResponse(&cm.AppActionCollection{
-		Sys:   cm.AppActionCollectionSys{Type: cm.AppActionCollectionSysTypeArray},
+		Sys:   cm.CollectionSys{Type: cm.CollectionSysTypeArray},
 		Total: cm.NewOptInt(len(items)), Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Items: items[start:end],
 	}), nil
 }

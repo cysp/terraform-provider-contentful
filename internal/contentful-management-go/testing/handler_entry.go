@@ -48,8 +48,8 @@ func (ts *Handler) GetEntries(ctx context.Context, params cm.GetEntriesParams) (
 	end := min(start+limit, int64(len(entries)))
 
 	collection := cm.EntryCollection{
-		Sys: cm.EntryCollectionSys{
-			Type: cm.EntryCollectionSysTypeArray,
+		Sys: cm.CollectionSys{
+			Type: cm.CollectionSysTypeArray,
 		},
 		Total: cm.NewOptInt(len(entries)),
 		Skip:  cm.NewOptInt(int(skip)),

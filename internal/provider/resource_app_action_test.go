@@ -175,7 +175,7 @@ func TestAccAppActionDataSources(t *testing.T) {
 		requestMutex.Unlock()
 
 		page := cm.AppActionCollection{
-			Sys:   cm.AppActionCollectionSys{Type: cm.AppActionCollectionSysTypeArray},
+			Sys:   cm.CollectionSys{Type: cm.CollectionSysTypeArray},
 			Total: cm.NewOptInt(2), Skip: cm.NewOptInt(0), Limit: cm.NewOptInt(1), Items: []cm.AppAction{functionResponse},
 		}
 		if skip == "1" {

@@ -35,7 +35,7 @@ func (ts *Handler) GetRoles(_ context.Context, params cm.GetRolesParams) (cm.Get
 		items = append(items, *value)
 	}
 
-	return snapshotResponse(&cm.RoleCollection{Sys: cm.RoleCollectionSys{Type: cm.RoleCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
+	return snapshotResponse(&cm.RoleCollection{Sys: cm.CollectionSys{Type: cm.CollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
 //nolint:ireturn

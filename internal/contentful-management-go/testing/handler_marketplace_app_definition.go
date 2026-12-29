@@ -12,8 +12,8 @@ func (ts *Handler) GetMarketplaceAppDefinitions(_ context.Context, params cm.Get
 	defer ts.mu.Unlock()
 
 	response := cm.GetMarketplaceAppDefinitionsOK{
-		Sys: cm.GetMarketplaceAppDefinitionsOKSys{
-			Type: cm.GetMarketplaceAppDefinitionsOKSysTypeArray,
+		Sys: cm.CollectionSys{
+			Type: cm.CollectionSysTypeArray,
 		},
 		Total: 0,
 		Items: []cm.AppDefinition{},
