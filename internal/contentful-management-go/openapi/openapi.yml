@@ -246,7 +246,7 @@ paths:
             items:
               type: string
       responses:
-        200:
+        "200":
           description: A list of app definitions
           content:
             application/json:
@@ -287,7 +287,7 @@ paths:
             schema:
               $ref: "./schemas/app-definition/data.yml#/AppDefinitionData"
       responses:
-        2XX:
+        "2XX":
           description: An app definition
           content:
             application/json:
@@ -303,7 +303,7 @@ paths:
       operationId: getAppDefinition
       summary: Get one app definition
       responses:
-        200:
+        "200":
           description: An app definition
           content:
             application/json:
@@ -321,7 +321,7 @@ paths:
             schema:
               $ref: "./schemas/app-definition/data.yml#/AppDefinitionData"
       responses:
-        2XX:
+        "2XX":
           description: An app definition
           content:
             application/json:
@@ -333,7 +333,7 @@ paths:
       operationId: deleteAppDefinition
       summary: Delete an app definition
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -348,7 +348,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: A list of app keys
           content:
             application/json:
@@ -366,7 +366,7 @@ paths:
             schema:
               $ref: "./schemas/app-key/request-data.yml#/AppKeyRequestData"
       responses:
-        201:
+        "201":
           description: An app key
           content:
             application/json:
@@ -383,7 +383,7 @@ paths:
       operationId: getAppKey
       summary: Get one app key
       responses:
-        200:
+        "200":
           description: An app key
           content:
             application/json:
@@ -395,7 +395,7 @@ paths:
       operationId: deleteAppKey
       summary: Delete an app key
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -407,7 +407,7 @@ paths:
       operationId: getResourceProvider
       summary: Get one resource provider definition
       responses:
-        200:
+        "200":
           description: A resource provider definition
           content:
             application/json:
@@ -425,7 +425,7 @@ paths:
             schema:
               $ref: "./schemas/resource-provider/request.yml#/ResourceProviderRequest"
       responses:
-        2XX:
+        "2XX":
           description: A resource provider definition
           content:
             application/json:
@@ -437,7 +437,7 @@ paths:
       operationId: deleteResourceProvider
       summary: Delete a resource provider definition
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -450,7 +450,7 @@ paths:
       operationId: getResourceType
       summary: Get one resource type definition
       responses:
-        200:
+        "200":
           description: A resource type definition
           content:
             application/json:
@@ -468,7 +468,7 @@ paths:
             schema:
               $ref: "./schemas/resource-type/data.yml#/ResourceTypeData"
       responses:
-        2XX:
+        "2XX":
           description: A resource type definition
           content:
             application/json:
@@ -480,7 +480,7 @@ paths:
       operationId: deleteResourceType
       summary: Delete a resource type definition
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -495,7 +495,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: App Action collection
           content:
             application/json:
@@ -513,7 +513,7 @@ paths:
             schema:
               $ref: "./schemas/app-action/create-data.yml#/AppActionCreateData"
       responses:
-        201:
+        "201":
           description: App Action response
           content:
             application/json:
@@ -530,7 +530,7 @@ paths:
       operationId: getAppAction
       summary: Get an App Action
       responses:
-        200:
+        "200":
           description: App Action response
           content:
             application/json:
@@ -548,7 +548,7 @@ paths:
             schema:
               $ref: "./schemas/app-action/data.yml#/AppActionData"
       responses:
-        200:
+        "200":
           description: App Action response
           content:
             application/json:
@@ -560,7 +560,7 @@ paths:
       operationId: deleteAppAction
       summary: Delete an App Action
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -572,7 +572,7 @@ paths:
       operationId: getAppEventSubscription
       summary: Get one app event subscription
       responses:
-        200:
+        "200":
           description: An app event subscription
           content:
             application/json:
@@ -590,13 +590,13 @@ paths:
             schema:
               $ref: "./schemas/app-event-subscription/data.yml#/AppEventSubscriptionData"
       responses:
-        200:
+        "200":
           description: An app event subscription
           content:
             application/json:
               schema:
                 $ref: "./schemas/app-event-subscription/app-event-subscription.yml#/AppEventSubscription"
-        201:
+        "201":
           description: An app event subscription
           content:
             application/json:
@@ -608,7 +608,7 @@ paths:
       operationId: deleteAppEventSubscription
       summary: Delete an app event subscription
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -620,7 +620,7 @@ paths:
       operationId: getAppSigningSecret
       summary: Get one app signing secret
       responses:
-        200:
+        "200":
           description: An app signing secret
           content:
             application/json:
@@ -638,7 +638,7 @@ paths:
             schema:
               $ref: "./schemas/app-signing-secret/request-data.yml#/AppSigningSecretRequestData"
       responses:
-        2XX:
+        "2XX":
           description: An app signing secret
           content:
             application/json:
@@ -650,7 +650,7 @@ paths:
       operationId: deleteAppSigningSecret
       summary: Delete an app signing secret
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -662,7 +662,7 @@ paths:
       operationId: getTaxonomyConceptScheme
       summary: Get a taxonomy concept scheme
       responses:
-        200:
+        "200":
           description: A taxonomy concept scheme
           content:
             application/json:
@@ -680,7 +680,7 @@ paths:
             schema:
               $ref: "./schemas/taxonomy-concept-scheme/request.yml#/TaxonomyConceptSchemeRequest"
       responses:
-        201:
+        "201":
           description: A taxonomy concept scheme
           content:
             application/json:
@@ -700,7 +700,7 @@ paths:
             schema:
               $ref: "./schemas/taxonomy/patch.yml#/TaxonomyPatch"
       responses:
-        200:
+        "200":
           description: A taxonomy concept scheme
           content:
             application/json:
@@ -714,7 +714,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/x-contentful-version-required"
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -726,7 +726,7 @@ paths:
       operationId: getTaxonomyConcept
       summary: Get a taxonomy concept
       responses:
-        200:
+        "200":
           description: A taxonomy concept
           content:
             application/json:
@@ -744,7 +744,7 @@ paths:
             schema:
               $ref: "./schemas/taxonomy-concept/request.yml#/TaxonomyConceptRequest"
       responses:
-        201:
+        "201":
           description: A taxonomy concept
           content:
             application/json:
@@ -764,7 +764,7 @@ paths:
             schema:
               $ref: "./schemas/taxonomy/patch.yml#/TaxonomyPatch"
       responses:
-        200:
+        "200":
           description: A taxonomy concept
           content:
             application/json:
@@ -778,7 +778,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/x-contentful-version-required"
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -792,7 +792,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: A list of teams
           content:
             application/json:
@@ -810,7 +810,7 @@ paths:
             schema:
               $ref: "./schemas/team/data.yml#/TeamData"
       responses:
-        2XX:
+        "2XX":
           description: A team
           content:
             application/json:
@@ -826,7 +826,7 @@ paths:
       operationId: getTeam
       summary: Get a single team
       responses:
-        200:
+        "200":
           description: A team
           content:
             application/json:
@@ -848,7 +848,7 @@ paths:
             schema:
               $ref: "./schemas/team/data.yml#/TeamData"
       responses:
-        2XX:
+        "2XX":
           description: A team
           content:
             application/json:
@@ -860,7 +860,7 @@ paths:
       operationId: deleteTeam
       summary: Delete a team
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -873,7 +873,7 @@ paths:
         - $ref: "#/components/parameters/limit"
         - $ref: "#/components/parameters/x-contentful-organization-optional"
       responses:
-        200:
+        "200":
           description: Space collection
           content:
             application/json:
@@ -888,7 +888,7 @@ paths:
       operationId: getSpace
       summary: Read Space
       responses:
-        200:
+        "200":
           description: Space
           content:
             application/json:
@@ -906,7 +906,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: Environment collection
           content:
             application/json:
@@ -924,7 +924,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: Environment Alias collection
           content:
             application/json:
@@ -943,7 +943,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: Locale collection
           content:
             application/json:
@@ -961,7 +961,7 @@ paths:
             schema:
               $ref: "./schemas/locale/data.yml#/LocaleData"
       responses:
-        2XX:
+        "2XX":
           description: A locale
           content:
             application/json:
@@ -978,7 +978,7 @@ paths:
       operationId: getLocale
       summary: Read Locale
       responses:
-        200:
+        "200":
           description: Locale
           content:
             application/json:
@@ -998,7 +998,7 @@ paths:
             schema:
               $ref: "./schemas/locale/data.yml#/LocaleData"
       responses:
-        2XX:
+        "2XX":
           description: A locale
           content:
             application/json:
@@ -1010,7 +1010,7 @@ paths:
       operationId: deleteLocale
       summary: Delete a locale
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1034,7 +1034,7 @@ paths:
             schema:
               $ref: "./schemas/team-space-membership/data.yml#/TeamSpaceMembershipData"
       responses:
-        2XX:
+        "2XX":
           description: A team space membership
           content:
             application/json:
@@ -1050,7 +1050,7 @@ paths:
       operationId: getTeamSpaceMembership
       summary: Get a single team space membership
       responses:
-        200:
+        "200":
           description: A team space membership
           content:
             application/json:
@@ -1068,7 +1068,7 @@ paths:
             schema:
               $ref: "./schemas/team-space-membership/data.yml#/TeamSpaceMembershipData"
       responses:
-        2XX:
+        "2XX":
           description: A team space membership
           content:
             application/json:
@@ -1080,7 +1080,7 @@ paths:
       operationId: deleteTeamSpaceMembership
       summary: Delete a team space membership
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1097,7 +1097,7 @@ paths:
             schema:
               $ref: "./schemas/api-key/request-data.yml#/ApiKeyRequestData"
       responses:
-        2XX:
+        "2XX":
           description: A Delivery API key
           content:
             application/json:
@@ -1113,7 +1113,7 @@ paths:
       operationId: getDeliveryAPIKey
       summary: Get a single Delivery API key
       responses:
-        200:
+        "200":
           description: A Delivery API key
           content:
             application/json:
@@ -1135,7 +1135,7 @@ paths:
             schema:
               $ref: "./schemas/api-key/request-data.yml#/ApiKeyRequestData"
       responses:
-        2XX:
+        "2XX":
           description: A Delivery API key
           content:
             application/json:
@@ -1147,7 +1147,7 @@ paths:
       operationId: deleteDeliveryAPIKey
       summary: Delete a single Delivery API key
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1158,7 +1158,7 @@ paths:
       operationId: getSpaceEnablements
       summary: Get enablements for a space
       responses:
-        200:
+        "200":
           description: Enablements for a space
           content:
             application/json:
@@ -1179,7 +1179,7 @@ paths:
             schema:
               $ref: "./schemas/space-enablement/data.yml#/SpaceEnablementData"
       responses:
-        2XX:
+        "2XX":
           description: Enablements for a space
           content:
             application/json:
@@ -1195,7 +1195,7 @@ paths:
       operationId: getEnvironmentAlias
       summary: Get a single environment alias
       responses:
-        200:
+        "200":
           description: An environment alias
           content:
             application/json:
@@ -1215,7 +1215,7 @@ paths:
             schema:
               $ref: "./schemas/environment-alias/data.yml#/EnvironmentAliasData"
       responses:
-        2XX:
+        "2XX":
           description: An environment alias
           content:
             application/json:
@@ -1227,7 +1227,7 @@ paths:
       operationId: deleteEnvironmentAlias
       summary: Delete an environment alias
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1239,7 +1239,7 @@ paths:
       operationId: getEnvironment
       summary: Get a single environment
       responses:
-        200:
+        "200":
           description: An environment
           content:
             application/json:
@@ -1260,7 +1260,7 @@ paths:
             schema:
               $ref: "./schemas/environment/data.yml#/EnvironmentData"
       responses:
-        2XX:
+        "2XX":
           description: An environment
           content:
             application/json:
@@ -1272,7 +1272,7 @@ paths:
       operationId: deleteEnvironment
       summary: Delete an environment
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1284,7 +1284,7 @@ paths:
       operationId: getLivePreviewVariables
       summary: Get live preview variables
       responses:
-        200:
+        "200":
           description: Live preview variables
           content:
             application/json:
@@ -1308,7 +1308,7 @@ paths:
             schema:
               $ref: "./schemas/live-preview-variables/data.yml#/LivePreviewVariablesData"
       responses:
-        200:
+        "200":
           description: Live preview variables
           content:
             application/json:
@@ -1324,7 +1324,7 @@ paths:
       operationId: deleteLivePreviewVariables
       summary: Delete live preview variables
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           description: A live preview variables error
@@ -1341,7 +1341,7 @@ paths:
       operationId: getAppInstallation
       summary: Get one app installation
       responses:
-        200:
+        "200":
           description: An app installation
           content:
             application/json:
@@ -1367,7 +1367,7 @@ paths:
             schema:
               $ref: "./schemas/app-installation/data.yml#/AppInstallationData"
       responses:
-        2XX:
+        "2XX":
           description: An app installation
           content:
             application/json:
@@ -1379,7 +1379,7 @@ paths:
       operationId: deleteAppInstallation
       summary: Uninstall an app
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1394,13 +1394,13 @@ paths:
       security:
         - appJWT: []
       responses:
-        200:
+        "200":
           description: App access token
           content:
             application/json:
               schema:
                 $ref: "./schemas/app-access-token/app-access-token.yml#/AppAccessToken"
-        201:
+        "201":
           description: App access token created
           content:
             application/json:
@@ -1422,7 +1422,7 @@ paths:
         - $ref: "#/components/parameters/limit"
         - $ref: "#/components/parameters/order"
       responses:
-        200:
+        "200":
           description: A list of content types
           content:
             application/json:
@@ -1439,7 +1439,7 @@ paths:
       operationId: getContentType
       summary: Get a content type
       responses:
-        200:
+        "200":
           description: A content type
           content:
             application/json:
@@ -1462,7 +1462,7 @@ paths:
             schema:
               $ref: "./schemas/content-type/request-data.yml#/ContentTypeRequestData"
       responses:
-        2XX:
+        "2XX":
           description: A content type
           content:
             application/json:
@@ -1474,7 +1474,7 @@ paths:
       operationId: deleteContentType
       summary: Delete a content type
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1487,7 +1487,7 @@ paths:
       operationId: getEditorInterface
       summary: Get the editor interface for a content type
       responses:
-        200:
+        "200":
           description: An editor interface
           content:
             application/json:
@@ -1510,7 +1510,7 @@ paths:
             schema:
               $ref: "./schemas/editor-interface/data.yml#/EditorInterfaceData"
       responses:
-        2XX:
+        "2XX":
           description: An editor interface
           content:
             application/json:
@@ -1532,7 +1532,7 @@ paths:
         - $ref: "#/components/parameters/content_type_id"
         - $ref: "#/components/parameters/x-contentful-version-required"
       responses:
-        2XX:
+        "2XX":
           description: A content type
           content:
             application/json:
@@ -1544,13 +1544,13 @@ paths:
       operationId: deactivateContentType
       summary: Deactivate a content type
       responses:
-        200:
+        "200":
           description: A content type
           content:
             application/json:
               schema:
                 $ref: "./schemas/content-type/content-type.yml#/ContentType"
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1574,7 +1574,7 @@ paths:
           schema:
             type: string
       responses:
-        200:
+        "200":
           description: A collection of entries
           content:
             application/json:
@@ -1596,7 +1596,7 @@ paths:
             schema:
               $ref: "./schemas/entry/request.yml#/EntryRequest"
       responses:
-        2XX:
+        "2XX":
           description: An entry
           content:
             application/json:
@@ -1613,7 +1613,7 @@ paths:
       operationId: getEntry
       summary: Get a single entry
       responses:
-        200:
+        "200":
           description: An entry
           content:
             application/json:
@@ -1637,7 +1637,7 @@ paths:
             schema:
               $ref: "./schemas/entry/request.yml#/EntryRequest"
       responses:
-        2XX:
+        "2XX":
           description: An entry
           content:
             application/json:
@@ -1649,7 +1649,7 @@ paths:
       operationId: deleteEntry
       summary: Delete an entry
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1667,7 +1667,7 @@ paths:
         - $ref: "#/components/parameters/entry_id"
         - $ref: "#/components/parameters/x-contentful-version-required"
       responses:
-        2XX:
+        "2XX":
           description: An entry
           content:
             application/json:
@@ -1679,13 +1679,13 @@ paths:
       operationId: unpublishEntry
       summary: Unpublish an entry
       responses:
-        200:
+        "200":
           description: An entry
           content:
             application/json:
               schema:
                 $ref: "./schemas/entry/entry.yml#/Entry"
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1698,7 +1698,7 @@ paths:
       operationId: getExtension
       summary: Get a single extension
       responses:
-        200:
+        "200":
           description: An extension
           content:
             application/json:
@@ -1721,7 +1721,7 @@ paths:
             schema:
               $ref: "./schemas/extension/data.yml#/ExtensionData"
       responses:
-        2XX:
+        "2XX":
           description: An extension
           content:
             application/json:
@@ -1733,7 +1733,7 @@ paths:
       operationId: deleteExtension
       summary: Delete an extension
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1746,7 +1746,7 @@ paths:
       operationId: getTag
       summary: Get a single tag
       responses:
-        200:
+        "200":
           description: A tag
           content:
             application/json:
@@ -1770,7 +1770,7 @@ paths:
             schema:
               $ref: "./schemas/tag/request.yml#/TagRequest"
       responses:
-        2XX:
+        "2XX":
           description: A tag
           content:
             application/json:
@@ -1787,7 +1787,7 @@ paths:
         - $ref: "#/components/parameters/tag_id"
         - $ref: "#/components/parameters/x-contentful-version-optional"
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1799,7 +1799,7 @@ paths:
       operationId: getPreviewAPIKey
       summary: Get a single Preview API key
       responses:
-        200:
+        "200":
           description: A Preview API key
           content:
             application/json:
@@ -1817,7 +1817,7 @@ paths:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
-        200:
+        "200":
           description: Role collection
           content:
             application/json:
@@ -1835,7 +1835,7 @@ paths:
             schema:
               $ref: "./schemas/role/data.yml#/RoleData"
       responses:
-        2XX:
+        "2XX":
           description: A role
           content:
             application/json:
@@ -1851,7 +1851,7 @@ paths:
       operationId: getRole
       summary: Get a role
       responses:
-        200:
+        "200":
           description: A role
           content:
             application/json:
@@ -1873,7 +1873,7 @@ paths:
             schema:
               $ref: "./schemas/role/data.yml#/RoleData"
       responses:
-        2XX:
+        "2XX":
           description: A role
           content:
             application/json:
@@ -1885,7 +1885,7 @@ paths:
       operationId: deleteRole
       summary: Delete a role
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1896,7 +1896,7 @@ paths:
       operationId: getWebhookSigningSecret
       summary: Get one webhook signing secret
       responses:
-        200:
+        "200":
           description: A webhook signing secret
           content:
             application/json:
@@ -1914,13 +1914,13 @@ paths:
             schema:
               $ref: "./schemas/webhook-signing-secret/request-data.yml#/WebhookSigningSecretRequestData"
       responses:
-        200:
+        "200":
           description: A webhook signing secret
           content:
             application/json:
               schema:
                 $ref: "./schemas/webhook-signing-secret/webhook-signing-secret.yml#/WebhookSigningSecret"
-        201:
+        "201":
           description: A webhook signing secret
           content:
             application/json:
@@ -1932,7 +1932,7 @@ paths:
       operationId: deleteWebhookSigningSecret
       summary: Delete a webhook signing secret
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -1949,7 +1949,7 @@ paths:
             schema:
               $ref: "./schemas/webhook-definition/data.yml#/WebhookDefinitionCreateData"
       responses:
-        2XX:
+        "2XX":
           description: A webhook definition
           content:
             application/json:
@@ -1965,7 +1965,7 @@ paths:
       operationId: getWebhookDefinition
       summary: Get a webhook definition
       responses:
-        200:
+        "200":
           description: A webhook definition
           content:
             application/json:
@@ -1988,7 +1988,7 @@ paths:
             schema:
               $ref: "./schemas/webhook-definition/data.yml#/WebhookDefinitionData"
       responses:
-        2XX:
+        "2XX":
           description: A webhook definition
           content:
             application/json:
@@ -2000,7 +2000,7 @@ paths:
       operationId: deleteWebhookDefinition
       summary: Delete a webhook definition
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -2017,7 +2017,7 @@ paths:
             schema:
               $ref: "./schemas/preview-environment/data.yml#/PreviewEnvironmentData"
       responses:
-        201:
+        "201":
           description: A content preview platform
           content:
             application/json:
@@ -2033,7 +2033,7 @@ paths:
       operationId: getPreviewEnvironment
       summary: Get a content preview platform
       responses:
-        200:
+        "200":
           description: A content preview platform
           content:
             application/json:
@@ -2055,7 +2055,7 @@ paths:
             schema:
               $ref: "./schemas/preview-environment/data.yml#/PreviewEnvironmentData"
       responses:
-        200:
+        "200":
           description: A content preview platform
           content:
             application/json:
@@ -2067,7 +2067,7 @@ paths:
       operationId: deletePreviewEnvironment
       summary: Delete a content preview platform
       responses:
-        204:
+        "204":
           $ref: "#/components/responses/no-content"
         default:
           $ref: "#/components/responses/error"
@@ -2076,7 +2076,7 @@ paths:
       operationId: getAuthenticatedUser
       summary: Get the authenticated user
       responses:
-        200:
+        "200":
           description: The authenticated user
           content:
             application/json:
@@ -2095,7 +2095,7 @@ paths:
             schema:
               $ref: "./schemas/personal-access-token/request-data.yml#/PersonalAccessTokenRequestData"
       responses:
-        2XX:
+        "2XX":
           description: A personal access token
           content:
             application/json:
@@ -2110,7 +2110,7 @@ paths:
       operationId: getPersonalAccessToken
       summary: Get a single personal access token
       responses:
-        200:
+        "200":
           description: Personal Access Token
           content:
             application/json:
@@ -2125,7 +2125,7 @@ paths:
       operationId: revokePersonalAccessToken
       summary: Revoke a personal access token
       responses:
-        2XX:
+        "2XX":
           description: A personal access token
           content:
             application/json:
