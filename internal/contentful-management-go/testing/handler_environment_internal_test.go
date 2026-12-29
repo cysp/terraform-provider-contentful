@@ -8,22 +8,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDeleteEnvironmentDiscardsContentTypePublicationHistory(t *testing.T) {
+func TestDeleteEnvironmentDiscardsContentTypeActivationHistory(t *testing.T) {
 	t.Parallel()
 
 	handler := NewHandler()
 	handler.RegisterSpaceEnvironment("space", "blue", "ready")
 
 	for _, scope := range [][2]string{{"space", "blue"}, {"space", "green"}, {"other", "blue"}} {
-		handler.contentTypePublications.Set(scope[0], scope[1], "article", &contentTypePublicationSnapshot{"title": false})
+		handler.contentTypeActivations.Set(scope[0], scope[1], "article", &contentTypeActivationSnapshot{"title": false})
 	}
 
 	deleted, err := handler.DeleteEnvironment(t.Context(), cm.DeleteEnvironmentParams{SpaceID: "space", EnvironmentID: "blue"})
 	require.NoError(t, err)
 	require.IsType(t, &cm.NoContent{}, deleted)
-	require.Nil(t, handler.contentTypePublications.Get("space", "blue", "article"))
-	require.NotNil(t, handler.contentTypePublications.Get("space", "green", "article"))
-	require.NotNil(t, handler.contentTypePublications.Get("other", "blue", "article"))
+	require.Nil(t, handler.contentTypeActivations.Get("space", "blue", "article"))
+	require.NotNil(t, handler.contentTypeActivations.Get("space", "green", "article"))
+	require.NotNil(t, handler.contentTypeActivations.Get("other", "blue", "article"))
 }
 
 func TestDeleteEnvironmentDiscardsOnlyItsIssuedTokens(t *testing.T) {

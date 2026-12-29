@@ -121,7 +121,7 @@ func (ts *Handler) DeleteEnvironment(_ context.Context, params cm.DeleteEnvironm
 		return token.installation.SpaceID == params.SpaceID && token.installation.EnvironmentID == params.EnvironmentID
 	})
 	ts.contentTypes.DeleteEnvironment(params.SpaceID, params.EnvironmentID)
-	ts.contentTypePublications.DeleteEnvironment(params.SpaceID, params.EnvironmentID)
+	ts.contentTypeActivations.DeleteEnvironment(params.SpaceID, params.EnvironmentID)
 	ts.editorInterfaces.DeleteEnvironment(params.SpaceID, params.EnvironmentID)
 	ts.entries.DeleteEnvironment(params.SpaceID, params.EnvironmentID)
 	ts.extensions.DeleteEnvironment(params.SpaceID, params.EnvironmentID)

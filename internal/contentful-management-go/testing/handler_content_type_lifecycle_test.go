@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestActivateContentTypeUsesContentfulPublicationVersioning(t *testing.T) {
+func TestActivateContentTypeRecordsPublishedVersion(t *testing.T) {
 	t.Parallel()
 
 	handler := newContentTypeTestHandler()
@@ -38,9 +38,9 @@ func TestDeactivateAndDeleteContentTypeUsesContentfulLifecycle(t *testing.T) {
 	created := createContentType(t, handler, &request)
 	activated := activateContentType(t, handler, created.Sys.Version)
 
-	deletePublishedResponse, err := handler.DeleteContentType(t.Context(), contentTypeDeleteParams())
+	deleteActiveResponse, err := handler.DeleteContentType(t.Context(), contentTypeDeleteParams())
 	require.NoError(t, err)
-	requireContentfulError(t, deletePublishedResponse, http.StatusBadRequest, "BadRequest", "Cannot delete published")
+	requireContentfulError(t, deleteActiveResponse, http.StatusBadRequest, "BadRequest", "Cannot delete published")
 
 	deactivateResponse, err := handler.DeactivateContentType(t.Context(), contentTypeDeactivateParams())
 	require.NoError(t, err)
@@ -66,7 +66,7 @@ func TestDeactivateAndDeleteContentTypeUsesContentfulLifecycle(t *testing.T) {
 	requireContentfulError(t, editorResponse, http.StatusNotFound, cm.ErrorSysIDNotFound, "EditorInterface not found")
 }
 
-func TestPutContentTypeRejectsRemovingPublishedNonOmittedField(t *testing.T) {
+func TestPutContentTypeRejectsRemovingNonOmittedActiveField(t *testing.T) {
 	t.Parallel()
 
 	handler := newContentTypeTestHandler()
@@ -142,7 +142,7 @@ func TestPutContentTypeAllowsRemovingFieldOmittedInPublishedVersion(t *testing.T
 	assert.Equal(t, "title", updated.Fields[0].ID)
 }
 
-func TestPutContentTypeAllowsRemovingNeverPublishedDraftField(t *testing.T) {
+func TestPutContentTypeAllowsRemovingDraftOnlyField(t *testing.T) {
 	t.Parallel()
 
 	handler := newContentTypeTestHandler()

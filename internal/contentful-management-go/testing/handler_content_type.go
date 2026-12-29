@@ -10,9 +10,9 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 )
 
-// contentTypePublicationSnapshot records the published field set and whether
-// each field was omitted in that publication.
-type contentTypePublicationSnapshot map[string]bool
+// contentTypeActivationSnapshot records the field set at activation and whether
+// each field was omitted at that time.
+type contentTypeActivationSnapshot map[string]bool
 
 //nolint:ireturn
 func (ts *Handler) GetContentTypes(ctx context.Context, params cm.GetContentTypesParams) (cm.GetContentTypesRes, error) {
@@ -110,12 +110,12 @@ func (ts *Handler) PutContentType(ctx context.Context, req *cm.ContentTypeReques
 	}
 
 	if contentType.Sys.PublishedVersion.IsSet() {
-		publicationSnapshot := ts.contentTypePublications.Get(
+		activationSnapshot := ts.contentTypeActivations.Get(
 			params.SpaceID,
 			environmentID,
 			params.ContentTypeID,
 		)
-		if removesNonOmittedPublishedField(publicationSnapshot, req.Fields) {
+		if removesNonOmittedActiveField(activationSnapshot, req.Fields) {
 			return snapshotResponse(NewContentfulManagementErrorStatusCodeBadRequest(
 				new("You need to omit a field before deleting it"),
 				nil,
@@ -148,7 +148,7 @@ func (ts *Handler) DeleteContentType(ctx context.Context, params cm.DeleteConten
 	}
 
 	ts.contentTypes.Delete(params.SpaceID, environmentID, params.ContentTypeID)
-	ts.contentTypePublications.Delete(params.SpaceID, environmentID, params.ContentTypeID)
+	ts.contentTypeActivations.Delete(params.SpaceID, environmentID, params.ContentTypeID)
 	ts.editorInterfaces.Delete(params.SpaceID, environmentID, params.ContentTypeID)
 
 	return snapshotResponse(&cm.NoContent{}), nil
@@ -170,27 +170,27 @@ func (ts *Handler) ActivateContentType(ctx context.Context, params cm.ActivateCo
 		return snapshotResponse(NewContentfulManagementErrorStatusCodeVersionMismatch(nil, nil)), nil
 	}
 
-	publishContentType(contentType, time.Now().UTC())
+	activateContentType(contentType, time.Now().UTC())
 
 	editorInterface := ts.editorInterfaces.Get(params.SpaceID, environmentID, params.ContentTypeID)
 	if editorInterface == nil {
 		newEditorInterface := NewDefaultEditorInterface(params.SpaceID, environmentID, params.ContentTypeID, contentType.Fields)
 		ts.editorInterfaces.Set(params.SpaceID, environmentID, params.ContentTypeID, &newEditorInterface)
 	} else {
-		previousPublicationSnapshot := ts.contentTypePublications.Get(
+		previousActivationSnapshot := ts.contentTypeActivations.Get(
 			params.SpaceID,
 			environmentID,
 			params.ContentTypeID,
 		)
 
-		SyncEditorInterfaceWithContentType(editorInterface, previousPublicationSnapshot, contentType.Fields)
+		SyncEditorInterfaceWithContentType(editorInterface, previousActivationSnapshot, contentType.Fields)
 	}
 
-	ts.contentTypePublications.Set(
+	ts.contentTypeActivations.Set(
 		params.SpaceID,
 		environmentID,
 		params.ContentTypeID,
-		newContentTypePublicationSnapshot(contentType.Fields),
+		newContentTypeActivationSnapshot(contentType.Fields),
 	)
 
 	return snapshotResponse(&cm.ContentTypeStatusCode{
@@ -199,8 +199,8 @@ func (ts *Handler) ActivateContentType(ctx context.Context, params cm.ActivateCo
 	}), nil
 }
 
-func newContentTypePublicationSnapshot(fields []cm.ContentTypeFieldsItem) *contentTypePublicationSnapshot {
-	snapshot := make(contentTypePublicationSnapshot, len(fields))
+func newContentTypeActivationSnapshot(fields []cm.ContentTypeFieldsItem) *contentTypeActivationSnapshot {
+	snapshot := make(contentTypeActivationSnapshot, len(fields))
 
 	for _, field := range fields {
 		snapshot[field.ID] = field.Omitted.Or(false)
@@ -209,11 +209,11 @@ func newContentTypePublicationSnapshot(fields []cm.ContentTypeFieldsItem) *conte
 	return &snapshot
 }
 
-func removesNonOmittedPublishedField(
-	publicationSnapshot *contentTypePublicationSnapshot,
+func removesNonOmittedActiveField(
+	activationSnapshot *contentTypeActivationSnapshot,
 	requestedFields []cm.ContentTypeRequestDataFieldsItem,
 ) bool {
-	if publicationSnapshot == nil {
+	if activationSnapshot == nil {
 		return false
 	}
 
@@ -222,7 +222,7 @@ func removesNonOmittedPublishedField(
 		requestedFieldIDs[field.ID] = struct{}{}
 	}
 
-	for fieldID, wasOmitted := range *publicationSnapshot {
+	for fieldID, wasOmitted := range *activationSnapshot {
 		if _, retained := requestedFieldIDs[fieldID]; retained {
 			continue
 		}
