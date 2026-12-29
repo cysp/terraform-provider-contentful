@@ -3,12 +3,12 @@
 page_title: "contentful_content_type Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.
+  Manages a Contentful Content Type. After confirming a draft write, the provider requests activation of that draft. Import and refresh do not activate drafts written outside Terraform.
 ---
 
 # contentful_content_type (Resource)
 
-Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.
+Manages a Contentful Content Type. After confirming a draft write, the provider requests activation of that draft. Import and refresh do not activate drafts written outside Terraform.
 
 ## Example Usage
 
@@ -61,16 +61,16 @@ Imported fields remain readable even when their definitions would fail validatio
 
 ## Remove a field
 
-Remove a field from an activated Content Type in two applies:
+Use two applies to remove a field from an activated Content Type.
 
-1. Set `omitted = true` on the field and apply. Terraform activates the draft with the field omitted from delivery responses.
+1. Set `omitted = true` on the field and apply. Confirm that activation succeeded before continuing. The field is then excluded from delivery and preview responses.
 2. Remove the field from `fields` and apply again.
 
-~> The second apply permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
+~> The second activation permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
 
 ## Destroy
 
-Destroy deactivates the Content Type before deleting it. If deactivation fails for a reason other than an already absent or unpublished Content Type, deletion stops. These requests do not send a version or ETag precondition, so changes made outside Terraform since the last refresh do not prevent deletion.
+Destroy deactivates the Content Type before deleting it. If deactivation fails, deletion continues only when Contentful reports that the Content Type was not found or is inactive. These requests do not send a version or ETag precondition, so changes made outside Terraform since the last refresh do not prevent deletion.
 
 ## Activation recovery
 
@@ -114,12 +114,12 @@ Required:
 
 Optional:
 
-- `allowed_resources` (Attributes List) Allowed resources for Resource Link fields. Each item must configure exactly one of `contentful_entry` or `external`. (see [below for nested schema](#nestedatt--fields--allowed_resources))
+- `allowed_resources` (Attributes List) Allowed resources for `ResourceLink` fields. Each item must configure exactly one of `contentful_entry` or `external`. (see [below for nested schema](#nestedatt--fields--allowed_resources))
 - `default_value` (String) JSON-encoded object mapping locale codes to default field values, for example `jsonencode({ "en-US" = "Untitled" })` for a Symbol field. Contentful applies defaults to omitted values when an Entry is created; changing a default does not rewrite existing Entries. For a non-localized field, use the environment's default locale. Omission configures no default.
 - `disabled` (Boolean) Whether the field is hidden in the entry editor. Editors can still reveal and edit a hidden field; use role permissions to restrict editing. Defaults to `false`. See [Contentful field visibility](https://www.contentful.com/developers/changelog/hidden-entry-editor-fields/).
 - `items` (Attributes) For Array fields, defines the type of items in the array. (see [below for nested schema](#nestedatt--fields--items))
 - `link_type` (String) Type of resource linked by a `Link` field: `Entry` or `Asset`. For an `Array` of links, set `items.link_type` instead.
-- `omitted` (Boolean) Whether the field is omitted from Content Delivery and Preview API responses. Defaults to `false`. Before removing a field from an activated content type, set `omitted = true` and apply, then remove the field in a later apply.
+- `omitted` (Boolean) Whether activation excludes the field from Content Delivery API and Content Preview API responses. Defaults to `false`. To remove a field from an activated Content Type, first apply `omitted = true`. After activation succeeds, remove the field in a later apply.
 - `validations` (List of String) Contentful validation rules for this field, encoded as one JSON object string per rule, for example `validations = [jsonencode({ size = { min = 1 } })]` for a Symbol field. Supported rules depend on the field type. Omission defaults to an empty list of rules.
 
 <a id="nestedatt--fields--allowed_resources"></a>
@@ -136,7 +136,7 @@ Optional:
 Required:
 
 - `content_types` (List of String) List of content type IDs that are allowed to be linked.
-- `source` (String) The source for allowed Contentful entry resources.
+- `source` (String) Contentful Resource Name (CRN) of the source environment for cross-space Entry references.
 
 
 <a id="nestedatt--fields--allowed_resources--external"></a>

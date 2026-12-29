@@ -3,12 +3,12 @@
 page_title: "contentful_resource_provider Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful App Resource Provider, connecting an app to the function that retrieves external resources.
+  Manages a Contentful Resource Provider for an App Definition. Its Function retrieves external resources.
 ---
 
 # contentful_resource_provider (Resource)
 
-Manages a Contentful App Resource Provider, connecting an app to the function that retrieves external resources.
+Manages a Contentful Resource Provider for an App Definition. Its Function retrieves external resources.
 
 ## Example Usage
 

@@ -21,7 +21,7 @@ import (
 
 func ContentTypeResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		Description: "Manages a Contentful Content Type. Creating it or changing its draft through Terraform activates that draft. Import and refresh do not activate drafts written outside Terraform.",
+		Description: "Manages a Contentful Content Type. After confirming a draft write, the provider requests activation of that draft. Import and refresh do not activate drafts written outside Terraform.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Composite Terraform resource identifier in `space_id/environment_id/content_type_id` form.",
@@ -94,7 +94,7 @@ func ContentTypeResourceSchema(ctx context.Context) schema.Schema {
 func (v ContentTypeFieldAllowedResourceItemContentfulEntryValue) SchemaAttributes(ctx context.Context) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"source": schema.StringAttribute{
-			Description: "The source for allowed Contentful entry resources.",
+			Description: "Contentful Resource Name (CRN) of the source environment for cross-space Entry references.",
 			Required:    true,
 		},
 		"content_types": schema.ListAttribute{
@@ -217,7 +217,7 @@ func (v ContentTypeFieldValue) SchemaAttributes(ctx context.Context) map[string]
 			Default:     booldefault.StaticBool(false),
 		},
 		"omitted": schema.BoolAttribute{
-			Description: "Whether the field is omitted from Content Delivery and Preview API responses. Defaults to `false`. Before removing a field from an activated content type, set `omitted = true` and apply, then remove the field in a later apply.",
+			Description: "Whether activation excludes the field from Content Delivery API and Content Preview API responses. Defaults to `false`. To remove a field from an activated Content Type, first apply `omitted = true`. After activation succeeds, remove the field in a later apply.",
 			Optional:    true,
 			Computed:    true,
 			Default:     booldefault.StaticBool(false),
@@ -239,7 +239,7 @@ func (v ContentTypeFieldValue) SchemaAttributes(ctx context.Context) map[string]
 			},
 		},
 		"allowed_resources": schema.ListNestedAttribute{
-			Description: "Allowed resources for Resource Link fields. Each item must configure exactly one of `contentful_entry` or `external`.",
+			Description: "Allowed resources for `ResourceLink` fields. Each item must configure exactly one of `contentful_entry` or `external`.",
 			NestedObject: schema.NestedAttributeObject{
 				Attributes: ContentTypeFieldAllowedResourceItemValue{}.SchemaAttributes(ctx),
 				CustomType: NewTypedObjectNull[ContentTypeFieldAllowedResourceItemValue]().CustomType(ctx),

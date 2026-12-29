@@ -18,7 +18,7 @@ func contentTypeDataSourceAllowedResourceAttributes(ctx context.Context) map[str
 			Computed:    true,
 			CustomType:  NewTypedObjectNull[ContentTypeFieldAllowedResourceItemContentfulEntryValue]().CustomType(ctx),
 			Attributes: map[string]schema.Attribute{
-				"source":        schema.StringAttribute{Description: "Source of the allowed Contentful entries.", Computed: true},
+				"source":        schema.StringAttribute{Description: "Contentful Resource Name (CRN) of the source environment for cross-space Entry references.", Computed: true},
 				"content_types": schema.ListAttribute{Description: "Allowed content type IDs.", Computed: true, ElementType: types.StringType, CustomType: NewTypedListNull[types.String]().CustomType(ctx)},
 			},
 		},
@@ -40,7 +40,7 @@ func contentTypeDataSourceFieldAttributes(ctx context.Context) map[string]schema
 		"type":          schema.StringAttribute{Description: "Contentful field type.", Computed: true},
 		"link_type":     schema.StringAttribute{Description: "Linked resource type for a Link field, or null when absent.", Computed: true},
 		"disabled":      schema.BoolAttribute{Description: "Whether the field is hidden in the entry editor.", Computed: true},
-		"omitted":       schema.BoolAttribute{Description: "Whether the field is omitted from Delivery and Preview responses.", Computed: true},
+		"omitted":       schema.BoolAttribute{Description: "Whether activation excludes the field from Content Delivery API and Content Preview API responses.", Computed: true},
 		"required":      schema.BoolAttribute{Description: "Whether an Entry needs a value before publication.", Computed: true},
 		"localized":     schema.BoolAttribute{Description: "Whether the field supports localized values.", Computed: true},
 		"default_value": schema.StringAttribute{Description: "Normalized JSON object of locale defaults, or null when absent.", Computed: true, CustomType: jsontypes.NormalizedType{}},
@@ -61,7 +61,7 @@ func contentTypeDataSourceFieldAttributes(ctx context.Context) map[string]schema
 			CustomType:  NewTypedListNull[jsontypes.Normalized]().CustomType(ctx),
 		},
 		"allowed_resources": schema.ListNestedAttribute{
-			Description: "Allowed resources for a Resource Link field, or null when absent.",
+			Description: "Allowed resources for a `ResourceLink` field, or null when absent.",
 			Computed:    true,
 			CustomType:  NewTypedListNull[TypedObject[ContentTypeFieldAllowedResourceItemValue]]().CustomType(ctx),
 			NestedObject: schema.NestedAttributeObject{
@@ -73,21 +73,21 @@ func contentTypeDataSourceFieldAttributes(ctx context.Context) map[string]schema
 }
 
 func contentTypeDataSourceTaxonomyAttributes(ctx context.Context) map[string]schema.Attribute {
-	concept := func(description string, customType basetypes.ObjectTypable) schema.SingleNestedAttribute {
+	concept := func(description, idDescription string, customType basetypes.ObjectTypable) schema.SingleNestedAttribute {
 		return schema.SingleNestedAttribute{
 			Description: description,
 			Computed:    true,
 			CustomType:  customType,
 			Attributes: map[string]schema.Attribute{
-				"id":       schema.StringAttribute{Description: "Taxonomy ID.", Computed: true},
+				"id":       schema.StringAttribute{Description: idDescription, Computed: true},
 				"required": schema.BoolAttribute{Description: "Whether this association is required, or null when absent.", Computed: true},
 			},
 		}
 	}
 
 	return map[string]schema.Attribute{
-		"taxonomy_concept":        concept("Taxonomy concept link, or null for a concept scheme.", NewTypedObjectNull[ContentTypeMetadataTaxonomyItemConceptValue]().CustomType(ctx)),
-		"taxonomy_concept_scheme": concept("Taxonomy concept scheme link, or null for a concept.", NewTypedObjectNull[ContentTypeMetadataTaxonomyItemConceptSchemeValue]().CustomType(ctx)),
+		"taxonomy_concept":        concept("Taxonomy concept link, or null for a concept scheme.", "ID of the linked taxonomy concept.", NewTypedObjectNull[ContentTypeMetadataTaxonomyItemConceptValue]().CustomType(ctx)),
+		"taxonomy_concept_scheme": concept("Taxonomy concept scheme link, or null for a concept.", "ID of the linked taxonomy concept scheme.", NewTypedObjectNull[ContentTypeMetadataTaxonomyItemConceptSchemeValue]().CustomType(ctx)),
 	}
 }
 

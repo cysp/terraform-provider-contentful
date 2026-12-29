@@ -42,7 +42,7 @@ func AppKeyResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"key_kid": schema.StringAttribute{
-				Description: "Contentful App Key sys.id. This equals jwk.kid and jwk.x5t.",
+				Description: "Contentful App Key ID (`sys.id`). This equals `jwk.kid` and `jwk.x5t`.",
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -111,14 +111,14 @@ func AppKeyJWKSchemaAttributes(ctx context.Context) map[string]schema.Attribute 
 			},
 		},
 		"kid": schema.StringAttribute{
-			Description: "JWK key identifier. This becomes the Contentful app key ID and must match the x5c fingerprint.",
+			Description: "Contentful public-key fingerprint. This becomes the App Key ID and must match `x5t`.",
 			Required:    true,
 			Validators: []validator.String{
 				stringvalidator.LengthAtLeast(1),
 			},
 		},
 		"x5c": schema.ListAttribute{
-			Description: "Single public-key value in standard base64 encoding, without carriage returns or line feeds. The decoded bytes must match the fingerprint in `kid` and `x5t`.",
+			Description: "Single public-key value in standard base64 encoding, without carriage returns or line feeds. The fingerprint of the decoded bytes must match `kid` and `x5t`.",
 			ElementType: types.StringType,
 			CustomType:  NewTypedListNull[types.String]().CustomType(ctx),
 			Required:    true,
@@ -129,7 +129,7 @@ func AppKeyJWKSchemaAttributes(ctx context.Context) map[string]schema.Attribute 
 			},
 		},
 		"x5t": schema.StringAttribute{
-			Description: "JWK key thumbprint. This must be the unpadded base64url-encoded SHA-256 digest of the decoded bytes in x5c[0].",
+			Description: "Contentful public-key fingerprint. Use the unpadded base64url-encoded SHA-256 digest of the decoded bytes in `x5c[0]`.",
 			Required:    true,
 			Validators: []validator.String{
 				stringvalidator.LengthAtLeast(1),

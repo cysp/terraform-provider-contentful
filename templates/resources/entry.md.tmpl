@@ -26,8 +26,8 @@ Routine provider logs omit Entry request and response payloads. Contentful error
 ## Drift and field ownership
 
 - Outside pending draft recovery, changing only `timeouts` leaves the remote Entry untouched.
-- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. A later managed `fields` or `metadata` change writes and publishes a new draft.
-- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are published with any later managed change. An ignored-only external draft is left untouched.
+- Unpublishing outside Terraform makes `published_version` null. Terraform does not republish solely to restore the previous publication. The provider requests publication again after confirming a new draft write. Reordering the same tags can change state alone.
+- Entry updates replace the complete `fields` payload. Values retained by `ignore_changes` remain in that payload and are published with the draft. An ignored-only external draft is left untouched.
 - Content Type defaults may be added when an Entry is created, but Contentful does not reapply them on updates. Use `ignore_changes` for defaulted fields that another system should continue to manage.
 - The resource uses whole-Entry publication and does not model independent locale publication. Locale-based publishing is currently unsupported.
 
@@ -39,7 +39,7 @@ Contentful can also omit fields whose locale values are all empty arrays. The pr
 
 ## Destroy
 
-Destroy unpublishes the Entry, then deletes it. If unpublishing fails for a reason other than an already absent or unpublished Entry, deletion stops. Contentful does not enforce version or ETag preconditions on these requests, so changes made outside Terraform since the last refresh do not prevent deletion.
+Destroy unpublishes the Entry, then deletes it. If unpublishing fails, deletion continues only when Contentful reports that the Entry was not found or is not published. Contentful does not enforce version or ETag preconditions on these requests, so changes made outside Terraform since the last refresh do not prevent deletion.
 
 ## Publication recovery
 

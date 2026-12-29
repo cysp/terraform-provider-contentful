@@ -56,7 +56,7 @@ Optional:
 
 Read-Only:
 
-- `allowed_resources` (Attributes List) Allowed resources for a Resource Link field, or null when absent. (see [below for nested schema](#nestedatt--fields--allowed_resources))
+- `allowed_resources` (Attributes List) Allowed resources for a `ResourceLink` field, or null when absent. (see [below for nested schema](#nestedatt--fields--allowed_resources))
 - `default_value` (String) Normalized JSON object of locale defaults, or null when absent.
 - `disabled` (Boolean) Whether the field is hidden in the entry editor.
 - `id` (String) ID of the field within the content type.
@@ -64,7 +64,7 @@ Read-Only:
 - `link_type` (String) Linked resource type for a Link field, or null when absent.
 - `localized` (Boolean) Whether the field supports localized values.
 - `name` (String) Name of the field.
-- `omitted` (Boolean) Whether the field is omitted from Delivery and Preview responses.
+- `omitted` (Boolean) Whether activation excludes the field from Content Delivery API and Content Preview API responses.
 - `required` (Boolean) Whether an Entry needs a value before publication.
 - `type` (String) Contentful field type.
 - `validations` (List of String) Ordered field validation rules as normalized JSON strings.
@@ -83,7 +83,7 @@ Read-Only:
 Read-Only:
 
 - `content_types` (List of String) Allowed content type IDs.
-- `source` (String) Source of the allowed Contentful entries.
+- `source` (String) Contentful Resource Name (CRN) of the source environment for cross-space Entry references.
 
 
 <a id="nestedatt--fields--allowed_resources--external"></a>
@@ -127,7 +127,7 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String) Taxonomy ID.
+- `id` (String) ID of the linked taxonomy concept.
 - `required` (Boolean) Whether this association is required, or null when absent.
 
 
@@ -136,5 +136,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String) Taxonomy ID.
+- `id` (String) ID of the linked taxonomy concept scheme.
 - `required` (Boolean) Whether this association is required, or null when absent.
