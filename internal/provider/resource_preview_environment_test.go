@@ -1,16 +1,13 @@
 package provider_test
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"regexp"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -562,19 +559,47 @@ resource "contentful_preview_environment" "test" {
 }
 `, createBeforeDestroy)
 
+			action := plancheck.ResourceActionDestroyBeforeCreate
+			if createBeforeDestroy {
+				action = plancheck.ResourceActionCreateBeforeDestroy
+			}
+
 			var ids []string
-			testAccMockedResource(t, server, resource.TestCase{
+
+			recorder := newCMARequestRecorder(t, server)
+			testAccMockedResource(t, recorder, resource.TestCase{
 				Steps: []resource.TestStep{
 					{Config: configuration, Check: capturePreviewEnvironmentID(&ids)},
 					{
 						Config: configuration,
 						Taint:  []string{"contentful_preview_environment.test"},
-						Check:  capturePreviewEnvironmentID(&ids),
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction("contentful_preview_environment.test", action),
+							plancheck.ExpectUnknownValue("contentful_preview_environment.test", tfjsonpath.New("preview_environment_id")),
+							plancheck.ExpectUnknownValue("contentful_preview_environment.test", tfjsonpath.New("id")),
+						}},
+						Check: capturePreviewEnvironmentID(&ids),
 					},
 				},
 			})
 			require.Len(t, ids, 2)
-			assert.NotEqual(t, ids[0], ids[1])
+			require.NotEqual(t, ids[0], ids[1])
+
+			const collection = "/spaces/0p38pssr0fi3/preview_environments"
+
+			expected := []string{"POST " + collection, "DELETE " + collection + "/" + ids[0], "POST " + collection, "DELETE " + collection + "/" + ids[1]}
+			if createBeforeDestroy {
+				expected[1], expected[2] = expected[2], expected[1]
+			}
+
+			writes := recorder.mutations()
+
+			mutations := make([]string, len(writes))
+			for i, request := range writes {
+				mutations[i] = request.method + " " + request.path
+			}
+
+			assert.Equal(t, expected, mutations)
 		})
 	}
 }
@@ -585,31 +610,7 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "master")
 
-	var (
-		requestMutex sync.Mutex
-		mutations    []string
-		bodies       []string
-		handlerErr   error
-	)
-
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			body, readErr := io.ReadAll(r.Body)
-
-			requestMutex.Lock()
-			if readErr != nil {
-				handlerErr = readErr
-			}
-
-			mutations = append(mutations, r.Method+" "+r.URL.Path+" version="+r.Header.Get("X-Contentful-Version"))
-			bodies = append(bodies, string(body))
-			requestMutex.Unlock()
-
-			r.Body = io.NopCloser(bytes.NewReader(body))
-		}
-
-		server.ServeHTTP(w, r)
-	})
+	handler := newCMARequestRecorder(t, server)
 
 	createdConfig := previewEnvironmentResourceConfig("Preview", "preview", "page")
 	renamedConfig := previewEnvironmentResourceConfig("Renamed", "preview", "page")
@@ -641,10 +642,13 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 		},
 	})
 
-	requestMutex.Lock()
-	defer requestMutex.Unlock()
+	writes := handler.mutations()
 
-	require.NoError(t, handlerErr)
+	mutations := make([]string, len(writes))
+	for i, request := range writes {
+		mutations[i] = request.method + " " + request.path + " version=" + request.version
+	}
+
 	require.Equal(t, []string{
 		"PUT /spaces/0p38pssr0fi3/preview_environments/preview version=0",
 		"PUT /spaces/0p38pssr0fi3/preview_environments/preview version=0",
@@ -652,7 +656,7 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 		"PUT /spaces/0p38pssr0fi3/preview_environments/preview version=1",
 		"DELETE /spaces/0p38pssr0fi3/preview_environments/preview version=",
 	}, mutations)
-	require.Len(t, bodies, 5)
+
 	assert.JSONEq(t, testJSON(map[string]any{
 		"name":        "Preview",
 		"description": "",
@@ -664,8 +668,8 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 				"enabled":    true,
 			},
 		},
-	}), bodies[0])
-	assert.JSONEq(t, testJSON(map[string]any{"name": "Renamed", "description": "", "configurations": []any{}}), bodies[1])
+	}), string(writes[0].body))
+	assert.JSONEq(t, testJSON(map[string]any{"name": "Renamed", "description": "", "configurations": []any{}}), string(writes[1].body))
 	assert.JSONEq(t, testJSON(map[string]any{
 		"name":        "Renamed",
 		"description": "",
@@ -677,7 +681,7 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 				"enabled":    true,
 			},
 		},
-	}), bodies[2])
+	}), string(writes[2].body))
 	assert.JSONEq(t, testJSON(map[string]any{
 		"name":        "Renamed",
 		"description": "",
@@ -689,6 +693,6 @@ func TestAccPreviewEnvironmentResourceVersionedConfigurationDelta(t *testing.T) 
 				"enabled":    false,
 			},
 		},
-	}), bodies[3])
-	assert.Empty(t, bodies[4])
+	}), string(writes[3].body))
+	assert.Empty(t, string(writes[4].body))
 }

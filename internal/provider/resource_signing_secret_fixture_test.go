@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
@@ -139,4 +141,42 @@ func (s *signingSecretFixture) requireMutations(t *testing.T, methods ...string)
 	defer s.mu.Unlock()
 
 	require.Equal(t, methods, s.mutations)
+}
+
+type signingSecretInstance struct {
+	Attributes    map[string]any `json:"attributes"`
+	Private       []byte         `json:"private"`
+	privateValues map[string][]byte
+}
+
+func readSigningSecretInstance(t *testing.T, runtime *terraformTestRuntime, excluded ...string) signingSecretInstance {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
+	require.NoError(t, err)
+
+	var state struct {
+		Resources []struct {
+			Instances []signingSecretInstance `json:"instances"`
+		} `json:"resources"`
+	}
+	require.NoError(t, json.Unmarshal(data, &state))
+	require.Len(t, state.Resources, 1)
+	require.Len(t, state.Resources[0].Instances, 1)
+	instance := state.Resources[0].Instances[0]
+	require.Nil(t, instance.Attributes["value_wo"])
+
+	if len(instance.Private) > 0 {
+		require.NoError(t, json.Unmarshal(instance.Private, &instance.privateValues))
+	}
+
+	for _, secret := range excluded {
+		require.NotContains(t, string(data), secret)
+
+		for _, value := range instance.privateValues {
+			require.NotContains(t, string(value), secret)
+		}
+	}
+
+	return instance
 }

@@ -1,7 +1,6 @@
 package provider_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"os"
@@ -95,39 +94,17 @@ func TestAccSigningSecretWriteOnlySavedPlan(t *testing.T) {
 
 			logs, err := os.ReadFile(runtime.logPath)
 			require.NoError(t, err)
-			state, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
-			require.NoError(t, err)
-
-			var decoded struct {
-				Resources []struct {
-					Instances []struct {
-						Private []byte `json:"private"`
-					} `json:"instances"`
-				} `json:"resources"`
-			}
-			require.NoError(t, json.Unmarshal(state, &decoded))
-
-			for _, secret := range []string{initial, changed, third} {
-				require.NotContains(t, string(logs), secret)
-				require.NotContains(t, string(state), secret)
-
-				for _, resource := range decoded.Resources {
-					for _, instance := range resource.Instances {
-						private := map[string][]byte{}
-						require.NoError(t, json.Unmarshal(instance.Private, &private))
-
-						for _, value := range private {
-							require.NotContains(t, string(value), secret)
-						}
-					}
-				}
-			}
+			require.Contains(t, string(logs), kind+"_signing_secret.update")
+			instance := readSigningSecretInstance(t, runtime, initial, changed, third)
+			require.Nil(t, instance.Attributes["value"])
+			require.NotEmpty(t, instance.privateValues["write_only_secret_hashes"])
 
 			output, err := runtime.run(t.Context(), "show", "-json", "change.tfplan")
 			require.NoError(t, err, output)
 
 			for _, secret := range []string{initial, changed, third} {
 				require.NotContains(t, output, secret)
+				require.NotContains(t, string(logs), secret)
 			}
 
 			require.Contains(t, output, fmt.Sprintf(`"type":"contentful_%s_signing_secret"`, kind))

@@ -56,125 +56,65 @@ func TestAccTeamResourceLifecycle(t *testing.T) {
 func TestAccTeamResourceImport(t *testing.T) {
 	t.Parallel()
 
-	server := newTestCMAServer(t)
-
-	server.SetTeam("2zuSjSO4A0e6GKBrhJRe2m", "team-id", cm.TeamData{
-		Name:        "Test Team",
-		Description: cm.NewNilString(""),
-	})
-
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				Config:             testAccTeamResourceImportConfig(),
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				Config:        testAccTeamResourceImportConfig(),
-				ResourceName:  "contentful_team.test",
-				ImportState:   true,
-				ImportStateId: "2zuSjSO4A0e6GKBrhJRe2m/team-id",
-				ImportStateCheck: testAccImportAttributes(map[string]string{
-					"organization_id": "2zuSjSO4A0e6GKBrhJRe2m",
-					"team_id":         "team-id",
-					"name":            "Test Team",
-					"description":     "",
-				}),
-			},
-		},
-	})
-}
-
-func testAccTeamResourceImportConfig() string {
-	return `
+	const (
+		address       = "contentful_team.test"
+		configuration = `
 resource "contentful_team" "test" {
-  organization_id = "2zuSjSO4A0e6GKBrhJRe2m"
-
-  name        = "Test Team"
-  description = ""
+  organization_id = "org"
+  name            = "Test Team"
 }
 `
-}
+	)
 
-func TestAccTeamResourceImportUpdateUsesDefaultDescription(t *testing.T) {
-	t.Parallel()
+	for _, test := range []struct {
+		name     string
+		remote   cm.NilString
+		imported *string
+		action   plancheck.ResourceActionType
+	}{
+		{"empty description", cm.NewNilString(""), new(""), plancheck.ResourceActionNoop},
+		{"existing description", cm.NewNilString("Existing description"), new("Existing description"), plancheck.ResourceActionUpdate},
+		{"null description", cm.NewNilStringNull(), nil, plancheck.ResourceActionUpdate},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 
-	server := newTestCMAServer(t)
+			server := newTestCMAServer(t)
+			server.SetTeam("org", "team-id", cm.TeamData{Name: "Test Team", Description: test.remote})
 
-	server.SetTeam("2zuSjSO4A0e6GKBrhJRe2m", "team-id", cm.TeamData{
-		Name:        "Test Team",
-		Description: cm.NewNilString("Existing description"),
-	})
+			attributes := map[string]string{
+				"id": "org/team-id", "organization_id": "org", "team_id": "team-id", "name": "Test Team",
+			}
 
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				Config: `
-resource "contentful_team" "test" {
-  organization_id = "2zuSjSO4A0e6GKBrhJRe2m"
+			var absent []string
+			if test.imported == nil {
+				absent = []string{"description"}
+			} else {
+				attributes["description"] = *test.imported
+			}
 
-  name = "Test Team"
-}
-`,
-				ResourceName:       "contentful_team.test",
-				ImportState:        true,
-				ImportStateId:      "2zuSjSO4A0e6GKBrhJRe2m/team-id",
-				ImportStatePersist: true,
-			},
-			{
-				Config: `
-resource "contentful_team" "test" {
-  organization_id = "2zuSjSO4A0e6GKBrhJRe2m"
-
-  name = "Test Team Updated"
-}
-`,
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("description"), knownvalue.StringExact("")),
+			testAccMockedResource(t, server, resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config:             configuration,
+						ResourceName:       address,
+						ImportState:        true,
+						ImportStateId:      "org/team-id",
+						ImportStateCheck:   testAccImportAttributes(attributes, absent...),
+						ImportStatePersist: true,
+					},
+					{
+						Config: configuration,
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(address, test.action),
+						}},
+						ConfigStateChecks: []statecheck.StateCheck{
+							statecheck.ExpectKnownValue(address, tfjsonpath.New("team_id"), knownvalue.StringExact("team-id")),
+							statecheck.ExpectKnownValue(address, tfjsonpath.New("description"), knownvalue.StringExact("")),
+						},
+					},
 				},
-			},
-		},
-	})
-}
-
-func TestAccTeamResourceImportNullDescriptionUsesDefault(t *testing.T) {
-	t.Parallel()
-
-	server := newTestCMAServer(t)
-
-	server.SetTeam("2zuSjSO4A0e6GKBrhJRe2m", "team-id", cm.TeamData{
-		Name:        "Test Team",
-		Description: cm.NewNilStringNull(),
-	})
-
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				Config: `
-resource "contentful_team" "test" {
-  organization_id = "2zuSjSO4A0e6GKBrhJRe2m"
-
-  name = "Test Team"
-}
-`,
-				ResourceName:       "contentful_team.test",
-				ImportState:        true,
-				ImportStateId:      "2zuSjSO4A0e6GKBrhJRe2m/team-id",
-				ImportStatePersist: true,
-			},
-			{
-				Config: `
-resource "contentful_team" "test" {
-  organization_id = "2zuSjSO4A0e6GKBrhJRe2m"
-
-  name = "Test Team"
-}
-`,
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("description"), knownvalue.StringExact("")),
-				},
-			},
-		},
-	})
+			})
+		})
+	}
 }

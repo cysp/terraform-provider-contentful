@@ -113,28 +113,13 @@ func TestAccSigningSecretOrdinaryValueDiscardsObsoleteVerifier(t *testing.T) {
 				run("apply", "update.tfplan")
 				fixture.requireValues(t, test.wantValues...)
 
-				data, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
-				require.NoError(t, err)
-
-				var state struct {
-					Resources []struct {
-						Instances []struct {
-							Private    []byte         `json:"private"`
-							Attributes map[string]any `json:"attributes"`
-						} `json:"instances"`
-					} `json:"resources"`
-				}
-				require.NoError(t, json.Unmarshal(data, &state))
-				require.Len(t, state.Resources, 1)
-				require.Len(t, state.Resources[0].Instances, 1)
-				instance := state.Resources[0].Instances[0]
-
-				private := map[string][]byte{}
-				if len(instance.Private) != 0 {
-					require.NoError(t, json.Unmarshal(instance.Private, &private))
+				var excluded []string
+				if test.attribute == "value_wo" {
+					excluded = []string{test.value}
 				}
 
-				require.Nil(t, instance.Attributes["value_wo"])
+				instance := readSigningSecretInstance(t, runtime, excluded...)
+				private := instance.privateValues
 
 				if test.attribute == "value" {
 					require.Equal(t, test.value, instance.Attributes["value"])
@@ -142,7 +127,6 @@ func TestAccSigningSecretOrdinaryValueDiscardsObsoleteVerifier(t *testing.T) {
 				} else {
 					require.Nil(t, instance.Attributes["value"])
 					require.NotEmpty(t, private["write_only_secret_hashes"])
-					require.NotContains(t, string(data), test.value)
 				}
 				// The retained ordinary value or new verifier makes a fresh plan a no-op.
 				run("plan", "-detailed-exitcode")

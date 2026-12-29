@@ -58,9 +58,13 @@ func TestAccAppKeyResourceMockLifecycle(t *testing.T) {
 				Config: testAccAppKeyConfig(testAccAppKeyOrganizationID, testAccAppKeyAppDefinitionID, replacementJWK, testAccAppKeyCreateBeforeDestroyHCL),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionReplace),
+						plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionCreateBeforeDestroy),
 					},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccAppKeyResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact(testAccAppKeyOrganizationID+"/"+testAccAppKeyAppDefinitionID+"/"+replacementJWK.kid)),
+					statecheck.ExpectKnownValue(testAccAppKeyResourceAddress, tfjsonpath.New("key_kid"), knownvalue.StringExact(replacementJWK.kid)),
 				},
 			},
 		},
@@ -108,6 +112,18 @@ func TestAccAppKeyResourceMockTimeoutUpdate(t *testing.T) {
 	counter := &appKeyMutationCounter{handler: server}
 	jwk := testAccMockAppKeyJWK(t, 0)
 
+	noKeyRotation := func(_ *terraform.State) error {
+		if got := counter.creates.Load(); got != 1 {
+			return fmt.Errorf("%w: got %d, want 1 after timeout update", errUnexpectedAppKeyCreateCount, got)
+		}
+
+		if got := counter.deletes.Load(); got != 0 {
+			return fmt.Errorf("%w: got %d, want 0 after timeout update", errUnexpectedAppKeyDeleteCount, got)
+		}
+
+		return nil
+	}
+
 	testAccMockedResource(t, counter, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -131,17 +147,7 @@ func TestAccAppKeyResourceMockTimeoutUpdate(t *testing.T) {
 					},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
-				Check: func(_ *terraform.State) error {
-					if got := counter.creates.Load(); got != 1 {
-						return fmt.Errorf("%w: got %d, want 1 after timeout update", errUnexpectedAppKeyCreateCount, got)
-					}
-
-					if got := counter.deletes.Load(); got != 0 {
-						return fmt.Errorf("%w: got %d, want 0 after timeout update", errUnexpectedAppKeyDeleteCount, got)
-					}
-
-					return nil
-				},
+				Check: noKeyRotation,
 			},
 			{
 				Config: testAccAppKeyConfig(testAccAppKeyOrganizationID, testAccAppKeyAppDefinitionID, jwk, ""),
@@ -151,6 +157,7 @@ func TestAccAppKeyResourceMockTimeoutUpdate(t *testing.T) {
 					},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
+				Check: noKeyRotation,
 			},
 		},
 	})

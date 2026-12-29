@@ -1,11 +1,8 @@
 package provider_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -66,27 +63,8 @@ func TestAccSigningSecretLostAcknowledgementRecovery(t *testing.T) {
 			// compare the provider's acknowledged attributes and private baseline.
 			// Protocol tests separately assert the returned identity.
 			// https://github.com/hashicorp/terraform/pull/37396
-			type stateInstance struct {
-				Attributes map[string]any `json:"attributes"`
-				Private    []byte         `json:"private"`
-			}
-
-			readInstance := func() stateInstance {
-				data, err := os.ReadFile(filepath.Join(runtime.workingDirectory, "terraform.tfstate"))
-				require.NoError(t, err)
-				require.NotContains(t, string(data), initial)
-				require.NotContains(t, string(data), changed)
-
-				var state struct {
-					Resources []struct {
-						Instances []stateInstance `json:"instances"`
-					} `json:"resources"`
-				}
-				require.NoError(t, json.Unmarshal(data, &state))
-				require.Len(t, state.Resources, 1)
-				require.Len(t, state.Resources[0].Instances, 1)
-
-				return state.Resources[0].Instances[0]
+			readInstance := func() signingSecretInstance {
+				return readSigningSecretInstance(t, runtime, initial, changed)
 			}
 			output, err := run(initial, "apply", "-auto-approve")
 			require.NoError(t, err, output)
