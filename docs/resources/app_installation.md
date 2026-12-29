@@ -57,7 +57,7 @@ Replace `parameters = jsonencode(local.settings)` with `parameters = { for id, v
 
 If you plan to add `ignore_changes` for a sensitive parameter, first apply the map configuration with that key supplied by its sensitive variable. This lets Terraform record sensitivity for the individual key before you ignore changes to it.
 
-A module output that returns `parameters` directly changes from a JSON string to a map of JSON-encoded strings, even when the installation has no planned changes. If `local.params` refers to `contentful_app_installation.custom.parameters`, use `jsondecode(local.params["editor"])` for one key, or `local.params == null ? null : { for id, encoded in local.params : id => jsondecode(encoded) }` for the whole object.
+A module output that returns `parameters` directly changes from a JSON string to a map of JSON-encoded strings, even when the installation has no planned changes. If `local.params` refers to `contentful_app_installation.custom.parameters`, use `jsondecode(local.params["refreshInterval"])` for the example’s refresh interval, or `local.params == null ? null : { for id, encoded in local.params : id => jsondecode(encoded) }` for the whole object.
 
 Terraform upgrades saved state locally. With equivalent values and no remote drift, the upgrade requires no PUT. JSON formatting alone can still produce a local state change. An omitted or JSON `null` document becomes a null map. An empty object stays empty, and a key whose value is JSON `null` retains that value.
 

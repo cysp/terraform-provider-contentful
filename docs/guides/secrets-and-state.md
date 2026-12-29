@@ -190,7 +190,7 @@ With a personal access token, Contentful masks Secret values with asterisks. Whe
 
 ### Rotation and changes outside Terraform
 
-If someone rotates `apiKey` in Contentful, refresh can keep the old key in state. Changing `editor` or a `marketplace` acknowledgment then sends the whole object and can restore the old key, even with `ignore_changes = [parameters["apiKey"]]`. See [Updating parameters](../resources/app_installation#updating-parameters) for how the provider writes the planned map.
+If someone rotates `apiKey` in Contentful, refresh can keep the old key in state. Changing `refreshInterval` or a `marketplace` acknowledgment then sends the whole object and can restore the old key, even with `ignore_changes = [parameters["apiKey"]]`. See [Updating parameters](../resources/app_installation#updating-parameters) for how the provider writes the planned map.
 
 ### Importing an installation
 

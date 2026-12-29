@@ -47,7 +47,7 @@ resource "contentful_app_key" "this" {
 
 - `created_at` (String) RFC 3339 timestamp when the app key was created.
 - `id` (String) Composite Terraform resource identifier in `organization_id/app_definition_id/key_kid` form.
-- `key_kid` (String) Contentful App Key sys.id. This equals jwk.kid and jwk.x5t.
+- `key_kid` (String) Contentful App Key ID (`sys.id`). This equals `jwk.kid` and `jwk.x5t`.
 - `last_used_at` (String) RFC 3339 timestamp when the app key was last used.
 - `updated_at` (String) RFC 3339 timestamp when the app key was last updated.
 
@@ -57,11 +57,11 @@ resource "contentful_app_key" "this" {
 Required:
 
 - `alg` (String) JWK algorithm. Must be RS256.
-- `kid` (String) JWK key identifier. This becomes the Contentful app key ID and must match the x5c fingerprint.
+- `kid` (String) Contentful public-key fingerprint. This becomes the App Key ID and must match `x5t`.
 - `kty` (String) JWK key type. Must be RSA.
 - `use` (String) JWK public key use. Must be sig.
-- `x5c` (List of String) Single public-key value in standard base64 encoding, without carriage returns or line feeds. The decoded bytes must match the fingerprint in `kid` and `x5t`.
-- `x5t` (String) JWK key thumbprint. This must be the unpadded base64url-encoded SHA-256 digest of the decoded bytes in x5c[0].
+- `x5c` (List of String) Single public-key value in standard base64 encoding, without carriage returns or line feeds. The fingerprint of the decoded bytes must match `kid` and `x5t`.
+- `x5t` (String) Contentful public-key fingerprint. Use the unpadded base64url-encoded SHA-256 digest of the decoded bytes in `x5c[0]`.
 
 
 <a id="nestedatt--timeouts"></a>

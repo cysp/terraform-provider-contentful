@@ -115,11 +115,11 @@ func validateAppKeyJWKMaterialValues(x5c string, kid, x5t *string, attrPath path
 	}
 
 	if x5t != nil && *x5t != fingerprint {
-		diags.AddAttributeError(attrPath.AtName("x5t"), "Invalid app key JWK x5t", fmt.Sprintf("The x5t value must match the base64url-encoded SHA-256 digest of x5c[0]. Expected %q.", fingerprint))
+		diags.AddAttributeError(attrPath.AtName("x5t"), "Invalid app key JWK x5t", fmt.Sprintf("The x5t value must match the unpadded base64url-encoded SHA-256 digest of the decoded bytes in x5c[0]. Expected %q.", fingerprint))
 	}
 
 	if kid != nil && *kid != fingerprint {
-		diags.AddAttributeError(attrPath.AtName("kid"), "Invalid app key JWK kid", fmt.Sprintf("The kid value must match the base64url-encoded SHA-256 digest of x5c[0]. Expected %q.", fingerprint))
+		diags.AddAttributeError(attrPath.AtName("kid"), "Invalid app key JWK kid", fmt.Sprintf("The kid value must match the unpadded base64url-encoded SHA-256 digest of the decoded bytes in x5c[0]. Expected %q.", fingerprint))
 	}
 
 	return diags

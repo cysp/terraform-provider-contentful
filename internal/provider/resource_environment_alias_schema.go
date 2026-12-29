@@ -35,7 +35,7 @@ func EnvironmentAliasResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"target_environment_id": schema.StringAttribute{
-				Description: "ID of the environment reached through this alias. Changing the target redirects subsequent requests that use the alias.",
+				Description: "ID of the environment reached through this alias. Subsequent requests using the alias go to the new target environment.",
 				Required:    true,
 			},
 			"timeouts": timeouts.Attributes(ctx, crudTimeoutOptions()),

@@ -3,12 +3,12 @@
 page_title: "contentful_resource_type Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful App Resource Type and the field mappings used to display external resources in the web app. The example references the Catalog App Resource Provider resource_provider#example-usage. See Contentful resource entities https://www.contentful.com/developers/docs/extensibility/app-framework/resource-entities/ for the relationship between providers, types, and functions.
+  Manages a Contentful Resource Type and the field mappings used to display external resources in the web app. The example references the Catalog Resource Provider resource_provider#example-usage. See Contentful resource entities https://www.contentful.com/developers/docs/extensibility/app-framework/resource-entities/ for the relationship between providers, types, and functions.
 ---
 
 # contentful_resource_type (Resource)
 
-Manages a Contentful App Resource Type and the field mappings used to display external resources in the web app. The example references the [Catalog App Resource Provider](resource_provider#example-usage). See [Contentful resource entities](https://www.contentful.com/developers/docs/extensibility/app-framework/resource-entities/) for the relationship between providers, types, and functions.
+Manages a Contentful Resource Type and the field mappings used to display external resources in the web app. The example references the [Catalog Resource Provider](resource_provider#example-usage). See [Contentful resource entities](https://www.contentful.com/developers/docs/extensibility/app-framework/resource-entities/) for the relationship between providers, types, and functions.
 
 ## Example Usage
 

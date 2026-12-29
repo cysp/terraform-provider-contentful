@@ -29,16 +29,16 @@ Imported fields remain readable even when their definitions would fail validatio
 
 ## Remove a field
 
-Remove a field from an activated Content Type in two applies:
+Use two applies to remove a field from an activated Content Type.
 
-1. Set `omitted = true` on the field and apply. Terraform activates the draft with the field omitted from delivery responses.
+1. Set `omitted = true` on the field and apply. Confirm that activation succeeded before continuing. The field is then excluded from delivery and preview responses.
 2. Remove the field from `fields` and apply again.
 
-~> The second apply permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
+~> The second activation permanently deletes the field. Check that your applications work with the field omitted before proceeding. See Contentful's [field deletion workflow](https://www.contentful.com/developers/docs/references/content-management-api/content-types/#deleting-fields).
 
 ## Destroy
 
-Destroy deactivates the Content Type before deleting it. If deactivation fails for a reason other than an already absent or unpublished Content Type, deletion stops. These requests do not send a version or ETag precondition, so changes made outside Terraform since the last refresh do not prevent deletion.
+Destroy deactivates the Content Type before deleting it. If deactivation fails, deletion continues only when Contentful reports that the Content Type was not found or is inactive. These requests do not send a version or ETag precondition, so changes made outside Terraform since the last refresh do not prevent deletion.
 
 ## Activation recovery
 

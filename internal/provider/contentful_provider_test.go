@@ -97,7 +97,7 @@ func TestProtocol6ProviderServerSchema(t *testing.T) {
 
 	require.Contains(t, attributes, "url")
 	assert.Contains(t, attributes["url"].Description, "CONTENTFUL_URL")
-	assert.Contains(t, attributes["url"].Description, "public Contentful Management API")
+	assert.Contains(t, attributes["url"].Description, "https://api.contentful.com")
 
 	require.Contains(t, attributes, "access_token")
 	assert.True(t, attributes["access_token"].Sensitive)
