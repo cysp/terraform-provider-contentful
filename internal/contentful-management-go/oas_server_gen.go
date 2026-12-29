@@ -22,6 +22,8 @@ type Handler interface {
 	CreateAppAccessToken(ctx context.Context, params CreateAppAccessTokenParams) (CreateAppAccessTokenRes, error)
 	// CreateAppAction implements createAppAction operation.
 	//
+	// Create an App Action.
+	//
 	// POST /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 	CreateAppAction(ctx context.Context, req *AppActionCreateData, params CreateAppActionParams) (CreateAppActionRes, error)
 	// CreateAppDefinition implements createAppDefinition operation.
@@ -38,7 +40,7 @@ type Handler interface {
 	CreateAppKey(ctx context.Context, req *AppKeyRequestData, params CreateAppKeyParams) (CreateAppKeyRes, error)
 	// CreateDeliveryAPIKey implements createDeliveryAPIKey operation.
 	//
-	// Create a delivery api key.
+	// Create a Delivery API key.
 	//
 	// POST /spaces/{space_id}/api_keys
 	CreateDeliveryAPIKey(ctx context.Context, req *ApiKeyRequestData, params CreateDeliveryAPIKeyParams) (CreateDeliveryAPIKeyRes, error)
@@ -62,7 +64,7 @@ type Handler interface {
 	CreateOrUpdateEnvironment(ctx context.Context, req *EnvironmentData, params CreateOrUpdateEnvironmentParams) (CreateOrUpdateEnvironmentRes, error)
 	// CreateOrUpdateEnvironmentAlias implements createOrUpdateEnvironmentAlias operation.
 	//
-	// Create/Update an environment alias.
+	// Create or update an environment alias.
 	//
 	// PUT /spaces/{space_id}/environment_aliases/{environment_alias_id}
 	CreateOrUpdateEnvironmentAlias(ctx context.Context, req *EnvironmentAliasData, params CreateOrUpdateEnvironmentAliasParams) (CreateOrUpdateEnvironmentAliasRes, error)
@@ -110,6 +112,8 @@ type Handler interface {
 	DeactivateContentType(ctx context.Context, params DeactivateContentTypeParams) (DeactivateContentTypeRes, error)
 	// DeleteAppAction implements deleteAppAction operation.
 	//
+	// Delete an App Action.
+	//
 	// DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	DeleteAppAction(ctx context.Context, params DeleteAppActionParams) (DeleteAppActionRes, error)
 	// DeleteAppDefinition implements deleteAppDefinition operation.
@@ -150,7 +154,7 @@ type Handler interface {
 	DeleteContentType(ctx context.Context, params DeleteContentTypeParams) (DeleteContentTypeRes, error)
 	// DeleteDeliveryAPIKey implements deleteDeliveryAPIKey operation.
 	//
-	// Delete a single delivery api key.
+	// Delete a single Delivery API key.
 	//
 	// DELETE /spaces/{space_id}/api_keys/{api_key_id}
 	DeleteDeliveryAPIKey(ctx context.Context, params DeleteDeliveryAPIKeyParams) (DeleteDeliveryAPIKeyRes, error)
@@ -258,9 +262,13 @@ type Handler interface {
 	DeleteWebhookSigningSecret(ctx context.Context, params DeleteWebhookSigningSecretParams) (DeleteWebhookSigningSecretRes, error)
 	// GetAppAction implements getAppAction operation.
 	//
+	// Get an App Action.
+	//
 	// GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	GetAppAction(ctx context.Context, params GetAppActionParams) (GetAppActionRes, error)
 	// GetAppActions implements getAppActions operation.
+	//
+	// List App Actions.
 	//
 	// GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 	GetAppActions(ctx context.Context, params GetAppActionsParams) (GetAppActionsRes, error)
@@ -320,7 +328,7 @@ type Handler interface {
 	GetContentTypes(ctx context.Context, params GetContentTypesParams) (GetContentTypesRes, error)
 	// GetDeliveryAPIKey implements getDeliveryAPIKey operation.
 	//
-	// Get a single delivery api key.
+	// Get a single Delivery API key.
 	//
 	// GET /spaces/{space_id}/api_keys/{api_key_id}
 	GetDeliveryAPIKey(ctx context.Context, params GetDeliveryAPIKeyParams) (GetDeliveryAPIKeyRes, error)
@@ -356,7 +364,7 @@ type Handler interface {
 	GetEnvironmentAlias(ctx context.Context, params GetEnvironmentAliasParams) (GetEnvironmentAliasRes, error)
 	// GetEnvironmentAliases implements getEnvironmentAliases operation.
 	//
-	// Read EnvironmentAlias collection.
+	// List environment aliases.
 	//
 	// GET /spaces/{space_id}/environment_aliases
 	GetEnvironmentAliases(ctx context.Context, params GetEnvironmentAliasesParams) (GetEnvironmentAliasesRes, error)
@@ -404,7 +412,7 @@ type Handler interface {
 	GetPersonalAccessToken(ctx context.Context, params GetPersonalAccessTokenParams) (GetPersonalAccessTokenRes, error)
 	// GetPreviewAPIKey implements getPreviewAPIKey operation.
 	//
-	// Get a single preview api key.
+	// Get a single Preview API key.
 	//
 	// GET /spaces/{space_id}/preview_api_keys/{preview_api_key_id}
 	GetPreviewAPIKey(ctx context.Context, params GetPreviewAPIKeyParams) (GetPreviewAPIKeyRes, error)
@@ -434,7 +442,7 @@ type Handler interface {
 	GetRole(ctx context.Context, params GetRoleParams) (GetRoleRes, error)
 	// GetRoles implements getRoles operation.
 	//
-	// Get all roles in a space.
+	// List roles in a space.
 	//
 	// GET /spaces/{space_id}/roles
 	GetRoles(ctx context.Context, params GetRolesParams) (GetRolesRes, error)
@@ -656,11 +664,13 @@ type Handler interface {
 	UnpublishEntry(ctx context.Context, params UnpublishEntryParams) (UnpublishEntryRes, error)
 	// UpdateAppAction implements updateAppAction operation.
 	//
+	// Update an App Action.
+	//
 	// PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	UpdateAppAction(ctx context.Context, req *AppActionData, params UpdateAppActionParams) (UpdateAppActionRes, error)
 	// UpdateDeliveryAPIKey implements updateDeliveryAPIKey operation.
 	//
-	// Update a single delivery api key.
+	// Update a single Delivery API key.
 	//
 	// PUT /spaces/{space_id}/api_keys/{api_key_id}
 	UpdateDeliveryAPIKey(ctx context.Context, req *ApiKeyRequestData, params UpdateDeliveryAPIKeyParams) (UpdateDeliveryAPIKeyRes, error)

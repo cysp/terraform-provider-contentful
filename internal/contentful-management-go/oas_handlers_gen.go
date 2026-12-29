@@ -314,6 +314,8 @@ func (s *Server) handleCreateAppAccessTokenRequest(args [3]string, argsEscaped b
 
 // handleCreateAppActionRequest handles createAppAction operation.
 //
+// Create an App Action.
+//
 // POST /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (s *Server) handleCreateAppActionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
@@ -407,7 +409,7 @@ func (s *Server) handleCreateAppActionRequest(args [2]string, argsEscaped bool, 
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    CreateAppActionOperation,
-			OperationSummary: "",
+			OperationSummary: "Create an App Action",
 			OperationID:      "createAppAction",
 			Body:             request,
 			RawBody:          rawBody,
@@ -761,7 +763,7 @@ func (s *Server) handleCreateAppKeyRequest(args [2]string, argsEscaped bool, w h
 
 // handleCreateDeliveryAPIKeyRequest handles createDeliveryAPIKey operation.
 //
-// Create a delivery api key.
+// Create a Delivery API key.
 //
 // POST /spaces/{space_id}/api_keys
 func (s *Server) handleCreateDeliveryAPIKeyRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -856,7 +858,7 @@ func (s *Server) handleCreateDeliveryAPIKeyRequest(args [1]string, argsEscaped b
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    CreateDeliveryAPIKeyOperation,
-			OperationSummary: "Create a delivery api key",
+			OperationSummary: "Create a Delivery API key",
 			OperationID:      "createDeliveryAPIKey",
 			Body:             request,
 			RawBody:          rawBody,
@@ -1373,7 +1375,7 @@ func (s *Server) handleCreateOrUpdateEnvironmentRequest(args [2]string, argsEsca
 
 // handleCreateOrUpdateEnvironmentAliasRequest handles createOrUpdateEnvironmentAlias operation.
 //
-// Create/Update an environment alias.
+// Create or update an environment alias.
 //
 // PUT /spaces/{space_id}/environment_aliases/{environment_alias_id}
 func (s *Server) handleCreateOrUpdateEnvironmentAliasRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -1468,7 +1470,7 @@ func (s *Server) handleCreateOrUpdateEnvironmentAliasRequest(args [2]string, arg
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    CreateOrUpdateEnvironmentAliasOperation,
-			OperationSummary: "Create/Update an environment alias",
+			OperationSummary: "Create or update an environment alias",
 			OperationID:      "createOrUpdateEnvironmentAlias",
 			Body:             request,
 			RawBody:          rawBody,
@@ -2539,6 +2541,8 @@ func (s *Server) handleDeactivateContentTypeRequest(args [3]string, argsEscaped 
 
 // handleDeleteAppActionRequest handles deleteAppAction operation.
 //
+// Delete an App Action.
+//
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleDeleteAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
@@ -2617,7 +2621,7 @@ func (s *Server) handleDeleteAppActionRequest(args [3]string, argsEscaped bool, 
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    DeleteAppActionOperation,
-			OperationSummary: "",
+			OperationSummary: "Delete an App Action",
 			OperationID:      "deleteAppAction",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -3505,7 +3509,7 @@ func (s *Server) handleDeleteContentTypeRequest(args [3]string, argsEscaped bool
 
 // handleDeleteDeliveryAPIKeyRequest handles deleteDeliveryAPIKey operation.
 //
-// Delete a single delivery api key.
+// Delete a single Delivery API key.
 //
 // DELETE /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleDeleteDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -3585,7 +3589,7 @@ func (s *Server) handleDeleteDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    DeleteDeliveryAPIKeyOperation,
-			OperationSummary: "Delete a single delivery api key",
+			OperationSummary: "Delete a single Delivery API key",
 			OperationID:      "deleteDeliveryAPIKey",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -5981,6 +5985,8 @@ func (s *Server) handleDeleteWebhookSigningSecretRequest(args [1]string, argsEsc
 
 // handleGetAppActionRequest handles getAppAction operation.
 //
+// Get an App Action.
+//
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
@@ -6059,7 +6065,7 @@ func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w h
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetAppActionOperation,
-			OperationSummary: "",
+			OperationSummary: "Get an App Action",
 			OperationID:      "getAppAction",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -6118,6 +6124,8 @@ func (s *Server) handleGetAppActionRequest(args [3]string, argsEscaped bool, w h
 }
 
 // handleGetAppActionsRequest handles getAppActions operation.
+//
+// List App Actions.
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (s *Server) handleGetAppActionsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -6197,7 +6205,7 @@ func (s *Server) handleGetAppActionsRequest(args [2]string, argsEscaped bool, w 
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetAppActionsOperation,
-			OperationSummary: "",
+			OperationSummary: "List App Actions",
 			OperationID:      "getAppActions",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -7498,7 +7506,7 @@ func (s *Server) handleGetContentTypesRequest(args [2]string, argsEscaped bool, 
 
 // handleGetDeliveryAPIKeyRequest handles getDeliveryAPIKey operation.
 //
-// Get a single delivery api key.
+// Get a single Delivery API key.
 //
 // GET /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleGetDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -7578,7 +7586,7 @@ func (s *Server) handleGetDeliveryAPIKeyRequest(args [2]string, argsEscaped bool
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetDeliveryAPIKeyOperation,
-			OperationSummary: "Get a single delivery api key",
+			OperationSummary: "Get a single Delivery API key",
 			OperationID:      "getDeliveryAPIKey",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -8338,7 +8346,7 @@ func (s *Server) handleGetEnvironmentAliasRequest(args [2]string, argsEscaped bo
 
 // handleGetEnvironmentAliasesRequest handles getEnvironmentAliases operation.
 //
-// Read EnvironmentAlias collection.
+// List environment aliases.
 //
 // GET /spaces/{space_id}/environment_aliases
 func (s *Server) handleGetEnvironmentAliasesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -8418,7 +8426,7 @@ func (s *Server) handleGetEnvironmentAliasesRequest(args [1]string, argsEscaped 
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetEnvironmentAliasesOperation,
-			OperationSummary: "Read EnvironmentAlias collection",
+			OperationSummary: "List environment aliases",
 			OperationID:      "getEnvironmentAliases",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -9442,7 +9450,7 @@ func (s *Server) handleGetPersonalAccessTokenRequest(args [1]string, argsEscaped
 
 // handleGetPreviewAPIKeyRequest handles getPreviewAPIKey operation.
 //
-// Get a single preview api key.
+// Get a single Preview API key.
 //
 // GET /spaces/{space_id}/preview_api_keys/{preview_api_key_id}
 func (s *Server) handleGetPreviewAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -9522,7 +9530,7 @@ func (s *Server) handleGetPreviewAPIKeyRequest(args [2]string, argsEscaped bool,
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetPreviewAPIKeyOperation,
-			OperationSummary: "Get a single preview api key",
+			OperationSummary: "Get a single Preview API key",
 			OperationID:      "getPreviewAPIKey",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -10126,7 +10134,7 @@ func (s *Server) handleGetRoleRequest(args [2]string, argsEscaped bool, w http.R
 
 // handleGetRolesRequest handles getRoles operation.
 //
-// Get all roles in a space.
+// List roles in a space.
 //
 // GET /spaces/{space_id}/roles
 func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -10206,7 +10214,7 @@ func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    GetRolesOperation,
-			OperationSummary: "Get all roles in a space",
+			OperationSummary: "List roles in a space",
 			OperationID:      "getRoles",
 			Body:             nil,
 			RawBody:          rawBody,
@@ -15584,6 +15592,8 @@ func (s *Server) handleUnpublishEntryRequest(args [3]string, argsEscaped bool, w
 
 // handleUpdateAppActionRequest handles updateAppAction operation.
 //
+// Update an App Action.
+//
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
@@ -15677,7 +15687,7 @@ func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, 
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    UpdateAppActionOperation,
-			OperationSummary: "",
+			OperationSummary: "Update an App Action",
 			OperationID:      "updateAppAction",
 			Body:             request,
 			RawBody:          rawBody,
@@ -15737,7 +15747,7 @@ func (s *Server) handleUpdateAppActionRequest(args [3]string, argsEscaped bool, 
 
 // handleUpdateDeliveryAPIKeyRequest handles updateDeliveryAPIKey operation.
 //
-// Update a single delivery api key.
+// Update a single Delivery API key.
 //
 // PUT /spaces/{space_id}/api_keys/{api_key_id}
 func (s *Server) handleUpdateDeliveryAPIKeyRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -15832,7 +15842,7 @@ func (s *Server) handleUpdateDeliveryAPIKeyRequest(args [2]string, argsEscaped b
 		mreq := middleware.Request{
 			Context:          ctx,
 			OperationName:    UpdateDeliveryAPIKeyOperation,
-			OperationSummary: "Update a single delivery api key",
+			OperationSummary: "Update a single Delivery API key",
 			OperationID:      "updateDeliveryAPIKey",
 			Body:             request,
 			RawBody:          rawBody,

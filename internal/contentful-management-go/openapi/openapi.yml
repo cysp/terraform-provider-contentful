@@ -1,6 +1,6 @@
 openapi: "3.0.3"
 info:
-  title: Contentful Management API
+  title: Contentful management endpoints used by the Terraform provider
   version: "0.1"
 servers:
   - url: https://api.contentful.com
@@ -215,7 +215,7 @@ components:
     accessToken:
       type: http
       scheme: bearer
-      bearerFormat: Contentful Management API Access Token
+      description: Access token for Contentful management requests.
     appJWT:
       type: http
       scheme: bearer
@@ -490,12 +490,13 @@ paths:
       - $ref: "#/components/parameters/app_definition_id"
     get:
       operationId: getAppActions
+      summary: List App Actions
       parameters:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
         200:
-          description: App Action response
+          description: App Action collection
           content:
             application/json:
               schema:
@@ -504,6 +505,7 @@ paths:
           $ref: "#/components/responses/error"
     post:
       operationId: createAppAction
+      summary: Create an App Action
       requestBody:
         required: true
         content:
@@ -526,6 +528,7 @@ paths:
       - $ref: "#/components/parameters/app_action_id"
     get:
       operationId: getAppAction
+      summary: Get an App Action
       responses:
         200:
           description: App Action response
@@ -537,6 +540,7 @@ paths:
           $ref: "#/components/responses/error"
     put:
       operationId: updateAppAction
+      summary: Update an App Action
       requestBody:
         required: true
         content:
@@ -554,6 +558,7 @@ paths:
           $ref: "#/components/responses/error"
     delete:
       operationId: deleteAppAction
+      summary: Delete an App Action
       responses:
         204:
           $ref: "#/components/responses/no-content"
@@ -914,13 +919,13 @@ paths:
       - $ref: "#/components/parameters/space_id"
     get:
       operationId: getEnvironmentAliases
-      summary: Read EnvironmentAlias collection
+      summary: List environment aliases
       parameters:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
       responses:
         200:
-          description: EnvironmentAlias collection
+          description: Environment Alias collection
           content:
             application/json:
               schema:
@@ -1084,7 +1089,7 @@ paths:
       - $ref: "#/components/parameters/space_id"
     post:
       operationId: createDeliveryAPIKey
-      summary: Create a delivery api key
+      summary: Create a Delivery API key
       requestBody:
         required: true
         content:
@@ -1093,7 +1098,7 @@ paths:
               $ref: "./schemas/api-key/request-data.yml#/ApiKeyRequestData"
       responses:
         2XX:
-          description: A delivery api key
+          description: A Delivery API key
           content:
             application/json:
               schema:
@@ -1106,10 +1111,10 @@ paths:
       - $ref: "#/components/parameters/api_key_id"
     get:
       operationId: getDeliveryAPIKey
-      summary: Get a single delivery api key
+      summary: Get a single Delivery API key
       responses:
         200:
-          description: A delivery api key
+          description: A Delivery API key
           content:
             application/json:
               schema:
@@ -1118,7 +1123,7 @@ paths:
           $ref: "#/components/responses/error"
     put:
       operationId: updateDeliveryAPIKey
-      summary: Update a single delivery api key
+      summary: Update a single Delivery API key
       parameters:
         - $ref: "#/components/parameters/space_id"
         - $ref: "#/components/parameters/api_key_id"
@@ -1131,7 +1136,7 @@ paths:
               $ref: "./schemas/api-key/request-data.yml#/ApiKeyRequestData"
       responses:
         2XX:
-          description: A delivery api key
+          description: A Delivery API key
           content:
             application/json:
               schema:
@@ -1140,7 +1145,7 @@ paths:
           $ref: "#/components/responses/error"
     delete:
       operationId: deleteDeliveryAPIKey
-      summary: Delete a single delivery api key
+      summary: Delete a single Delivery API key
       responses:
         204:
           $ref: "#/components/responses/no-content"
@@ -1200,7 +1205,7 @@ paths:
           $ref: "#/components/responses/error"
     put:
       operationId: createOrUpdateEnvironmentAlias
-      summary: Create/Update an environment alias
+      summary: Create or update an environment alias
       parameters:
         - $ref: "#/components/parameters/x-contentful-version-optional"
       requestBody:
@@ -1792,10 +1797,10 @@ paths:
       - $ref: "#/components/parameters/preview_api_key_id"
     get:
       operationId: getPreviewAPIKey
-      summary: Get a single preview api key
+      summary: Get a single Preview API key
       responses:
         200:
-          description: A preview api key
+          description: A Preview API key
           content:
             application/json:
               schema:
@@ -1807,7 +1812,7 @@ paths:
       - $ref: "#/components/parameters/space_id"
     get:
       operationId: getRoles
-      summary: Get all roles in a space
+      summary: List roles in a space
       parameters:
         - $ref: "#/components/parameters/skip"
         - $ref: "#/components/parameters/limit"
@@ -2106,7 +2111,7 @@ paths:
       summary: Get a single personal access token
       responses:
         200:
-          description: Get a single access token
+          description: Personal Access Token
           content:
             application/json:
               schema:

@@ -2738,7 +2738,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										switch method {
 										case "GET":
 											r.name = GetAppActionsOperation
-											r.summary = ""
+											r.summary = "List App Actions"
 											r.operationID = "getAppActions"
 											r.operationGroup = ""
 											r.pathPattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions"
@@ -2747,7 +2747,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											return r, true
 										case "POST":
 											r.name = CreateAppActionOperation
-											r.summary = ""
+											r.summary = "Create an App Action"
 											r.operationID = "createAppAction"
 											r.operationGroup = ""
 											r.pathPattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions"
@@ -2781,7 +2781,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											switch method {
 											case "DELETE":
 												r.name = DeleteAppActionOperation
-												r.summary = ""
+												r.summary = "Delete an App Action"
 												r.operationID = "deleteAppAction"
 												r.operationGroup = ""
 												r.pathPattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
@@ -2790,7 +2790,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 												return r, true
 											case "GET":
 												r.name = GetAppActionOperation
-												r.summary = ""
+												r.summary = "Get an App Action"
 												r.operationID = "getAppAction"
 												r.operationGroup = ""
 												r.pathPattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
@@ -2799,7 +2799,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 												return r, true
 											case "PUT":
 												r.name = UpdateAppActionOperation
-												r.summary = ""
+												r.summary = "Update an App Action"
 												r.operationID = "updateAppAction"
 												r.operationGroup = ""
 												r.pathPattern = "/organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}"
@@ -3401,7 +3401,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								switch method {
 								case "POST":
 									r.name = CreateDeliveryAPIKeyOperation
-									r.summary = "Create a delivery api key"
+									r.summary = "Create a Delivery API key"
 									r.operationID = "createDeliveryAPIKey"
 									r.operationGroup = ""
 									r.pathPattern = "/spaces/{space_id}/api_keys"
@@ -3435,7 +3435,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									switch method {
 									case "DELETE":
 										r.name = DeleteDeliveryAPIKeyOperation
-										r.summary = "Delete a single delivery api key"
+										r.summary = "Delete a single Delivery API key"
 										r.operationID = "deleteDeliveryAPIKey"
 										r.operationGroup = ""
 										r.pathPattern = "/spaces/{space_id}/api_keys/{api_key_id}"
@@ -3444,7 +3444,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										return r, true
 									case "GET":
 										r.name = GetDeliveryAPIKeyOperation
-										r.summary = "Get a single delivery api key"
+										r.summary = "Get a single Delivery API key"
 										r.operationID = "getDeliveryAPIKey"
 										r.operationGroup = ""
 										r.pathPattern = "/spaces/{space_id}/api_keys/{api_key_id}"
@@ -3453,7 +3453,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										return r, true
 									case "PUT":
 										r.name = UpdateDeliveryAPIKeyOperation
-										r.summary = "Update a single delivery api key"
+										r.summary = "Update a single Delivery API key"
 										r.operationID = "updateDeliveryAPIKey"
 										r.operationGroup = ""
 										r.pathPattern = "/spaces/{space_id}/api_keys/{api_key_id}"
@@ -3537,7 +3537,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										switch method {
 										case "GET":
 											r.name = GetEnvironmentAliasesOperation
-											r.summary = "Read EnvironmentAlias collection"
+											r.summary = "List environment aliases"
 											r.operationID = "getEnvironmentAliases"
 											r.operationGroup = ""
 											r.pathPattern = "/spaces/{space_id}/environment_aliases"
@@ -3589,7 +3589,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 												return r, true
 											case "PUT":
 												r.name = CreateOrUpdateEnvironmentAliasOperation
-												r.summary = "Create/Update an environment alias"
+												r.summary = "Create or update an environment alias"
 												r.operationID = "createOrUpdateEnvironmentAlias"
 												r.operationGroup = ""
 												r.pathPattern = "/spaces/{space_id}/environment_aliases/{environment_alias_id}"
@@ -4357,7 +4357,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									switch method {
 									case "GET":
 										r.name = GetPreviewAPIKeyOperation
-										r.summary = "Get a single preview api key"
+										r.summary = "Get a single Preview API key"
 										r.operationID = "getPreviewAPIKey"
 										r.operationGroup = ""
 										r.pathPattern = "/spaces/{space_id}/preview_api_keys/{preview_api_key_id}"
@@ -4461,7 +4461,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								switch method {
 								case "GET":
 									r.name = GetRolesOperation
-									r.summary = "Get all roles in a space"
+									r.summary = "List roles in a space"
 									r.operationID = "getRoles"
 									r.operationGroup = ""
 									r.pathPattern = "/spaces/{space_id}/roles"

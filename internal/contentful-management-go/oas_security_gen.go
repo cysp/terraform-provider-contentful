@@ -14,6 +14,7 @@ import (
 // SecurityHandler is handler for security parameters.
 type SecurityHandler interface {
 	// HandleAccessToken handles accessToken security.
+	// Access token for Contentful management requests.
 	HandleAccessToken(ctx context.Context, operationName OperationName, t AccessToken) (context.Context, error)
 	// HandleAppJWT handles appJWT security.
 	HandleAppJWT(ctx context.Context, operationName OperationName, t AppJWT) (context.Context, error)
@@ -234,6 +235,7 @@ func (s *Server) securityAppJWT(ctx context.Context, operationName OperationName
 // SecuritySource is provider of security values (tokens, passwords, etc.).
 type SecuritySource interface {
 	// AccessToken provides accessToken security value.
+	// Access token for Contentful management requests.
 	AccessToken(ctx context.Context, operationName OperationName, client *Client) (AccessToken, error)
 	// AppJWT provides appJWT security value.
 	AppJWT(ctx context.Context, operationName OperationName, client *Client) (AppJWT, error)
