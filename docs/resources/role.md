@@ -19,7 +19,7 @@ resource "contentful_role" "editor" {
   name = "Editor"
 
   permissions = {
-    ContentDelivery    = ["all"]
+    ContentDelivery    = []
     ContentModel       = ["read"]
     EnvironmentAliases = []
     Environments       = []
