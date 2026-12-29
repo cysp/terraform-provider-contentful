@@ -2,7 +2,7 @@
 
 Read this contract when changing retries, deadlines, or mutation recovery.
 It defines the provider HTTP layer's automatic retry and deadline boundaries
-for Contentful Management API (CMA) requests. The implementation is in
+for Content Management API (CMA) and User Management API (UMA) requests. The implementation is in
 [`contentful_http_client.go`](../../internal/provider/contentful_http_client.go).
 
 | Request | Explicit 429 | Retryable transport failure or server response |
@@ -14,10 +14,10 @@ The response deadline and evidence limits below are part of this policy.
 
 ## Deadline budget
 
-Every CMA request has a finite context deadline. Resource and data-source
+Every request through the management client has a finite context deadline. Resource and data-source
 operations establish their configured Terraform timeout, normally defaulting
-to two minutes, before calling the CMA client. Those operation deadlines remain
-authoritative. If another call path, such as a list resource or internal CMA
+to two minutes, before calling the management client. Those operation deadlines remain
+authoritative. If another call path, such as a list resource or internal management API
 operation, reaches the provider HTTP layer without a deadline, that layer adds
 the same two-minute provider default to the request.
 
@@ -112,7 +112,7 @@ range of a Go duration, the provider declines the retry and returns the
 response. This prevents an overflow from shortening the wait.
 
 The backoff implementation is
-[`ContentfulRateLimitLinearJitterBackoff`](../../internal/provider/util/retry_backoff.go).
+[`ContentfulRateLimitBackoff`](../../internal/provider/util/retry_backoff.go).
 
 If retryablehttp reaches its terminal error-handler path, the final HTTP
 response or underlying transport error is passed through rather than replaced

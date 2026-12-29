@@ -188,7 +188,7 @@ func TestAccContentTypeResourceInitialActivationVersionMismatchRevokesAuthority(
 }
 
 // A successful draft PUT that returns a contradictory body is not safe to
-// publish. The response is checkpointed truthfully, but later observation
+// activate. The response is checkpointed truthfully, but later observation
 // cannot authorize its activation merely because the transport succeeded.
 func TestAccContentTypeResourceDoesNotActivateContradictoryDraftPutResponse(t *testing.T) {
 	t.Parallel()
@@ -291,7 +291,7 @@ func TestAccContentTypeResourceContradictoryCreateActivationRevokesRecoveryAutho
 	})
 }
 
-func TestAccContentTypeResourceRejectsContradictoryPutUpdateActivationPublication(t *testing.T) {
+func TestAccContentTypeResourceRejectsMissingPublishedVersionAfterActivation(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)

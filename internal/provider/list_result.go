@@ -7,9 +7,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/list"
 )
 
-// newListResultFromResponse stages identity and resource encodings before
-// publishing them. Warnings accompany a published result; conversion or
-// publication errors leave identity and resource unpublished.
+// newListResultFromResponse sets the identity and any requested resource
+// together. Warnings accompany the result. Conversion or encoding errors
+// leave both values unset.
 func newListResultFromResponse[T any](
 	ctx context.Context,
 	req list.ListRequest,

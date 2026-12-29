@@ -16,8 +16,8 @@ import (
 func TestProviderDataConfiguration(t *testing.T) {
 	t.Parallel()
 
-	prior := ContentfulProviderData{client: &cm.Client{}, editorInterfaceVersionOffset: &ContentfulContentTypeCounter{}}
-	configured := ContentfulProviderData{client: &cm.Client{}, editorInterfaceVersionOffset: &ContentfulContentTypeCounter{}}
+	prior := ContentfulProviderData{client: &cm.Client{}, editorInterfaceVersionOffset: &EditorInterfaceVersionOffsets{}}
+	configured := ContentfulProviderData{client: &cm.Client{}, editorInterfaceVersionOffset: &EditorInterfaceVersionOffsets{}}
 
 	var nilPointer *ContentfulProviderData
 

@@ -7,5 +7,5 @@ import (
 type ContentfulProviderData struct {
 	client *cm.Client
 
-	editorInterfaceVersionOffset *ContentfulContentTypeCounter
+	editorInterfaceVersionOffset *EditorInterfaceVersionOffsets
 }

@@ -9,18 +9,18 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestContentfulContentTypeCounterUnknown(t *testing.T) {
+func TestEditorInterfaceVersionOffsetsReturnZeroForUnseenContentType(t *testing.T) {
 	t.Parallel()
 
-	counter := ContentfulContentTypeCounter{}
+	counter := EditorInterfaceVersionOffsets{}
 
 	assert.Equal(t, 0, counter.Get("non-existent", "non-existent", "non-existent"))
 }
 
-func TestContentfulContentTypeCounterIsolatesActivations(t *testing.T) {
+func TestEditorInterfaceVersionOffsetsIsolatesActivations(t *testing.T) {
 	t.Parallel()
 
-	counter := ContentfulContentTypeCounter{}
+	counter := EditorInterfaceVersionOffsets{}
 	counter.Increment("space-a", "environment-a", "article")
 	assert.Equal(t, 1, counter.Get("space-a", "environment-a", "article"))
 
@@ -42,10 +42,10 @@ func TestContentfulContentTypeCounterIsolatesActivations(t *testing.T) {
 	assert.Equal(t, 1, counter.Get("space-a", "environment-a", "author"))
 }
 
-func TestContentfulContentTypeCounterConcurrent(t *testing.T) {
+func TestEditorInterfaceVersionOffsetsConcurrent(t *testing.T) {
 	t.Parallel()
 
-	counter := ContentfulContentTypeCounter{}
+	counter := EditorInterfaceVersionOffsets{}
 	contentTypeID := "test-id"
 
 	var waitGroup sync.WaitGroup
@@ -72,7 +72,7 @@ func TestContentfulContentTypeCounterConcurrent(t *testing.T) {
 	assert.Equal(t, 0, counter.Get("spaceID", "environmentID", contentTypeID))
 }
 
-func TestContentfulContentTypeCounterConcurrentUnknownReads(t *testing.T) {
+func TestEditorInterfaceVersionOffsetsConcurrentReadsOfUnseenContentTypes(t *testing.T) {
 	t.Parallel()
 
 	var (
@@ -80,7 +80,7 @@ func TestContentfulContentTypeCounterConcurrentUnknownReads(t *testing.T) {
 		unexpected atomic.Int64
 	)
 
-	counter := ContentfulContentTypeCounter{}
+	counter := EditorInterfaceVersionOffsets{}
 	start := make(chan struct{})
 
 	for range 100 {

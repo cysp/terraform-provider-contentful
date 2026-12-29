@@ -326,7 +326,7 @@ func TestAccContentTypeResourceExternalAdvanceRevokesPendingActivationAfterRefre
 	}})
 }
 
-func TestAccContentTypeResourcePublicationTupleChangeAtMarkedVersionRevokesAuthority(t *testing.T) {
+func TestAccContentTypeResourceLossOfPublishedVersionStopsPendingActivation(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)

@@ -176,7 +176,7 @@ func (p *ContentfulProvider) Configure(ctx context.Context, req provider.Configu
 
 	providerData := ContentfulProviderData{
 		client:                       contentfulManagementClient,
-		editorInterfaceVersionOffset: &ContentfulContentTypeCounter{},
+		editorInterfaceVersionOffset: &EditorInterfaceVersionOffsets{},
 	}
 
 	resp.DataSourceData = providerData

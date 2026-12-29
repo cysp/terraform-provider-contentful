@@ -20,7 +20,7 @@ func environmentStatusReadyTimeoutAttributeTypes() map[string]attr.Type {
 	}
 }
 
-func TestPublishEnvironmentStatusReadyResponsePreservesTimeoutsAndControlsPolling(t *testing.T) {
+func TestSetEnvironmentStatusReadyStatePreservesTimeoutsAndControlsPolling(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
@@ -61,7 +61,7 @@ func TestPublishEnvironmentStatusReadyResponsePreservesTimeoutsAndControlsPollin
 			continuePolling:    false,
 			expectedError:      "Contentful environment failed to become ready",
 		},
-		"unknown future status remains pollable": {
+		"unrecognized status remains pollable": {
 			configuredTimeouts: environmentStatusReadyTimeoutValue(types.StringValue("30m")),
 			status:             "futureStatus",
 			continuePolling:    true,
@@ -79,7 +79,7 @@ func TestPublishEnvironmentStatusReadyResponsePreservesTimeoutsAndControlsPollin
 				Name: "environment",
 			}
 
-			continuePolling, diags := publishEnvironmentStatusReadyResponse(
+			continuePolling, diags := setEnvironmentStatusReadyState(
 				ctx,
 				&state,
 				response,
@@ -101,15 +101,15 @@ func TestPublishEnvironmentStatusReadyResponsePreservesTimeoutsAndControlsPollin
 
 			assert.Equal(t, test.continuePolling, continuePolling)
 
-			var published EnvironmentStatusReadyModel
-			require.False(t, state.Get(ctx, &published).HasError())
-			assert.Equal(t, types.StringValue(test.status), published.Status)
-			assert.True(t, test.configuredTimeouts.Equal(published.Timeouts))
+			var result EnvironmentStatusReadyModel
+			require.False(t, state.Get(ctx, &result).HasError())
+			assert.Equal(t, types.StringValue(test.status), result.Status)
+			assert.True(t, test.configuredTimeouts.Equal(result.Timeouts))
 		})
 	}
 }
 
-func TestPublishEnvironmentStatusReadyStatePublicationErrorStopsPollingAndLeavesStateUntouched(t *testing.T) {
+func TestSetEnvironmentStatusReadyStateEncodingErrorStopsPollingAndLeavesStateUntouched(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -126,7 +126,7 @@ func TestPublishEnvironmentStatusReadyStatePublicationErrorStopsPollingAndLeaves
 		Name: "environment",
 	}
 
-	continuePolling, diags := publishEnvironmentStatusReadyResponse(
+	continuePolling, diags := setEnvironmentStatusReadyState(
 		ctx,
 		&state,
 		response,

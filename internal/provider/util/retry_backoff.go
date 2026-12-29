@@ -21,10 +21,10 @@ const (
 	maxRateLimitResetSecondsForDuration = int64(math.MaxInt64-rateLimitPostResetFloor-rateLimitContentionWindowMax) / int64(time.Second)
 )
 
-// ContentfulRateLimitLinearJitterBackoff treats Contentful's valid reset value
+// ContentfulRateLimitBackoff treats Contentful's valid reset value
 // as the earliest retry time, then adds a 100ms floor and bounded exponential
 // full jitter for contention. Otherwise it uses Retry-After or linear jitter.
-func ContentfulRateLimitLinearJitterBackoff(minDelay, maxDelay time.Duration, attemptNum int, resp *http.Response) time.Duration {
+func ContentfulRateLimitBackoff(minDelay, maxDelay time.Duration, attemptNum int, resp *http.Response) time.Duration {
 	if resp != nil && resp.StatusCode == http.StatusTooManyRequests {
 		seconds, err := strconv.ParseInt(resp.Header.Get("X-Contentful-Ratelimit-Reset"), 10, 64)
 		if err == nil && seconds >= 0 && seconds <= maxRateLimitResetSecondsForDuration {

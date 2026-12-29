@@ -238,7 +238,7 @@ func TestAccContentTypeResourceChangedDraftVersionMismatchRevokesPendingAuthorit
 	})
 }
 
-func TestAccContentTypeResourceActivationRaceDoesNotPublishInterveningDraft(t *testing.T) {
+func TestAccContentTypeResourceActivationRaceDoesNotActivateInterveningDraft(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)
@@ -322,7 +322,7 @@ func TestAccContentTypeResourceActivationRaceDoesNotPublishInterveningDraft(t *t
 
 						publishedVersion, ok := contentType.Sys.PublishedVersion.Get()
 						if !ok || publishedVersion != 5 || contentType.Sys.Version != 6 {
-							return fmt.Errorf("%w: published=%d present=%t current=%d, want published=5 present=true current=6", errUnexpectedContentTypePublicationVersions, publishedVersion, ok, contentType.Sys.Version)
+							return fmt.Errorf("%w: published=%d present=%t current=%d, want published=5 present=true current=6", errUnexpectedContentTypeActivationVersions, publishedVersion, ok, contentType.Sys.Version)
 						}
 
 						return nil

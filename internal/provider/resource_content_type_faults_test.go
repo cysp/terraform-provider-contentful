@@ -301,7 +301,7 @@ func (h *contentTypeActivationTestHandler) serveMutation(w http.ResponseWriter, 
 		return
 	}
 
-	// Let the fake enforce the original headers and apply publication and
+	// Let the fake enforce the original headers and apply activation and
 	// Editor Interface side effects before changing just the returned version.
 	recorder := httptest.NewRecorder()
 	h.delegate.ServeHTTP(recorder, request)

@@ -12,10 +12,10 @@ import (
 
 func ContentTypeModel(spaceID, environmentID, contentTypeID string) *rapid.Generator[provider.ContentTypeModel] {
 	return rapid.Custom(func(t *rapid.T) provider.ContentTypeModel {
-		fieldIds := rapid.SliceOfNDistinct(AlphanumericStringOfN(1, 10), 0, 5, rapid.ID).Draw(t, "fieldIds")
+		fieldIDs := rapid.SliceOfNDistinct(AlphanumericStringOfN(1, 10), 0, 5, rapid.ID).Draw(t, "fieldIds")
 		displayField := ""
-		if len(fieldIds) > 0 {
-			displayField = rapid.SampledFrom(fieldIds).Draw(t, "displayField")
+		if len(fieldIDs) > 0 {
+			displayField = rapid.SampledFrom(fieldIDs).Draw(t, "displayField")
 		}
 
 		return provider.ContentTypeModel{
@@ -25,23 +25,23 @@ func ContentTypeModel(spaceID, environmentID, contentTypeID string) *rapid.Gener
 			Description:              rapid.Map(rapid.StringN(1, 20, 20), types.StringValue).Draw(t, "description"),
 			DisplayField:             types.StringValue(displayField),
 			PublishedVersion:         types.Int64Null(),
-			Fields:                   ContentTypeFields(fieldIds).Draw(t, "fields"),
+			Fields:                   ContentTypeFields(fieldIDs).Draw(t, "fields"),
 			Metadata:                 RandomZeroable(rapid.Map(ContentTypeMetadataValue(), provider.NewTypedObject)).Draw(t, "metadata"),
 			Timeouts:                 provider.TimeoutsNull(),
 		}
 	})
 }
 
-func ContentTypeFields(fieldIds []string) *rapid.Generator[provider.TypedList[provider.TypedObject[provider.ContentTypeFieldValue]]] {
+func ContentTypeFields(fieldIDs []string) *rapid.Generator[provider.TypedList[provider.TypedObject[provider.ContentTypeFieldValue]]] {
 	return rapid.Custom(func(t *rapid.T) provider.TypedList[provider.TypedObject[provider.ContentTypeFieldValue]] {
-		if len(fieldIds) == 0 {
+		if len(fieldIDs) == 0 {
 			rapid.Bool().Draw(t, "empty")
 			return provider.NewTypedList([]provider.TypedObject[provider.ContentTypeFieldValue]{})
 		}
 
-		values := make([]provider.TypedObject[provider.ContentTypeFieldValue], len(fieldIds))
-		for i, fieldId := range fieldIds {
-			values[i] = rapid.Map(ContentTypeFieldValue(fieldId), provider.NewTypedObject).Draw(t, fmt.Sprintf("fields[%s]", fieldId))
+		values := make([]provider.TypedObject[provider.ContentTypeFieldValue], len(fieldIDs))
+		for i, fieldID := range fieldIDs {
+			values[i] = rapid.Map(ContentTypeFieldValue(fieldID), provider.NewTypedObject).Draw(t, fmt.Sprintf("fields[%s]", fieldID))
 		}
 		return provider.NewTypedList(values)
 	})
@@ -49,7 +49,7 @@ func ContentTypeFields(fieldIds []string) *rapid.Generator[provider.TypedList[pr
 
 // ContentTypeFieldValue generates representable converter inputs, including
 // irregular optional-field combinations. It does not enforce CMA validation.
-func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentTypeFieldValue] {
+func ContentTypeFieldValue(fieldID string) *rapid.Generator[provider.ContentTypeFieldValue] {
 	return rapid.Custom(func(t *rapid.T) provider.ContentTypeFieldValue {
 		fieldType := rapid.SampledFrom([]string{
 			"Symbol", "Text", "Integer", "Number", "Boolean", "Date", "Location", "Object", "RichText", "Link", "Array", "ResourceLink",
@@ -76,7 +76,7 @@ func ContentTypeFieldValue(fieldId string) *rapid.Generator[provider.ContentType
 		}
 
 		return provider.ContentTypeFieldValue{
-			ID:               types.StringValue(fieldId),
+			ID:               types.StringValue(fieldID),
 			Name:             rapid.Map(AlphanumericStringOfN(1, 10), types.StringValue).Draw(t, "name"),
 			FieldType:        types.StringValue(fieldType),
 			LinkType:         linkType,
