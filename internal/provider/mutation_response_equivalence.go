@@ -10,9 +10,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// mutationResponseReconciler verifies every known API-backed Plan value.
-// Callers use their candidate plan representation only when it reports no
-// errors.
+// mutationResponseReconciler verifies each known API-backed value in the plan.
+// Callers use the planned representation only when it reports no errors.
 type mutationResponseReconciler struct {
 	resourceName     string
 	diagnostics      diag.Diagnostics
@@ -33,7 +32,7 @@ func (r *mutationResponseReconciler) compareSemantic(valuePath path.Path, subjec
 	valuesEquivalent, comparisonDiags := equivalent()
 
 	if comparisonDiags.HasError() {
-		r.diagnostics.AddAttributeError(valuePath, "Provider could not compare "+subject, "Contentful accepted the request, but the provider could not compare the returned value with the value Terraform applied. Review the "+r.resourceName+" in Contentful before applying again.")
+		r.diagnostics.AddAttributeError(valuePath, "Provider could not compare "+subject, "Contentful accepted the request, but the provider could not compare the returned value with the plan. Review the "+r.resourceName+" in Contentful before applying again.")
 
 		return false
 	}
