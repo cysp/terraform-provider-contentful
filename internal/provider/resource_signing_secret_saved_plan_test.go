@@ -12,6 +12,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestAccSigningSecretRejectsEmptyReplacementIDs(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ kind, attribute, scope string }{
+		{"app", "organization_id", `organization_id = ""
+app_definition_id = "app"`},
+		{"app", "app_definition_id", `organization_id = "organization"
+app_definition_id = ""`},
+		{"webhook", "space_id", `space_id = ""`},
+	} {
+		t.Run(test.attribute, func(t *testing.T) {
+			t.Parallel()
+
+			runtime := newTerraformTestRuntime(t)
+			fixture := &signingSecretFixture{kind: test.kind}
+			server := httptest.NewServer(fixture)
+			t.Cleanup(server.Close)
+			runtime.providerURL = server.URL
+
+			value := fmt.Sprintf("value = %q", strings.Repeat("a", 64))
+			runtime.writeConfig(t, signingSecretConfig(test.kind, value))
+			output, err := runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
+			require.NoError(t, err, output)
+
+			runtime.writeConfig(t, fmt.Sprintf("resource \"contentful_%s_signing_secret\" \"test\" {\n%s\n%s\n}", test.kind, test.scope, value))
+			output, err = runtime.run(t.Context(), "plan", "-input=false", "-no-color", "-out=replace.tfplan")
+			require.Error(t, err, output)
+			require.Contains(t, output, "Attribute "+test.attribute+" string length must be at least 1")
+			fixture.requireMutations(t, "PUT")
+		})
+	}
+}
+
 func TestAccSigningSecretWriteOnlySavedPlan(t *testing.T) {
 	t.Parallel()
 
