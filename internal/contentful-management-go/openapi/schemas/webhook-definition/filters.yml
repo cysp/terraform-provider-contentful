@@ -24,9 +24,12 @@ WebhookDefinitionFilterNot:
 
 WebhookDefinitionFilterEquals:
   type: array
+  items: {}
 
 WebhookDefinitionFilterIn:
   type: array
+  items: {}
 
 WebhookDefinitionFilterRegexp:
   type: array
+  items: {}
