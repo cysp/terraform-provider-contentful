@@ -57,8 +57,14 @@ func ToRolePolicy(path path.Path, policy *RolePolicyValue) (cm.RolePolicy, diag.
 		return cm.RolePolicy{}, diags
 	}
 
-	effect, effectDiags := requestRequiredString(policy.Effect, path.AtName("effect"))
+	effectPath := path.AtName("effect")
+	effectValue, effectDiags := requestRequiredString(policy.Effect, effectPath)
 	diags.Append(effectDiags...)
+
+	effect := cm.RolePolicyEffect(effectValue)
+	if !effectDiags.HasError() && effect.Validate() != nil {
+		diags.AddAttributeError(effectPath, "Invalid policy effect", `Set the policy effect to "allow" or "deny".`)
+	}
 
 	actions, actionsDiags := ToRolePolicyActions(path.AtName("actions"), policy.Actions)
 	diags.Append(actionsDiags...)
@@ -71,7 +77,7 @@ func ToRolePolicy(path path.Path, policy *RolePolicyValue) (cm.RolePolicy, diag.
 	}
 
 	return cm.RolePolicy{
-		Effect:     cm.RolePolicyEffect(effect),
+		Effect:     effect,
 		Actions:    actions,
 		Constraint: constraint,
 	}, diags
