@@ -19,15 +19,6 @@ import (
 
 type webhookPlanCheck func(*tfjson.Plan)
 
-func newWebhookCredentialResponseFixture(t *testing.T) *webhookSecretRecoveryFixture {
-	t.Helper()
-
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "master")
-
-	return &webhookSecretRecoveryFixture{server: server}
-}
-
 func TestAccWebhookResourceUnconfirmedWriteOnlyPassword(t *testing.T) {
 	t.Parallel()
 	fixture := newWebhookCredentialResponseFixture(t)

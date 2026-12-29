@@ -202,9 +202,8 @@ func testObservedWebhookResource(t *testing.T, handler http.Handler, observation
 func newSeededWebhookFixture(t *testing.T) *webhookSecretRecoveryFixture {
 	t.Helper()
 
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "master")
-	fixture := &webhookSecretRecoveryFixture{server: server}
+	fixture := newWebhookCredentialResponseFixture(t)
+
 	fixture.seedImportedWebhook()
 
 	return fixture

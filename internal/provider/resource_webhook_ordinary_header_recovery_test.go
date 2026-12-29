@@ -235,7 +235,7 @@ func TestAccWebhookResourceWrongTargetPUTKeepsPriorState(t *testing.T) {
 		stored, ok := fixture.server.StoredWebhookDefinition("space", prior.WebhookID.ValueString())
 		require.True(t, ok)
 		require.Equal(t, 0, stored.Sys.Version)
-		require.Equal(t, stored.HttpBasicPassword.Or(""), priorPassword)
+		require.Equal(t, cm.NewOptNilString(priorPassword), stored.HttpBasicPassword)
 	}
 	retry.PostApplyFunc = func() {
 		webhookID := before.model(t).WebhookID.ValueString()
@@ -245,11 +245,17 @@ func TestAccWebhookResourceWrongTargetPUTKeepsPriorState(t *testing.T) {
 		require.Equal(t, "/spaces/space/webhook_definitions/"+webhookID, writes[1].path)
 
 		headers := []map[string]any{{"key": "X-Managed", "secret": true, "value": nextHeader}, {"key": "X-Sibling", "secret": true}}
-		require.Equal(t, testJSON(testJSONObject(writes[1].body)["headers"]), testJSON(headers))
+		body := testJSONObject(writes[1].body)
+		require.Equal(t, nextPassword, body["httpBasicPassword"])
+		require.JSONEq(t, testJSON(headers), testJSON(body["headers"]))
 
 		stored, ok := fixture.server.StoredWebhookDefinition("space", webhookID)
 		require.True(t, ok)
-		require.True(t, stored.HttpBasicPassword.Or("") == nextPassword && stored.Headers[0].Value.Or("") == nextHeader && stored.Headers[1].Value.Or("") == webhookSiblingHeader)
+		require.Equal(t, cm.NewOptNilString(nextPassword), stored.HttpBasicPassword)
+		require.Equal(t, cm.WebhookDefinitionHeaders{
+			{Key: "X-Managed", Secret: cm.NewOptBool(true), Value: cm.NewOptString(nextHeader)},
+			{Key: "X-Sibling", Secret: cm.NewOptBool(true), Value: cm.NewOptString(webhookSiblingHeader)},
+		}, stored.Headers)
 	}
 	testObservedWebhookResource(t, handler, &observations, []resource.TestStep{create, rotate, retry})
 }

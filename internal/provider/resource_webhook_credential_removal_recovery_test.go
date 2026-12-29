@@ -18,12 +18,11 @@ import (
 func TestAccWebhookResourceReassertsHeaderMissingFromPUTResponse(t *testing.T) {
 	t.Parallel()
 
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "master")
-	server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
+	fixture := newWebhookCredentialResponseFixture(t)
+	fixture.server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
 	})
-	fixture := &webhookSecretRecoveryFixture{server: server}
+
 	config := func(value string) string {
 		return fmt.Sprintf(`
 import {

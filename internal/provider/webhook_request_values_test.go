@@ -84,7 +84,7 @@ func TestWebhookModelTopicsRequestValues(t *testing.T) {
 		expected      []string
 		expectedPaths []string
 	}{
-		"null is omitted": {
+		"null list remains nil before encoding": {
 			topics: NewTypedListNull[types.String](),
 		},
 		"empty is preserved": {
@@ -220,15 +220,17 @@ func TestWebhookHeadersRequestValues(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := ToWebhookDefinitionHeaders(path.Root("headers"), test.headers)
+			model := validWebhookRequestModel()
+			model.Headers = test.headers
+			actual, diags := model.ToWebhookDefinitionData(t.Context(), path.Empty())
 
 			if len(test.expectedPaths) > 0 {
 				require.True(t, diags.HasError())
 				assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-				assert.Nil(t, actual)
+				assert.Equal(t, cm.WebhookDefinitionData{}, actual)
 			} else {
-				require.False(t, diags.HasError())
-				assert.Equal(t, test.expected, actual)
+				require.Empty(t, diags)
+				assert.Equal(t, test.expected, actual.Headers)
 			}
 		})
 	}

@@ -2,7 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
-	"strings"
+	"maps"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -12,102 +12,55 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestWebhookDefinitionBasicPasswordJSONPresence(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		response string
-		empty    bool
-		null     bool
-	}{
-		"absent": {response: rawWebhookWithoutBasicPassword, empty: true},
-		"null": {response: testJSON(map[string]any{
-			"sys": map[string]any{
-				"space":   map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
-				"type":    "WebhookDefinition",
-				"id":      "webhook",
-				"version": 1,
-			},
-			"name":              "Webhook",
-			"url":               "https://example.com/webhook",
-			"topics":            []any{},
-			"httpBasicPassword": nil,
-		}), null: true},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			var response cm.WebhookDefinition
-			require.NoError(t, json.Unmarshal([]byte(test.response), &response))
-			assert.Equal(t, test.empty, response.HttpBasicPassword.IsEmpty())
-			assert.Equal(t, test.null, response.HttpBasicPassword.IsNull())
-		})
-	}
-}
-
 func TestWebhookMutationResponsePreservesPasswordOnlyWhenAbsent(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		responsePassword cm.OptNilString
-		planPassword     types.String
-		expectedPassword types.String
-		expectError      bool
-	}{
-		"known plan": {
-			planPassword:     types.StringValue("planned-password"),
-			expectedPassword: types.StringValue("planned-password"),
-		},
-		"null plan": {
-			planPassword:     types.StringNull(),
-			expectedPassword: types.StringNull(),
-		},
-		"explicit null response": {
-			responsePassword: cm.NewOptNilStringNull(),
-			planPassword:     types.StringValue("planned-password"),
-			expectedPassword: types.StringNull(),
-			expectError:      true,
-		},
-		"different returned value": {
-			responsePassword: cm.NewOptNilString("returned-password"),
-			planPassword:     types.StringValue("planned-password"),
-			expectedPassword: types.StringValue("returned-password"),
-			expectError:      true,
-		},
-	}
+	planned := types.StringValue("planned-password")
+	returned := types.StringValue("returned-password")
 
-	for name, test := range tests {
+	for name, test := range map[string]struct {
+		plan   types.String
+		fields map[string]any
+		want   types.String
+		paths  []string
+	}{
+		"omitted":                        {plan: planned, want: planned},
+		"omitted without prior password": {plan: types.StringNull(), want: types.StringNull()},
+		"explicit null":                  {plan: planned, fields: map[string]any{"httpBasicPassword": nil}, want: types.StringNull(), paths: []string{"http_basic_password"}},
+		"changed":                        {plan: planned, fields: map[string]any{"httpBasicPassword": "returned-password"}, want: returned, paths: []string{"http_basic_password"}},
+		"changed username":               {plan: planned, fields: map[string]any{"httpBasicUsername": "other"}, want: types.StringNull(), paths: []string{"http_basic_password", "http_basic_username"}},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			response := cm.WebhookDefinition{
-				Sys:               cm.NewWebhookDefinitionSys("space", "webhook"),
-				Name:              "Webhook",
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilString("user"),
-				HttpBasicPassword: test.responsePassword,
-			}
+			raw := testJSONObject(rawWebhookWithoutBasicPassword)
+			maps.Copy(raw, test.fields)
+
+			var response cm.WebhookDefinition
+			require.NoError(t, json.Unmarshal([]byte(testJSON(raw)), &response))
+
 			plan := WebhookModel{
-				WebhookID:         types.StringUnknown(),
-				Name:              types.StringUnknown(),
-				URL:               types.StringUnknown(),
+				SpaceID:           types.StringValue("space"),
+				WebhookID:         types.StringValue("raw-webhook"),
+				Name:              types.StringValue("Basic webhook"),
+				URL:               types.StringValue("https://example.com/webhook"),
+				Active:            types.BoolValue(true),
+				Topics:            NewTypedListFromStringSlice([]string{"Entry.publish"}),
 				HTTPBasicUsername: types.StringValue("user"),
-				HTTPBasicPassword: test.planPassword,
-				Filters:           NewTypedListNull[TypedObject[WebhookFilterValue]](),
+				HTTPBasicPassword: test.plan,
 				Headers:           NewTypedMapUnknown[TypedObject[WebhookHeaderValue]](),
-				Topics:            NewTypedList([]types.String{}),
 			}
 
-			state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
-
-			require.False(t, responseDiags.HasError())
-			assert.Equal(t, test.expectError, consistencyDiags.HasError())
-			assert.Equal(t, test.expectedPassword, state.HTTPBasicPassword)
+			state, responseDiags, consistencyDiags, confirmed := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+			require.Empty(t, responseDiags)
+			requireReconciliationPaths(t, consistencyDiags, test.paths...)
+			assert.True(t, confirmed)
+			assert.Equal(t, test.want, state.HTTPBasicPassword)
 
 			for _, diagnostic := range consistencyDiags {
-				assert.NotContains(t, strings.Join([]string{diagnostic.Summary(), diagnostic.Detail()}, " "), "planned-password")
+				message := diagnostic.Summary() + " " + diagnostic.Detail()
+				assert.NotContains(t, message, "planned-password")
+				assert.NotContains(t, message, "returned-password")
 			}
 		})
 	}
