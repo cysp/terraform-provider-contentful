@@ -482,6 +482,7 @@ resource "contentful_entry" "test" {
 				entry := getTestEntry(t, server)
 				metadata, ok := entry.Metadata.Get()
 				require.True(t, ok)
+				require.Len(t, metadata.Tags, 2)
 				require.Equal(t, "first", metadata.Tags[0].Sys.ID)
 				require.Equal(t, "second", metadata.Tags[1].Sys.ID)
 

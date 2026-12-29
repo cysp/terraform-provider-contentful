@@ -62,29 +62,25 @@ func TestValidateEntryDraftResponse(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
+		version          int
 		publishedVersion types.Int64
 		hasError         bool
 	}{
-		"unpublished":         {publishedVersion: types.Int64Null()},
-		"older publication":   {publishedVersion: types.Int64Value(1)},
-		"recent publication":  {publishedVersion: types.Int64Value(2)},
-		"same version":        {publishedVersion: types.Int64Value(3), hasError: true},
-		"future publication":  {publishedVersion: types.Int64Value(4), hasError: true},
-		"zero publication":    {publishedVersion: types.Int64Value(0)},
-		"unknown publication": {publishedVersion: types.Int64Unknown(), hasError: true},
-		"nonpositive version": {publishedVersion: types.Int64Null(), hasError: true},
+		"unpublished":         {version: 3, publishedVersion: types.Int64Null()},
+		"older publication":   {version: 3, publishedVersion: types.Int64Value(1)},
+		"recent publication":  {version: 3, publishedVersion: types.Int64Value(2)},
+		"same version":        {version: 3, publishedVersion: types.Int64Value(3), hasError: true},
+		"future publication":  {version: 3, publishedVersion: types.Int64Value(4), hasError: true},
+		"zero publication":    {version: 3, publishedVersion: types.Int64Value(0)},
+		"unknown publication": {version: 3, publishedVersion: types.Int64Unknown(), hasError: true},
+		"nonpositive version": {version: 0, publishedVersion: types.Int64Null(), hasError: true},
 	}
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			version := 3
-			if name == "nonpositive version" {
-				version = 0
-			}
-
-			assert.Equal(t, test.hasError, validateEntryDraftResponse(version, test.publishedVersion).HasError())
+			assert.Equal(t, test.hasError, validateEntryDraftResponse(test.version, test.publishedVersion).HasError())
 		})
 	}
 }

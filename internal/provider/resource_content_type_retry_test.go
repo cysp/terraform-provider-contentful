@@ -17,110 +17,80 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAccContentTypeResourceDraftRateLimitRetriesSameRequestBeforeActivation(t *testing.T) {
+func TestAccContentTypeResourceUpdateRetriesOnlyRateLimitedRequest(t *testing.T) {
 	t.Parallel()
 
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "environment")
-	handler := &contentTypeActivationTestHandler{delegate: server}
-	variables := contentTypeActivationConfigVariables("draft-rate-limit")
-	testAccMockedResource(t, handler, resource.TestCase{
-		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
-			Plan: resource.PlanOptions{
-				NoRefresh: true,
-			},
-		},
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
-				ConfigVariables: variables,
-			},
-			{
-				PreConfig: func() {
-					handler.resetRequestHistory()
-					handler.rateLimitPut.Store(true)
-				},
-				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
-				ConfigVariables: variables,
-				Check: func(state *terraform.State) error {
-					raw := handler.rawRequestHistory()
-					require.Len(t, raw, 3)
-					require.Equal(t, contentTypeOperationPut, raw[0].Operation)
-					require.JSONEq(t, `{"name":"Test","description":"Test content type (draft-rate-limit)","displayField":"name","fields":[{"id":"name","name":"Name","type":"Symbol","required":true,"localized":false,"disabled":false,"omitted":false,"validations":[]},{"id":"slug","name":"Slug","type":"Symbol","required":true,"localized":false,"disabled":false,"omitted":false,"validations":[]}]}`, string(raw[0].Body))
-					require.Equal(t, []string{"2"}, raw[0].VersionValues)
-					require.Equal(t, raw[0], raw[1], "429 retries the exact draft body and version")
-					require.Equal(t, contentTypeOperationActivate, raw[2].Operation)
-					require.Equal(t, []string{"3"}, raw[2].VersionValues)
+	for _, test := range []struct {
+		name  string
+		draft bool
+	}{
+		{"draft", true},
+		{"activation", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 
-					return resource.TestCheckResourceAttr("contentful_content_type.test", "published_version", "3")(state)
-				},
-			},
-			{
-				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
-				ConfigVariables: variables,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
+			server := newTestCMAServer(t)
+			server.RegisterSpaceEnvironment("space", "environment")
+			handler := &contentTypeActivationTestHandler{delegate: server}
+			variables := contentTypeActivationConfigVariables("rate-limit")
+			testAccMockedResource(t, handler, resource.TestCase{
+				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
+				Steps: []resource.TestStep{
+					{
+						ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
+						ConfigVariables: variables,
+					},
+					{
+						PreConfig: func() {
+							handler.resetRequestHistory()
+							handler.rateLimitPut.Store(test.draft)
+							handler.rateLimitActivation.Store(!test.draft)
+						},
+						ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
+						ConfigVariables: variables,
+						ConfigStateChecks: []statecheck.StateCheck{
+							statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(3)),
+						},
+						Check: func(*terraform.State) error {
+							raw := handler.rawRequestHistory()
+							require.Len(t, raw, 3)
+							draft, activation := raw[0], raw[2]
+							require.Equal(t, contentTypeOperationPut, draft.Operation)
+							require.Equal(t, []string{"2"}, draft.VersionValues)
+							require.JSONEq(t, testJSON(map[string]any{
+								"name": "Test", "description": "Test content type (rate-limit)", "displayField": "name",
+								"fields": []any{
+									map[string]any{"id": "name", "name": "Name", "type": "Symbol", "required": true, "localized": false, "disabled": false, "omitted": false, "validations": []any{}},
+									map[string]any{"id": "slug", "name": "Slug", "type": "Symbol", "required": true, "localized": false, "disabled": false, "omitted": false, "validations": []any{}},
+								},
+							}), string(draft.Body))
+							require.Equal(t, contentTypeOperationActivate, activation.Operation)
+							require.Equal(t, []string{"3"}, activation.VersionValues)
+							require.Empty(t, activation.Body)
+
+							if test.draft {
+								require.Equal(t, draft, raw[1])
+							} else {
+								require.Equal(t, activation, raw[1])
+							}
+
+							return handler.handlerError()
+						},
+					},
+					{
+						PreConfig:       handler.resetRequestHistory,
+						ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
+						ConfigVariables: variables,
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
+						}},
+						Check: contentTypeActivationRequestCheck(handler, 0, 0),
 					},
 				},
-				Check: contentTypeActivationRequestCheck(handler, 0, 0),
-			},
-		},
-	})
-}
-
-func TestAccContentTypeResourceActivationRateLimitRetriesSameVersion(t *testing.T) {
-	t.Parallel()
-
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "environment")
-	handler := &contentTypeActivationTestHandler{delegate: server}
-	variables := contentTypeActivationConfigVariables("activation-rate-limit")
-	testAccMockedResource(t, handler, resource.TestCase{
-		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
-			Plan: resource.PlanOptions{
-				NoRefresh: true,
-			},
-		},
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
-				ConfigVariables: variables,
-			},
-			{
-				PreConfig: func() {
-					handler.resetRequestHistory()
-					handler.rateLimitActivation.Store(true)
-				},
-				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
-				ConfigVariables: variables,
-				Check: func(state *terraform.State) error {
-					raw := handler.rawRequestHistory()
-					require.Len(t, raw, 3)
-					require.Equal(t, contentTypeOperationPut, raw[0].Operation)
-					require.Equal(t, []string{"2"}, raw[0].VersionValues)
-					require.Equal(t, contentTypeOperationActivate, raw[1].Operation)
-					require.Equal(t, []string{"3"}, raw[1].VersionValues)
-					require.Empty(t, raw[1].Body)
-					require.Equal(t, raw[1], raw[2], "activation retries only the acknowledged draft version")
-
-					return resource.TestCheckResourceAttr("contentful_content_type.test", "published_version", "3")(state)
-				},
-			},
-			{
-				PreConfig:       handler.resetRequestHistory,
-				ConfigDirectory: config.StaticDirectory(contentTypeWithSlugDir),
-				ConfigVariables: variables,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
-					},
-				},
-				Check: contentTypeActivationRequestCheck(handler, 0, 0),
-			},
-		},
-	})
+			})
+		})
+	}
 }
 
 func TestAccContentTypeResourceDraftPutRaceDoesNotRetryAgainstNewerVersion(t *testing.T) {
@@ -345,7 +315,10 @@ func TestAccContentTypeResourceCreateRetriesRateLimit(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory(contentTypeNameOnlyDir),
 				ConfigVariables: contentTypeActivationConfigVariables("create-rate-limit"),
-				Check: func(state *terraform.State) error {
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
+				},
+				Check: func(*terraform.State) error {
 					raw := handler.rawRequestHistory()
 					require.Len(t, raw, 3)
 					require.Equal(t, contentTypeOperationPut, raw[0].Operation)
@@ -355,7 +328,7 @@ func TestAccContentTypeResourceCreateRetriesRateLimit(t *testing.T) {
 					require.Equal(t, contentTypeOperationActivate, raw[2].Operation)
 					require.Equal(t, []string{"1"}, raw[2].VersionValues)
 
-					return resource.TestCheckResourceAttr("contentful_content_type.test", "published_version", "1")(state)
+					return handler.handlerError()
 				},
 			},
 		},
@@ -409,10 +382,13 @@ func TestAccContentTypeResourceActivationRateLimitThenVersionMismatchRevokesAuth
 						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
 					},
 				},
-				Check: func(state *terraform.State) error {
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
+				},
+				Check: func(*terraform.State) error {
 					require.Empty(t, handler.eventHistory(), "409 revokes activation authority")
 
-					return resource.TestCheckResourceAttr("contentful_content_type.test", "published_version", "1")(state)
+					return handler.handlerError()
 				},
 			},
 		},

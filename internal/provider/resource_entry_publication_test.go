@@ -201,9 +201,11 @@ func TestAccEntryResourceInitialPublishVersionMismatchRevokesAuthority(t *testin
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 				}},
-				Check: func(state *terraform.State) error {
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
+				},
+				Check: func(*terraform.State) error {
 					requireNoEntryMutations(t, recorder, "initial VersionMismatch must not schedule later recovery")
-					require.NoError(t, resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "1")(state))
 
 					return nil
 				},
@@ -212,126 +214,74 @@ func TestAccEntryResourceInitialPublishVersionMismatchRevokesAuthority(t *testin
 	})
 }
 
-func TestAccEntryResourceDraftRateLimitRetriesSameRequestBeforePublication(t *testing.T) {
+func TestAccEntryResourceUpdateRetriesOnlyRateLimitedRequest(t *testing.T) {
 	t.Parallel()
-	fixture := newEntryAcceptanceFixture(t)
-	recorder := fixture.recorder
-	fault := &entryRateLimitAdapter{
-		delegate: fixture.server,
-		path:     entryTestUpdatePath,
-	}
-	recorder.delegate = fault
-	testAccMockedResource(t, recorder, resource.TestCase{
-		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
-			Plan: resource.PlanOptions{
-				NoRefresh: true,
-			},
-		},
-		Steps: []resource.TestStep{
-			{
-				Config: managedEntryConfig("one"),
-			},
-			{
-				PreConfig: func() {
-					recorder.reset()
-					fault.shot.arm()
-				},
-				Config: managedEntryConfig("two"),
-				Check: func(state *terraform.State) error {
-					requests := recorder.snapshot()
-					require.Len(t, requests, 3)
-					requireEntryUpdate(t, requests[0])
-					require.Equal(t, "2", requests[0].version)
-					require.JSONEq(t, testJSON(map[string]any{
-						"fields": map[string]any{
-							"managed": map[string]any{
-								"en-US": "two",
-							},
-						},
-						"metadata": map[string]any{
-							"concepts": []any{},
-							"tags":     []any{},
-						},
-					}), string(requests[0].body))
-					require.Equal(t, requests[0], requests[1], "429 retries the exact draft request")
-					requireEntryPublish(t, requests[2], entryTestPublishPath)
-					require.Equal(t, "3", requests[2].version)
 
-					return resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "3")(state)
-				},
-			},
-			{
-				PreConfig: recorder.reset,
-				Config:    managedEntryConfig("two"),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
+	for name, rateLimitedPath := range map[string]string{
+		"draft":       entryTestUpdatePath,
+		"publication": entryTestPublishPath,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fixture := newEntryAcceptanceFixture(t)
+			recorder := fixture.recorder
+			fault := &entryRateLimitAdapter{delegate: fixture.server, path: rateLimitedPath}
+			recorder.delegate = fault
+			testAccMockedResource(t, recorder, resource.TestCase{
+				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
+				Steps: []resource.TestStep{
+					{
+						Config: managedEntryConfig("one"),
+					},
+					{
+						PreConfig: func() {
+							recorder.reset()
+							fault.shot.arm()
+						},
+						Config: managedEntryConfig("two"),
+						ConfigStateChecks: []statecheck.StateCheck{
+							statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(3)),
+						},
+						Check: func(*terraform.State) error {
+							requests := recorder.snapshot()
+							require.Len(t, requests, 3)
+							draft, publication := requests[0], requests[2]
+							requireEntryUpdate(t, draft)
+							require.Equal(t, []string{"2"}, draft.versionValues)
+							require.Empty(t, draft.contentTypeValues)
+							require.JSONEq(t, testJSON(map[string]any{
+								"fields":   map[string]any{"managed": map[string]any{"en-US": "two"}},
+								"metadata": map[string]any{"concepts": []any{}, "tags": []any{}},
+							}), string(draft.body))
+							requireEntryPublish(t, publication, entryTestPublishPath)
+							require.Equal(t, []string{"3"}, publication.versionValues)
+
+							if rateLimitedPath == entryTestUpdatePath {
+								require.Equal(t, draft, requests[1])
+							} else {
+								require.Equal(t, publication, requests[1])
+							}
+
+							return recorder.handlerError()
+						},
+					},
+					{
+						PreConfig: recorder.reset,
+						Config:    managedEntryConfig("two"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
+						}},
+						Check: func(*terraform.State) error {
+							requireNoEntryMutations(t, recorder, "successful retry leaves no recovery mutation")
+
+							return nil
+						},
 					},
 				},
-				Check: func(*terraform.State) error {
-					requireNoEntryMutations(t, recorder, "successful retry leaves no recovery mutation")
-
-					return nil
-				},
-			},
-		},
-	})
-}
-
-func TestAccEntryResourcePublicationRateLimitRetriesSameVersion(t *testing.T) {
-	t.Parallel()
-	fixture := newEntryAcceptanceFixture(t)
-	recorder := fixture.recorder
-	fault := &entryRateLimitAdapter{
-		delegate: fixture.server,
-		path:     entryTestPublishPath,
+			})
+		})
 	}
-	recorder.delegate = fault
-	testAccMockedResource(t, recorder, resource.TestCase{
-		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
-			Plan: resource.PlanOptions{
-				NoRefresh: true,
-			},
-		},
-		Steps: []resource.TestStep{
-			{
-				Config: managedEntryConfig("one"),
-			},
-			{
-				PreConfig: func() {
-					recorder.reset()
-					fault.shot.arm()
-				},
-				Config: managedEntryConfig("two"),
-				Check: func(state *terraform.State) error {
-					requests := recorder.snapshot()
-					require.Len(t, requests, 3)
-					requireEntryUpdate(t, requests[0])
-					require.Equal(t, "2", requests[0].version)
-					requireEntryPublish(t, requests[1], entryTestPublishPath)
-					require.Equal(t, "3", requests[1].version)
-					require.Empty(t, requests[1].body)
-					require.Equal(t, requests[1], requests[2], "publication retries only the acknowledged draft version")
-
-					return resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "3")(state)
-				},
-			},
-			{
-				PreConfig: recorder.reset,
-				Config:    managedEntryConfig("two"),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
-					},
-				},
-				Check: func(*terraform.State) error {
-					requireNoEntryMutations(t, recorder, "successful retry leaves no recovery mutation")
-
-					return nil
-				},
-			},
-		},
-	})
 }
 
 func TestAccEntryResourceChangedConfigAuthorsAndPublishesNewDraftWithoutRefresh(t *testing.T) {
@@ -360,7 +310,10 @@ func TestAccEntryResourceChangedConfigAuthorsAndPublishesNewDraftWithoutRefresh(
 			{
 				PreConfig: recorder.reset,
 				Config:    config("three"),
-				Check: func(state *terraform.State) error {
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(4)),
+				},
+				Check: func(*terraform.State) error {
 					update, publish := requireEntryUpdateThenPublish(t, recorder.snapshot())
 					require.Equal(t, "3", update.version, "the new draft must be fenced by the exact current draft version")
 					require.JSONEq(t, testJSON(map[string]any{"en-US": "three"}), string(update.fields["managed"]))
@@ -369,7 +322,6 @@ func TestAccEntryResourceChangedConfigAuthorsAndPublishesNewDraftWithoutRefresh(
 					entry := getTestEntry(t, server)
 					require.Equal(t, 4, entry.Sys.PublishedVersion.Or(0))
 					require.JSONEq(t, testJSON(map[string]any{"en-US": "three"}), string(entry.Fields.Value["managed"]))
-					require.NoError(t, resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "4")(state))
 
 					return nil
 				},
@@ -644,12 +596,14 @@ func TestAccEntryResourceFailedPublishRecoversExactDraftAfterRefresh(t *testing.
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionUpdate),
 			}},
-			Check: func(state *terraform.State) error {
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(3)),
+			},
+			Check: func(*terraform.State) error {
 				requests := recorder.snapshot()
 				require.Len(t, requests, 1, "refresh recovery must not repeat the confirmed draft PUT")
 				requireEntryPublish(t, requests[0], entryTestPublishPath)
 				require.Equal(t, "3", requests[0].version)
-				require.NoError(t, resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "3")(state))
 
 				return nil
 			},
@@ -1267,9 +1221,11 @@ func TestAccEntryResourceRefreshResolvesAmbiguousPublishSuccess(t *testing.T) {
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 			}},
-			Check: func(state *terraform.State) error {
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(3)),
+			},
+			Check: func(*terraform.State) error {
 				requireNoEntryMutations(t, recorder)
-				require.NoError(t, resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "3")(state))
 
 				return nil
 			},
@@ -1428,6 +1384,9 @@ func TestAccEntryResourceCreateRetriesRateLimit(t *testing.T) {
 				Steps: []resource.TestStep{
 					{
 						Config: configuration,
+						ConfigStateChecks: []statecheck.StateCheck{
+							statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
+						},
 						Check: func(state *terraform.State) error {
 							requests := fixture.recorder.snapshot()
 							require.Len(t, requests, 3)
@@ -1453,7 +1412,7 @@ func TestAccEntryResourceCreateRetriesRateLimit(t *testing.T) {
 							requireEntryPublish(t, requests[2], entryTestCollectionPath+"/"+id+"/published")
 							require.Equal(t, "1", requests[2].version)
 
-							return resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "1")(state)
+							return nil
 						},
 					},
 				},
@@ -1520,10 +1479,13 @@ func TestAccEntryResourcePublicationRateLimitThenVersionMismatchRevokesAuthority
 						plancheck.ExpectResourceAction("contentful_entry.test", plancheck.ResourceActionNoop),
 					},
 				},
-				Check: func(state *terraform.State) error {
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("published_version"), knownvalue.Int64Exact(1)),
+				},
+				Check: func(*terraform.State) error {
 					requireNoEntryMutations(t, fixture.recorder, "409 revokes authority after the 429 retry")
 
-					return resource.TestCheckResourceAttr("contentful_entry.test", "published_version", "1")(state)
+					return nil
 				},
 			},
 		},
