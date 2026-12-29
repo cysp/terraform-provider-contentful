@@ -32,23 +32,23 @@ func NewAppDefinitionBaseModelFromResponse(response cm.AppDefinition) AppDefinit
 		model.BundleID = types.StringValue(bundle.Sys.ID)
 	}
 
-	model.Locations = NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(response.Locations)
+	model.Locations = appDefinitionLocationsFromResponse(response.Locations)
 	model.Parameters = appDefinitionParametersFromResponse(response.Parameters)
 
 	return model
 }
 
-func NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(locations []cm.AppDefinitionLocationsItem) []AppDefinitionLocationsItem {
+func appDefinitionLocationsFromResponse(locations []cm.AppDefinitionLocation) []AppDefinitionLocation {
 	if locations == nil {
 		return nil
 	}
 
-	items := make([]AppDefinitionLocationsItem, len(locations))
+	items := make([]AppDefinitionLocation, len(locations))
 
 	for i, location := range locations {
 		fieldTypes := supportedFieldTypesFromResponse(location.FieldTypes)
 
-		items[i] = AppDefinitionLocationsItem{
+		items[i] = AppDefinitionLocation{
 			Location:   types.StringValue(location.Location),
 			FieldTypes: fieldTypes,
 		}

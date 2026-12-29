@@ -1,4 +1,4 @@
-AppDefinitionLocationsItem:
+AppDefinitionLocation:
   type: object
   properties:
     location:

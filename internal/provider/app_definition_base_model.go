@@ -14,14 +14,14 @@ type AppDefinitionBaseModel struct {
 	IDIdentityModel
 	AppDefinitionIdentityModel
 
-	Name       types.String                 `tfsdk:"name"`
-	Src        types.String                 `tfsdk:"src"`
-	BundleID   types.String                 `tfsdk:"bundle_id"`
-	Locations  []AppDefinitionLocationsItem `tfsdk:"locations"`
-	Parameters *AppDefinitionParameters     `tfsdk:"parameters"`
+	Name       types.String             `tfsdk:"name"`
+	Src        types.String             `tfsdk:"src"`
+	BundleID   types.String             `tfsdk:"bundle_id"`
+	Locations  []AppDefinitionLocation  `tfsdk:"locations"`
+	Parameters *AppDefinitionParameters `tfsdk:"parameters"`
 }
 
-type AppDefinitionLocationsItem struct {
+type AppDefinitionLocation struct {
 	Location       types.String                         `tfsdk:"location"`
 	FieldTypes     []SupportedFieldType                 `tfsdk:"field_types"`
 	NavigationItem *AppDefinitionLocationNavigationItem `tfsdk:"navigation_item"`

@@ -919,12 +919,12 @@ func (s *AppBundleLinkSysType) UnmarshalText(data []byte) error {
 // Merged schema.
 // Ref: #/AppDefinition
 type AppDefinition struct {
-	Sys        AppDefinitionSys             `json:"sys"`
-	Name       string                       `json:"name"`
-	Src        OptString                    `json:"src"`
-	Bundle     OptAppBundleLink             `json:"bundle"`
-	Locations  []AppDefinitionLocationsItem `json:"locations"`
-	Parameters OptAppDefinitionParameters   `json:"parameters"`
+	Sys        AppDefinitionSys           `json:"sys"`
+	Name       string                     `json:"name"`
+	Src        OptString                  `json:"src"`
+	Bundle     OptAppBundleLink           `json:"bundle"`
+	Locations  []AppDefinitionLocation    `json:"locations"`
+	Parameters OptAppDefinitionParameters `json:"parameters"`
 }
 
 // GetSys returns the value of Sys.
@@ -948,7 +948,7 @@ func (s *AppDefinition) GetBundle() OptAppBundleLink {
 }
 
 // GetLocations returns the value of Locations.
-func (s *AppDefinition) GetLocations() []AppDefinitionLocationsItem {
+func (s *AppDefinition) GetLocations() []AppDefinitionLocation {
 	return s.Locations
 }
 
@@ -978,7 +978,7 @@ func (s *AppDefinition) SetBundle(val OptAppBundleLink) {
 }
 
 // SetLocations sets the value of Locations.
-func (s *AppDefinition) SetLocations(val []AppDefinitionLocationsItem) {
+func (s *AppDefinition) SetLocations(val []AppDefinitionLocation) {
 	s.Locations = val
 }
 
@@ -991,11 +991,11 @@ func (*AppDefinition) getAppDefinitionRes() {}
 
 // Ref: #/AppDefinitionData
 type AppDefinitionData struct {
-	Name       string                       `json:"name"`
-	Src        OptString                    `json:"src"`
-	Bundle     OptAppBundleLink             `json:"bundle"`
-	Locations  []AppDefinitionLocationsItem `json:"locations"`
-	Parameters OptAppDefinitionParameters   `json:"parameters"`
+	Name       string                     `json:"name"`
+	Src        OptString                  `json:"src"`
+	Bundle     OptAppBundleLink           `json:"bundle"`
+	Locations  []AppDefinitionLocation    `json:"locations"`
+	Parameters OptAppDefinitionParameters `json:"parameters"`
 }
 
 // GetName returns the value of Name.
@@ -1014,7 +1014,7 @@ func (s *AppDefinitionData) GetBundle() OptAppBundleLink {
 }
 
 // GetLocations returns the value of Locations.
-func (s *AppDefinitionData) GetLocations() []AppDefinitionLocationsItem {
+func (s *AppDefinitionData) GetLocations() []AppDefinitionLocation {
 	return s.Locations
 }
 
@@ -1039,7 +1039,7 @@ func (s *AppDefinitionData) SetBundle(val OptAppBundleLink) {
 }
 
 // SetLocations sets the value of Locations.
-func (s *AppDefinitionData) SetLocations(val []AppDefinitionLocationsItem) {
+func (s *AppDefinitionData) SetLocations(val []AppDefinitionLocation) {
 	s.Locations = val
 }
 
@@ -1170,65 +1170,65 @@ func (s *AppDefinitionLinkSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/AppDefinitionLocationsItem
-type AppDefinitionLocationsItem struct {
-	Location       string                                      `json:"location"`
-	FieldTypes     []SupportedFieldType                        `json:"fieldTypes"`
-	NavigationItem OptAppDefinitionLocationsItemNavigationItem `json:"navigationItem"`
+// Ref: #/AppDefinitionLocation
+type AppDefinitionLocation struct {
+	Location       string                                 `json:"location"`
+	FieldTypes     []SupportedFieldType                   `json:"fieldTypes"`
+	NavigationItem OptAppDefinitionLocationNavigationItem `json:"navigationItem"`
 }
 
 // GetLocation returns the value of Location.
-func (s *AppDefinitionLocationsItem) GetLocation() string {
+func (s *AppDefinitionLocation) GetLocation() string {
 	return s.Location
 }
 
 // GetFieldTypes returns the value of FieldTypes.
-func (s *AppDefinitionLocationsItem) GetFieldTypes() []SupportedFieldType {
+func (s *AppDefinitionLocation) GetFieldTypes() []SupportedFieldType {
 	return s.FieldTypes
 }
 
 // GetNavigationItem returns the value of NavigationItem.
-func (s *AppDefinitionLocationsItem) GetNavigationItem() OptAppDefinitionLocationsItemNavigationItem {
+func (s *AppDefinitionLocation) GetNavigationItem() OptAppDefinitionLocationNavigationItem {
 	return s.NavigationItem
 }
 
 // SetLocation sets the value of Location.
-func (s *AppDefinitionLocationsItem) SetLocation(val string) {
+func (s *AppDefinitionLocation) SetLocation(val string) {
 	s.Location = val
 }
 
 // SetFieldTypes sets the value of FieldTypes.
-func (s *AppDefinitionLocationsItem) SetFieldTypes(val []SupportedFieldType) {
+func (s *AppDefinitionLocation) SetFieldTypes(val []SupportedFieldType) {
 	s.FieldTypes = val
 }
 
 // SetNavigationItem sets the value of NavigationItem.
-func (s *AppDefinitionLocationsItem) SetNavigationItem(val OptAppDefinitionLocationsItemNavigationItem) {
+func (s *AppDefinitionLocation) SetNavigationItem(val OptAppDefinitionLocationNavigationItem) {
 	s.NavigationItem = val
 }
 
-type AppDefinitionLocationsItemNavigationItem struct {
+type AppDefinitionLocationNavigationItem struct {
 	Name string `json:"name"`
 	Path string `json:"path"`
 }
 
 // GetName returns the value of Name.
-func (s *AppDefinitionLocationsItemNavigationItem) GetName() string {
+func (s *AppDefinitionLocationNavigationItem) GetName() string {
 	return s.Name
 }
 
 // GetPath returns the value of Path.
-func (s *AppDefinitionLocationsItemNavigationItem) GetPath() string {
+func (s *AppDefinitionLocationNavigationItem) GetPath() string {
 	return s.Path
 }
 
 // SetName sets the value of Name.
-func (s *AppDefinitionLocationsItemNavigationItem) SetName(val string) {
+func (s *AppDefinitionLocationNavigationItem) SetName(val string) {
 	s.Name = val
 }
 
 // SetPath sets the value of Path.
-func (s *AppDefinitionLocationsItemNavigationItem) SetPath(val string) {
+func (s *AppDefinitionLocationNavigationItem) SetPath(val string) {
 	s.Path = val
 }
 
@@ -6310,38 +6310,38 @@ func (o OptAppBundleLink) Or(d AppBundleLink) AppBundleLink {
 	return d
 }
 
-// NewOptAppDefinitionLocationsItemNavigationItem returns new OptAppDefinitionLocationsItemNavigationItem with value set to v.
-func NewOptAppDefinitionLocationsItemNavigationItem(v AppDefinitionLocationsItemNavigationItem) OptAppDefinitionLocationsItemNavigationItem {
-	return OptAppDefinitionLocationsItemNavigationItem{
+// NewOptAppDefinitionLocationNavigationItem returns new OptAppDefinitionLocationNavigationItem with value set to v.
+func NewOptAppDefinitionLocationNavigationItem(v AppDefinitionLocationNavigationItem) OptAppDefinitionLocationNavigationItem {
+	return OptAppDefinitionLocationNavigationItem{
 		Value: v,
 		Set:   true,
 	}
 }
 
-// OptAppDefinitionLocationsItemNavigationItem is optional AppDefinitionLocationsItemNavigationItem.
-type OptAppDefinitionLocationsItemNavigationItem struct {
-	Value AppDefinitionLocationsItemNavigationItem
+// OptAppDefinitionLocationNavigationItem is optional AppDefinitionLocationNavigationItem.
+type OptAppDefinitionLocationNavigationItem struct {
+	Value AppDefinitionLocationNavigationItem
 	Set   bool
 }
 
-// IsSet returns true if OptAppDefinitionLocationsItemNavigationItem was set.
-func (o OptAppDefinitionLocationsItemNavigationItem) IsSet() bool { return o.Set }
+// IsSet returns true if OptAppDefinitionLocationNavigationItem was set.
+func (o OptAppDefinitionLocationNavigationItem) IsSet() bool { return o.Set }
 
 // Reset unsets value.
-func (o *OptAppDefinitionLocationsItemNavigationItem) Reset() {
-	var v AppDefinitionLocationsItemNavigationItem
+func (o *OptAppDefinitionLocationNavigationItem) Reset() {
+	var v AppDefinitionLocationNavigationItem
 	o.Value = v
 	o.Set = false
 }
 
 // SetTo sets value to v.
-func (o *OptAppDefinitionLocationsItemNavigationItem) SetTo(v AppDefinitionLocationsItemNavigationItem) {
+func (o *OptAppDefinitionLocationNavigationItem) SetTo(v AppDefinitionLocationNavigationItem) {
 	o.Set = true
 	o.Value = v
 }
 
 // Get returns value and boolean that denotes whether value was set.
-func (o OptAppDefinitionLocationsItemNavigationItem) Get() (v AppDefinitionLocationsItemNavigationItem, ok bool) {
+func (o OptAppDefinitionLocationNavigationItem) Get() (v AppDefinitionLocationNavigationItem, ok bool) {
 	if !o.Set {
 		return v, false
 	}
@@ -6349,7 +6349,7 @@ func (o OptAppDefinitionLocationsItemNavigationItem) Get() (v AppDefinitionLocat
 }
 
 // Or returns value if set, or given parameter if does not.
-func (o OptAppDefinitionLocationsItemNavigationItem) Or(d AppDefinitionLocationsItemNavigationItem) AppDefinitionLocationsItemNavigationItem {
+func (o OptAppDefinitionLocationNavigationItem) Or(d AppDefinitionLocationNavigationItem) AppDefinitionLocationNavigationItem {
 	if v, ok := o.Get(); ok {
 		return v
 	}

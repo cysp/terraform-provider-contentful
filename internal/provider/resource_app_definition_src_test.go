@@ -31,7 +31,7 @@ func TestAccAppDefinitionResourceSourceAfterImport(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.SetAppDefinition("org", "app", cm.AppDefinitionData{
 		Name: "App", Src: cm.NewOptString(url),
-		Locations: []cm.AppDefinitionLocationsItem{{Location: "app-config"}},
+		Locations: []cm.AppDefinitionLocation{{Location: "app-config"}},
 	})
 
 	type mutation struct {

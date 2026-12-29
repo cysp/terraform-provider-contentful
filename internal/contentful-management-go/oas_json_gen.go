@@ -2228,9 +2228,9 @@ func (s *AppDefinition) Decode(d *jx.Decoder) error {
 			}
 		case "locations":
 			if err := func() error {
-				s.Locations = make([]AppDefinitionLocationsItem, 0)
+				s.Locations = make([]AppDefinitionLocation, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem AppDefinitionLocationsItem
+					var elem AppDefinitionLocation
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -2403,9 +2403,9 @@ func (s *AppDefinitionData) Decode(d *jx.Decoder) error {
 			}
 		case "locations":
 			if err := func() error {
-				s.Locations = make([]AppDefinitionLocationsItem, 0)
+				s.Locations = make([]AppDefinitionLocation, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem AppDefinitionLocationsItem
+					var elem AppDefinitionLocation
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -2781,14 +2781,14 @@ func (s *AppDefinitionLinkSysType) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *AppDefinitionLocationsItem) Encode(e *jx.Encoder) {
+func (s *AppDefinitionLocation) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *AppDefinitionLocationsItem) encodeFields(e *jx.Encoder) {
+func (s *AppDefinitionLocation) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("location")
 		e.Str(s.Location)
@@ -2811,16 +2811,16 @@ func (s *AppDefinitionLocationsItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfAppDefinitionLocationsItem = [3]string{
+var jsonFieldsNameOfAppDefinitionLocation = [3]string{
 	0: "location",
 	1: "fieldTypes",
 	2: "navigationItem",
 }
 
-// Decode decodes AppDefinitionLocationsItem from json.
-func (s *AppDefinitionLocationsItem) Decode(d *jx.Decoder) error {
+// Decode decodes AppDefinitionLocation from json.
+func (s *AppDefinitionLocation) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode AppDefinitionLocationsItem to nil")
+		return errors.New("invalid: unable to decode AppDefinitionLocation to nil")
 	}
 	var requiredBitSet [1]uint8
 
@@ -2870,7 +2870,7 @@ func (s *AppDefinitionLocationsItem) Decode(d *jx.Decoder) error {
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode AppDefinitionLocationsItem")
+		return errors.Wrap(err, "decode AppDefinitionLocation")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -2887,8 +2887,8 @@ func (s *AppDefinitionLocationsItem) Decode(d *jx.Decoder) error {
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfAppDefinitionLocationsItem) {
-					name = jsonFieldsNameOfAppDefinitionLocationsItem[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfAppDefinitionLocation) {
+					name = jsonFieldsNameOfAppDefinitionLocation[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -2909,27 +2909,27 @@ func (s *AppDefinitionLocationsItem) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *AppDefinitionLocationsItem) MarshalJSON() ([]byte, error) {
+func (s *AppDefinitionLocation) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppDefinitionLocationsItem) UnmarshalJSON(data []byte) error {
+func (s *AppDefinitionLocation) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s *AppDefinitionLocationsItemNavigationItem) Encode(e *jx.Encoder) {
+func (s *AppDefinitionLocationNavigationItem) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *AppDefinitionLocationsItemNavigationItem) encodeFields(e *jx.Encoder) {
+func (s *AppDefinitionLocationNavigationItem) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
 		e.Str(s.Name)
@@ -2940,15 +2940,15 @@ func (s *AppDefinitionLocationsItemNavigationItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfAppDefinitionLocationsItemNavigationItem = [2]string{
+var jsonFieldsNameOfAppDefinitionLocationNavigationItem = [2]string{
 	0: "name",
 	1: "path",
 }
 
-// Decode decodes AppDefinitionLocationsItemNavigationItem from json.
-func (s *AppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) error {
+// Decode decodes AppDefinitionLocationNavigationItem from json.
+func (s *AppDefinitionLocationNavigationItem) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode AppDefinitionLocationsItemNavigationItem to nil")
+		return errors.New("invalid: unable to decode AppDefinitionLocationNavigationItem to nil")
 	}
 	var requiredBitSet [1]uint8
 
@@ -2983,7 +2983,7 @@ func (s *AppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) error {
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode AppDefinitionLocationsItemNavigationItem")
+		return errors.Wrap(err, "decode AppDefinitionLocationNavigationItem")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -3000,8 +3000,8 @@ func (s *AppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) error {
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfAppDefinitionLocationsItemNavigationItem) {
-					name = jsonFieldsNameOfAppDefinitionLocationsItemNavigationItem[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfAppDefinitionLocationNavigationItem) {
+					name = jsonFieldsNameOfAppDefinitionLocationNavigationItem[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -3022,14 +3022,14 @@ func (s *AppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *AppDefinitionLocationsItemNavigationItem) MarshalJSON() ([]byte, error) {
+func (s *AppDefinitionLocationNavigationItem) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppDefinitionLocationsItemNavigationItem) UnmarshalJSON(data []byte) error {
+func (s *AppDefinitionLocationNavigationItem) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -14957,18 +14957,18 @@ func (s *OptAppBundleLink) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes AppDefinitionLocationsItemNavigationItem as json.
-func (o OptAppDefinitionLocationsItemNavigationItem) Encode(e *jx.Encoder) {
+// Encode encodes AppDefinitionLocationNavigationItem as json.
+func (o OptAppDefinitionLocationNavigationItem) Encode(e *jx.Encoder) {
 	if !o.Set {
 		return
 	}
 	o.Value.Encode(e)
 }
 
-// Decode decodes AppDefinitionLocationsItemNavigationItem from json.
-func (o *OptAppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) error {
+// Decode decodes AppDefinitionLocationNavigationItem from json.
+func (o *OptAppDefinitionLocationNavigationItem) Decode(d *jx.Decoder) error {
 	if o == nil {
-		return errors.New("invalid: unable to decode OptAppDefinitionLocationsItemNavigationItem to nil")
+		return errors.New("invalid: unable to decode OptAppDefinitionLocationNavigationItem to nil")
 	}
 	o.Set = true
 	if err := o.Value.Decode(d); err != nil {
@@ -14978,7 +14978,7 @@ func (o *OptAppDefinitionLocationsItemNavigationItem) Decode(d *jx.Decoder) erro
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s OptAppDefinitionLocationsItemNavigationItem) MarshalJSON() ([]byte, error) {
+func (s OptAppDefinitionLocationNavigationItem) MarshalJSON() ([]byte, error) {
 	if !s.Set {
 		return []byte("null"), nil
 	}
@@ -14988,9 +14988,9 @@ func (s OptAppDefinitionLocationsItemNavigationItem) MarshalJSON() ([]byte, erro
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppDefinitionLocationsItemNavigationItem) UnmarshalJSON(data []byte) error {
+func (s *OptAppDefinitionLocationNavigationItem) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
-		*s = OptAppDefinitionLocationsItemNavigationItem{}
+		*s = OptAppDefinitionLocationNavigationItem{}
 		return nil
 	}
 	d := jx.DecodeBytes(data)
