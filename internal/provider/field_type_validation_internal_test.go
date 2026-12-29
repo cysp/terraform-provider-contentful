@@ -58,7 +58,7 @@ func TestFieldTypeAttributeValidation(t *testing.T) {
 				return
 			}
 
-			require.Equal(t, test.paths, mutationDiagnosticPaths(t, diags))
+			require.Equal(t, test.paths, attributeDiagnosticPaths(t, diags))
 
 			for _, diagnostic := range diags {
 				assert.Equal(t, "Invalid field", diagnostic.Summary())

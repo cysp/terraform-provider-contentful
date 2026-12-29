@@ -87,7 +87,7 @@ func TestEditorInterfaceSettingsValidation(t *testing.T) {
 						require.Len(t, response.Diagnostics, 1)
 						assert.Equal(t, tftypes.NewAttributePath().WithAttributeName(attribute).WithElementKeyInt(0).WithAttributeName("settings"), response.Diagnostics[0].Attribute)
 						assert.Equal(t, "Invalid Editor Interface settings", response.Diagnostics[0].Summary)
-						require.Equal(t, []string{attribute + "[0].settings"}, mutationDiagnosticPaths(t, diags))
+						require.Equal(t, []string{attribute + "[0].settings"}, attributeDiagnosticPaths(t, diags))
 					} else {
 						require.Empty(t, response.Diagnostics)
 						require.Empty(t, diags)
@@ -159,7 +159,7 @@ func TestEditorInterfaceLayoutValidation(t *testing.T) {
 				require.Empty(t, diags)
 			} else {
 				require.Len(t, response.Diagnostics, 1)
-				require.Equal(t, []string{test.wantPath}, mutationDiagnosticPaths(t, diags))
+				require.Equal(t, []string{test.wantPath}, attributeDiagnosticPaths(t, diags))
 			}
 		})
 	}
@@ -178,14 +178,14 @@ func TestEditorInterfaceLayoutValidationDefersUnknownParticipants(t *testing.T) 
 func TestEditorInterfaceSettingsRequestRejectsMalformedJSON(t *testing.T) {
 	t.Parallel()
 
-	for _, raw := range []string{"", "{", "{} {}", "invalid json"} {
-		t.Run(raw, func(t *testing.T) {
+	for name, raw := range malformedJSONInputs {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			valuePath := path.Root("controls").AtListIndex(0).AtName("settings")
 			converted, diags := editorInterfaceOptionalSettings(jsontypes.NewNormalizedValue(raw), valuePath)
 			require.Nil(t, converted)
-			require.Equal(t, []string{"controls[0].settings"}, mutationDiagnosticPaths(t, diags))
+			require.Equal(t, []string{"controls[0].settings"}, attributeDiagnosticPaths(t, diags))
 		})
 	}
 }
@@ -250,7 +250,7 @@ func TestEditorInterfaceEditorValidation(t *testing.T) {
 			require.Len(t, result.Diagnostics, 1)
 			require.Equal(t, tfprotov6.DiagnosticSeverityError, result.Diagnostics[0].Severity)
 			require.Equal(t, wantAttribute, result.Diagnostics[0].Attribute)
-			require.Equal(t, []string{test.wantPath}, mutationDiagnosticPaths(t, diags))
+			require.Equal(t, []string{test.wantPath}, attributeDiagnosticPaths(t, diags))
 			require.Nil(t, request.Editors)
 		})
 	}

@@ -68,8 +68,9 @@ func TestWebhookTransformationValidation(t *testing.T) {
 			if test.invalid {
 				require.Len(t, response.Diagnostics, 1)
 				assert.Equal(t, tftypes.NewAttributePath().WithAttributeName("transformation").WithAttributeName(test.attribute), response.Diagnostics[0].Attribute)
+				assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
 				assert.Equal(t, "Invalid webhook transformation value", response.Diagnostics[0].Summary)
-				require.Len(t, diags, 1)
+				assert.Equal(t, []string{"transformation." + test.attribute}, attributeDiagnosticPaths(t, diags))
 				assert.False(t, converted.IsSet())
 			} else {
 				require.Empty(t, response.Diagnostics)
@@ -108,11 +109,18 @@ func TestWebhookTransformationInvalidPlanStopsWrites(t *testing.T) {
 			implementation := webhookResource{providerData: ContentfulProviderData{client: client}}
 			create := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}}
 			implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: config}, &create)
-			require.Equal(t, []string{"transformation." + attribute}, mutationDiagnosticPaths(t, create.Diagnostics))
+			require.Equal(t, []string{"transformation." + attribute}, attributeDiagnosticPaths(t, create.Diagnostics))
 
-			update := resource.UpdateResponse{State: tfsdk.State{Schema: plan.Schema}}
-			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: tfsdk.State(config)}, &update)
-			require.Equal(t, []string{"transformation." + attribute}, mutationDiagnosticPaths(t, update.Diagnostics))
+			require.True(t, create.State.Raw.IsNull())
+
+			prior := tfsdk.State(config)
+			require.Empty(t, prior.SetAttribute(t.Context(), path.Root("webhook_id"), types.StringValue("existing")))
+			require.Empty(t, prior.SetAttribute(t.Context(), path.Root("id"), types.StringValue("space/existing")))
+			require.Empty(t, prior.SetAttribute(t.Context(), path.Root("name"), types.StringValue("Prior")))
+			update := resource.UpdateResponse{State: prior}
+			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: prior}, &update)
+			require.Equal(t, []string{"transformation." + attribute}, attributeDiagnosticPaths(t, update.Diagnostics))
+			require.True(t, prior.Raw.Equal(update.State.Raw))
 			require.Zero(t, count.Load())
 		})
 	}

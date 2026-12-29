@@ -52,7 +52,7 @@ func TestJSONObjectValidation(t *testing.T) {
 			diagnostic := response.Diagnostics[0]
 			assert.Equal(t, "Invalid object", diagnostic.Summary())
 			assert.Equal(t, "Provide an object.", diagnostic.Detail())
-			assert.Equal(t, []string{"settings"}, mutationDiagnosticPaths(t, requestDiags))
+			assert.Equal(t, []string{"settings"}, attributeDiagnosticPaths(t, requestDiags))
 		})
 	}
 

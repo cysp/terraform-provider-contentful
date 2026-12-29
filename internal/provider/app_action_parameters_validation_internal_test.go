@@ -93,14 +93,24 @@ func TestAppActionParameterValidationUnknownConfig(t *testing.T) {
 
 	_, diags := model.ToAppActionData()
 	require.True(t, diags.HasError())
-	assert.Equal(t, []string{"parameters"}, mutationDiagnosticPaths(t, diags))
+	assert.Equal(t, []string{"parameters"}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestAppActionParameterRequestRequiresJSONArray(t *testing.T) {
 	t.Parallel()
 
-	for _, raw := range []string{"", "[", "[] []", "invalid json", "null", "{}", "false", "42", `"string"`} {
-		t.Run(raw, func(t *testing.T) {
+	for name, raw := range map[string]string{
+		"empty":            "",
+		"incomplete array": "[",
+		"multiple arrays":  "[] []",
+		"invalid token":    "invalid json",
+		"null":             testJSON(nil),
+		"object":           testJSON(map[string]any{}),
+		"boolean":          testJSON(false),
+		"number":           testJSON(42),
+		"string":           testJSON("string"),
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			_, diags := appActionRequestJSON(jsontypes.NewNormalizedValue(raw), path.Root("parameters"), true)

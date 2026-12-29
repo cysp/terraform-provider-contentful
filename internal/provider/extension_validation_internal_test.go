@@ -95,7 +95,7 @@ func TestExtensionFieldTypeValidation(t *testing.T) {
 			assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
 
 			expected := "extension.field_types[0]." + test.attribute
-			assert.Equal(t, []string{expected}, mutationDiagnosticPaths(t, diags))
+			assert.Equal(t, []string{expected}, attributeDiagnosticPaths(t, diags))
 			assert.Equal(t, diags[0].Detail(), response.Diagnostics[0].Detail)
 		})
 	}
@@ -181,7 +181,7 @@ func TestExtensionParameterValidation(t *testing.T) {
 						}
 
 						assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
-						assert.Equal(t, []string{"extension.parameters." + scope + "[0]." + test.attribute}, mutationDiagnosticPaths(t, diags))
+						assert.Equal(t, []string{"extension.parameters." + scope + "[0]." + test.attribute}, attributeDiagnosticPaths(t, diags))
 						assert.Equal(t, diags[0].Detail(), response.Diagnostics[0].Detail)
 
 						return
@@ -209,7 +209,7 @@ func TestExtensionValidationUnknownSiblings(t *testing.T) {
 	var extension types.Object
 	require.Empty(t, plan.GetAttribute(t.Context(), path.Root("extension"), &extension))
 	diags := validateExtensionConfiguration(extension, path.Root("extension"))
-	assert.Equal(t, []string{"extension.field_types[0].link_type", "extension.parameters.installation[0].options[1]"}, mutationDiagnosticPaths(t, diags))
+	assert.Equal(t, []string{"extension.field_types[0].link_type", "extension.parameters.installation[0].options[1]"}, attributeDiagnosticPaths(t, diags))
 	// An unresolved option can still become the default, so membership must defer.
 	require.Empty(t, plan.SetAttribute(t.Context(), path.Root("extension").AtName("field_types").AtListIndex(0).AtName("link_type"), types.StringUnknown()))
 	require.Empty(t, plan.SetAttribute(t.Context(), path.Root("extension").AtName("parameters").AtName("installation").AtListIndex(0).AtName("options").AtListIndex(1), jsontypes.NewNormalizedValue(`"b"`)))
@@ -243,11 +243,11 @@ func TestExtensionMutationsRejectInvalidConfigurationPlan(t *testing.T) {
 	state := tfsdk.State(valid)
 	create := resource.CreateResponse{State: tfsdk.State{Schema: invalid.Schema}}
 	implementation.Create(t.Context(), resource.CreateRequest{Plan: invalid, Config: tfsdk.Config(valid)}, &create)
-	assert.Equal(t, []string{"extension.parameters.installation[0].default"}, mutationDiagnosticPaths(t, create.Diagnostics))
+	assert.Equal(t, []string{"extension.parameters.installation[0].default"}, attributeDiagnosticPaths(t, create.Diagnostics))
 
 	update := resource.UpdateResponse{State: state}
 	implementation.Update(t.Context(), resource.UpdateRequest{Plan: invalid, Config: tfsdk.Config(valid), State: state}, &update)
-	assert.Equal(t, []string{"extension.parameters.installation[0].default"}, mutationDiagnosticPaths(t, update.Diagnostics))
+	assert.Equal(t, []string{"extension.parameters.installation[0].default"}, attributeDiagnosticPaths(t, update.Diagnostics))
 	assert.True(t, update.State.Raw.Equal(state.Raw))
 	assert.Zero(t, calls.Load())
 }
@@ -256,8 +256,8 @@ func TestExtensionPlannedParametersRejectMalformedJSON(t *testing.T) {
 	t.Parallel()
 
 	for _, attribute := range []string{"default", "options"} {
-		for _, raw := range []string{"", "{", "{} {}", "invalid json"} {
-			t.Run(attribute+raw, func(t *testing.T) {
+		for name, raw := range malformedJSONInputs {
+			t.Run(attribute+"/"+name, func(t *testing.T) {
 				t.Parallel()
 
 				parameter := map[string]any{"id": "value", "name": "Value", "type": "Symbol"}
@@ -275,7 +275,7 @@ func TestExtensionPlannedParametersRejectMalformedJSON(t *testing.T) {
 				configuration["parameters"] = map[string]any{"installation": []any{parameter}}
 				plan := extensionValidationPlan(t, configuration)
 				diags := validateExtensionPlannedConfiguration(t.Context(), plan)
-				assert.Equal(t, []string{expected}, mutationDiagnosticPaths(t, diags))
+				assert.Equal(t, []string{expected}, attributeDiagnosticPaths(t, diags))
 			})
 		}
 	}

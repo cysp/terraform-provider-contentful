@@ -4,16 +4,19 @@ import (
 	"testing"
 
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 )
 
-func TestExtensionSourceSchemaMatchesContentfulContract(t *testing.T) {
+func TestExtensionSourceValidation(t *testing.T) {
 	t.Parallel()
+
+	server, err := providerserver.NewProtocol6WithError(New("test"))()
+	require.NoError(t, err)
 
 	for name, test := range map[string]struct {
 		src        types.String
@@ -51,49 +54,25 @@ func TestExtensionSourceSchemaMatchesContentfulContract(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			resourceSchema := ExtensionResourceSchema(ctx)
-			model := ExtensionModel{
-				ID:            types.StringNull(),
-				SpaceID:       types.StringValue("space"),
-				EnvironmentID: types.StringValue("environment"),
-				ExtensionID:   types.StringValue("extension"),
-				Extension: &ExtensionConfiguration{
-					Name:       types.StringValue("Extension"),
-					Src:        test.src,
-					SrcDoc:     test.srcdoc,
-					FieldTypes: []SupportedFieldType{},
-					Sidebar:    types.BoolValue(false),
-				},
-				Parameters: NewNormalizedJSONValue([]byte(testJSON(map[string]any{}))),
-				Timeouts:   TimeoutsNull(),
+			plan := tfsdk.Plan{Schema: ExtensionResourceSchema(ctx)}
+			require.Empty(t, plan.Set(ctx, extensionPlanTestModel(test.src, test.srcdoc)))
+			dynamic, err := tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(ctx), plan.Raw)
+			require.NoError(t, err)
+
+			result, err := server.ValidateResourceConfig(ctx, &tfprotov6.ValidateResourceConfigRequest{
+				TypeName: "contentful_extension", Config: &dynamic,
+			})
+			require.NoError(t, err)
+
+			if !test.wantErrors {
+				require.Empty(t, result.Diagnostics)
+
+				return
 			}
 
-			configPlan := tfsdk.Plan{Schema: resourceSchema}
-			diags := configPlan.Set(ctx, model)
-			require.False(t, diags.HasError(), diags.Errors())
-
-			config := tfsdk.Config{Raw: configPlan.Raw, Schema: resourceSchema}
-
-			srcAttribute, ok := ExtensionResourceExtensionSchemaAttributes(ctx)["src"].(schema.StringAttribute)
-			require.True(t, ok)
-
-			request := validator.StringRequest{
-				Config:         config,
-				ConfigValue:    test.src,
-				Path:           path.Root("extension").AtName("src"),
-				PathExpression: path.MatchRoot("extension").AtName("src"),
-			}
-
-			response := validator.StringResponse{}
-			for _, stringValidator := range srcAttribute.Validators {
-				stringValidator.ValidateString(ctx, request, &response)
-			}
-
-			if test.wantErrors {
-				require.True(t, response.Diagnostics.HasError(), response.Diagnostics)
-			} else {
-				require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
-			}
+			require.Len(t, result.Diagnostics, 1)
+			require.Equal(t, tfprotov6.DiagnosticSeverityError, result.Diagnostics[0].Severity)
+			require.Equal(t, tftypes.NewAttributePath().WithAttributeName("extension").WithAttributeName("src"), result.Diagnostics[0].Attribute)
 		})
 	}
 }

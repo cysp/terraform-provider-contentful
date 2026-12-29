@@ -32,6 +32,10 @@ type discoveryTestFamily struct {
 	preserveResponseOrder bool
 }
 
+var irregularDiscoveryIDs = map[string]string{
+	"empty": "", "dot": ".", "double dot": "..", "slash": "a/b",
+}
+
 func discoveryTestFamilies() []discoveryTestFamily {
 	return []discoveryTestFamily{
 		{name: "space", singular: NewSpaceDataSource, plural: NewSpacesDataSource, scopes: map[string]any{}, id: "space_id", collection: "spaces", endpoint: "/spaces", organization: "org", expected: testJSON(map[string]any{"space_id": "item-b", "name": "Second", "organization_id": "org"})},

@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,6 +25,29 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
 	return f(request)
+}
+
+// Run a single operation's HTTP exchanges synchronously so request checks
+// execute in the caller. Keep the provider's retry and redirect policies.
+func testManagementClient(t *testing.T, handler http.HandlerFunc) *cm.Client {
+	t.Helper()
+
+	transport := roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		if request.Body != nil {
+			defer func() { require.NoError(t, request.Body.Close()) }()
+		}
+
+		recorder := httptest.NewRecorder()
+		handler(recorder, request)
+		response := recorder.Result()
+		response.Request = request
+
+		return response, nil
+	})
+	client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(newContentfulHTTPClient(&http.Client{Transport: transport})))
+	require.NoError(t, err)
+
+	return client
 }
 
 type contentfulRetryTestContextBody struct {
@@ -96,11 +121,6 @@ type contentfulRetryRequestObservation struct {
 	header        http.Header
 	contentLength int64
 	body          []byte
-}
-
-type contentfulRetryTestDoResult struct {
-	response *http.Response
-	err      error
 }
 
 func testContentfulMutationRateLimitRetry(t *testing.T, method string, terminalStatus int, terminalErr error) {

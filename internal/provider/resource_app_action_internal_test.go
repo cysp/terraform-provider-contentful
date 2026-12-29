@@ -3,13 +3,9 @@ package provider
 import (
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"strconv"
-	"strings"
-	"sync/atomic"
 	"testing"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -22,12 +18,7 @@ import (
 func appActionTestResource(t *testing.T, handler http.HandlerFunc) *appActionResource {
 	t.Helper()
 
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(newContentfulHTTPClient(server.Client())))
-	require.NoError(t, err)
-
-	return &appActionResource{providerData: ContentfulProviderData{client: client}}
+	return &appActionResource{providerData: ContentfulProviderData{client: testManagementClient(t, handler)}}
 }
 
 func appActionTestPlan(t *testing.T, model AppActionModel) tfsdk.Plan {
@@ -38,6 +29,22 @@ func appActionTestPlan(t *testing.T, model AppActionModel) tfsdk.Plan {
 	return plan
 }
 
+func appActionCreateRequest(t *testing.T) resource.CreateRequest {
+	t.Helper()
+
+	configured := appActionTestModel()
+	configured.ID = types.StringNull()
+	configured.AppActionID = types.StringNull()
+	planned := configured
+	planned.ID = types.StringUnknown()
+	planned.AppActionID = types.StringUnknown()
+
+	return resource.CreateRequest{
+		Config: tfsdk.Config(appActionTestPlan(t, configured)),
+		Plan:   appActionTestPlan(t, planned),
+	}
+}
+
 func TestAppActionMutationsStopAfterUncertainFailureOrRedirect(t *testing.T) {
 	t.Parallel()
 
@@ -46,59 +53,61 @@ func TestAppActionMutationsStopAfterUncertainFailureOrRedirect(t *testing.T) {
 			t.Run(method+strconv.Itoa(status), func(t *testing.T) {
 				t.Parallel()
 
-				var count atomic.Int64
+				count := 0
 
 				implementation := appActionTestResource(t, func(w http.ResponseWriter, r *http.Request) {
-					attempt := count.Add(1)
+					count++
 
 					assert.Equal(t, method, r.Method)
-					assert.Empty(t, r.Header.Get("X-Contentful-Version"))
+					assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 					w.Header().Set("Content-Type", "application/json")
 					w.Header().Set("Location", "/redirect")
 					w.Header().Set("X-Contentful-Ratelimit-Reset", "0")
 
 					responseStatus := status
-					if status == http.StatusTooManyRequests && attempt > 1 {
+					if status == http.StatusTooManyRequests && count > 1 {
 						responseStatus = http.StatusInternalServerError
 					}
 
 					w.WriteHeader(responseStatus)
 					_, _ = w.Write([]byte(testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "Failure"}})))
 				})
-				plan := appActionTestPlan(t, appActionTestModel())
-				config := tfsdk.Config(plan)
-
-				if method == http.MethodPost {
-					unconfigured := appActionTestModel()
-					unconfigured.AppActionID = types.StringNull()
-					config = tfsdk.Config(appActionTestPlan(t, unconfigured))
-				}
-
 				previous := appActionTestModel()
 				previous.Name = types.StringValue("Previous")
 				state := tfsdk.State(appActionTestPlan(t, previous))
 
 				switch method {
 				case http.MethodPost:
-					response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}}
-					implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: config}, &response)
-					require.True(t, response.Diagnostics.HasError())
+					request := appActionCreateRequest(t)
+					response := resource.CreateResponse{State: tfsdk.State{Schema: request.Plan.Schema}}
+					implementation.Create(t.Context(), request, &response)
+					errs := response.Diagnostics.Errors()
+					require.Len(t, errs, 1)
+					assert.Equal(t, "Failed to create app action", errs[0].Summary())
+					assert.True(t, response.State.Raw.IsNull())
 				case http.MethodPut:
+					plan := appActionTestPlan(t, appActionTestModel())
 					response := resource.UpdateResponse{State: state}
-					implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: config, State: state}, &response)
-					require.True(t, response.Diagnostics.HasError())
+					implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: tfsdk.Config(plan), State: state}, &response)
+					errs := response.Diagnostics.Errors()
+					require.Len(t, errs, 1)
+					assert.Equal(t, "Failed to update app action", errs[0].Summary())
+					assert.True(t, state.Raw.Equal(response.State.Raw))
 				case http.MethodDelete:
 					response := resource.DeleteResponse{State: state}
 					implementation.Delete(t.Context(), resource.DeleteRequest{State: state}, &response)
-					require.True(t, response.Diagnostics.HasError())
+					errs := response.Diagnostics.Errors()
+					require.Len(t, errs, 1)
+					assert.Equal(t, "Failed to delete app action", errs[0].Summary())
+					assert.True(t, state.Raw.Equal(response.State.Raw))
 				}
 
-				expected := int64(1)
+				expected := 1
 				if status == http.StatusTooManyRequests {
 					expected = 2
 				}
 
-				assert.Equal(t, expected, count.Load())
+				assert.Equal(t, expected, count)
 			})
 		}
 	}
@@ -106,47 +115,69 @@ func TestAppActionMutationsStopAfterUncertainFailureOrRedirect(t *testing.T) {
 
 func TestAppActionDeleteNotFound(t *testing.T) {
 	t.Parallel()
-	implementation := appActionTestResource(t, func(w http.ResponseWriter, _ *http.Request) {
+
+	deleted := deleteAppActionWithError(t, http.StatusNotFound, "NotFound")
+	assert.Empty(t, deleted.Diagnostics)
+}
+
+func TestAppActionDeleteForbidden(t *testing.T) {
+	t.Parallel()
+
+	deleted := deleteAppActionWithError(t, http.StatusForbidden, "AccessDenied")
+	errs := deleted.Diagnostics.Errors()
+	require.Len(t, errs, 1)
+	assert.Equal(t, "Failed to delete app action", errs[0].Summary())
+	assert.Contains(t, errs[0].Detail(), "AccessDenied")
+}
+
+func appActionResourceWithResponse(t *testing.T, method, path string, status int, body string) *appActionResource {
+	t.Helper()
+
+	var requests []string
+
+	implementation := appActionTestResource(t, func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.RequestURI())
+
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "NotFound"}})))
+		w.WriteHeader(status)
+		_, err := io.WriteString(w, body)
+		assert.NoError(t, err)
 	})
-	plan := appActionTestPlan(t, appActionTestModel())
-	state := tfsdk.State(plan)
+	t.Cleanup(func() {
+		assert.Equal(t, []string{method + " " + path}, requests)
+	})
+
+	return implementation
+}
+
+func deleteAppActionWithError(t *testing.T, status int, errorID string) resource.DeleteResponse {
+	t.Helper()
+
+	body := testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": errorID}})
+	implementation := appActionResourceWithResponse(t, http.MethodDelete, "/organizations/org/app_definitions/app/actions/action", status, body)
+	state := tfsdk.State(appActionTestPlan(t, appActionTestModel()))
 	deleted := resource.DeleteResponse{State: state}
 	implementation.Delete(t.Context(), resource.DeleteRequest{State: state}, &deleted)
-	require.False(t, deleted.Diagnostics.HasError())
+
+	return deleted
 }
 
 //nolint:forcetypeassert // Fixture mutations target independently defined object shapes.
 func TestAppActionCreateRejectsUnaddressableID(t *testing.T) {
 	t.Parallel()
 
-	for _, actionID := range []string{"", ".", "..", "a/b"} {
-		t.Run(actionID, func(t *testing.T) {
+	for name, actionID := range irregularDiscoveryIDs {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var calls atomic.Int64
-
-			implementation := appActionTestResource(t, func(w http.ResponseWriter, r *http.Request) {
-				calls.Add(1)
-				assert.Equal(t, http.MethodPost, r.Method)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusCreated)
-				_, _ = w.Write([]byte(mutateTestJSON(actionDiscoveryFixture, func(document map[string]any) { document["sys"].(map[string]any)["id"] = actionID })))
-			})
-			model := appActionTestModel()
-			model.ID = types.StringUnknown()
-			model.AppActionID = types.StringUnknown()
-			plan := appActionTestPlan(t, model)
-			response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}}
-			configModel := model
-			configModel.AppActionID = types.StringNull()
-			implementation.Create(t.Context(), resource.CreateRequest{Plan: plan, Config: tfsdk.Config(appActionTestPlan(t, configModel))}, &response)
+			body := mutateTestJSON(actionDiscoveryFixture, func(document map[string]any) { document["sys"].(map[string]any)["id"] = actionID })
+			implementation := appActionResourceWithResponse(t, http.MethodPost, "/organizations/org/app_definitions/app/actions", http.StatusCreated, body)
+			request := appActionCreateRequest(t)
+			response := resource.CreateResponse{State: tfsdk.State{Schema: request.Plan.Schema}}
+			implementation.Create(t.Context(), request, &response)
 			require.Len(t, response.Diagnostics, 1)
 			require.True(t, response.Diagnostics.HasError())
 			assert.Equal(t, "Invalid App Action response identity", response.Diagnostics[0].Summary())
-			assert.EqualValues(t, 1, calls.Load())
 			assert.True(t, response.State.Raw.IsNull())
 		})
 	}
@@ -238,53 +269,41 @@ func TestAppActionMutationsRetryRateLimit(t *testing.T) {
 
 			var bodies []string
 
-			httpClient, retryClient := contentfulRetryTestClient(t, &http.Client{
-				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-					assert.Equal(t, test.method, request.Method)
-					assert.Equal(t, test.path, request.URL.Path)
-					assert.Empty(t, request.Header.Values("X-Contentful-Version"))
+			implementation := appActionTestResource(t, func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, test.method, r.Method)
+				assert.Equal(t, test.path, r.URL.RequestURI())
+				assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 
-					var data []byte
+				var data []byte
 
-					if request.Body != nil {
-						var err error
+				if r.Body != nil {
+					var err error
 
-						data, err = io.ReadAll(request.Body)
-						require.NoError(t, err)
-					}
+					data, err = io.ReadAll(r.Body)
+					assert.NoError(t, err)
+				}
 
-					bodies = append(bodies, string(data))
+				bodies = append(bodies, string(data))
 
-					status := test.status
-					if len(bodies) == 1 {
-						status = http.StatusTooManyRequests
-					}
+				w.Header().Set("Content-Type", "application/json")
 
-					response := contentfulRetryTestResponse(request, status)
-					response.Header.Set("Content-Type", "application/json")
+				if len(bodies) == 1 {
+					w.Header().Set("X-Contentful-Ratelimit-Reset", "0")
+					w.WriteHeader(http.StatusTooManyRequests)
+					_, err := io.WriteString(w, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "RateLimitExceeded"}, "message": "rate limited"}))
+					assert.NoError(t, err)
 
-					body := actionDiscoveryFixture
-					if status == http.StatusTooManyRequests {
-						body = testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "RateLimitExceeded"}, "message": "rate limited"})
-					}
+					return
+				}
 
-					response.Body = io.NopCloser(strings.NewReader(body))
+				w.WriteHeader(test.status)
 
-					return response, nil
-				}),
+				if test.status != http.StatusNoContent {
+					_, err := io.WriteString(w, actionDiscoveryFixture)
+					assert.NoError(t, err)
+				}
 			})
-			removeContentfulRetryTestDelay(retryClient)
 
-			client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test"), cm.WithClient(httpClient))
-			require.NoError(t, err)
-
-			implementation := &appActionResource{
-				providerData: ContentfulProviderData{
-					client: client,
-				},
-			}
-			plan := appActionTestPlan(t, appActionTestModel())
-			state := tfsdk.State(plan)
 			identitySchema := resourceIdentitySchema(appActionIdentityAttributeNames())
 			identity := &tfsdk.ResourceIdentity{
 				Schema: identitySchema,
@@ -293,49 +312,32 @@ func TestAppActionMutationsRetryRateLimit(t *testing.T) {
 
 			switch test.method {
 			case http.MethodPost:
-				configured := appActionTestModel()
-				configured.AppActionID = types.StringNull()
-				response := resource.CreateResponse{
-					State: tfsdk.State{
-						Schema: plan.Schema,
-					},
-					Identity: identity,
-				}
-				implementation.Create(t.Context(), resource.CreateRequest{
-					Plan:   plan,
-					Config: tfsdk.Config(appActionTestPlan(t, configured)),
-				}, &response)
+				request := appActionCreateRequest(t)
+				response := resource.CreateResponse{State: tfsdk.State{Schema: request.Plan.Schema}, Identity: identity}
+				implementation.Create(t.Context(), request, &response)
 				require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 
 				var created AppActionModel
 				require.Empty(t, response.State.Get(t.Context(), &created))
 				assert.Equal(t, "org/app/action", created.ID.ValueString())
+				assert.Equal(t, "action", created.AppActionID.ValueString())
 				assert.Equal(t, "Action", created.Name.ValueString())
 			case http.MethodPut:
 				previous := appActionTestModel()
 				previous.Name = types.StringValue("Previous action")
-				state = tfsdk.State(appActionTestPlan(t, previous))
-				response := resource.UpdateResponse{
-					State:    state,
-					Identity: identity,
-				}
-				implementation.Update(t.Context(), resource.UpdateRequest{
-					State:  state,
-					Plan:   plan,
-					Config: tfsdk.Config(plan),
-				}, &response)
+				state := tfsdk.State(appActionTestPlan(t, previous))
+				plan := appActionTestPlan(t, appActionTestModel())
+				response := resource.UpdateResponse{State: state, Identity: identity}
+				implementation.Update(t.Context(), resource.UpdateRequest{State: state, Plan: plan, Config: tfsdk.Config(plan)}, &response)
 				require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 
 				var updated AppActionModel
 				require.Empty(t, response.State.Get(t.Context(), &updated))
 				assert.Equal(t, "Action", updated.Name.ValueString())
 			case http.MethodDelete:
-				response := resource.DeleteResponse{
-					State: state,
-				}
-				implementation.Delete(t.Context(), resource.DeleteRequest{
-					State: state,
-				}, &response)
+				state := tfsdk.State(appActionTestPlan(t, appActionTestModel()))
+				response := resource.DeleteResponse{State: state}
+				implementation.Delete(t.Context(), resource.DeleteRequest{State: state}, &response)
 				require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 			}
 

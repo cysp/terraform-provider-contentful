@@ -89,7 +89,7 @@ func TestContentTypeJSONValidation(t *testing.T) {
 						require.Len(t, response.Diagnostics, 1)
 						assert.Equal(t, diagnosticPath, response.Diagnostics[0].Attribute)
 						assert.Equal(t, "Invalid Content Type JSON object", response.Diagnostics[0].Summary)
-						require.Equal(t, []string{valuePath.String()}, mutationDiagnosticPaths(t, diags))
+						require.Equal(t, []string{valuePath.String()}, attributeDiagnosticPaths(t, diags))
 						require.Nil(t, converted.Fields)
 					} else {
 						require.Empty(t, response.Diagnostics)
@@ -161,7 +161,7 @@ func TestContentTypeDuplicateFieldValidation(t *testing.T) {
 	var model ContentTypeModel
 	require.Empty(t, plan.Get(t.Context(), &model))
 	_, diags := model.ToContentTypeRequestData(t.Context(), model)
-	require.Equal(t, []string{"fields[1].id"}, mutationDiagnosticPaths(t, diags))
+	require.Equal(t, []string{"fields[1].id"}, attributeDiagnosticPaths(t, diags))
 	require.Empty(t, plan.SetAttribute(t.Context(), path.Root("fields").AtListIndex(1).AtName("id"), types.StringUnknown()))
 	dynamic, err = tfprotov6.NewDynamicValue(plan.Schema.Type().TerraformType(t.Context()), plan.Raw)
 	require.NoError(t, err)
@@ -173,8 +173,8 @@ func TestContentTypeDuplicateFieldValidation(t *testing.T) {
 func TestContentTypeJSONRequestRejectsMalformedJSON(t *testing.T) {
 	t.Parallel()
 
-	for _, raw := range []string{"", "{", "{} {}", "invalid json"} {
-		t.Run(raw, func(t *testing.T) {
+	for name, raw := range malformedJSONInputs {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			field := contentTypeValidationField()
@@ -185,10 +185,10 @@ func TestContentTypeJSONRequestRejectsMalformedJSON(t *testing.T) {
 			require.Empty(t, plan.Get(t.Context(), &model))
 			converted, diags := model.ToContentTypeRequestData(t.Context(), model)
 			require.Nil(t, converted.Fields)
-			require.Equal(t, []string{"fields[0].default_value"}, mutationDiagnosticPaths(t, diags))
+			require.Equal(t, []string{"fields[0].default_value"}, attributeDiagnosticPaths(t, diags))
 			validations, diags := ValidationsListToContentTypeRequestDataFieldValidations(path.Root("validations"), NewTypedList([]jsontypes.Normalized{jsontypes.NewNormalizedValue(raw)}))
 			require.Nil(t, validations)
-			require.Equal(t, []string{"validations[0]"}, mutationDiagnosticPaths(t, diags))
+			require.Equal(t, []string{"validations[0]"}, attributeDiagnosticPaths(t, diags))
 		})
 	}
 }

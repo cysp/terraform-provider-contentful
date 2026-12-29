@@ -4,11 +4,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 
-	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -22,7 +20,7 @@ func appDefinitionTestResource(t *testing.T, method, expectedBody, responseBody 
 
 	var calls atomic.Int64
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client := testManagementClient(t, func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		assert.Equal(t, method, r.Method)
 		assert.Empty(t, r.Header.Values("X-Contentful-Version"))
@@ -47,10 +45,7 @@ func appDefinitionTestResource(t *testing.T, method, expectedBody, responseBody 
 		}
 
 		fmt.Fprint(w, responseBody)
-	}))
-	t.Cleanup(server.Close)
-	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource("test-token"))
-	require.NoError(t, err)
+	})
 
 	return &appDefinitionResource{providerData: ContentfulProviderData{client: client}}, &calls
 }

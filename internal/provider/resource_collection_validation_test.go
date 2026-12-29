@@ -15,6 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// The shared contract is to reject null children and defer unknowns. A
+// validator can report the collection, a specific key, or a diagnostic
+// without a source range when the surrounding configuration contains secrets.
 func TestEveryConfigurableResourceCollectionValidatesChildren(t *testing.T) {
 	t.Parallel()
 
@@ -36,153 +39,97 @@ func TestEveryConfigurableResourceCollectionValidatesChildren(t *testing.T) {
 	}
 }
 
-//nolint:cyclop,gocognit
-func validateConfigurableCollectionAttributes(
-	t *testing.T,
-	prefix string,
-	attributes map[string]schema.Attribute,
-	exemptions map[string]string,
-) {
+func validateConfigurableCollectionAttributes(t *testing.T, prefix string, attributes map[string]schema.Attribute, exemptions map[string]string) {
 	t.Helper()
 
 	for name, attribute := range attributes {
 		attributePath := prefix + "." + name
+		if _, exempt := exemptions[attributePath]; exempt || !attribute.IsRequired() && !attribute.IsOptional() {
+			continue
+		}
+
+		var check func(*testing.T)
+
+		var nested map[string]schema.Attribute
 
 		switch attribute := attribute.(type) {
 		case schema.ListAttribute:
-			if attribute.Required || attribute.Optional {
-				if _, exempt := exemptions[attributePath]; !exempt {
-					t.Run(attributePath, func(t *testing.T) {
-						t.Parallel()
-						validateListChildren(t, attribute)
-					})
-				}
+			check = func(t *testing.T) {
+				t.Helper()
+				validateListChildren(t, attribute.ElementType, attribute.Validators)
 			}
 		case schema.ListNestedAttribute:
-			if attribute.Required || attribute.Optional {
-				if _, exempt := exemptions[attributePath]; !exempt {
-					t.Run(attributePath, func(t *testing.T) {
-						t.Parallel()
-						validateListChildren(t, attribute)
-					})
-				}
+			nested = attribute.NestedObject.Attributes
+			check = func(t *testing.T) {
+				t.Helper()
+				validateListChildren(t, attribute.NestedObject.Type(), attribute.Validators)
 			}
-
-			validateConfigurableCollectionAttributes(t, attributePath, attribute.NestedObject.Attributes, exemptions)
 		case schema.SetAttribute:
-			if attribute.Required || attribute.Optional {
-				if _, exempt := exemptions[attributePath]; !exempt {
-					t.Run(attributePath, func(t *testing.T) {
-						t.Parallel()
-						validateSetChildren(t, attribute)
-					})
-				}
+			check = func(t *testing.T) {
+				t.Helper()
+				validateSetChildren(t, attribute.ElementType, attribute.Validators)
 			}
 		case schema.SetNestedAttribute:
-			validateConfigurableCollectionAttributes(t, attributePath, attribute.NestedObject.Attributes, exemptions)
+			nested = attribute.NestedObject.Attributes
+			check = func(t *testing.T) {
+				t.Helper()
+				validateSetChildren(t, attribute.NestedObject.Type(), attribute.Validators)
+			}
 		case schema.MapAttribute:
-			if attribute.Required || attribute.Optional {
-				if _, exempt := exemptions[attributePath]; !exempt {
-					t.Run(attributePath, func(t *testing.T) {
-						t.Parallel()
-						validateMapChildren(t, attribute)
-						validateNestedMapCollectionChildren(t, attribute)
-					})
-				}
+			check = func(t *testing.T) {
+				t.Helper()
+				validateMapChildren(t, attribute.ElementType, attribute.Validators)
 			}
 		case schema.MapNestedAttribute:
-			if attribute.Required || attribute.Optional {
-				if _, exempt := exemptions[attributePath]; !exempt {
-					t.Run(attributePath, func(t *testing.T) {
-						t.Parallel()
-						validateMapChildren(t, attribute)
-					})
-				}
+			nested = attribute.NestedObject.Attributes
+			check = func(t *testing.T) {
+				t.Helper()
+				validateMapChildren(t, attribute.NestedObject.Type(), attribute.Validators)
 			}
-
-			validateConfigurableCollectionAttributes(t, attributePath, attribute.NestedObject.Attributes, exemptions)
 		case schema.SingleNestedAttribute:
-			validateConfigurableCollectionAttributes(t, attributePath, attribute.Attributes, exemptions)
+			nested = attribute.Attributes
+		}
+
+		if check != nil {
+			t.Run(attributePath, func(t *testing.T) {
+				t.Parallel()
+				check(t)
+			})
+		}
+
+		if nested != nil {
+			validateConfigurableCollectionAttributes(t, attributePath, nested, exemptions)
 		}
 	}
 }
 
-func validateListChildren(t *testing.T, attribute schema.Attribute) {
+func validateListChildren(t *testing.T, elementType attr.Type, validators []validator.List) {
 	t.Helper()
 
-	var elementType attr.Type
-
-	var validators []validator.List
-
-	switch attribute := attribute.(type) {
-	case schema.ListAttribute:
-		elementType = attribute.ElementType
-		validators = attribute.Validators
-	case schema.ListNestedAttribute:
-		elementType = attribute.NestedObject.Type()
-		validators = attribute.Validators
-	default:
-		require.FailNowf(t, "unexpected attribute type", "got %T, want a list attribute", attribute)
-	}
-
-	require.NotEmpty(t, validators)
 	assertListDiagnostics(t, validators, types.ListValueMust(elementType, []attr.Value{valueForType(t, elementType, nil)}), true)
 	assertListDiagnostics(t, validators, types.ListUnknown(elementType), false)
 	assertListDiagnostics(t, validators, types.ListValueMust(elementType, []attr.Value{valueForType(t, elementType, tftypes.UnknownValue)}), false)
 }
 
-func validateMapChildren(t *testing.T, attribute schema.Attribute) {
+func validateSetChildren(t *testing.T, elementType attr.Type, validators []validator.Set) {
 	t.Helper()
 
-	var elementType attr.Type
+	assertSetDiagnostics(t, validators, types.SetValueMust(elementType, []attr.Value{valueForType(t, elementType, nil)}), true)
+	assertSetDiagnostics(t, validators, types.SetUnknown(elementType), false)
+	assertSetDiagnostics(t, validators, types.SetValueMust(elementType, []attr.Value{valueForType(t, elementType, tftypes.UnknownValue)}), false)
+}
 
-	var validators []validator.Map
+func validateMapChildren(t *testing.T, elementType attr.Type, validators []validator.Map) {
+	t.Helper()
 
-	switch attribute := attribute.(type) {
-	case schema.MapAttribute:
-		elementType = attribute.ElementType
-		validators = attribute.Validators
-	case schema.MapNestedAttribute:
-		elementType = attribute.NestedObject.Type()
-		validators = attribute.Validators
-	default:
-		require.FailNowf(t, "unexpected attribute type", "got %T, want a map attribute", attribute)
-	}
-
-	require.NotEmpty(t, validators)
 	assertMapDiagnostics(t, validators, types.MapValueMust(elementType, map[string]attr.Value{"key": valueForType(t, elementType, nil)}), true)
 	assertMapDiagnostics(t, validators, types.MapUnknown(elementType), false)
 	assertMapDiagnostics(t, validators, types.MapValueMust(elementType, map[string]attr.Value{"key": valueForType(t, elementType, tftypes.UnknownValue)}), false)
-}
 
-func validateNestedMapCollectionChildren(t *testing.T, attribute schema.MapAttribute) {
-	t.Helper()
-
-	if _, ok := attribute.ElementType.TerraformType(t.Context()).(tftypes.List); !ok {
-		return
+	if _, ok := elementType.TerraformType(t.Context()).(tftypes.List); ok {
+		assertMapDiagnostics(t, validators, types.MapValueMust(elementType, map[string]attr.Value{"key": listValueWithElement(t, elementType, nil)}), true)
+		assertMapDiagnostics(t, validators, types.MapValueMust(elementType, map[string]attr.Value{"key": listValueWithElement(t, elementType, tftypes.UnknownValue)}), false)
 	}
-
-	nullChild := types.MapValueMust(attribute.ElementType, map[string]attr.Value{
-		"key": listValueWithElement(t, attribute.ElementType, nil),
-	})
-	unknownChild := types.MapValueMust(attribute.ElementType, map[string]attr.Value{
-		"key": listValueWithElement(t, attribute.ElementType, tftypes.UnknownValue),
-	})
-
-	assertMapDiagnostics(t, attribute.Validators, nullChild, true)
-	assertMapDiagnostics(t, attribute.Validators, unknownChild, false)
-}
-
-func validateSetChildren(t *testing.T, attribute schema.Attribute) {
-	t.Helper()
-
-	setAttribute, ok := attribute.(schema.SetAttribute)
-	require.True(t, ok)
-	require.NotEmpty(t, setAttribute.Validators)
-
-	assertSetDiagnostics(t, setAttribute.Validators, types.SetValueMust(setAttribute.ElementType, []attr.Value{valueForType(t, setAttribute.ElementType, nil)}), true)
-	assertSetDiagnostics(t, setAttribute.Validators, types.SetUnknown(setAttribute.ElementType), false)
-	assertSetDiagnostics(t, setAttribute.Validators, types.SetValueMust(setAttribute.ElementType, []attr.Value{valueForType(t, setAttribute.ElementType, tftypes.UnknownValue)}), false)
 }
 
 //nolint:ireturn

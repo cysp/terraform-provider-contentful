@@ -5,6 +5,13 @@ import (
 	"strings"
 )
 
+var malformedJSONInputs = map[string]string{
+	"empty":              "",
+	"incomplete object":  "{",
+	"multiple documents": "{} {}",
+	"invalid token":      "invalid json",
+}
+
 // testJSON encodes independently authored fixtures and expectations.
 // Unsupported fixture values are test programming errors, including at package initialization.
 func testJSON(value any) string {
