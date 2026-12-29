@@ -56,8 +56,8 @@ resource "contentful_role" "editor" {
 ### Required
 
 - `name` (String) Name of the role.
-- `permissions` (Map of List of String) Map of Contentful permission names to their values. Use an empty list to disable a permission, `["read"]` for read-only access where supported, and `["manage"]` or `["all"]` for read and write access. Terraform `["all"]` is sent to Contentful as the scalar `"all"`; `"all"` must be the only value in its list.
-- `policies` (Attributes List) Policies that allow or deny actions on selected resources, such as Entries of a specific content type or values in a specific locale. (see [below for nested schema](#nestedatt--policies))
+- `permissions` (Map of List of String) Map of Contentful permission names to their values. Use `[]` to disable a permission and `["read"]` for read-only access. `Settings` and `Environments` do not support `["read"]`. Both `["manage"]` and `["all"]` grant read and write access. Specify `"all"` alone in its list. The provider sends it as the scalar `"all"`.
+- `policies` (Attributes List) Policies that allow or deny actions on selected resources. For [selected environments](https://www.contentful.com/developers/docs/tutorials/general/managing-access-to-environments/), set `Environments = []` in `permissions`. Use an `allow` policy with `actions = ["access"]` and a `constraint` matching the environment or alias IDs. `Environments = ["all"]` in [any assigned role](https://www.contentful.com/help/environments/environments-permissions/) overrides that selection and grants full access to sandbox content. (see [below for nested schema](#nestedatt--policies))
 - `space_id` (String) ID of the space where the role exists. Changing this value replaces the resource.
 
 ### Optional

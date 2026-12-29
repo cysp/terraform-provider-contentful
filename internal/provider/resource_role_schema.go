@@ -131,7 +131,7 @@ func RoleResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"permissions": schema.MapAttribute{
-				Description: "Map of Contentful permission names to their values. Use an empty list to disable a permission, `[\"read\"]` for read-only access where supported, and `[\"manage\"]` or `[\"all\"]` for read and write access. Terraform `[\"all\"]` is sent to Contentful as the scalar `\"all\"`; `\"all\"` must be the only value in its list.",
+				Description: "Map of Contentful permission names to their values. Use `[]` to disable a permission and `[\"read\"]` for read-only access. `Settings` and `Environments` do not support `[\"read\"]`. Both `[\"manage\"]` and `[\"all\"]` grant read and write access. Specify `\"all\"` alone in its list. The provider sends it as the scalar `\"all\"`.",
 				ElementType: types.ListType{ElemType: types.StringType},
 				Required:    true,
 				Validators: []validator.Map{
@@ -143,7 +143,7 @@ func RoleResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"policies": schema.ListNestedAttribute{
-				Description: "Policies that allow or deny actions on selected resources, such as Entries of a specific content type or values in a specific locale.",
+				Description: "Policies that allow or deny actions on selected resources. For [selected environments](https://www.contentful.com/developers/docs/tutorials/general/managing-access-to-environments/), set `Environments = []` in `permissions`. Use an `allow` policy with `actions = [\"access\"]` and a `constraint` matching the environment or alias IDs. `Environments = [\"all\"]` in [any assigned role](https://www.contentful.com/help/environments/environments-permissions/) overrides that selection and grants full access to sandbox content.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: RolePolicyValue{}.SchemaAttributes(),
 				},
