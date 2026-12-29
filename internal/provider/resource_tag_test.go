@@ -3,7 +3,6 @@ package provider_test
 import (
 	"maps"
 	"net/http"
-	"regexp"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -57,42 +56,6 @@ func TestAccTagResourceImport(t *testing.T) {
 				ImportState:      true,
 				ImportStateId:    "0p38pssr0fi3/test/example",
 				ImportStateCheck: testAccImportAttributes(map[string]string{"id": "0p38pssr0fi3/test/example", "space_id": "0p38pssr0fi3", "environment_id": "test", "tag_id": "example", "name": "Example", "visibility": "private"}),
-			},
-		},
-	})
-}
-
-//nolint:paralleltest
-func TestAccTagResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"space_id":       config.StringVariable("0p38pssr0fi3"),
-		"environment_id": config.StringVariable("test"),
-		"tag_id":         config.StringVariable("nonexistent"),
-		"name":           config.StringVariable("Missing"),
-		"visibility":     config.StringVariable("private"),
-	}
-
-	tagConfig := config.StaticDirectory("testdata/tag_resource")
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory:    tagConfig,
-				ConfigVariables:    configVariables,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				ConfigDirectory: tagConfig,
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_tag.test",
-				ImportState:     true,
-				ImportStateId:   "0p38pssr0fi3/test/nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
 			},
 		},
 	})

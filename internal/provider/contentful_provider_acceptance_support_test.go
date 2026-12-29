@@ -1,8 +1,6 @@
 package provider_test
 
 import (
-	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -181,17 +179,9 @@ func testProviderOptionsWithHTTPServer(testserver *httptest.Server) []Option {
 	}
 }
 
-var errIgnoredAcceptanceCheck = errors.New("acceptance assertion does not execute")
-
 func validateAcceptanceTestCase(t *testing.T, testcase resource.TestCase) resource.TestCase {
 	t.Helper()
 
-	require.NoError(t, acceptanceTestCaseError(testcase))
-
-	return testcase
-}
-
-func acceptanceTestCaseError(testcase resource.TestCase) error {
 	for index, step := range testcase.Steps {
 		if !step.ImportState {
 			continue
@@ -199,13 +189,19 @@ func acceptanceTestCaseError(testcase resource.TestCase) error {
 
 		switch {
 		case step.Check != nil:
-			return fmt.Errorf("%w: step %d: Check on an import step", errIgnoredAcceptanceCheck, index+1)
+			t.Fatalf("import step %d ignores Check", index+1)
 		case len(step.ConfigStateChecks) > 0:
-			return fmt.Errorf("%w: step %d: ConfigStateChecks on an import step", errIgnoredAcceptanceCheck, index+1)
-		case step.ImportStateCheck != nil && (step.ImportStateKind == resource.ImportBlockWithID || step.ImportStateKind == resource.ImportBlockWithResourceIdentity):
-			return fmt.Errorf("%w: step %d: ImportStateCheck on an import-block planning step", errIgnoredAcceptanceCheck, index+1)
+			t.Fatalf("import step %d ignores ConfigStateChecks", index+1)
+		case step.ImportStateKind == resource.ImportBlockWithID || step.ImportStateKind == resource.ImportBlockWithResourceIdentity:
+			if step.ImportStateCheck != nil {
+				t.Fatalf("import-block planning step %d ignores ImportStateCheck", index+1)
+			}
+
+			if step.ImportStateVerify {
+				t.Fatalf("import-block planning step %d ignores ImportStateVerify", index+1)
+			}
 		}
 	}
 
-	return nil
+	return testcase
 }

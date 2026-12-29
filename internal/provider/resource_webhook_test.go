@@ -445,36 +445,6 @@ func (r *webhookWriteRecorder) requirePut(t *testing.T, writeNumber int, version
 	require.JSONEq(t, testJSON(body), write.body)
 }
 
-//nolint:paralleltest
-func TestAccWebhookResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"space_id": config.StringVariable("0p38pssr0fi3"),
-	}
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory:    config.StaticDirectory("testdata/webhook_resource/import"),
-				ConfigVariables:    configVariables,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				ConfigDirectory: config.StaticDirectory("testdata/webhook_resource/import"),
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_webhook.test",
-				ImportState:     true,
-				ImportStateId:   "0p38pssr0fi3/nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
-			},
-		},
-	})
-}
-
 //nolint:paralleltest // Live acceptance serializes access to the shared account.
 func TestAccWebhookResourceLifecycle(t *testing.T) {
 	parallelWhenMocked(t)

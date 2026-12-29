@@ -33,6 +33,7 @@ func TestListResultProjectionErrorLeavesIdentityAndResourceUnset(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
+	conversionDiags := diag.Diagnostics{diag.NewErrorDiagnostic("Malformed Contentful response", "conversion failed")}
 	result := newListResultFromResponse(
 		ctx,
 		contentTypeListRequest(ctx),
@@ -43,11 +44,11 @@ func TestListResultProjectionErrorLeavesIdentityAndResourceUnset(t *testing.T) {
 			ContentTypeID: types.StringValue("content-type"),
 		},
 		func() (ContentTypeModel, diag.Diagnostics) {
-			return ContentTypeModel{}, diag.Diagnostics{diag.NewErrorDiagnostic("Malformed Contentful response", "conversion failed")}
+			return ContentTypeModel{}, conversionDiags
 		},
 	)
 
-	require.True(t, result.Diagnostics.HasError())
+	require.Equal(t, conversionDiags, result.Diagnostics)
 	assert.True(t, result.Resource.Raw.IsNull())
 	assert.True(t, result.Identity.Raw.IsNull())
 }
@@ -84,8 +85,15 @@ func TestListResultProjectionWarningSetsIdentityAndResource(t *testing.T) {
 
 	require.False(t, result.Diagnostics.HasError())
 	assert.Equal(t, conversionDiags, result.Diagnostics)
-	assert.False(t, result.Identity.Raw.IsNull())
-	assert.False(t, result.Resource.Raw.IsNull())
+
+	var identity ContentTypeIdentityModel
+	require.Empty(t, result.Identity.Get(ctx, &identity))
+	assert.Equal(t, NewContentTypeIdentityModel("space", "environment", "content-type"), identity)
+
+	var model ContentTypeModel
+	require.Empty(t, result.Resource.Get(ctx, &model))
+	assert.Equal(t, types.StringValue("space/environment/content-type"), model.ID)
+	assert.Equal(t, types.StringValue("Content type"), model.Name)
 }
 
 func TestListResultEncodingErrorLeavesIdentityAndResourceUnset(t *testing.T) {

@@ -29,7 +29,7 @@ func TestDiscoveryDataSourcesRawRequestsAndProjection(t *testing.T) {
 			inputs := map[string]any{}
 			maps.Copy(inputs, family.scopes)
 
-			inputs[family.id] = "item-b"
+			inputs[family.idAttribute] = "item-b"
 			count := 0
 			response := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				count++
@@ -46,6 +46,8 @@ func TestDiscoveryDataSourcesRawRequestsAndProjection(t *testing.T) {
 			}))
 			require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 			assert.Equal(t, 1, count)
+
+			discoveryStateAttribute(t, response, "id", testJSON(family.singularID))
 
 			var expectedFields map[string]json.RawMessage
 			require.NoError(t, json.Unmarshal([]byte(family.expected), &expectedFields))
@@ -84,7 +86,7 @@ func TestDiscoveryDataSourcesPagination(t *testing.T) {
 
 			// Distinct Locales on pages with the same alias metadata cannot
 			// establish whether the target changed between reads.
-			if family.name == "locale" {
+			if _, exists := second["code"]; exists {
 				second["code"] = "fr-FR"
 			}
 
@@ -109,18 +111,20 @@ func TestDiscoveryDataSourcesPagination(t *testing.T) {
 				{"skip": {"1"}, "limit": {"100"}},
 			}, queries)
 
+			discoveryStateAttribute(t, response, "id", testJSON(family.pluralID))
+
 			for name, scope := range inputs {
 				discoveryStateAttribute(t, response, name, testJSON(scope))
 			}
 
 			wantA := testJSONObject(family.expected)
-			wantA[family.id] = "item-a"
+			wantA[family.idAttribute] = "item-a"
 
 			if _, exists := wantA["name"]; exists {
 				wantA["name"] = "First"
 			}
 
-			if family.name == "locale" {
+			if _, exists := wantA["code"]; exists {
 				wantA["code"] = "fr-FR"
 			}
 
@@ -234,7 +238,7 @@ func TestDiscoveryDataSourcesEmpty(t *testing.T) {
 			require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 			discoveryStateAttribute(t, response, family.collection, testJSON([]any{}))
 
-			if family.name == "space" {
+			if family.organization != "" {
 				discoveryStateAttribute(t, response, "id", testJSON("spaces"))
 			}
 		})
@@ -248,14 +252,14 @@ func TestDiscoveryDataSourcesUnresolvedAndInvalidIDsDoNotRead(t *testing.T) {
 		t.Run(family.name, func(t *testing.T) {
 			t.Parallel()
 
-			for _, value := range []any{nil, tftypes.UnknownValue, "", ".", "..", "a/b"} {
-				t.Run(fmt.Sprint(value), func(t *testing.T) {
+			for _, test := range invalidDiscoveryIDs {
+				t.Run(test.name, func(t *testing.T) {
 					t.Parallel()
 
 					inputs := map[string]any{}
 					maps.Copy(inputs, family.scopes)
 
-					inputs[family.id] = value
+					inputs[family.idAttribute] = test.value
 					count := 0
 					response := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 						count++
@@ -263,14 +267,8 @@ func TestDiscoveryDataSourcesUnresolvedAndInvalidIDsDoNotRead(t *testing.T) {
 						return discoveryHTTPResponse(request, 500, ""), nil
 					}))
 
-					wantSummary := "Unresolved ID"
-					if _, known := value.(string); known {
-						wantSummary = "Invalid ID"
-					}
-
-					errs := response.Diagnostics.Errors()
-					require.Len(t, errs, 1)
-					assert.Equal(t, wantSummary, errs[0].Summary())
+					require.Equal(t, []string{family.idAttribute}, attributeDiagnosticPaths(t, response.Diagnostics))
+					assert.Equal(t, test.summary, response.Diagnostics.Errors()[0].Summary())
 					assert.True(t, response.State.Raw.IsNull())
 					assert.Zero(t, count)
 				})
@@ -336,7 +334,7 @@ func TestDiscoveryDataSourcesCancellationAfterResponseReturnsNoState(t *testing.
 			t.Parallel()
 
 			inputs := maps.Clone(family.scopes)
-			inputs[family.id] = "item-b"
+			inputs[family.idAttribute] = "item-b"
 			name := strings.ReplaceAll(family.name, "_", " ")
 			checkCancelledDiscoveryRead(t, family.singular, inputs, item, "Failed to read "+name)
 		})
@@ -372,7 +370,7 @@ func TestDiscoveryDataSourcesResponseIdentityAndShape(t *testing.T) {
 				{"null body", 200, testJSON(nil)},
 				{"trailing body", 200, body + ` {}`},
 			}
-			if family.name != "space" {
+			if _, scoped := family.scopes["space_id"]; scoped {
 				cases = append(cases, struct {
 					name   string
 					status int
@@ -382,7 +380,7 @@ func TestDiscoveryDataSourcesResponseIdentityAndShape(t *testing.T) {
 				})})
 			}
 
-			if family.name == "locale" {
+			if _, scoped := family.scopes["environment_id"]; scoped {
 				cases = append(cases, struct {
 					name   string
 					status int
@@ -399,7 +397,7 @@ func TestDiscoveryDataSourcesResponseIdentityAndShape(t *testing.T) {
 					inputs := map[string]any{}
 					maps.Copy(inputs, family.scopes)
 
-					inputs[family.id] = "item-b"
+					inputs[family.idAttribute] = "item-b"
 					response := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 						return discoveryHTTPResponse(request, testcase.status, testcase.body), nil
 					}))
@@ -423,7 +421,7 @@ func TestDiscoveryDataSourcesEscapedIDs(t *testing.T) {
 			inputs := map[string]any{}
 			maps.Copy(inputs, family.scopes)
 
-			inputs[family.id] = "a%2Fb?c#d"
+			inputs[family.idAttribute] = "a%2Fb?c#d"
 			response := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				assert.Equal(t, "/base"+family.endpoint+"/a%252Fb%3Fc%23d", request.URL.EscapedPath())
 				assert.Empty(t, request.URL.RawQuery)
@@ -440,28 +438,29 @@ func TestDiscoveryDataSourcesUnknownParentScopesDoNotRead(t *testing.T) {
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
-		t.Run(family.name, func(t *testing.T) {
-			t.Parallel()
+		scopes := family.scopes
+		if family.organization != "" {
+			scopes["organization_id"] = family.organization
+		}
 
-			inputs := map[string]any{}
-			for field := range family.scopes {
+		for field := range scopes {
+			t.Run(family.name+"/"+field, func(t *testing.T) {
+				t.Parallel()
+
+				inputs := maps.Clone(scopes)
 				inputs[field] = tftypes.UnknownValue
-			}
+				count := 0
+				response := discoveryReadTest(t.Context(), t, family.plural, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
+					count++
 
-			if family.name == "space" {
-				inputs["organization_id"] = tftypes.UnknownValue
-			}
-
-			count := 0
-			response := discoveryReadTest(t.Context(), t, family.plural, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-				count++
-
-				return discoveryHTTPResponse(request, 500, ""), nil
-			}))
-			assert.True(t, response.Diagnostics.HasError())
-			assert.True(t, response.State.Raw.IsNull())
-			assert.Zero(t, count)
-		})
+					return discoveryHTTPResponse(request, 500, ""), nil
+				}))
+				require.Equal(t, []string{field}, attributeDiagnosticPaths(t, response.Diagnostics))
+				assert.Equal(t, "Unresolved ID", response.Diagnostics.Errors()[0].Summary())
+				assert.True(t, response.State.Raw.IsNull())
+				assert.Zero(t, count)
+			})
+		}
 	}
 }
 
@@ -518,8 +517,8 @@ func TestDiscoveryCollectionsPreserveIrregularItemIDs(t *testing.T) {
 		t.Run(family.name, func(t *testing.T) {
 			t.Parallel()
 
-			for _, returnedID := range []string{"", ".", "..", "a/b"} {
-				t.Run(returnedID, func(t *testing.T) {
+			for name, returnedID := range irregularDiscoveryIDs {
+				t.Run(name, func(t *testing.T) {
 					t.Parallel()
 					body := discoveryFixture(t, family.name)
 					irregular := mutateTestJSON(body, func(document map[string]any) { document["sys"].(map[string]any)["id"] = returnedID })
@@ -540,7 +539,7 @@ func TestDiscoveryCollectionsPreserveIrregularItemIDs(t *testing.T) {
 					require.Empty(t, response.Diagnostics)
 					assert.Equal(t, 2, count)
 
-					expected := mutateTestJSON(family.expected, func(document map[string]any) { document[family.id] = returnedID })
+					expected := mutateTestJSON(family.expected, func(document map[string]any) { document[family.idAttribute] = returnedID })
 					if family.preserveResponseOrder {
 						discoveryStateAttribute(t, response, family.collection, testJSON([]any{json.RawMessage(family.expected), json.RawMessage(expected), json.RawMessage(expected)}))
 					} else {
@@ -557,38 +556,29 @@ func TestDiscoveryDataSourcesPreserveComputedReferences(t *testing.T) {
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
-		if family.name == "locale" || family.name == "role" {
+		if family.referenceAttribute == "" {
 			continue
 		}
 
 		t.Run(family.name, func(t *testing.T) {
 			t.Parallel()
 
-			for _, returnedID := range []string{"", ".", "..", "a/b"} {
-				t.Run(returnedID, func(t *testing.T) {
+			for name, returnedID := range irregularDiscoveryIDs {
+				t.Run(name, func(t *testing.T) {
 					t.Parallel()
 					body := mutateTestJSON(discoveryFixture(t, family.name), func(document map[string]any) {
-						switch family.name {
-						case "space":
-							document["sys"].(map[string]any)["organization"].(map[string]any)["sys"].(map[string]any)["id"] = returnedID
-						case "environment":
-							document["sys"].(map[string]any)["aliasedEnvironment"].(map[string]any)["sys"].(map[string]any)["id"] = returnedID
-						case "environment_alias":
-							document["environment"].(map[string]any)["sys"].(map[string]any)["id"] = returnedID
+						reference := document
+						for _, key := range family.referencePath {
+							reference = reference[key].(map[string]any)
 						}
+
+						reference["id"] = returnedID
 					})
 					expected := mutateTestJSON(family.expected, func(document map[string]any) {
-						switch family.name {
-						case "space":
-							document["organization_id"] = returnedID
-						case "environment":
-							document["aliased_environment_id"] = returnedID
-						case "environment_alias":
-							document["target_environment_id"] = returnedID
-						}
+						document[family.referenceAttribute] = returnedID
 					})
 					inputs := maps.Clone(family.scopes)
-					inputs[family.id] = "item-b"
+					inputs[family.idAttribute] = "item-b"
 					singular := discoveryReadTest(t.Context(), t, family.singular, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 						return discoveryHTTPResponse(request, 200, body), nil
 					}))

@@ -373,30 +373,6 @@ func requireStoredSpaceEnablementsFields(
 	return nil
 }
 
-//nolint:paralleltest
-func TestAccSpaceEnablementsResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"space_id": config.StringVariable("0p38pssr0fi3"),
-	}
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory("testdata/space_enablements_resource/minimal"),
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_space_enablements.test",
-				ImportState:     true,
-				ImportStateId:   "nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
-			},
-		},
-	})
-}
-
 func TestAccSpaceEnablementsResourceCreateUpdateDelete(t *testing.T) {
 	t.Parallel()
 

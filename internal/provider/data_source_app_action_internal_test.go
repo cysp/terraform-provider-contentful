@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -102,8 +103,8 @@ func TestAppActionDiscoveryCancellation(t *testing.T) {
 func TestAppActionDiscoveryPreservesIrregularIDs(t *testing.T) {
 	t.Parallel()
 
-	for _, actionID := range []string{"", ".", "..", "a/b"} {
-		t.Run(actionID, func(t *testing.T) {
+	for name, actionID := range irregularDiscoveryIDs {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			body := mutateTestJSON(actionDiscoveryFixture, func(document map[string]any) { document["sys"].(map[string]any)["id"] = actionID })
@@ -115,13 +116,13 @@ func TestAppActionDiscoveryPreservesIrregularIDs(t *testing.T) {
 			var data AppActionsDataSourceModel
 			require.False(t, response.State.Get(t.Context(), &data).HasError())
 			require.Len(t, data.AppActions, 1)
-			assert.Equal(t, actionID, data.AppActions[0].AppActionID.ValueString())
+			assert.Equal(t, types.StringValue(actionID), data.AppActions[0].AppActionID)
 			lookup := discoveryReadTest(t.Context(), t, NewAppActionDataSource, map[string]any{"organization_id": "org", "app_definition_id": "app", "app_action_id": actionID}, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				t.Error("invalid lookup must not send a request")
 
 				return discoveryHTTPResponse(req, http.StatusOK, body), nil
 			}))
-			require.True(t, lookup.Diagnostics.HasError())
+			require.Equal(t, []string{"app_action_id"}, attributeDiagnosticPaths(t, lookup.Diagnostics))
 			assert.True(t, lookup.State.Raw.IsNull())
 		})
 	}

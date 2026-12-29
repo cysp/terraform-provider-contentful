@@ -9,7 +9,7 @@ import (
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -50,18 +50,21 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	assert.Equal(t, "title", title.ID.ValueString())
 	assert.Equal(t, "Symbol", title.FieldType.ValueString())
 	assert.JSONEq(t, testJSON(map[string]any{"en-US": "Untitled"}), title.DefaultValue.ValueString())
+	require.Len(t, title.Validations.Elements(), 1)
 	assert.JSONEq(t, testJSON(map[string]any{"size": map[string]any{"min": 1}}), title.Validations.Elements()[0].ValueString())
-	assert.True(t, title.Disabled.ValueBool())
-	assert.False(t, title.Omitted.ValueBool())
-	assert.True(t, title.Required.ValueBool())
-	assert.False(t, title.Localized.ValueBool())
+	assert.Equal(t, types.BoolValue(true), title.Disabled)
+	assert.Equal(t, types.BoolValue(false), title.Omitted)
+	assert.Equal(t, types.BoolValue(true), title.Required)
+	assert.Equal(t, types.BoolValue(false), title.Localized)
 	assert.True(t, title.Items.IsNull())
 
 	array := single.Fields.Elements()[1].Value()
 	assert.Equal(t, "Array", array.FieldType.ValueString())
 	assert.Equal(t, "Link", array.Items.Value().ItemsType.ValueString())
 	assert.Equal(t, "Entry", array.Items.Value().LinkType.ValueString())
+	require.Len(t, array.Items.Value().Validations.Elements(), 1)
 	assert.JSONEq(t, testJSON(map[string]any{"linkContentType": []any{"author"}}), array.Items.Value().Validations.Elements()[0].ValueString())
+	require.Len(t, array.Validations.Elements(), 1)
 	assert.JSONEq(t, testJSON(map[string]any{"size": map[string]any{"max": 3}}), array.Validations.Elements()[0].ValueString())
 	link := single.Fields.Elements()[2].Value()
 	assert.Equal(t, "Link", link.FieldType.ValueString())
@@ -73,6 +76,7 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	allowed := resource.AllowedResources.Elements()[0].Value()
 	assert.True(t, allowed.External.IsNull())
 	assert.Equal(t, "crn:contentful:::content:spaces/space/environments/master", allowed.ContentfulEntry.Value().Source.ValueString())
+	require.Len(t, allowed.ContentfulEntry.Value().ContentTypes.Elements(), 2)
 	assert.Equal(t, "author", allowed.ContentfulEntry.Value().ContentTypes.Elements()[0].ValueString())
 	assert.Equal(t, "article", allowed.ContentfulEntry.Value().ContentTypes.Elements()[1].ValueString())
 	assert.True(t, resource.AllowedResources.Elements()[1].Value().ContentfulEntry.IsNull())
@@ -81,10 +85,10 @@ func TestContentTypeDataSourcesProjectCurrentModel(t *testing.T) {
 	assert.Contains(t, metadata.Annotations.ValueString(), testJSON("Contentful:AggregateRoot"))
 	require.Len(t, metadata.Taxonomy.Elements(), 2)
 	assert.Equal(t, "topic", metadata.Taxonomy.Elements()[0].Value().TaxonomyConcept.Value().ID.ValueString())
-	assert.True(t, metadata.Taxonomy.Elements()[0].Value().TaxonomyConcept.Value().Required.ValueBool())
+	assert.Equal(t, types.BoolValue(true), metadata.Taxonomy.Elements()[0].Value().TaxonomyConcept.Value().Required)
 	assert.True(t, metadata.Taxonomy.Elements()[0].Value().TaxonomyConceptScheme.IsNull())
 	assert.Equal(t, "topics", metadata.Taxonomy.Elements()[1].Value().TaxonomyConceptScheme.Value().ID.ValueString())
-	assert.False(t, metadata.Taxonomy.Elements()[1].Value().TaxonomyConceptScheme.Value().Required.ValueBool())
+	assert.Equal(t, types.BoolValue(false), metadata.Taxonomy.Elements()[1].Value().TaxonomyConceptScheme.Value().Required)
 
 	plural := discoveryReadTest(t.Context(), t, NewContentTypesDataSource, map[string]any{"space_id": "space", "environment_id": "master"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		requests++
@@ -350,19 +354,20 @@ func TestContentTypesDataSourceScopeAndEmpty(t *testing.T) {
 func TestContentTypeDataSourcesRejectUnresolvedInputsAndMissingEntities(t *testing.T) {
 	t.Parallel()
 
-	for _, value := range []any{nil, tftypes.UnknownValue, "", ".", "..", "a/b"} {
-		t.Run(fmt.Sprint(value), func(t *testing.T) {
+	for _, test := range invalidDiscoveryIDs {
+		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
 			inputs := contentTypeDiscoveryInputs()
-			inputs["content_type_id"] = value
+			inputs["content_type_id"] = test.value
 			reads := 0
 			response := discoveryReadTest(t.Context(), t, NewContentTypeDataSource, inputs, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				reads++
 
 				return discoveryHTTPResponse(request, 500, ""), nil
 			}))
-			assert.True(t, response.Diagnostics.HasError())
+			require.Equal(t, []string{"content_type_id"}, attributeDiagnosticPaths(t, response.Diagnostics))
+			assert.Equal(t, test.summary, response.Diagnostics.Errors()[0].Summary())
 			assert.True(t, response.State.Raw.IsNull())
 			assert.Zero(t, reads)
 		})

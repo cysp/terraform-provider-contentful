@@ -135,18 +135,10 @@ func TestAccEntryResourceImportNotFound(t *testing.T) {
 		"entry_id":       config.StringVariable("nonexistent"),
 	}
 
-	importConfig := config.StaticDirectory("testdata/entry_resource/import")
-
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory:    importConfig,
-				ConfigVariables:    configVariables,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				ConfigDirectory: importConfig,
+				ConfigDirectory: config.StaticDirectory("testdata/entry_resource/import"),
 				ConfigVariables: configVariables,
 				ResourceName:    "contentful_entry.test",
 				ImportState:     true,

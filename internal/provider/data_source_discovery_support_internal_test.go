@@ -24,7 +24,11 @@ type discoveryTestFamily struct {
 	singular              func() datasource.DataSource
 	plural                func() datasource.DataSource
 	scopes                map[string]any
-	id                    string
+	idAttribute           string
+	singularID            string
+	pluralID              string
+	referencePath         []string
+	referenceAttribute    string
 	collection            string
 	endpoint              string
 	organization          string
@@ -36,36 +40,87 @@ var irregularDiscoveryIDs = map[string]string{
 	"empty": "", "dot": ".", "double dot": "..", "slash": "a/b",
 }
 
+var invalidDiscoveryIDs = []struct {
+	name    string
+	value   any
+	summary string
+}{
+	{"null", nil, "Unresolved ID"},
+	{"unknown", tftypes.UnknownValue, "Unresolved ID"},
+	{"empty", "", "Invalid ID"},
+	{"dot", ".", "Invalid ID"},
+	{"double dot", "..", "Invalid ID"},
+	{"slash", "a/b", "Invalid ID"},
+}
+
 func discoveryTestFamilies() []discoveryTestFamily {
 	return []discoveryTestFamily{
-		{name: "space", singular: NewSpaceDataSource, plural: NewSpacesDataSource, scopes: map[string]any{}, id: "space_id", collection: "spaces", endpoint: "/spaces", organization: "org", expected: testJSON(map[string]any{"space_id": "item-b", "name": "Second", "organization_id": "org"})},
-		{name: "environment", singular: NewEnvironmentDataSource, plural: NewEnvironmentsDataSource, scopes: map[string]any{"space_id": "space"}, id: "environment_id", collection: "environments", endpoint: "/spaces/space/environments", organization: "", expected: testJSON(map[string]any{
-			"environment_id":         "item-b",
-			"name":                   "Second",
-			"status":                 "queued",
-			"aliased_environment_id": "target",
-		})},
-		{name: "environment_alias", singular: NewEnvironmentAliasDataSource, plural: NewEnvironmentAliasesDataSource, scopes: map[string]any{"space_id": "space"}, id: "environment_alias_id", collection: "environment_aliases", endpoint: "/spaces/space/environment_aliases", organization: "", expected: testJSON(map[string]any{"environment_alias_id": "item-b", "target_environment_id": "target"})},
-		{name: "locale", singular: NewLocaleDataSource, plural: NewLocalesDataSource, scopes: map[string]any{"space_id": "space", "environment_id": "master"}, id: "locale_id", collection: "locales", endpoint: "/spaces/space/environments/master/locales", organization: "", expected: testJSON(map[string]any{
-			"locale_id":              "item-b",
-			"name":                   "Second",
-			"code":                   "en-GB",
-			"default":                true,
-			"fallback_code":          nil,
-			"optional":               false,
-			"content_management_api": true,
-			"content_delivery_api":   false,
-		})},
-		{name: "role", singular: NewRoleDataSource, plural: NewRolesDataSource, scopes: map[string]any{"space_id": "space"}, id: "role_id", collection: "roles", endpoint: "/spaces/space/roles", organization: "", preserveResponseOrder: true, expected: testJSON(map[string]any{
-			"role_id":     "item-b",
-			"name":        "Second",
-			"description": nil,
-			"permissions": map[string]any{"ContentDelivery": []any{"all"}, "ContentModel": []any{"read", "read"}, "Tags": []any{}},
-			"policies": []any{
-				map[string]any{"actions": []any{"all"}, "constraint": "{\"a\":[1,2],\"z\":1}", "effect": "allow"},
-				map[string]any{"actions": []any{"read", "read"}, "constraint": nil, "effect": "deny"},
-			},
-		})},
+		{
+			name:     "space",
+			singular: NewSpaceDataSource, plural: NewSpacesDataSource,
+			scopes: map[string]any{}, idAttribute: "space_id", collection: "spaces",
+			endpoint: "/spaces", organization: "org",
+			singularID: "item-b", pluralID: "organizations/org/spaces",
+			referencePath: []string{"sys", "organization", "sys"}, referenceAttribute: "organization_id",
+			expected: testJSON(map[string]any{"space_id": "item-b", "name": "Second", "organization_id": "org"}),
+		},
+		{
+			name:     "environment",
+			singular: NewEnvironmentDataSource, plural: NewEnvironmentsDataSource,
+			scopes: map[string]any{"space_id": "space"}, idAttribute: "environment_id", collection: "environments",
+			endpoint:   "/spaces/space/environments",
+			singularID: "space/item-b", pluralID: "space",
+			referencePath: []string{"sys", "aliasedEnvironment", "sys"}, referenceAttribute: "aliased_environment_id",
+			expected: testJSON(map[string]any{
+				"environment_id":         "item-b",
+				"name":                   "Second",
+				"status":                 "queued",
+				"aliased_environment_id": "target",
+			}),
+		},
+		{
+			name:     "environment_alias",
+			singular: NewEnvironmentAliasDataSource, plural: NewEnvironmentAliasesDataSource,
+			scopes: map[string]any{"space_id": "space"}, idAttribute: "environment_alias_id", collection: "environment_aliases",
+			endpoint:   "/spaces/space/environment_aliases",
+			singularID: "space/item-b", pluralID: "space",
+			referencePath: []string{"environment", "sys"}, referenceAttribute: "target_environment_id",
+			expected: testJSON(map[string]any{"environment_alias_id": "item-b", "target_environment_id": "target"}),
+		},
+		{
+			name:     "locale",
+			singular: NewLocaleDataSource, plural: NewLocalesDataSource,
+			scopes: map[string]any{"space_id": "space", "environment_id": "master"}, idAttribute: "locale_id", collection: "locales",
+			endpoint:   "/spaces/space/environments/master/locales",
+			singularID: "space/master/item-b", pluralID: "space/master",
+			expected: testJSON(map[string]any{
+				"locale_id":              "item-b",
+				"name":                   "Second",
+				"code":                   "en-GB",
+				"default":                true,
+				"fallback_code":          nil,
+				"optional":               false,
+				"content_management_api": true,
+				"content_delivery_api":   false,
+			}),
+		},
+		{
+			name:     "role",
+			singular: NewRoleDataSource, plural: NewRolesDataSource,
+			scopes: map[string]any{"space_id": "space"}, idAttribute: "role_id", collection: "roles",
+			endpoint: "/spaces/space/roles", preserveResponseOrder: true,
+			singularID: "space/item-b", pluralID: "space",
+			expected: testJSON(map[string]any{
+				"role_id":     "item-b",
+				"name":        "Second",
+				"description": nil,
+				"permissions": map[string]any{"ContentDelivery": []any{"all"}, "ContentModel": []any{"read", "read"}, "Tags": []any{}},
+				"policies": []any{
+					map[string]any{"actions": []any{"all"}, "constraint": "{\"a\":[1,2],\"z\":1}", "effect": "allow"},
+					map[string]any{"actions": []any{"read", "read"}, "constraint": nil, "effect": "deny"},
+				},
+			}),
+		},
 	}
 }
 

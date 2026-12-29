@@ -131,6 +131,11 @@ func TestDeliveryAPIKeyEnvironmentRequestEncoding(t *testing.T) {
 			configured:    NewTypedListFromStringSlice([]string{"configured-expression"}),
 			expectedError: true,
 		},
+		"configured unknown cannot be omitted": {
+			planned:       NewTypedListUnknown[types.String](),
+			configured:    NewTypedListUnknown[types.String](),
+			expectedError: true,
+		},
 		"known empty is explicit": {
 			planned:      NewTypedList([]types.String{}),
 			configured:   NewTypedList([]types.String{}),
@@ -164,96 +169,46 @@ func TestDeliveryAPIKeyEnvironmentRequestEncoding(t *testing.T) {
 	}
 }
 
-func TestNewEnvironmentIDsListValueFromEnvironmentLinks(t *testing.T) {
+func TestDeliveryAPIKeyEnvironmentResponse(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		environmentLinks []cm.EnvironmentLink
-		expected         TypedList[types.String]
+	for _, test := range []struct {
+		name         string
+		environments []any
+		want         TypedList[types.String]
 	}{
-		"nil": {
-			environmentLinks: nil,
-			expected:         NewTypedListNull[types.String](),
-		},
-		"empty": {
-			environmentLinks: []cm.EnvironmentLink{},
-			expected:         NewTypedList([]types.String{}),
-		},
-		"known elements": {
-			environmentLinks: []cm.EnvironmentLink{
-				cm.NewEnvironmentLink("env1"),
-				cm.NewEnvironmentLink("env2"),
+		{name: "omitted", want: NewTypedListNull[types.String]()},
+		{name: "empty", environments: []any{}, want: NewTypedList([]types.String{})},
+		{
+			name: "preserve order",
+			environments: []any{
+				map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "staging"}},
+				map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "master"}},
 			},
-			expected: NewTypedList([]types.String{
-				types.StringValue("env1"),
-				types.StringValue("env2"),
-			}),
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			result := NewEnvironmentIDsListValueFromEnvironmentLinks(test.environmentLinks)
-			assert.Equal(t, test.expected, result)
-		})
-	}
-}
-
-func TestEnvironmentLinksJSONRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	valuePath := path.Root("test")
-
-	for name, test := range map[string]struct {
-		value             TypedList[types.String]
-		environmentsField string
-	}{
-		"null": {
-			value:             NewTypedListNull[types.String](),
-			environmentsField: "",
-		},
-		"empty": {
-			value:             NewTypedList([]types.String{}),
-			environmentsField: `"environments":[]`,
-		},
-		"known elements": {
-			value: NewTypedList([]types.String{
-				types.StringValue("env1"),
-				types.StringValue("env2"),
-			}),
-			environmentsField: `"environments":[`,
+			want: NewTypedList([]types.String{types.StringValue("staging"), types.StringValue("master")}),
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			environmentLinks, requestDiags := ToEnvironmentLinks(ctx, valuePath, test.value)
-			require.False(t, requestDiags.HasError(), requestDiags.Errors())
-
-			apiKey := cm.ApiKey{
-				Sys:          cm.NewAPIKeySys("space", "key"),
-				Name:         "key",
-				Environments: environmentLinks,
-				AccessToken:  "token",
+			body := map[string]any{
+				"sys": map[string]any{
+					"type": "ApiKey", "id": "key", "version": 2,
+					"space": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
+				},
+				"name": "key", "accessToken": "token",
+			}
+			if test.environments != nil {
+				body["environments"] = test.environments
 			}
 
-			encoded, err := apiKey.MarshalJSON()
+			var key cm.ApiKey
+			require.NoError(t, key.UnmarshalJSON([]byte(testJSON(body))))
+			assert.Equal(t, test.want, NewEnvironmentIDsListValueFromEnvironmentLinks(key.Environments))
+
+			encoded, err := key.MarshalJSON()
 			require.NoError(t, err)
-
-			if test.environmentsField == "" {
-				assert.NotContains(t, string(encoded), testJSON("environments"))
-			} else {
-				assert.Contains(t, string(encoded), test.environmentsField)
-			}
-
-			var decoded cm.ApiKey
-			require.NoError(t, decoded.UnmarshalJSON(encoded))
-
-			result := NewEnvironmentIDsListValueFromEnvironmentLinks(decoded.Environments)
-			assert.Equal(t, test.value, result)
+			assert.JSONEq(t, testJSON(body), string(encoded))
 		})
 	}
 }
