@@ -1,11 +1,11 @@
 package provider_test
 
 import (
-	"io"
 	"net/http"
 	"regexp"
 	"testing"
 
+	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -17,38 +17,70 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPersonalAccessTokenDeleteWarnsOnUnconfirmedRevocationConflict(t *testing.T) {
+func TestPersonalAccessTokenDeleteRevocationFailure(t *testing.T) {
 	t.Parallel()
 
-	for _, code := range []string{"OtherConflict", "VersionMismatch"} {
-		t.Run(code, func(t *testing.T) {
+	for name, test := range map[string]struct {
+		status int
+		code   string
+		detail string
+	}{
+		"conflict":         {status: http.StatusConflict, code: "PAT_SECRET_CODE", detail: "Contentful returned HTTP 409."},
+		"version mismatch": {status: http.StatusConflict, code: "VersionMismatch", detail: "Contentful returned HTTP 409. VersionMismatch."},
+		"forbidden":        {status: http.StatusForbidden, code: "AccessDenied", detail: "Contentful returned HTTP 403. AccessDenied."},
+		"not found":        {status: http.StatusNotFound, code: "NotFound", detail: "Contentful returned HTTP 404. NotFound."},
+		"invalid response": {status: http.StatusOK, detail: "Contentful did not return a usable personal access token response."},
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			counter := &personalAccessTokenMutationCounter{handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodPut, r.Method)
-				assert.Empty(t, r.Header.Values("X-Contentful-Version"))
-				assert.Equal(t, "/users/me/access_tokens/token-id/revoked", r.URL.RequestURI())
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusConflict)
-				_, err := io.WriteString(w, `{"sys":{"type":"Error","id":"`+code+`"},"message":"synthetic conflict"}`)
-				assert.NoError(t, err)
-			})}
-			server := configuredProtocolServer(t, counter)
-			prior := tfprotov6.DynamicValue{JSON: []byte(`{"id":"token-id","name":"test","token":"SECRET_DO_NOT_ECHO","scopes":["content_management_read"]}`)}
-			destroy := tfprotov6.DynamicValue{JSON: []byte("null")}
+			recorder := newCMARequestRecorder(t, personalAccessTokenFailureHandler(http.MethodPut, test.status, test.code))
+			server := configuredProtocolServer(t, recorder)
+			schema := PersonalAccessTokenResourceSchema(t.Context())
+			prior := mutationEndpointDynamicValue(t, schema, map[string]any{
+				"id":     "token-id",
+				"name":   "test",
+				"token":  "PAT_SECRET_VALUE",
+				"scopes": []string{"content_management_read"},
+			})
+			destroy := nullResourceDynamicValue(t, schema)
 			result, err := server.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
-				TypeName: "contentful_personal_access_token", PriorState: &prior, PlannedState: &destroy, Config: &destroy,
+				TypeName:     "contentful_personal_access_token",
+				PriorState:   &prior,
+				PlannedState: &destroy,
+				Config:       &destroy,
 			})
 			require.NoError(t, err)
-			assert.Equal(t, int64(1), counter.revocations.Load())
+
+			requests := recorder.allRequests()
+			require.Len(t, requests, 1)
+			assert.Equal(t, http.MethodPut, requests[0].method)
+			assert.Equal(t, "/users/me/access_tokens/token-id/revoked", requests[0].path)
+			assert.Empty(t, requests[0].version)
+
 			require.Len(t, result.Diagnostics, 1)
-			assert.Equal(t, tfprotov6.DiagnosticSeverityWarning, result.Diagnostics[0].Severity)
-			assert.Equal(t, `Personal access token revocation unconfirmed (ID "token-id")`, result.Diagnostics[0].Summary)
-			assert.Equal(t, "Contentful returned HTTP 409 (Conflict). Terraform can finish destroying this resource while the token is still active. Check the token in Contentful and revoke it if necessary.", result.Diagnostics[0].Detail)
+			diagnostic := result.Diagnostics[0]
+			assert.Equal(t, test.detail, diagnostic.Detail)
 			require.NotNil(t, result.NewState)
-			isNull, err := result.NewState.IsNull()
+
+			typ := schema.Type().TerraformType(t.Context())
+			after, err := result.NewState.Unmarshal(typ)
 			require.NoError(t, err)
-			assert.True(t, isNull)
+
+			if test.status == http.StatusNotFound {
+				assert.Equal(t, tfprotov6.DiagnosticSeverityWarning, diagnostic.Severity)
+				assert.Equal(t, `Personal access token not found (ID "token-id")`, diagnostic.Summary)
+				assert.True(t, after.IsNull())
+
+				return
+			}
+
+			assert.Equal(t, tfprotov6.DiagnosticSeverityError, diagnostic.Severity)
+			assert.Equal(t, `Failed to revoke personal access token (ID "token-id")`, diagnostic.Summary)
+
+			before, err := prior.Unmarshal(typ)
+			require.NoError(t, err)
+			assert.True(t, before.Equal(after), "unconfirmed revocation must retain prior state")
 		})
 	}
 }

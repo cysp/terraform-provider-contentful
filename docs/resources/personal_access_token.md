@@ -3,12 +3,12 @@
 page_title: "contentful_personal_access_token Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful Personal Access Token. Changing name, scopes, or expires_in replaces the token. Changing only timeouts preserves it. Destroy and replacement request revocation of the old token. If Terraform warns that revocation is unconfirmed, check the token in Contentful and revoke it if necessary.
+  Manages a Contentful Personal Access Token. Changing name, scopes, or expires_in replaces the token. Changing only timeouts preserves it. Destroy and replacement request revocation of the old token unless revoked_at is already set.
 ---
 
 # contentful_personal_access_token (Resource)
 
-Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` replaces the token. Changing only `timeouts` preserves it. Destroy and replacement request revocation of the old token. If Terraform warns that revocation is unconfirmed, check the token in Contentful and revoke it if necessary.
+Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` replaces the token. Changing only `timeouts` preserves it. Destroy and replacement request revocation of the old token unless `revoked_at` is already set.
 
 ## Example Usage
 

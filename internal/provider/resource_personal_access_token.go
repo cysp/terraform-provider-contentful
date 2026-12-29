@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/cysp/terraform-provider-contentful/internal/provider/util"
@@ -134,15 +133,13 @@ func (r *personalAccessTokenResource) Read(ctx context.Context, req resource.Rea
 
 	response, err := r.providerData.client.GetPersonalAccessToken(ctx, params)
 
-	tflog.Info(ctx, "personal_access_token.read", map[string]any{
-		"params": params,
-		// "response": response, omitted to avoid logging sensitive values
-		"err": err,
-	})
+	tflog.Info(ctx, "personal_access_token.read", map[string]any{"params": params})
 
 	result, ok := response.(*cm.PersonalAccessToken)
 	if !ok {
-		handleResourceReadFailure(ctx, resp, response, err, "Failed to read personal access token")
+		summary := fmt.Sprintf("Failed to read personal access token (ID %q)", params.AccessTokenID)
+		detail := personalAccessTokenErrorDetail(response, err)
+		handleResourceReadFailureWithDetail(ctx, resp, response, summary, detail)
 
 		return
 	}
@@ -179,6 +176,11 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 		return
 	}
 
+	// Revocation is irreversible. Refresh can confirm it after a failed Delete.
+	if !state.RevokedAt.IsNull() && !state.RevokedAt.IsUnknown() {
+		return
+	}
+
 	ctx, cancel, timeoutDiagnostics := resourceDeleteContext(ctx, state.Timeouts)
 	resp.Diagnostics.Append(timeoutDiagnostics...)
 
@@ -194,38 +196,30 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 
 	response, err := r.providerData.client.RevokePersonalAccessToken(ctx, params)
 
-	tflog.Info(ctx, "personal_access_token.delete", map[string]any{
-		"params": params,
-		// "response": response, omitted to avoid logging sensitive values
-		"err": err,
-	})
+	tflog.Info(ctx, "personal_access_token.delete", map[string]any{"params": params})
 
-	switch response := response.(type) {
-	case *cm.PersonalAccessTokenStatusCode:
-		if response.Response.Sys.ID == "" || response.Response.Sys.ID != params.AccessTokenID {
-			resp.Diagnostics.AddError("Failed to revoke personal access token", "The response did not identify the requested personal access token, so the provider could not confirm revocation.")
-		} else if !response.Response.RevokedAt.IsSet() || response.Response.RevokedAt.IsNull() {
-			resp.Diagnostics.AddError("Failed to revoke personal access token", "Contentful returned a token without a revocation timestamp, so the provider could not confirm revocation.")
+	failureSummary := fmt.Sprintf("Failed to revoke personal access token (ID %q)", params.AccessTokenID)
+
+	if result, ok := response.(*cm.PersonalAccessTokenStatusCode); ok {
+		if result.Response.Sys.ID == "" || result.Response.Sys.ID != params.AccessTokenID {
+			resp.Diagnostics.AddError(failureSummary, "The response did not identify the requested personal access token, so the provider could not confirm revocation.")
+		} else if _, ok := result.Response.RevokedAt.Get(); !ok {
+			resp.Diagnostics.AddError(failureSummary, "Contentful returned a token without a revocation timestamp, so the provider could not confirm revocation.")
 		}
 
-	default:
-		handled := false
-
-		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("personal access token not found", util.ErrorDetailFromContentfulManagementResponse(response, err))
-
-			handled = true
-		} else if response, ok := response.(cm.StatusCodeResponse); ok && response.GetStatusCode() == http.StatusConflict {
-			resp.Diagnostics.AddWarning(
-				fmt.Sprintf("Personal access token revocation unconfirmed (ID %q)", params.AccessTokenID),
-				"Contentful returned HTTP 409 (Conflict). Terraform can finish destroying this resource while the token is still active. Check the token in Contentful and revoke it if necessary.",
-			)
-
-			handled = true
-		}
-
-		if !handled {
-			resp.Diagnostics.AddError("Failed to revoke personal access token", util.ErrorDetailFromContentfulManagementResponse(response, err))
-		}
+		return
 	}
+
+	notFoundSummary := fmt.Sprintf("Personal access token not found (ID %q)", params.AccessTokenID)
+	detail := personalAccessTokenErrorDetail(response, err)
+	resp.Diagnostics.Append(deleteFailureDiagnostics(response, notFoundSummary, failureSummary, detail)...)
+}
+
+func personalAccessTokenErrorDetail(response any, err error) string {
+	detail := "Contentful did not return a usable personal access token response."
+	if status, ok := response.(cm.StatusCodeResponse); ok {
+		detail = fmt.Sprintf("Contentful returned HTTP %d.", status.GetStatusCode())
+	}
+
+	return redactedContentfulErrorDetail(response, err, detail)
 }

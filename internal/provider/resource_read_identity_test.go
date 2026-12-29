@@ -206,7 +206,8 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 
 			sysID:         "id",
 			identity:      map[string]string{"id": "token"},
-			absentWarning: "Failed to read personal access token",
+			absentWarning: `Failed to read personal access token (ID "token")`,
+			absentDetail:  "Contentful returned HTTP 404. NotFound.",
 		},
 		{
 			name:     "preview_environment",
