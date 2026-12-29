@@ -114,7 +114,7 @@ func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeField {
 	}
 
 	if !field.AllowedResources.IsNull() {
-		expectedResources := make([]cm.ResourceLink, len(field.AllowedResources.Elements()))
+		expectedResources := make([]cm.ContentTypeFieldAllowedResource, len(field.AllowedResources.Elements()))
 		for index, resource := range field.AllowedResources.Elements() {
 			if entry, present := resource.Value().ContentfulEntry.GetValue(); present {
 				contentTypes := make([]string, len(entry.ContentTypes.Elements()))
@@ -122,11 +122,11 @@ func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeField {
 					contentTypes[contentTypeIndex] = contentType.ValueString()
 				}
 
-				expectedResources[index] = cm.ResourceLink{
+				expectedResources[index] = cm.ContentTypeFieldAllowedResource{
 					Type: "Contentful:Entry", Source: cm.NewOptString(entry.Source.ValueString()), ContentTypes: contentTypes,
 				}
 			} else {
-				expectedResources[index] = cm.ResourceLink{Type: resource.Value().External.Value().TypeID.ValueString()}
+				expectedResources[index] = cm.ContentTypeFieldAllowedResource{Type: resource.Value().External.Value().TypeID.ValueString()}
 			}
 		}
 

@@ -1,4 +1,4 @@
-ResourceLink:
+ContentTypeFieldAllowedResource:
   type: object
   properties:
     type:

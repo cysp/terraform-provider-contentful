@@ -2732,18 +2732,18 @@ func (*ContentTypeCollection) getContentTypesRes() {}
 
 // Ref: #/ContentTypeField
 type ContentTypeField struct {
-	ID               string                   `json:"id"`
-	Name             string                   `json:"name"`
-	Type             string                   `json:"type"`
-	LinkType         OptString                `json:"linkType"`
-	Items            OptContentTypeFieldItems `json:"items"`
-	Localized        OptBool                  `json:"localized"`
-	Omitted          OptBool                  `json:"omitted"`
-	Required         OptBool                  `json:"required"`
-	Disabled         OptBool                  `json:"disabled"`
-	DefaultValue     jx.Raw                   `json:"defaultValue"`
-	Validations      []jx.Raw                 `json:"validations"`
-	AllowedResources OptNilResourceLinkArray  `json:"allowedResources"`
+	ID               string                                     `json:"id"`
+	Name             string                                     `json:"name"`
+	Type             string                                     `json:"type"`
+	LinkType         OptString                                  `json:"linkType"`
+	Items            OptContentTypeFieldItems                   `json:"items"`
+	Localized        OptBool                                    `json:"localized"`
+	Omitted          OptBool                                    `json:"omitted"`
+	Required         OptBool                                    `json:"required"`
+	Disabled         OptBool                                    `json:"disabled"`
+	DefaultValue     jx.Raw                                     `json:"defaultValue"`
+	Validations      []jx.Raw                                   `json:"validations"`
+	AllowedResources OptNilContentTypeFieldAllowedResourceArray `json:"allowedResources"`
 }
 
 // GetID returns the value of ID.
@@ -2802,7 +2802,7 @@ func (s *ContentTypeField) GetValidations() []jx.Raw {
 }
 
 // GetAllowedResources returns the value of AllowedResources.
-func (s *ContentTypeField) GetAllowedResources() OptNilResourceLinkArray {
+func (s *ContentTypeField) GetAllowedResources() OptNilContentTypeFieldAllowedResourceArray {
 	return s.AllowedResources
 }
 
@@ -2862,8 +2862,45 @@ func (s *ContentTypeField) SetValidations(val []jx.Raw) {
 }
 
 // SetAllowedResources sets the value of AllowedResources.
-func (s *ContentTypeField) SetAllowedResources(val OptNilResourceLinkArray) {
+func (s *ContentTypeField) SetAllowedResources(val OptNilContentTypeFieldAllowedResourceArray) {
 	s.AllowedResources = val
+}
+
+// Ref: #/ContentTypeFieldAllowedResource
+type ContentTypeFieldAllowedResource struct {
+	Type         string    `json:"type"`
+	Source       OptString `json:"source"`
+	ContentTypes []string  `json:"contentTypes"`
+}
+
+// GetType returns the value of Type.
+func (s *ContentTypeFieldAllowedResource) GetType() string {
+	return s.Type
+}
+
+// GetSource returns the value of Source.
+func (s *ContentTypeFieldAllowedResource) GetSource() OptString {
+	return s.Source
+}
+
+// GetContentTypes returns the value of ContentTypes.
+func (s *ContentTypeFieldAllowedResource) GetContentTypes() []string {
+	return s.ContentTypes
+}
+
+// SetType sets the value of Type.
+func (s *ContentTypeFieldAllowedResource) SetType(val string) {
+	s.Type = val
+}
+
+// SetSource sets the value of Source.
+func (s *ContentTypeFieldAllowedResource) SetSource(val OptString) {
+	s.Source = val
+}
+
+// SetContentTypes sets the value of ContentTypes.
+func (s *ContentTypeFieldAllowedResource) SetContentTypes(val []string) {
+	s.ContentTypes = val
 }
 
 type ContentTypeFieldItems struct {
@@ -7264,6 +7301,74 @@ func (o OptLocalizedStringList) Or(d LocalizedStringList) LocalizedStringList {
 	return d
 }
 
+// NewOptNilContentTypeFieldAllowedResourceArray returns new OptNilContentTypeFieldAllowedResourceArray with value set to v.
+func NewOptNilContentTypeFieldAllowedResourceArray(v []ContentTypeFieldAllowedResource) OptNilContentTypeFieldAllowedResourceArray {
+	return OptNilContentTypeFieldAllowedResourceArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilContentTypeFieldAllowedResourceArray is optional nullable []ContentTypeFieldAllowedResource.
+type OptNilContentTypeFieldAllowedResourceArray struct {
+	Value []ContentTypeFieldAllowedResource
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilContentTypeFieldAllowedResourceArray was set.
+func (o OptNilContentTypeFieldAllowedResourceArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilContentTypeFieldAllowedResourceArray) Reset() {
+	var v []ContentTypeFieldAllowedResource
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilContentTypeFieldAllowedResourceArray) SetTo(v []ContentTypeFieldAllowedResource) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilContentTypeFieldAllowedResourceArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilContentTypeFieldAllowedResourceArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []ContentTypeFieldAllowedResource
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilContentTypeFieldAllowedResourceArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilContentTypeFieldAllowedResourceArray) Get() (v []ContentTypeFieldAllowedResource, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilContentTypeFieldAllowedResourceArray) Or(d []ContentTypeFieldAllowedResource) []ContentTypeFieldAllowedResource {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilDateTime returns new OptNilDateTime with value set to v.
 func NewOptNilDateTime(v time.Time) OptNilDateTime {
 	return OptNilDateTime{
@@ -7734,74 +7839,6 @@ func (o OptNilNullableLocalizedString) Get() (v NullableLocalizedString, ok bool
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilNullableLocalizedString) Or(d NullableLocalizedString) NullableLocalizedString {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNilResourceLinkArray returns new OptNilResourceLinkArray with value set to v.
-func NewOptNilResourceLinkArray(v []ResourceLink) OptNilResourceLinkArray {
-	return OptNilResourceLinkArray{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilResourceLinkArray is optional nullable []ResourceLink.
-type OptNilResourceLinkArray struct {
-	Value []ResourceLink
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilResourceLinkArray was set.
-func (o OptNilResourceLinkArray) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilResourceLinkArray) Reset() {
-	var v []ResourceLink
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilResourceLinkArray) SetTo(v []ResourceLink) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilResourceLinkArray) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilResourceLinkArray) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v []ResourceLink
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilResourceLinkArray) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilResourceLinkArray) Get() (v []ResourceLink, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilResourceLinkArray) Or(d []ResourceLink) []ResourceLink {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9219,43 +9256,6 @@ func (*PutWebhookSigningSecretCreated) putWebhookSigningSecretRes() {}
 type PutWebhookSigningSecretOK WebhookSigningSecret
 
 func (*PutWebhookSigningSecretOK) putWebhookSigningSecretRes() {}
-
-// Ref: #/ResourceLink
-type ResourceLink struct {
-	Type         string    `json:"type"`
-	Source       OptString `json:"source"`
-	ContentTypes []string  `json:"contentTypes"`
-}
-
-// GetType returns the value of Type.
-func (s *ResourceLink) GetType() string {
-	return s.Type
-}
-
-// GetSource returns the value of Source.
-func (s *ResourceLink) GetSource() OptString {
-	return s.Source
-}
-
-// GetContentTypes returns the value of ContentTypes.
-func (s *ResourceLink) GetContentTypes() []string {
-	return s.ContentTypes
-}
-
-// SetType sets the value of Type.
-func (s *ResourceLink) SetType(val string) {
-	s.Type = val
-}
-
-// SetSource sets the value of Source.
-func (s *ResourceLink) SetSource(val OptString) {
-	s.Source = val
-}
-
-// SetContentTypes sets the value of ContentTypes.
-func (s *ResourceLink) SetContentTypes(val []string) {
-	s.ContentTypes = val
-}
 
 // Merged schema.
 // Ref: #/ResourceProvider
