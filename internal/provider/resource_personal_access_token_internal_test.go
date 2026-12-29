@@ -105,7 +105,7 @@ func TestPersonalAccessTokenDeleteRequiresRevocationConfirmation(t *testing.T) {
 			if test.wantError != "" {
 				require.Len(t, response.Diagnostics, 1)
 				assert.Equal(t, diag.SeverityError, response.Diagnostics[0].Severity())
-				assert.Equal(t, "Failed to revoke personal access token", response.Diagnostics[0].Summary())
+				assert.Equal(t, `Failed to revoke personal access token (ID "token-id")`, response.Diagnostics[0].Summary())
 				assert.Equal(t, test.wantError, response.Diagnostics[0].Detail())
 				assert.True(t, state.Raw.Equal(response.State.Raw), "unconfirmed revocation must retain the resource state")
 			} else {

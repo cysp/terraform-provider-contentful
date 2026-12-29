@@ -17,7 +17,7 @@ import (
 
 func PersonalAccessTokenResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		Description: "Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` replaces the token. Changing only `timeouts` preserves it. Destroy and replacement request revocation of the old token. If Terraform warns that revocation is unconfirmed, check the token in Contentful and revoke it if necessary.",
+		Description: "Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` replaces the token. Changing only `timeouts` preserves it. Destroy and replacement request revocation of the old token unless `revoked_at` is already set.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "System ID of the personal access token. This is distinct from the secret `token` value.",
