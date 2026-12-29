@@ -109,7 +109,7 @@ func reconcilePendingDraftForPlan(
 		return false, diags
 	}
 
-	pending, checkpointDiags := reconcilePendingLifecycleAuthorityCheckpoint(ctx, private, key, version)
+	pending, checkpointDiags := checkPendingDraftVersion(ctx, private, key, version)
 	diags.Append(checkpointDiags...)
 
 	if pending && !pendingLifecycleDraftIsValid(version, publishedVersion) {
@@ -121,7 +121,9 @@ func reconcilePendingDraftForPlan(
 	return pending, diags
 }
 
-func reconcilePendingLifecycleAuthorityCheckpoint(
+// checkPendingDraftVersion clears the pending marker unless the saved
+// Contentful version matches the draft the provider wrote.
+func checkPendingDraftVersion(
 	ctx context.Context,
 	providerData PrivateProviderData,
 	key string,

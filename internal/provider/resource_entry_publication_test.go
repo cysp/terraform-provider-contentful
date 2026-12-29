@@ -785,7 +785,7 @@ func TestAccEntryResourceRecoveryContradictionRevokesAuthority(t *testing.T) {
 					contradictory.shot.arm()
 				},
 				Config:      config("two"),
-				ExpectError: regexp.MustCompile(`(?s)saved the returned state.*will\s+not\s+retry\s+publication`),
+				ExpectError: regexp.MustCompile(`(?s)Unexpected entry publication response.*will\s+not\s+retry\s+publication`),
 			},
 			{
 				PreConfig: func() {

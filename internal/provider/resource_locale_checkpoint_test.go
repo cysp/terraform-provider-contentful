@@ -91,7 +91,7 @@ func TestLocaleMutationCheckpointsResponseAndVersion(t *testing.T) {
 			assert.Equal(t, tfprotov6.DiagnosticSeverityError, nameDiagnostic.Severity)
 			assert.Equal(t, tftypes.NewAttributePath().WithAttributeName("name"), nameDiagnostic.Attribute)
 			assert.Equal(t, "Contentful returned a different locale name", nameDiagnostic.Summary)
-			assert.Equal(t, "Contentful accepted the request but returned a value that differs from the value Terraform applied. Terraform retained the returned value in state rather than substituting the planned value. Review the locale and configuration before applying again.", nameDiagnostic.Detail)
+			assert.Equal(t, "Contentful accepted the request but returned a value that differs from the plan. Review the locale and configuration before applying again.", nameDiagnostic.Detail)
 			require.NotNil(t, applied.NewState)
 			raw, err := applied.NewState.Unmarshal(schema.Type().TerraformType(t.Context()))
 			require.NoError(t, err)

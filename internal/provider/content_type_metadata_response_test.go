@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestContentTypeMetadataTaxonomyResponsePreservesUnknownLinkTypeAsKnownSentinel(t *testing.T) {
+func TestContentTypeMetadataUnrecognizedLinkTypeLeavesBothAlternativesNull(t *testing.T) {
 	t.Parallel()
 
 	itemPath := path.Root("metadata").AtName("taxonomy").AtListIndex(0)
@@ -44,7 +44,7 @@ func TestContentTypeMetadataTaxonomyResponsePreservesUnknownLinkTypeAsKnownSenti
 	assert.Equal(t, []string{itemPath.String()}, attributeDiagnosticPaths(t, requestDiags))
 }
 
-func TestContentTypeMetadataTaxonomyResponseUnknownLinkTypeIsRejectedAtHTTPBoundary(t *testing.T) {
+func TestContentTypeMetadataUnrecognizedLinkTypeIsRejectedAtHTTPBoundary(t *testing.T) {
 	t.Parallel()
 
 	contentfulServer := newTestCMAServer(t)
@@ -65,7 +65,7 @@ func TestContentTypeMetadataTaxonomyResponseUnknownLinkTypeIsRejectedAtHTTPBound
 		}),
 	})
 
-	var replacedUnknownLinkType atomic.Bool
+	var replacedUnrecognizedLinkType atomic.Bool
 
 	mutateResponse := contentTypeResponseMutator(t, func(response map[string]any) {
 		metadata := mustContentTypeResponseObject(response["metadata"])
@@ -84,7 +84,7 @@ func TestContentTypeMetadataTaxonomyResponseUnknownLinkTypeIsRejectedAtHTTPBound
 
 		sys["linkType"] = "FutureTaxonomyType"
 
-		replacedUnknownLinkType.Store(true)
+		replacedUnrecognizedLinkType.Store(true)
 	})
 
 	server := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
@@ -112,7 +112,7 @@ func TestContentTypeMetadataTaxonomyResponseUnknownLinkTypeIsRejectedAtHTTPBound
 		ContentTypeID: "content-type",
 	})
 
-	assert.True(t, replacedUnknownLinkType.Load())
+	assert.True(t, replacedUnrecognizedLinkType.Load())
 	assert.Nil(t, response)
 	assert.ErrorContains(t, err, `invalid value: FutureTaxonomyType`)
 }

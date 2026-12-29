@@ -38,7 +38,7 @@ func ReconcileLivePreviewVariablesMutationResponse(ctx context.Context, response
 	model.IDIdentityModel = NewIDIdentityModelFromMultipartID(model.SpaceID.ValueString(), model.EnvironmentID.ValueString())
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(model.ID) {
-		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Live preview variables identity is inconsistent with its endpoint", "The planned legacy ID differs from the requested live preview variables endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the live preview variables before applying again.")
+		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Live preview variables identity is inconsistent with its endpoint", "The planned \"id\" attribute differs from the composite ID for the live preview variables. Review or re-import the live preview variables before applying again.")
 	}
 
 	equivalent := !diagnostics.HasError() && reconciler.compareSemantic(

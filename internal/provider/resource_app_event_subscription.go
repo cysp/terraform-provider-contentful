@@ -225,7 +225,7 @@ func (r *appEventSubscriptionResource) put(ctx context.Context, plan AppEventSub
 		}
 	}
 
-	diags.AddError("Failed to upsert app event subscription", appEventSubscriptionErrorDetail(response, err)+" A failed response does not establish whether the write was stored. Refresh an existing resource, or inspect and import this singleton before retrying an ambiguous create.")
+	diags.AddError("Failed to create or update app event subscription", appEventSubscriptionErrorDetail(response, err)+" A failed response does not establish whether the write was stored. Refresh an existing resource, or inspect and import this singleton before retrying an ambiguous create.")
 
 	return AppEventSubscriptionModel{}, diags, nil
 }

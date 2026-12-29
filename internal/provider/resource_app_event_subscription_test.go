@@ -403,7 +403,7 @@ func TestAccAppEventSubscriptionResourceParentDisappears(t *testing.T) {
 			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction(appEventResourceAddress, plancheck.ResourceActionCreate),
 			}},
-			ExpectError: regexp.MustCompile(`Failed to upsert app event subscription`),
+			ExpectError: regexp.MustCompile(`Failed to create or update app event subscription`),
 		},
 		{
 			PreConfig: func() {

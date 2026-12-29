@@ -30,9 +30,9 @@ func NewEditorInterfaceEditorLayoutItemGroupValueFromResponse(ctx context.Contex
 		}), diags
 
 	case cm.EditorInterfaceEditorLayoutFieldItemEditorInterfaceEditorLayoutItem:
-		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned a field where this layout position requires a group. Terraform state retains a known null value; a later request conversion will reject it until configured.")
+		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned a field where this layout position requires a group. The provider represents this item as null. Configure a supported item before updating this layout.")
 	default:
-		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned an unknown editor layout item type. Terraform state retains a known null value; a later request conversion will reject it until configured.")
+		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned an unrecognized editor layout item type. The provider represents this item as null. Configure a supported item before updating this layout.")
 	}
 
 	return NewTypedObjectNull[EditorInterfaceEditorLayoutItemGroupValue](), diags

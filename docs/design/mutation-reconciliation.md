@@ -51,9 +51,9 @@ Create/Update checkpoint the actual response version and reset the count before
 reporting mutation consistency errors. Restart discards the count; refresh
 supplies a new observed baseline. Counting does not schedule or order writes.
 
-Only activation of an already published Content Type advances an existing
+Only activation of an already active Content Type advances an existing
 interface. Determine this from the known, response-derived `published_version`
-**before activation**, including recovery through Update. An unpublished draft
+**before activation**, including recovery through Update. An inactive Content Type
 has no interface, so activation creates version 1 and contributes no offset.
 Count the increment after checkpointing the activation response and before
 reporting consistency or activation diagnostics; failed activation responses do
@@ -63,10 +63,10 @@ Direct CMA experiments establish the lifecycle expectations used by the tests:
 
 | Content Type operation | Editor Interface observation |
 | --- | --- |
-| Create an unpublished draft | GET returns 404. |
+| Create a draft | GET returns 404. |
 | First activation | Interface starts at version 1. |
 | Update the draft before activation | Interface version is unchanged. |
-| Activate an already published type, including unchanged content or description-only, field-name, and added-field changes | Interface version increments once. |
+| Activate an already active Content Type, including unchanged content or description-only, field-name, and added-field changes | Interface version increments once. |
 | Deactivate | GET returns 404. |
 | Reactivate after deactivation | Default interface at version 1; previous widget settings are absent. |
 
@@ -147,7 +147,7 @@ Each Webhook instance stores its verifiers together under the private key `write
 An otherwise consistent successful PUT acknowledges a planned Basic credential removal even if its response omits the username.
 
 For a Webhook response that changes credential verifiers, encode the state and
-derive its identity first. Record or revoke the private version, write the
+derive its identity first. Record or clear the private version, write the
 verifier change, then record any new creation time. Set state and identity in
 the Terraform response only after those writes succeed. If a write fails,
 earlier private writes can persist and the response retains its prior values.
@@ -164,12 +164,12 @@ A contradictory PUT can still identify the target Webhook and supply its version
 - If the target explicitly returns a null username and omits the password or returns it as null, clear both public Basic fields and the Basic verifier. If the plan retained authentication, report the mismatch and keep the confirmed version. A readable password alongside a null username leaves a previously redacted credential protected.
 - An explicit header list from the target invalidates the verifier for each absent name. A name still in the plan keeps its redacted descriptor to guard the next refresh. A name absent from the plan also loses its descriptor. An omitted list leaves prior redacted descriptors and their eligible verifiers in place.
 
-An explicit ordinary value from the identified endpoint may enter recovery state when it matches the planned value and the corresponding username or exact header name and flag. This releases the old verifier and lets an ordinary refresh accept that value. Publish only prior verifiers eligible for the resulting state. An ordinary value supersedes its old verifier even if recovery removes the ordinary value during migration to write-only storage. Ordinary siblings keep their reconciled values, including the effective-plan fallback when Contentful omits their bytes. This also applies to an ordinary credential configured after an unreadable import.
+An explicit ordinary value from the identified endpoint may enter recovery state when it matches the planned value and the corresponding username or exact header name and flag. This releases the old verifier and lets an ordinary refresh accept that value. Keep only prior verifiers eligible for the resulting state. An ordinary value supersedes its old verifier even if recovery removes the ordinary value during migration to write-only storage. Ordinary siblings keep their reconciled values, including the effective-plan fallback when Contentful omits their bytes. This also applies to an ordinary credential configured after an unreadable import.
 
 On refresh, a previously redacted descriptor guards against a readable echo, including a change in header case or secret flag. A later PUT also protects a redacted credential with no verifier when the effective plan supplies no ordinary value. After import or an unconfirmed first migration, this includes headers removed from the request or sent without a value. Fully redacted secret headers with distinct exact spellings can coexist on import and refresh. A transport failure supplies no response checkpoint and leaves the prior public state and verifiers intact. During an ordinary-to-write-only migration, a later response that also violates Contentful’s redaction contract can expose newly submitted bytes as ordinary drift. The [recovery tests](../../internal/provider/resource_webhook_write_only_recovery_test.go) exercise uncertain responses and the [paired ordinary-credential tests](../../internal/provider/resource_webhook_ordinary_header_recovery_test.go) check sibling independence.
 
 Compare the optional `sys.createdAt` by instant against `created_at` in the resource instance’s private state, including for ordinary credentials. A confirmed same-target GET or PUT breaks credential continuity when the known version decreases or both known creation times differ. A missing prior timestamp establishes the first baseline. Omission on a later reply retains the baseline unless a version decrease independently breaks continuity. Foreign and undecodable replies supply no baseline. Stale reads can trigger reassertion. Equal creation times and equal or higher versions cannot prove continuity.
 
-Validate the reply using the prior echo protections. A GET that returns protected bytes fails closed. Terraform discards a Read result carrying an error, so repair the remote credential before refreshing again. A PUT error can checkpoint recovery state. On a confirmed break publish the returned credential descriptors, version and available timestamp. Drop all inherited ordinary secrets and verifiers, including proposed verifiers on a PUT that also returns an unsafe echo. When the PUT omits both Basic fields or the entire header list, keep a redacted descriptor for each write-only credential actually submitted at those paths. A header sent without a value contributed no bytes to guard. An explicit empty list establishes absence. A discarded password echo without a username also retains a redacted username guard. The next Read checks these descriptors before projecting the response. Report the unexpected recreation after a PUT so the practitioner reviews a fresh plan. Write the new timestamp after verifier deletion succeeds. A timestamp supplies evidence after the write and cannot prevent recreation during the request.
+Validate the reply using the prior echo protections. A GET that returns protected bytes fails closed. Terraform discards a Read result carrying an error, so repair the remote credential before refreshing again. A PUT error can checkpoint recovery state. On a confirmed break return the credential descriptors, version and available timestamp. Drop all inherited ordinary secrets and verifiers, including proposed verifiers on a PUT that also returns an unsafe echo. When the PUT omits both Basic fields or the entire header list, keep a redacted descriptor for each write-only credential actually submitted at those paths. A header sent without a value contributed no bytes to guard. An explicit empty list establishes absence. A discarded password echo without a username also retains a redacted username guard. The next Read checks these descriptors before projecting the response. Report the unexpected recreation after a PUT so the practitioner reviews a fresh plan. Write the new timestamp after verifier deletion succeeds. A timestamp supplies evidence after the write and cannot prevent recreation during the request.
 
 On successful refresh a header verifier survives only across a continuously present, redacted exact-name header. A Basic verifier survives across the same redacted username when the password is omitted. An explicit null password invalidates it. A newly observed redacted credential cannot inherit an orphan record. When no credential continues, refresh can discard even an unreadable envelope. When at least one continues, refresh can remove obsolete records from a readable envelope while preserving a malformed sibling for a subsequent Update diagnostic. If neither a descriptor change nor a version decrease is observed, the provider still compares against its last acknowledgement.

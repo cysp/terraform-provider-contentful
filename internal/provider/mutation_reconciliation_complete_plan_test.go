@@ -376,7 +376,7 @@ func TestCompleteRolePlanRejectsDescriptionChange(t *testing.T) {
 	assert.Equal(t, "Response description", state.Description.ValueString())
 }
 
-func TestLegacyIDContradictionPreservesEndpointIdentity(t *testing.T) {
+func TestPlannedIDContradictionPreservesEndpointIdentity(t *testing.T) {
 	t.Parallel()
 
 	t.Run("role", func(t *testing.T) {

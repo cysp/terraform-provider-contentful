@@ -30,7 +30,7 @@ func SetPrivateProviderData(ctx context.Context, providerData PrivateProviderDat
 func requiredPrivateVersion(ctx context.Context, providerData PrivateProviderData) (int, diag.Diagnostics) {
 	version, found, diags := optionalPrivateVersion(ctx, providerData)
 	if !found && !diags.HasError() {
-		diags.AddError("Private version is unavailable", "Terraform private state does not contain a Contentful version. Refresh the resource successfully to confirm its identity and version before applying again.")
+		diags.AddError("Contentful version missing from private state", "Terraform private state does not contain a Contentful version. Refresh the resource successfully to confirm its identity and version before applying again.")
 	}
 
 	return version, diags
@@ -46,7 +46,7 @@ func optionalPrivateVersion(ctx context.Context, providerData PrivateProviderDat
 
 	err := json.Unmarshal(value, &version)
 	if err != nil {
-		diags.AddError("Failed to unmarshal value", err.Error())
+		diags.AddError("Cannot decode the Contentful version in private state", err.Error())
 
 		return 0, true, diags
 	}

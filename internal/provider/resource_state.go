@@ -65,7 +65,7 @@ func resourceIdentityFromState(
 		return tfsdk.ResourceIdentity{}, diag.Diagnostics{
 			diag.NewErrorDiagnostic(
 				"Missing resource identity",
-				"The provider attempted to publish state without a resource identity schema.",
+				"The provider could not set resource identity because the response has no identity object.",
 			),
 		}
 	}

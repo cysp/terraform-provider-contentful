@@ -11,7 +11,7 @@ import (
 )
 
 // mutationResponseReconciler verifies every known API-backed Plan value.
-// Callers publish their candidate Plan representation only when it reports no
+// Callers use their candidate plan representation only when it reports no
 // errors.
 type mutationResponseReconciler struct {
 	resourceName     string
@@ -25,7 +25,7 @@ func (r *mutationResponseReconciler) compareSemantic(valuePath path.Path, subjec
 	}
 
 	if len(projectionDiags) != 0 {
-		r.diagnostics.AddAttributeError(valuePath, "Provider cannot fully represent "+subject, "Contentful accepted the request, but the returned value contains data this provider cannot fully represent. Terraform retained the representable response values but cannot verify that they match the value Terraform applied. Review the "+r.resourceName+" in Contentful before applying again.")
+		r.diagnostics.AddAttributeError(valuePath, "Provider cannot fully represent "+subject, "Contentful accepted the request, but the returned value contains data this provider cannot fully represent. The provider cannot verify that the response matches the plan. Review the "+r.resourceName+" in Contentful before applying again.")
 
 		return false
 	}
@@ -33,7 +33,7 @@ func (r *mutationResponseReconciler) compareSemantic(valuePath path.Path, subjec
 	valuesEquivalent, comparisonDiags := equivalent()
 
 	if comparisonDiags.HasError() {
-		r.diagnostics.AddAttributeError(valuePath, "Provider could not compare "+subject, "Contentful accepted the request, but the provider could not compare the returned value with the value Terraform applied. Terraform retained the Contentful response. Review the "+r.resourceName+" in Contentful before applying again.")
+		r.diagnostics.AddAttributeError(valuePath, "Provider could not compare "+subject, "Contentful accepted the request, but the provider could not compare the returned value with the value Terraform applied. Review the "+r.resourceName+" in Contentful before applying again.")
 
 		return false
 	}
@@ -51,7 +51,7 @@ func (r *mutationResponseReconciler) compareExact(valuePath path.Path, mismatchS
 
 func (r *mutationResponseReconciler) acceptEquivalent(valuePath path.Path, mismatchSummary string, equivalent bool) bool {
 	if !equivalent {
-		r.diagnostics.AddAttributeError(valuePath, mismatchSummary, "Contentful accepted the request but returned a value that differs from the value Terraform applied. Terraform retained the returned value in state rather than substituting the planned value. Review the "+r.resourceName+" and configuration before applying again.")
+		r.diagnostics.AddAttributeError(valuePath, mismatchSummary, "Contentful accepted the request but returned a value that differs from the plan. Review the "+r.resourceName+" and configuration before applying again.")
 	}
 
 	return equivalent
@@ -64,7 +64,7 @@ func (r *mutationResponseReconciler) pinIdentity(valuePath path.Path, plan, resp
 
 	if !plan.Equal(response) {
 		r.identityMismatch = true
-		r.diagnostics.AddAttributeError(valuePath, "Contentful returned a different "+r.resourceName+" identity", "Contentful accepted the request but returned an identity that differs from the requested Terraform resource. Terraform retained the requested identity as the resource target and the remaining returned values as recovery state. Review the "+r.resourceName+" in Contentful before applying again.")
+		r.diagnostics.AddAttributeError(valuePath, "Contentful returned a different "+r.resourceName+" identity", "Contentful accepted the request but identified a different resource in its response. Review the "+r.resourceName+" in Contentful before applying again.")
 	}
 
 	*target = plan

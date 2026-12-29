@@ -92,7 +92,7 @@ func (r *spaceEnablementsResource) Create(ctx context.Context, req resource.Crea
 
 	result, ok := response.(*cm.SpaceEnablementStatusCode)
 	if !ok {
-		resp.Diagnostics.AddError("Failed to create space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
+		resp.Diagnostics.AddError("Failed to configure space enablements", util.ErrorDetailFromContentfulManagementResponse(response, err))
 
 		return
 	}

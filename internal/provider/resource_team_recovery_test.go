@@ -131,14 +131,14 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 
 	if operation == "update" {
 		// Protocol tests inspect private-version bytes directly. Here Core
-		// must persist their revocation and block a retry without refresh.
+		// must persist the removal of the version and block a retry without refresh.
 		steps = append(steps, resource.TestStep{
 			PreConfig: func() {
 				requestsMu.Lock()
 				beforeRetry = len(requests)
 				requestsMu.Unlock()
 			},
-			Config: config("Next"), ExpectError: regexp.MustCompile(`Private version is unavailable`),
+			Config: config("Next"), ExpectError: regexp.MustCompile(`Contentful version missing from private state`),
 		})
 	}
 

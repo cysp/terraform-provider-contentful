@@ -157,7 +157,7 @@ func requireRevokedMutationVersion(t *testing.T, protocol tfprotov6.ProviderServ
 	require.NoError(t, err)
 	require.Len(t, retry.Diagnostics, 1, "%v", retry.Diagnostics)
 	assert.Equal(t, tfprotov6.DiagnosticSeverityError, retry.Diagnostics[0].Severity)
-	assert.Equal(t, "Private version is unavailable", retry.Diagnostics[0].Summary)
+	assert.Equal(t, "Contentful version missing from private state", retry.Diagnostics[0].Summary)
 }
 
 type versionedMutationIdentityCase struct {

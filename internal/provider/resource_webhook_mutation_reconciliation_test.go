@@ -122,7 +122,7 @@ func TestAccWebhookResourceUpdateIdentityMismatchClearsVersion(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("version"), knownvalue.Null())},
 				}},
-				ExpectError: regexp.MustCompile(`Private version is unavailable`),
+				ExpectError: regexp.MustCompile(`Contentful version missing from private state`),
 			},
 		},
 	})

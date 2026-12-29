@@ -35,8 +35,8 @@ func convertExactlyOneKnownAlternative[T any](
 		case alternative.Value.IsUnknown():
 			diags.AddAttributeError(
 				alternative.Path,
-				"Unexpected unknown union alternative",
-				fmt.Sprintf("%q must be known before the union can be sent to Contentful.", alternative.Name),
+				"Unknown attribute value",
+				fmt.Sprintf("%q must be known before the provider can send the request to Contentful.", alternative.Name),
 			)
 		case alternative.Value.IsNull():
 		default:
@@ -48,8 +48,8 @@ func convertExactlyOneKnownAlternative[T any](
 	if knownCount > 1 || (knownCount == 0 && !diags.HasError()) {
 		diags.AddAttributeError(
 			unionPath,
-			"Invalid union value",
-			fmt.Sprintf("Exactly one of %s must be known and non-null.", strings.Join(names, ", ")),
+			"Invalid combination of attributes",
+			fmt.Sprintf("Choose exactly one of %s. Its value must be known and non-null.", strings.Join(names, ", ")),
 		)
 	}
 

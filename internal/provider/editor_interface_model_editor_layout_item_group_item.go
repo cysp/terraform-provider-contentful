@@ -44,7 +44,7 @@ func NewEditorInterfaceEditorLayoutItemValueFromResponse(ctx context.Context, pa
 		}), diags
 
 	default:
-		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned an unknown editor layout item type. Terraform state retains a known empty union; a later request conversion will reject it until configured.")
+		diags.AddAttributeWarning(path, "Unsupported editor layout item", "Contentful returned an unrecognized editor layout item type. The provider cannot select a field or group. Configure one before updating this layout.")
 
 		return NewTypedObject(EditorInterfaceEditorLayoutItemGroupItemValue{
 			Field: NewTypedObjectNull[EditorInterfaceLayoutFieldValue](),

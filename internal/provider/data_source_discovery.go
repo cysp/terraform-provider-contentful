@@ -33,11 +33,11 @@ func (discoveryIDValidator) ValidateString(_ context.Context, req validator.Stri
 
 func requireDiscoveryID(attributePath path.Path, value types.String) diag.Diagnostics {
 	if value.IsNull() || value.IsUnknown() {
-		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(attributePath, "Unresolved lookup ID", "Supply a known, non-null ID.")}
+		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(attributePath, "Unresolved ID", "Supply a known, non-null ID.")}
 	}
 
 	if !validDiscoveryID(value.ValueString()) {
-		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(attributePath, "Invalid lookup ID", "The lookup ID must be nonempty, contain no slash, and not equal a single or double dot.")}
+		return diag.Diagnostics{diag.NewAttributeErrorDiagnostic(attributePath, "Invalid ID", "The ID must be nonempty, contain no slash, and not equal a single or double dot.")}
 	}
 
 	return nil
