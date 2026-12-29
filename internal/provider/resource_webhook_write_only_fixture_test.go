@@ -1,16 +1,13 @@
 package provider_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync"
 	"testing"
 
@@ -37,29 +34,26 @@ type webhookMutation struct {
 type webhookSecretRecoveryFixture struct {
 	server         *cmt.Server
 	mu             sync.Mutex
-	requests       []webhookMutation
+	requests       *cmaRequestRecorder
 	overrideMethod string
 	override       func(http.ResponseWriter, *httptest.ResponseRecorder)
+}
+
+func newWebhookCredentialResponseFixture(t *testing.T) *webhookSecretRecoveryFixture {
+	t.Helper()
+
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("space", "master")
+
+	return &webhookSecretRecoveryFixture{server: server, requests: newCMARequestRecorder(t, server)}
 }
 
 func (f *webhookSecretRecoveryFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	if r.Method == http.MethodPut || r.Method == http.MethodPost {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "fixture could not read PUT", http.StatusBadRequest)
-
-			return
-		}
-
-		r.Body = io.NopCloser(bytes.NewReader(body))
-		f.requests = append(f.requests, webhookMutation{method: r.Method, path: r.URL.Path, version: r.Header.Get("X-Contentful-Version"), body: testJSON(testJSONObject(string(body)))})
-	}
-
 	rec := httptest.NewRecorder()
-	f.server.ServeHTTP(rec, r)
+	f.requests.ServeHTTP(rec, r)
 	maps.Copy(w.Header(), rec.Header())
 	w.Header().Del("Content-Length")
 
@@ -75,10 +69,15 @@ func (f *webhookSecretRecoveryFixture) ServeHTTP(w http.ResponseWriter, r *http.
 }
 
 func (f *webhookSecretRecoveryFixture) mutations() []webhookMutation {
-	f.mu.Lock()
-	defer f.mu.Unlock()
+	var writes []webhookMutation
 
-	return slices.Clone(f.requests)
+	for _, r := range f.requests.mutations() {
+		if r.method == http.MethodPut || r.method == http.MethodPost {
+			writes = append(writes, webhookMutation{method: r.method, path: r.path, version: r.version, body: testJSON(testJSONObject(string(r.body)))})
+		}
+	}
+
+	return writes
 }
 
 func (f *webhookSecretRecoveryFixture) onNextResponse(method string, override func(http.ResponseWriter, *httptest.ResponseRecorder)) {
@@ -94,7 +93,7 @@ func (f *webhookSecretRecoveryFixture) requirePuts(t *testing.T, expected ...web
 	defer f.mu.Unlock()
 
 	require.Empty(t, f.overrideMethod, "fixture fault was never exercised")
-	require.Equal(t, expected, f.requests)
+	require.Equal(t, expected, f.mutations())
 }
 
 func webhookExpectedRecoveryPut(version, password, header string, includeSibling bool) webhookMutation {
@@ -242,9 +241,8 @@ func readWebhookState(t *testing.T, runtime *terraformTestRuntime, checkPrivate 
 func newWebhookRecoveryFixture(t *testing.T) (*terraformTestRuntime, *webhookSecretRecoveryFixture) {
 	t.Helper()
 	runtime := newTerraformTestRuntime(t)
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "master")
-	fixture := &webhookSecretRecoveryFixture{server: server}
+	fixture := newWebhookCredentialResponseFixture(t)
+
 	httpServer := httptest.NewServer(fixture)
 	t.Cleanup(httpServer.Close)
 	runtime.providerURL = httpServer.URL

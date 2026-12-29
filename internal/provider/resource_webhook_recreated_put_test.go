@@ -22,12 +22,11 @@ func TestAccWebhookResourceGuardsSubmittedCredentialsAfterRecreation(t *testing.
 
 	const address = "contentful_webhook.test"
 
-	server := newTestCMAServer(t)
-	server.RegisterSpaceEnvironment("space", "master")
-	server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
+	fixture := newWebhookCredentialResponseFixture(t)
+	fixture.server.SetWebhookDefinition("space", "imported", cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
 	})
-	fixture := &webhookSecretRecoveryFixture{server: server}
+
 	initial := webhookRecoveryHeaderConfig(`"X-Sibling" = { secret=true, value_wo="unchanged" }`, "", "") + `
 import {
   to = contentful_webhook.test

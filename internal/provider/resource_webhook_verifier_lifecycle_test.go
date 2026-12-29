@@ -118,8 +118,10 @@ func TestAccWebhookResourceRetainsVerifierWhenHeaderValueOmitted(t *testing.T) {
 
 		stored, ok := fixture.server.StoredWebhookDefinition("space", "imported")
 		require.True(t, ok)
-		require.Equal(t, webhookRotatedHeader, stored.Headers[0].Value.Or(""))
-		require.Equal(t, "external-sibling", stored.Headers[1].Value.Or(""))
+		require.Equal(t, cm.WebhookDefinitionHeaders{
+			{Key: "X-Managed", Secret: cm.NewOptBool(true), Value: cm.NewOptString(webhookRotatedHeader)},
+			{Key: "X-Sibling", Secret: cm.NewOptBool(true), Value: cm.NewOptString("external-sibling")},
+		}, stored.Headers)
 	}
 	testObservedWebhookResource(t, fixture, &observations, []resource.TestStep{initial, omitHeaderValue, resume, rotate, move})
 }

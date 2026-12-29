@@ -1,238 +1,155 @@
 package provider_test
 
 import (
+	"net/http"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestWebhookModelToWebhookDefinitionData(t *testing.T) {
+func TestWebhookCreateNestedValues(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	api := newTestCMAServer(t)
+	api.RegisterSpaceEnvironment("space", "master")
+	recorder := newCMARequestRecorder(t, api)
+	server := configuredProtocolServer(t, recorder)
 
-	testcases := map[string]struct {
-		model    WebhookModel
-		expected cm.WebhookDefinitionData
-	}{
-		"basic": {
-			model: WebhookModel{
-				Name:              types.StringValue("test-webhook"),
-				Active:            types.BoolValue(true),
-				URL:               types.StringValue("https://example.com/webhook"),
-				HTTPBasicUsername: types.StringNull(),
-				HTTPBasicPassword: types.StringNull(),
-				Topics: NewTypedList([]types.String{
-					types.StringValue("Entry.create"),
-					types.StringValue("Entry.delete"),
-				}),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "test-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilStringNull(),
-				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Topics:            []string{"Entry.create", "Entry.delete"},
-				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
-			},
+	schema := WebhookResourceSchema(t.Context())
+	prior := nullResourceDynamicValue(t, schema)
+	secret := map[string]any{"secret": true}
+	values := map[string]any{
+		"space_id": "space", "name": "Notify", "url": "https://example.com/webhook",
+		"active": true, "topics": []string{"Entry.publish", "Entry.delete"},
+		"http_basic_username": "user", "http_basic_password": "password",
+		"headers": map[string]any{
+			"X-Public": map[string]any{"secret": false, "value": "public"},
+			"X-Secret": secret,
 		},
-		"with auth": {
-			model: WebhookModel{
-				Name:              types.StringValue("auth-webhook"),
-				Active:            types.BoolValue(true),
-				URL:               types.StringValue("https://example.com/webhook"),
-				HTTPBasicUsername: types.StringValue("user"),
-				HTTPBasicPassword: types.StringValue("pass"),
-				Topics: NewTypedList([]types.String{
-					types.StringValue("Entry.*"),
-				}),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "auth-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilString("user"),
-				HttpBasicPassword: cm.NewOptNilString("pass"),
-				Topics:            []string{"Entry.*"},
-				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
-			},
+		"filters": []any{
+			map[string]any{"equals": map[string]any{"doc": "sys.type", "value": "Entry"}},
+			map[string]any{"in": map[string]any{"doc": "sys.contentType.sys.id", "values": []string{"article", "author"}}},
+			map[string]any{"regexp": map[string]any{"doc": "sys.id", "pattern": "^post-"}},
+			map[string]any{"not": map[string]any{"equals": map[string]any{"doc": "sys.environment.sys.id", "value": "sandbox"}}},
+			map[string]any{"not": map[string]any{"in": map[string]any{"doc": "sys.space.sys.id", "values": []string{"archive", "preview"}}}},
+			map[string]any{"not": map[string]any{"regexp": map[string]any{"doc": "sys.createdBy.sys.id", "pattern": "^bot-"}}},
 		},
-		"with headers": {
-			model: WebhookModel{
-				Name:   types.StringValue("headers-webhook"),
-				Active: types.BoolValue(true),
-				URL:    types.StringValue("https://example.com/webhook"),
-				Headers: NewTypedMap(map[string]TypedObject[WebhookHeaderValue]{
-					"X-Header": DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookHeaderValue](ctx, map[string]attr.Value{
-						"value":    types.StringValue("value"),
-						"value_wo": types.StringNull(),
-						"secret":   types.BoolValue(false),
-					})),
-				}),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "headers-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilStringNull(),
-				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Headers: []cm.WebhookDefinitionRequestHeader{
-					{
-						Key:    "X-Header",
-						Value:  cm.NewOptNilString("value"),
-						Secret: cm.NewOptBool(false),
-					},
-				},
-				Filters:        cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-				Transformation: cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
-			},
-		},
-		"with transformation": {
-			model: WebhookModel{
-				Name:   types.StringValue("headers-webhook"),
-				Active: types.BoolValue(true),
-				URL:    types.StringValue("https://example.com/webhook"),
-				Transformation: DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookTransformationValue](ctx, map[string]attr.Value{
-					"method":                 types.StringValue("POST"),
-					"content_type":           types.StringValue("application/json"),
-					"include_content_length": types.BoolValue(true),
-					"body":                   jsontypes.NewNormalizedNull(),
-				})),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "headers-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilStringNull(),
-				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-				Transformation: cm.OptNilWebhookDefinitionTransformation{Set: true, Value: cm.WebhookDefinitionTransformation{
-					Method:               cm.NewOptString("POST"),
-					ContentType:          cm.NewOptString("application/json"),
-					IncludeContentLength: cm.NewOptBool(true),
-				}},
-			},
-		},
-		"with transformation body": {
-			model: WebhookModel{
-				Name:   types.StringValue("headers-webhook"),
-				Active: types.BoolValue(true),
-				URL:    types.StringValue("https://example.com/webhook"),
-				Transformation: DiagsNoErrorsMust(NewTypedObjectFromAttributes[WebhookTransformationValue](ctx, map[string]attr.Value{
-					"method":                 types.StringValue("POST"),
-					"content_type":           types.StringValue("application/json"),
-					"include_content_length": types.BoolValue(true),
-					"body":                   NewNormalizedJSONValue([]byte(testJSON(map[string]any{"key": "value"}))),
-				})),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "headers-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilStringNull(),
-				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Filters:           cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-				Transformation: cm.OptNilWebhookDefinitionTransformation{Set: true, Value: cm.WebhookDefinitionTransformation{
-					Method:               cm.NewOptString("POST"),
-					ContentType:          cm.NewOptString("application/json"),
-					IncludeContentLength: cm.NewOptBool(true),
-					Body:                 []byte(testJSON(map[string]any{"key": "value"})),
-				}},
-			},
-		},
-		"with filters": {
-			model: WebhookModel{
-				Name:              types.StringValue("filters-webhook"),
-				Active:            types.BoolValue(true),
-				URL:               types.StringValue("https://example.com/webhook"),
-				HTTPBasicUsername: types.StringNull(),
-				HTTPBasicPassword: types.StringNull(),
-				Filters:           webhookFiltersListForTesting(),
-			},
-			expected: cm.WebhookDefinitionData{
-				Name:              "filters-webhook",
-				Active:            cm.NewOptBool(true),
-				URL:               "https://example.com/webhook",
-				HttpBasicUsername: cm.NewOptNilStringNull(),
-				HttpBasicPassword: cm.NewOptNilStringNull(),
-				Filters:           expectedWebhookFilters(),
-				Transformation:    cm.OptNilWebhookDefinitionTransformation{Set: true, Null: true},
-			},
+		"transformation": map[string]any{
+			"method": "PATCH", "content_type": "application/json", "include_content_length": false,
+			"body": testJSON(map[string]any{"message": "{ /payload/sys/id }"}),
 		},
 	}
+	proposed := mutationEndpointDynamicValue(t, schema, values)
+	secret["value_wo"] = "ephemeral"
+	config := mutationEndpointDynamicValue(t, schema, values)
 
-	for name, testcase := range testcases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	plan, err := server.PlanResourceChange(t.Context(), &tfprotov6.PlanResourceChangeRequest{
+		TypeName: "contentful_webhook", PriorState: &prior, ProposedNewState: &proposed, Config: &config,
+	})
+	require.NoError(t, err)
+	require.Empty(t, plan.Diagnostics, "%s", testJSON(plan.Diagnostics))
+	require.NotNil(t, plan.PlannedState)
 
-			got, diags := testcase.model.ToWebhookDefinitionData(ctx, path.Empty())
+	result, err := server.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: "contentful_webhook", PriorState: &prior, PlannedState: plan.PlannedState, PlannedPrivate: plan.PlannedPrivate, Config: &config,
+	})
+	require.NoError(t, err)
 
-			assert.Empty(t, diags)
-			assert.Equal(t, testcase.expected, got)
-		})
+	requests := recorder.allRequests()
+	require.Len(t, requests, 1)
+	assert.Equal(t, http.MethodPost, requests[0].method)
+	assert.Equal(t, "/spaces/space/webhook_definitions", requests[0].path)
+	assert.Empty(t, requests[0].version)
+	assert.JSONEq(t, testJSON(map[string]any{
+		"name": "Notify", "url": "https://example.com/webhook", "active": true,
+		"topics":            []string{"Entry.publish", "Entry.delete"},
+		"httpBasicUsername": "user", "httpBasicPassword": "password",
+		"headers": []any{
+			map[string]any{"key": "X-Public", "value": "public", "secret": false},
+			map[string]any{"key": "X-Secret", "value": "ephemeral", "secret": true},
+		},
+		"filters": []any{
+			map[string]any{"equals": []any{map[string]any{"doc": "sys.type"}, "Entry"}},
+			map[string]any{"in": []any{map[string]any{"doc": "sys.contentType.sys.id"}, []string{"article", "author"}}},
+			map[string]any{"regexp": []any{map[string]any{"doc": "sys.id"}, map[string]any{"pattern": "^post-"}}},
+			map[string]any{"not": map[string]any{"equals": []any{map[string]any{"doc": "sys.environment.sys.id"}, "sandbox"}}},
+			map[string]any{"not": map[string]any{"in": []any{map[string]any{"doc": "sys.space.sys.id"}, []string{"archive", "preview"}}}},
+			map[string]any{"not": map[string]any{"regexp": []any{map[string]any{"doc": "sys.createdBy.sys.id"}, map[string]any{"pattern": "^bot-"}}}},
+		},
+		"transformation": map[string]any{
+			"method": "PATCH", "contentType": "application/json", "includeContentLength": false,
+			"body": map[string]any{"message": "{ /payload/sys/id }"},
+		},
+	}), string(requests[0].body))
+
+	// The returned headers must match the proposed values, which never contained the write-only value.
+	require.Empty(t, result.Diagnostics, "%s", testJSON(result.Diagnostics))
+	require.NotNil(t, result.NewState)
+
+	attributes := func(value *tfprotov6.DynamicValue) map[string]tftypes.Value {
+		t.Helper()
+		raw, err := value.Unmarshal(schema.Type().TerraformType(t.Context()))
+		require.NoError(t, err)
+
+		var attrs map[string]tftypes.Value
+		require.NoError(t, raw.As(&attrs))
+
+		return attrs
+	}
+	want, got := attributes(&proposed), attributes(result.NewState)
+
+	for _, name := range []string{"headers", "filters", "transformation", "http_basic_password"} {
+		require.Contains(t, want, name)
+		require.Contains(t, got, name)
+		assert.True(t, want[name].Equal(got[name]), "%s: expected %s, got %s", name, want[name], got[name])
 	}
 }
 
 func TestWebhookModelFilterContainerSemantics(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		filters       TypedList[TypedObject[WebhookFilterValue]]
-		expected      cm.OptNilWebhookDefinitionFilterArray
-		expectedPaths []string
+	for name, test := range map[string]struct {
+		filters TypedList[TypedObject[WebhookFilterValue]]
+		wire    any
+		reject  bool
 	}{
-		"null is omitted": {
-			filters:       NewTypedListNull[TypedObject[WebhookFilterValue]](),
-			expected:      cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-			expectedPaths: []string{},
-		},
-		"known empty is explicit": {
-			filters:       NewTypedList([]TypedObject[WebhookFilterValue]{}),
-			expected:      cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
-			expectedPaths: []string{},
-		},
-		"unknown fails closed": {
-			filters:       NewTypedListUnknown[TypedObject[WebhookFilterValue]](),
-			expectedPaths: []string{"filters"},
-		},
-	}
-
-	for name, test := range tests {
+		"null clears filters":  {filters: NewTypedListNull[TypedObject[WebhookFilterValue]]()},
+		"empty sends an array": {filters: NewTypedList([]TypedObject[WebhookFilterValue]{}), wire: []any{}},
+		"unknown fails closed": {filters: NewTypedListUnknown[TypedObject[WebhookFilterValue]](), reject: true},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			model := WebhookModel{
-				Name:              types.StringValue("filters-webhook"),
-				URL:               types.StringValue("https://example.com/webhook"),
-				Topics:            NewTypedListNull[types.String](),
-				Filters:           test.filters,
-				HTTPBasicUsername: types.StringNull(),
-				HTTPBasicPassword: types.StringNull(),
-				Headers:           NewTypedMapNull[TypedObject[WebhookHeaderValue]](),
-				Transformation:    NewTypedObjectNull[WebhookTransformationValue](),
-				Active:            types.BoolValue(true),
+				Name: types.StringValue("Notify"), URL: types.StringValue("https://example.com/webhook"),
+				Topics:  NewTypedList([]types.String{types.StringValue("Entry.publish")}),
+				Filters: test.filters, Active: types.BoolValue(true),
 			}
 
-			actual, diags := model.ToWebhookDefinitionData(t.Context(), path.Empty())
-
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-
-			if len(test.expectedPaths) > 0 {
-				assert.Equal(t, cm.WebhookDefinitionData{}, actual)
+			request, diags := model.ToWebhookDefinitionData(t.Context(), path.Empty())
+			if test.reject {
+				require.True(t, diags.HasError())
+				assert.Equal(t, []string{"filters"}, attributeDiagnosticPaths(t, diags))
+				assert.Equal(t, cm.WebhookDefinitionData{}, request)
 
 				return
 			}
 
-			assert.Equal(t, test.expected, actual.Filters)
+			require.Empty(t, diags)
+
+			encoded, err := request.MarshalJSON()
+			require.NoError(t, err)
+			assert.JSONEq(t, testJSON(map[string]any{
+				"name": "Notify", "url": "https://example.com/webhook", "active": true, "topics": []string{"Entry.publish"},
+				"httpBasicUsername": nil, "httpBasicPassword": nil, "transformation": nil, "filters": test.wire,
+			}), string(encoded))
 		})
 	}
 }

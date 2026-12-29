@@ -11,60 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestWebhookFilterArrayPreservesNullAndEmptyAndRejectsUnknownContainer(t *testing.T) {
-	t.Parallel()
-
-	filterPath := path.Root("filters")
-	tests := map[string]struct {
-		value               TypedList[TypedObject[WebhookFilterValue]]
-		expected            cm.OptNilWebhookDefinitionFilterArray
-		expectedWire        string
-		expectedRequestWire string
-		expectedPaths       []string
-	}{
-		"null is explicit null": {
-			value:               NewTypedListNull[TypedObject[WebhookFilterValue]](),
-			expected:            cm.NewOptNilWebhookDefinitionFilterArrayNull(),
-			expectedWire:        testJSON(nil),
-			expectedRequestWire: testJSON(map[string]any{"name": "", "url": "", "topics": []any{}, "filters": nil}),
-			expectedPaths:       []string{},
-		},
-		"known empty list is preserved": {
-			value:               NewTypedList([]TypedObject[WebhookFilterValue]{}),
-			expected:            cm.NewOptNilWebhookDefinitionFilterArray([]cm.WebhookDefinitionFilter{}),
-			expectedWire:        testJSON([]any{}),
-			expectedRequestWire: testJSON(map[string]any{"name": "", "url": "", "topics": []any{}, "filters": []any{}}),
-			expectedPaths:       []string{},
-		},
-		"unknown is rejected": {
-			value:         NewTypedListUnknown[TypedObject[WebhookFilterValue]](),
-			expectedPaths: []string{"filters"},
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, diags := ToOptNilWebhookDefinitionFilterArray(t.Context(), filterPath, test.value)
-
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-
-			if test.expectedWire != "" {
-				encoded, err := actual.MarshalJSON()
-				require.NoError(t, err)
-				assert.Equal(t, test.expectedWire, string(encoded))
-
-				request := cm.WebhookDefinitionData{Filters: actual}
-				encodedRequest, err := request.MarshalJSON()
-				require.NoError(t, err)
-				assert.JSONEq(t, test.expectedRequestWire, string(encodedRequest))
-			}
-		})
-	}
-}
-
 func TestWebhookFilterArrayRejectsUnresolvedElementsAtomically(t *testing.T) {
 	t.Parallel()
 
