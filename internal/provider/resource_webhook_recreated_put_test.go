@@ -102,7 +102,7 @@ func TestAccWebhookResourceGuardsOmittedHeaderValueAfterRecreation(t *testing.T)
 
 	put := func(version cm.OptInt) {
 		t.Helper()
-		reply, err := fixture.server.Handler().UpdateWebhookDefinition(t.Context(), &replacement, cm.UpdateWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: webhookID, XContentfulVersion: version})
+		reply, err := fixture.server.Handler().PutWebhookDefinition(t.Context(), &replacement, cm.PutWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: webhookID, XContentfulVersion: version})
 		require.NoError(t, err)
 		require.IsType(t, &cm.WebhookDefinitionStatusCode{}, reply)
 	}

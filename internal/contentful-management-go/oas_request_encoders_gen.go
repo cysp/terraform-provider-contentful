@@ -500,6 +500,20 @@ func encodePutTeamSpaceMembershipRequest(
 	return nil
 }
 
+func encodePutWebhookDefinitionRequest(
+	req *WebhookDefinitionData,
+	r *http.Request,
+) error {
+	const contentType = "application/vnd.contentful.management.v1+json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodePutWebhookSigningSecretRequest(
 	req *WebhookSigningSecretRequestData,
 	r *http.Request,
@@ -544,20 +558,6 @@ func encodeUpdateDeliveryAPIKeyRequest(
 
 func encodeUpdateRoleRequest(
 	req *RoleData,
-	r *http.Request,
-) error {
-	const contentType = "application/vnd.contentful.management.v1+json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
-func encodeUpdateWebhookDefinitionRequest(
-	req *WebhookDefinitionData,
 	r *http.Request,
 ) error {
 	const contentType = "application/vnd.contentful.management.v1+json"

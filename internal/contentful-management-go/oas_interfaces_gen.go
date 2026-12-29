@@ -425,6 +425,10 @@ type PutTeamSpaceMembershipRes interface {
 	putTeamSpaceMembershipRes()
 }
 
+type PutWebhookDefinitionRes interface {
+	putWebhookDefinitionRes()
+}
+
 type PutWebhookSigningSecretRes interface {
 	putWebhookSigningSecretRes()
 }
@@ -447,8 +451,4 @@ type UpdateDeliveryAPIKeyRes interface {
 
 type UpdateRoleRes interface {
 	updateRoleRes()
-}
-
-type UpdateWebhookDefinitionRes interface {
-	updateWebhookDefinitionRes()
 }

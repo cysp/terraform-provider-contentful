@@ -1963,7 +1963,7 @@ paths:
         default:
           $ref: "#/components/responses/error"
     put:
-      operationId: updateWebhookDefinition
+      operationId: putWebhookDefinition
       summary: Create or update a webhook definition by ID
       description: Creates a webhook at an unused ID. Updating an existing webhook requires its current sys.version in X-Contentful-Version.
       parameters:

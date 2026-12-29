@@ -142,13 +142,13 @@ var operationRolesAccessToken = map[string][]string{
 	PutTaxonomyConceptSchemeOperation:       []string{},
 	PutTeamOperation:                        []string{},
 	PutTeamSpaceMembershipOperation:         []string{},
+	PutWebhookDefinitionOperation:           []string{},
 	PutWebhookSigningSecretOperation:        []string{},
 	RevokePersonalAccessTokenOperation:      []string{},
 	UnpublishEntryOperation:                 []string{},
 	UpdateAppActionOperation:                []string{},
 	UpdateDeliveryAPIKeyOperation:           []string{},
 	UpdateRoleOperation:                     []string{},
-	UpdateWebhookDefinitionOperation:        []string{},
 }
 
 // GetRolesForAccessToken returns the required roles for the given operation.

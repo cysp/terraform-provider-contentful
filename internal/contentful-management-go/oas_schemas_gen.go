@@ -5120,13 +5120,13 @@ func (*ErrorStatusCode) putTaxonomyConceptRes()             {}
 func (*ErrorStatusCode) putTaxonomyConceptSchemeRes()       {}
 func (*ErrorStatusCode) putTeamRes()                        {}
 func (*ErrorStatusCode) putTeamSpaceMembershipRes()         {}
+func (*ErrorStatusCode) putWebhookDefinitionRes()           {}
 func (*ErrorStatusCode) putWebhookSigningSecretRes()        {}
 func (*ErrorStatusCode) revokePersonalAccessTokenRes()      {}
 func (*ErrorStatusCode) unpublishEntryRes()                 {}
 func (*ErrorStatusCode) updateAppActionRes()                {}
 func (*ErrorStatusCode) updateDeliveryAPIKeyRes()           {}
 func (*ErrorStatusCode) updateRoleRes()                     {}
-func (*ErrorStatusCode) updateWebhookDefinitionRes()        {}
 
 // Ref: #/ErrorSys
 type ErrorSys struct {
@@ -14287,7 +14287,7 @@ func (s *WebhookDefinitionStatusCode) SetResponse(val WebhookDefinition) {
 }
 
 func (*WebhookDefinitionStatusCode) createWebhookDefinitionRes() {}
-func (*WebhookDefinitionStatusCode) updateWebhookDefinitionRes() {}
+func (*WebhookDefinitionStatusCode) putWebhookDefinitionRes()    {}
 
 // Merged schema.
 // Ref: #/WebhookDefinitionSys

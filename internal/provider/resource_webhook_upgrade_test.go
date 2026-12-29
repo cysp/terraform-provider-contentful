@@ -30,7 +30,7 @@ func TestAccWebhookResourceRefreshStateWithoutVersion(t *testing.T) {
 	server.SetWebhookDefinition("space", "webhook", fields)
 
 	fields.Name = "Edited externally"
-	updated, err := server.Handler().UpdateWebhookDefinition(t.Context(), &fields, cm.UpdateWebhookDefinitionParams{
+	updated, err := server.Handler().PutWebhookDefinition(t.Context(), &fields, cm.PutWebhookDefinitionParams{
 		SpaceID: "space", WebhookDefinitionID: "webhook", XContentfulVersion: cm.NewOptInt(0),
 	})
 	require.NoError(t, err)

@@ -60,7 +60,7 @@ func (ts *Handler) GetWebhookDefinition(_ context.Context, params cm.GetWebhookD
 }
 
 //nolint:ireturn
-func (ts *Handler) UpdateWebhookDefinition(_ context.Context, req *cm.WebhookDefinitionData, params cm.UpdateWebhookDefinitionParams) (cm.UpdateWebhookDefinitionRes, error) {
+func (ts *Handler) PutWebhookDefinition(_ context.Context, req *cm.WebhookDefinitionData, params cm.PutWebhookDefinitionParams) (cm.PutWebhookDefinitionRes, error) {
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
 

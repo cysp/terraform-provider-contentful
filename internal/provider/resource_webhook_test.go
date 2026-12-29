@@ -172,7 +172,7 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 			PreConfig: func() {
 				update := func(version int) {
 					t.Helper()
-					response, err := server.Handler().UpdateWebhookDefinition(t.Context(), &fields, cm.UpdateWebhookDefinitionParams{
+					response, err := server.Handler().PutWebhookDefinition(t.Context(), &fields, cm.PutWebhookDefinitionParams{
 						SpaceID: "space", WebhookDefinitionID: "imported-webhook", XContentfulVersion: cm.NewOptInt(version),
 					})
 					require.NoError(t, err)
@@ -299,7 +299,7 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 	})
 	omitted.PreConfig = func() {
 		imported.Headers[0].Value = cm.NewOptNilString("rotated")
-		response, err := server.Handler().UpdateWebhookDefinition(t.Context(), &imported, cm.UpdateWebhookDefinitionParams{
+		response, err := server.Handler().PutWebhookDefinition(t.Context(), &imported, cm.PutWebhookDefinitionParams{
 			SpaceID: "space", WebhookDefinitionID: "imported-webhook", XContentfulVersion: cm.NewOptInt(1),
 		})
 		require.NoError(t, err)

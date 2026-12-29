@@ -37,7 +37,7 @@ func TestAccWebhookResourceImportedTimeoutOnlyUpdate(t *testing.T) {
 	server.SetWebhookDefinition("space", "imported-webhook", fields)
 	// Advance the version before import to exercise the stored PUT precondition.
 	fields.Name = "Imported webhook"
-	seed, err := server.Handler().UpdateWebhookDefinition(t.Context(), &fields, cm.UpdateWebhookDefinitionParams{
+	seed, err := server.Handler().PutWebhookDefinition(t.Context(), &fields, cm.PutWebhookDefinitionParams{
 		SpaceID: "space", WebhookDefinitionID: "imported-webhook", XContentfulVersion: cm.NewOptInt(0),
 	})
 	require.NoError(t, err)

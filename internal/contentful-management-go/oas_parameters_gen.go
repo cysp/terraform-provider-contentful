@@ -15269,6 +15269,174 @@ func decodePutTeamSpaceMembershipParams(args [2]string, argsEscaped bool, r *htt
 	return params, nil
 }
 
+// PutWebhookDefinitionParams is parameters of putWebhookDefinition operation.
+type PutWebhookDefinitionParams struct {
+	SpaceID             string
+	WebhookDefinitionID string
+	XContentfulVersion  OptInt `json:",omitempty,omitzero"`
+}
+
+func unpackPutWebhookDefinitionParams(packed middleware.Parameters) (params PutWebhookDefinitionParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "space_id",
+			In:   "path",
+		}
+		params.SpaceID = packed[key].(string)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "webhook_definition_id",
+			In:   "path",
+		}
+		params.WebhookDefinitionID = packed[key].(string)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Contentful-Version",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XContentfulVersion = v.(OptInt)
+		}
+	}
+	return params
+}
+
+func decodePutWebhookDefinitionParams(args [2]string, argsEscaped bool, r *http.Request) (params PutWebhookDefinitionParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode path: space_id.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "space_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.SpaceID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "space_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	// Decode path: webhook_definition_id.
+	if err := func() error {
+		param := args[1]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[1])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "webhook_definition_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.WebhookDefinitionID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "webhook_definition_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Contentful-Version.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Contentful-Version",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXContentfulVersionVal int
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToInt(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXContentfulVersionVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XContentfulVersion.SetTo(paramsDotXContentfulVersionVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Contentful-Version",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // PutWebhookSigningSecretParams is parameters of putWebhookSigningSecret operation.
 type PutWebhookSigningSecretParams struct {
 	SpaceID string
@@ -16051,174 +16219,6 @@ func decodeUpdateRoleParams(args [2]string, argsEscaped bool, r *http.Request) (
 			}
 		} else {
 			return err
-		}
-		return nil
-	}(); err != nil {
-		return params, &ogenerrors.DecodeParamError{
-			Name: "X-Contentful-Version",
-			In:   "header",
-			Err:  err,
-		}
-	}
-	return params, nil
-}
-
-// UpdateWebhookDefinitionParams is parameters of updateWebhookDefinition operation.
-type UpdateWebhookDefinitionParams struct {
-	SpaceID             string
-	WebhookDefinitionID string
-	XContentfulVersion  OptInt `json:",omitempty,omitzero"`
-}
-
-func unpackUpdateWebhookDefinitionParams(packed middleware.Parameters) (params UpdateWebhookDefinitionParams) {
-	{
-		key := middleware.ParameterKey{
-			Name: "space_id",
-			In:   "path",
-		}
-		params.SpaceID = packed[key].(string)
-	}
-	{
-		key := middleware.ParameterKey{
-			Name: "webhook_definition_id",
-			In:   "path",
-		}
-		params.WebhookDefinitionID = packed[key].(string)
-	}
-	{
-		key := middleware.ParameterKey{
-			Name: "X-Contentful-Version",
-			In:   "header",
-		}
-		if v, ok := packed[key]; ok {
-			params.XContentfulVersion = v.(OptInt)
-		}
-	}
-	return params
-}
-
-func decodeUpdateWebhookDefinitionParams(args [2]string, argsEscaped bool, r *http.Request) (params UpdateWebhookDefinitionParams, _ error) {
-	h := uri.NewHeaderDecoder(r.Header)
-	// Decode path: space_id.
-	if err := func() error {
-		param := args[0]
-		if argsEscaped {
-			unescaped, err := url.PathUnescape(args[0])
-			if err != nil {
-				return errors.Wrap(err, "unescape path")
-			}
-			param = unescaped
-		}
-		if len(param) > 0 {
-			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "space_id",
-				Value:   param,
-				Style:   uri.PathStyleSimple,
-				Explode: false,
-			})
-
-			if err := func() error {
-				val, err := d.DecodeValue()
-				if err != nil {
-					return err
-				}
-
-				c, err := conv.ToString(val)
-				if err != nil {
-					return err
-				}
-
-				params.SpaceID = c
-				return nil
-			}(); err != nil {
-				return err
-			}
-		} else {
-			return validate.ErrFieldRequired
-		}
-		return nil
-	}(); err != nil {
-		return params, &ogenerrors.DecodeParamError{
-			Name: "space_id",
-			In:   "path",
-			Err:  err,
-		}
-	}
-	// Decode path: webhook_definition_id.
-	if err := func() error {
-		param := args[1]
-		if argsEscaped {
-			unescaped, err := url.PathUnescape(args[1])
-			if err != nil {
-				return errors.Wrap(err, "unescape path")
-			}
-			param = unescaped
-		}
-		if len(param) > 0 {
-			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "webhook_definition_id",
-				Value:   param,
-				Style:   uri.PathStyleSimple,
-				Explode: false,
-			})
-
-			if err := func() error {
-				val, err := d.DecodeValue()
-				if err != nil {
-					return err
-				}
-
-				c, err := conv.ToString(val)
-				if err != nil {
-					return err
-				}
-
-				params.WebhookDefinitionID = c
-				return nil
-			}(); err != nil {
-				return err
-			}
-		} else {
-			return validate.ErrFieldRequired
-		}
-		return nil
-	}(); err != nil {
-		return params, &ogenerrors.DecodeParamError{
-			Name: "webhook_definition_id",
-			In:   "path",
-			Err:  err,
-		}
-	}
-	// Decode header: X-Contentful-Version.
-	if err := func() error {
-		cfg := uri.HeaderParameterDecodingConfig{
-			Name:    "X-Contentful-Version",
-			Explode: false,
-		}
-		if err := h.HasParam(cfg); err == nil {
-			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
-				var paramsDotXContentfulVersionVal int
-				if err := func() error {
-					val, err := d.DecodeValue()
-					if err != nil {
-						return err
-					}
-
-					c, err := conv.ToInt(val)
-					if err != nil {
-						return err
-					}
-
-					paramsDotXContentfulVersionVal = c
-					return nil
-				}(); err != nil {
-					return err
-				}
-				params.XContentfulVersion.SetTo(paramsDotXContentfulVersionVal)
-				return nil
-			}); err != nil {
-				return err
-			}
 		}
 		return nil
 	}(); err != nil {

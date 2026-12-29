@@ -340,13 +340,13 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	params := cm.UpdateWebhookDefinitionParams{
+	params := cm.PutWebhookDefinitionParams{
 		SpaceID:             plan.SpaceID.ValueString(),
 		WebhookDefinitionID: plan.WebhookID.ValueString(),
 		XContentfulVersion:  cm.NewOptInt(version),
 	}
 
-	response, err := r.providerData.client.UpdateWebhookDefinition(ctx, &request, params)
+	response, err := r.providerData.client.PutWebhookDefinition(ctx, &request, params)
 
 	tflog.Info(ctx, "webhook.update", map[string]any{"params": params})
 

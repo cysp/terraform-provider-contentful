@@ -207,11 +207,11 @@ func TestAccWebhookResourceWriteOnlyHeaderRecreatedAfterRefresh(t *testing.T) {
 
 func (fixture *webhookSecretRecoveryFixture) updateRemoteHeaders(t *testing.T, version int, headers cm.WebhookDefinitionRequestHeaders) {
 	t.Helper()
-	response, err := fixture.server.Handler().UpdateWebhookDefinition(t.Context(), &cm.WebhookDefinitionData{
+	response, err := fixture.server.Handler().PutWebhookDefinition(t.Context(), &cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
 		HttpBasicUsername: cm.NewOptNilString("user"), HttpBasicPassword: cm.NewOptNilString(webhookPriorPassword),
 		Headers: headers,
-	}, cm.UpdateWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: "imported", XContentfulVersion: cm.NewOptInt(version)})
+	}, cm.PutWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: "imported", XContentfulVersion: cm.NewOptInt(version)})
 	require.NoError(t, err)
 	require.IsType(t, &cm.WebhookDefinitionStatusCode{}, response)
 }

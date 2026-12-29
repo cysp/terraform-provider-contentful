@@ -112,11 +112,11 @@ const (
 	PutTaxonomyConceptSchemeOperation       OperationName = "PutTaxonomyConceptScheme"
 	PutTeamOperation                        OperationName = "PutTeam"
 	PutTeamSpaceMembershipOperation         OperationName = "PutTeamSpaceMembership"
+	PutWebhookDefinitionOperation           OperationName = "PutWebhookDefinition"
 	PutWebhookSigningSecretOperation        OperationName = "PutWebhookSigningSecret"
 	RevokePersonalAccessTokenOperation      OperationName = "RevokePersonalAccessToken"
 	UnpublishEntryOperation                 OperationName = "UnpublishEntry"
 	UpdateAppActionOperation                OperationName = "UpdateAppAction"
 	UpdateDeliveryAPIKeyOperation           OperationName = "UpdateDeliveryAPIKey"
 	UpdateRoleOperation                     OperationName = "UpdateRole"
-	UpdateWebhookDefinitionOperation        OperationName = "UpdateWebhookDefinition"
 )

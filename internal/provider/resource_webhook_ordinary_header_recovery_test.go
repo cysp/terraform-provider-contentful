@@ -54,7 +54,7 @@ func TestAccWebhookResourceOrdinaryHeaderRecovery(t *testing.T) {
 					{{Key: "X-Ordinary", Secret: cm.NewOptBool(false), Value: cm.NewOptNilString("changed-public-value")}},
 				} {
 					updated.Headers = headers
-					response, err := fixture.server.Handler().UpdateWebhookDefinition(t.Context(), &updated, cm.UpdateWebhookDefinitionParams{
+					response, err := fixture.server.Handler().PutWebhookDefinition(t.Context(), &updated, cm.PutWebhookDefinitionParams{
 						SpaceID: "space", WebhookDefinitionID: webhookID, XContentfulVersion: cm.NewOptInt(version),
 					})
 					require.NoError(t, err)

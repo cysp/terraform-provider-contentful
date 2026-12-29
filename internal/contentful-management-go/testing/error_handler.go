@@ -60,7 +60,7 @@ func errorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request, e
 
 func isMissingWebhookTopics(err error) bool {
 	decodeRequestErr, ok := errors.AsType[*ogenerrors.DecodeRequestError](err)
-	if !ok || (decodeRequestErr.OperationName() != "CreateWebhookDefinition" && decodeRequestErr.OperationName() != "UpdateWebhookDefinition") {
+	if !ok || (decodeRequestErr.OperationName() != cm.CreateWebhookDefinitionOperation && decodeRequestErr.OperationName() != cm.PutWebhookDefinitionOperation) {
 		return false
 	}
 
@@ -157,7 +157,7 @@ func writeWebhookSigningSecretDecodeError(w http.ResponseWriter, err error) bool
 // from a malformed POST so the fixture returns CMA's ordered header issues.
 func writeWebhookCreateHeaderDecodeError(w http.ResponseWriter, err error) bool {
 	request, ok := errors.AsType[*ogenerrors.DecodeRequestError](err)
-	if !ok || request.OperationName() != "CreateWebhookDefinition" {
+	if !ok || request.OperationName() != cm.CreateWebhookDefinitionOperation {
 		return false
 	}
 
