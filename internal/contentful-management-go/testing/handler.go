@@ -44,9 +44,9 @@ type Handler struct {
 
 	livePreviewVariables cm.SpaceMap[*cm.LivePreviewVariables]
 
-	contentTypes            cm.SpaceEnvironmentMap[*cm.ContentType]
-	contentTypePublications cm.SpaceEnvironmentMap[*contentTypePublicationSnapshot]
-	editorInterfaces        cm.SpaceEnvironmentMap[*cm.EditorInterface]
+	contentTypes           cm.SpaceEnvironmentMap[*cm.ContentType]
+	contentTypeActivations cm.SpaceEnvironmentMap[*contentTypeActivationSnapshot]
+	editorInterfaces       cm.SpaceEnvironmentMap[*cm.EditorInterface]
 
 	entries cm.SpaceEnvironmentMap[*cm.Entry]
 

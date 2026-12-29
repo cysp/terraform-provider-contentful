@@ -74,7 +74,7 @@ The fake rejects deletion of a [targeted environment][alias-targets] and of the
 [master environment or alias][master-deletion] before changing stored data. It
 uses HTTP 422 with `ValidationFailed` for these refusals. The documentation
 specifies the restriction and leaves the error representation open. Deleting an
-eligible environment discards its child fixtures, Content Type publication history
+eligible environment discards its child fixtures, Content Type activation history
 and issued tokens scoped to that environment. Recreating the same ID starts empty.
 Clearing those tokens on deletion is a fixture lifecycle convention.
 
@@ -339,8 +339,9 @@ activation](https://github.com/contentful/contentful-management.js/blob/cc096a33
 **Default fake behavior:** Create returns version 1. Successful update and activation
 increment the version. Activation records the pre-activation version as
 `publishedVersion`. Deactivation removes publication fields and increments the version.
-Stale update or activation returns 409 `VersionMismatch`. Published fields must be
-omitted and activated before removal.
+Stale update or activation returns 409 `VersionMismatch`. To remove a field from the active
+version, first mark it as omitted and activate the Content Type. A field added
+only to the draft can be removed directly.
 
 **Provider boundary:** Version 1 and `V+1` remain normal fake behavior, not universal
 CMA guarantees. Focused HTTP adapters model arbitrary positive Create and Update

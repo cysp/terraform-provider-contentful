@@ -96,7 +96,7 @@ func updateContentTypeMetadata(contentType *cm.ContentType, requestedMetadata cm
 	contentType.Metadata.SetTo(metadata)
 }
 
-func publishContentType(contentType *cm.ContentType, publishedAt time.Time) {
+func activateContentType(contentType *cm.ContentType, publishedAt time.Time) {
 	contentType.Sys.PublishedVersion.SetTo(contentType.Sys.Version)
 	contentType.Sys.PublishedAt.SetTo(publishedAt)
 

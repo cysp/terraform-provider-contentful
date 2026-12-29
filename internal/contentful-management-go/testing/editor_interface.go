@@ -67,7 +67,7 @@ func NewDefaultEditorInterface(spaceID, environmentID, contentTypeID string, fie
 	}
 }
 
-func SyncEditorInterfaceWithContentType(editorInterface *cm.EditorInterface, previousFields *contentTypePublicationSnapshot, fields []cm.ContentTypeFieldsItem) {
+func SyncEditorInterfaceWithContentType(editorInterface *cm.EditorInterface, previousFields *contentTypeActivationSnapshot, fields []cm.ContentTypeFieldsItem) {
 	editorInterface.Sys.Version++
 
 	existingControls, controlsSet := editorInterface.Controls.Get()

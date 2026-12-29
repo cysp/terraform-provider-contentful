@@ -181,7 +181,7 @@ func TestDeactivateContentTypeRemovesEditorInterface(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, []cm.EditorInterfaceControlsItem{{FieldId: "title"}}, controls)
 
-	// Activating an already published type still advances the existing interface.
+	// Reactivating an active Content Type still advances the existing interface.
 	activateContentType(t, handler, 4)
 	require.Equal(t, 2, getEditorInterface(t, handler).Sys.Version)
 }

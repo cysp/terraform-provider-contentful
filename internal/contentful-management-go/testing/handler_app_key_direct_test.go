@@ -293,7 +293,7 @@ func TestAppKeyFingerprintIsGloballyUniqueAndReusableAfterDeletion(t *testing.T)
 	require.True(t, ok)
 }
 
-func TestAppKeyDeleteIsNotIdempotentAtTheAPI(t *testing.T) {
+func TestDeleteAppKeyReturnsNotFoundOnRepeat(t *testing.T) {
 	t.Parallel()
 
 	handler := newAppKeyTestHandler(t)
