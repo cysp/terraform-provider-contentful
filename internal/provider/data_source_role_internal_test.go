@@ -1,7 +1,6 @@
 package provider
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -23,25 +22,16 @@ func TestRoleDataSourceResponseOrderWarningPaths(t *testing.T) {
 	require.Len(t, singularDiagnostics.Warnings(), 1)
 	assertDiagnosticPath(t, singularDiagnostics.Warnings()[0], path.Root("policies").AtListIndex(0).AtName("effect"))
 
-	items, diagnostics := readContentfulCollection(t.Context(), "Failed to read roles",
-		func(_ context.Context, skip int64) (contentfulCollection[cm.Role], diag.Diagnostics) {
-			if skip == 0 {
-				return &cm.RoleCollection{Total: cm.NewOptInt(2), Items: []cm.Role{warningRole}}, nil
-			}
-
-			return &cm.RoleCollection{Total: cm.NewOptInt(2), Items: []cm.Role{firstRole}}, nil
-		},
-		func(index int, entity cm.Role) (RoleDataSourceItemModel, diag.Diagnostics) {
-			return newRoleDataSourceItem(t.Context(), entity, path.Root("roles").AtListIndex(index))
-		},
-	)
+	items, diagnostics := appendRolePage(t.Context(), nil, "space", []cm.Role{firstRole})
+	require.Empty(t, diagnostics)
+	items, diagnostics = appendRolePage(t.Context(), items, "space", []cm.Role{warningRole})
 	require.False(t, diagnostics.HasError(), diagnostics)
 	require.Len(t, diagnostics.Warnings(), 1)
-	assertDiagnosticPath(t, diagnostics.Warnings()[0], path.Root("roles").AtListIndex(0).AtName("policies").AtListIndex(0).AtName("effect"))
+	assertDiagnosticPath(t, diagnostics.Warnings()[0], path.Root("roles").AtListIndex(1).AtName("policies").AtListIndex(0).AtName("effect"))
 	require.Len(t, items, 2)
-	assert.Equal(t, "item-b", items[0].RoleID.ValueString())
-	assert.Equal(t, "item-a", items[1].RoleID.ValueString())
-	assert.True(t, items[0].Policies[0].Effect.IsNull())
+	assert.Equal(t, "item-b", items[1].RoleID.ValueString())
+	assert.Equal(t, "item-a", items[0].RoleID.ValueString())
+	assert.True(t, items[1].Policies[0].Effect.IsNull())
 }
 
 //nolint:forcetypeassert // Fixture mutations target independently defined object shapes.
@@ -105,9 +95,11 @@ func TestRolesDataSourceStableDuplicateIDs(t *testing.T) {
 	second := mutateTestJSON(body, func(document map[string]any) { document["name"] = "Second arrival" })
 
 	response := discoveryReadTest(t.Context(), t, NewRolesDataSource, map[string]any{"space_id": "space"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		if request.URL.Query().Get("skip") == "0" {
+		if request.URL.RawQuery == "limit=100" {
 			return discoveryHTTPResponse(request, 200, discoveryPage(0, 1, 2, first)), nil
 		}
+
+		require.Equal(t, "limit=100&skip=1", request.URL.RawQuery)
 
 		return discoveryHTTPResponse(request, 200, discoveryPage(1, 1, 2, second)), nil
 	}))

@@ -7,7 +7,6 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -105,8 +104,8 @@ func TestDiscoveryDataSourcesPagination(t *testing.T) {
 			}))
 			require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 			assert.Equal(t, []url.Values{
-				{"skip": {"0"}, "limit": {"100"}},
-				{"skip": {"1"}, "limit": {"100"}},
+				discoveryOffsetQuery(family.name, 0),
+				discoveryOffsetQuery(family.name, 1),
 			}, queries)
 
 			for name, scope := range inputs {
@@ -156,8 +155,7 @@ func TestDiscoveryDataSourcesPaginationMetadataBoundaries(t *testing.T) {
 					count := 0
 					response := discoveryReadTest(t.Context(), t, family.plural, family.scopes, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 						require.Less(t, count, len(testcase.pages))
-						assert.Equal(t, strconv.Itoa(count), request.URL.Query().Get("skip"))
-						assert.Equal(t, "100", request.URL.Query().Get("limit"))
+						assert.Equal(t, discoveryOffsetQuery(family.name, count), request.URL.Query())
 
 						page := testcase.pages[count]
 						count++
@@ -527,13 +525,13 @@ func TestDiscoveryCollectionsPreserveIrregularItemIDs(t *testing.T) {
 					response := discoveryReadTest(t.Context(), t, family.plural, family.scopes, roundTripFunc(func(request *http.Request) (*http.Response, error) {
 						count++
 						if count == 1 {
-							assert.Equal(t, "0", request.URL.Query().Get("skip"))
+							assert.Equal(t, discoveryOffsetQuery(family.name, 0), request.URL.Query())
 
 							return discoveryHTTPResponse(request, 200, discoveryPage(0, 100, 3, body)), nil
 						}
 
 						require.Equal(t, 2, count)
-						assert.Equal(t, "1", request.URL.Query().Get("skip"))
+						assert.Equal(t, discoveryOffsetQuery(family.name, 1), request.URL.Query())
 
 						return discoveryHTTPResponse(request, 200, discoveryPage(1, 100, 3, irregular, irregular)), nil
 					}))
