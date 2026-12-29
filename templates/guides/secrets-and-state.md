@@ -210,7 +210,7 @@ If a create response was lost and no consumer has the credential, identify and r
 
 During destroy or replacement, check the token's system ID and revocation status in Contentful if Terraform reports either of these outcomes.
 
-- **Revocation unconfirmed warning.** A conflict (HTTP 409) can let Terraform finish removing the token from state without confirming revocation. Revoke the token in Contentful if it is still active.
+- **Revocation unconfirmed warning.** After a conflict (HTTP 409), Terraform can remove the old token from state or record its replacement. Use the system ID in the warning to find the old token in Contentful and revoke it if it is still active.
 - **Revocation error.** For example, a response with a different ID or no revocation timestamp fails the operation. Check the saved state before retrying.
 
 ## App keys

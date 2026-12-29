@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -216,7 +217,7 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 			handled = true
 		} else if response, ok := response.(cm.StatusCodeResponse); ok && response.GetStatusCode() == http.StatusConflict {
 			resp.Diagnostics.AddWarning(
-				"Personal access token revocation unconfirmed",
+				fmt.Sprintf("Personal access token revocation unconfirmed (ID %q)", params.AccessTokenID),
 				"Contentful returned HTTP 409 (Conflict). Terraform can finish destroying this resource while the token is still active. Check the token in Contentful and revoke it if necessary.",
 			)
 
