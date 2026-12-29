@@ -53,6 +53,13 @@ func TestAccResourceProviderResourceLifecycle(t *testing.T) {
 					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("function_id"), knownvalue.StringExact("resourceProviderTwo")),
 				},
 			},
+			{
+				ConfigDirectory:   config.StaticDirectory("testdata/resource_provider"),
+				ConfigVariables:   resourceProviderConfigVariables("resourceProviderTwo"),
+				ImportState:       true,
+				ImportStateVerify: true,
+				ResourceName:      "contentful_resource_provider.test",
+			},
 		},
 	})
 }
@@ -72,24 +79,22 @@ func TestAccResourceProviderResourceImport(t *testing.T) {
 		Function: cm.NewFunctionLink("function-id"),
 	})
 
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory("testdata/resource_provider"),
-				ConfigVariables: resourceProviderConfigVariables("resourceProviderTwo"),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("contentful_resource_provider.test", tfjsonpath.New("id"), knownvalue.StringExact("organization-id/app-definition-id")),
-				},
-			},
-			{
-				ConfigDirectory:   config.StaticDirectory("testdata/resource_provider"),
-				ConfigVariables:   resourceProviderConfigVariables("resourceProviderTwo"),
-				ImportState:       true,
-				ImportStateVerify: true,
-				ResourceName:      "contentful_resource_provider.test",
-			},
-		},
+	recorder := newCMARequestRecorder(t, server)
+	testAccMockedResource(t, recorder, resource.TestCase{
+		Steps: []resource.TestStep{{
+			ConfigDirectory: config.StaticDirectory("testdata/resource_provider"),
+			ConfigVariables: resourceProviderConfigVariables("resourceProviderTwo"),
+			ResourceName:    "contentful_resource_provider.test",
+			ImportState:     true,
+			ImportStateId:   "organization-id/app-definition-id",
+			ImportStateCheck: testAccImportAttributes(map[string]string{
+				"id":                   "organization-id/app-definition-id",
+				"resource_provider_id": "resource-provider",
+				"function_id":          "function-id",
+			}),
+		}},
 	})
+	require.Empty(t, recorder.mutations(), "import must not overwrite an existing provider")
 }
 
 func resourceProviderConfigVariables(functionID string) config.Variables {

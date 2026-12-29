@@ -140,7 +140,12 @@ func testSigningSecretWriteOnlyAcknowledgement(t *testing.T, kind string) {
 	require.Empty(t, response.Diagnostics)
 	require.Equal(t, 1, requests)
 
-	require.NotNil(t, response.NewIdentity)
+	identity := map[string]string{"organization_id": "organization", "app_definition_id": "app"}
+	if kind == "webhook" {
+		identity = map[string]string{"space_id": "space"}
+	}
+
+	assertProtocolIdentity(t, response.NewIdentity, identity)
 	acknowledged := response
 	raw, err := response.NewState.Unmarshal(resourceSchema.Type().TerraformType(t.Context()))
 	require.NoError(t, err)

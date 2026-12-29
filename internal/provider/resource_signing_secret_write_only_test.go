@@ -116,9 +116,24 @@ func TestAccSigningSecretWriteOnlyImport(t *testing.T) {
 				importID = "space"
 			}
 
+			address := "contentful_" + kind + "_signing_secret.test"
 			testAccMockedResource(t, fixture, resource.TestCase{Steps: []resource.TestStep{
-				{Config: config, ResourceName: "contentful_" + kind + "_signing_secret.test", ImportState: true, ImportStateId: importID, ImportStatePersist: true},
-				{PreConfig: func() { fixture.requireValues(t) }, Config: config},
+				{
+					Config: config, ResourceName: address,
+					ImportState: true, ImportStateId: importID, ImportStatePersist: true,
+					ImportStateCheck: testAccImportAttributes(map[string]string{"id": importID}, "value", "value_wo"),
+				},
+				{
+					PreConfig: func() { fixture.requireValues(t) },
+					Config:    config,
+					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+					}},
+					ConfigStateChecks: []statecheck.StateCheck{
+						statecheck.ExpectKnownValue(address, tfjsonpath.New("value"), knownvalue.Null()),
+						statecheck.ExpectKnownValue(address, tfjsonpath.New("value_wo"), knownvalue.Null()),
+					},
+				},
 			}})
 			fixture.requireValues(t, value)
 		})

@@ -158,7 +158,7 @@ func TestLivePreviewVariablesMutationPublishesResponseAndVersion(t *testing.T) {
 				}
 
 				require.Equal(t, test.expectedVersion, string(private["version"]))
-				require.NotNil(t, response.NewIdentity)
+				assertProtocolIdentity(t, response.NewIdentity, map[string]string{"space_id": "space", "environment_id": "environment"})
 				assert.NotContains(t, logs.String(), "VALUE_DO_NOT_ECHO")
 			})
 		}
@@ -338,7 +338,11 @@ func TestLivePreviewVariablesUsesDefaultMutationRetryPolicy(t *testing.T) {
 
 	providerServer := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPut, r.Method)
-		assert.Equal(t, "0", r.Header.Get("X-Contentful-Version"))
+		assert.Equal(t, "/spaces/space/environments/environment/live_preview/variables", r.URL.Path)
+		assert.Equal(t, []string{"0"}, r.Header.Values("X-Contentful-Version"))
+		body, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		assert.JSONEq(t, testJSON(map[string]any{"variables": map[string]any{"foo": "new"}}), string(body))
 		w.Header().Set("Content-Type", "application/json")
 
 		if requests.Add(1) == 1 {
@@ -354,10 +358,17 @@ func TestLivePreviewVariablesUsesDefaultMutationRetryPolicy(t *testing.T) {
 	}))
 	resourceSchema := LivePreviewVariablesResourceSchema(t.Context())
 	prior := nullResourceDynamicValue(t, resourceSchema)
-	planned := resourceModelDynamicValue(t, resourceSchema, livePreviewVariablesModel(testJSON(map[string]any{})))
+	planned := resourceModelDynamicValue(t, resourceSchema, livePreviewVariablesModel(testJSON(map[string]any{"foo": "new"})))
 	response, err := providerServer.ApplyResourceChange(t.Context(), &tfprotov6.ApplyResourceChangeRequest{TypeName: "contentful_live_preview_variables", PriorState: &prior, PlannedState: &planned, Config: &planned})
 	require.NoError(t, err)
-	require.NotEmpty(t, response.Diagnostics)
+	require.Len(t, response.Diagnostics, 1)
+	assert.Equal(t, tfprotov6.DiagnosticSeverityError, response.Diagnostics[0].Severity)
+	assert.Equal(t, "Failed to create live preview variables", response.Diagnostics[0].Summary)
+	assert.Contains(t, response.Diagnostics[0].Detail, "may have committed")
+	require.NotNil(t, response.NewState)
+	state, err := response.NewState.Unmarshal(resourceSchema.Type().TerraformType(t.Context()))
+	require.NoError(t, err)
+	assert.True(t, state.IsNull())
 	require.EqualValues(t, 2, requests.Load())
 }
 
@@ -397,7 +408,7 @@ func TestLivePreviewVariablesReadProjectsResponse(t *testing.T) {
 			require.Equal(t, "environment", refreshed.EnvironmentID.ValueString())
 			require.Equal(t, "space/environment", refreshed.ID.ValueString())
 			require.Equal(t, jsontypes.NewNormalizedValue(testJSON(map[string]any{"remote": "new"})), refreshed.Variables)
-			require.NotNil(t, response.NewIdentity)
+			assertProtocolIdentity(t, response.NewIdentity, map[string]string{"space_id": "space", "environment_id": "environment"})
 
 			var private map[string][]byte
 			require.NoError(t, json.Unmarshal(response.Private, &private))

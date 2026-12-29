@@ -57,12 +57,15 @@ func TestAccAppKeyResourceLiveLifecycle(t *testing.T) {
 				ResourceName:    testAccAppKeyResourceAddress,
 				ImportState:     true,
 				ImportStateKind: resource.ImportBlockWithResourceIdentity,
+				ImportPlanChecks: resource.ImportPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectKnownValue(testAccAppKeyResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact(testAccAppKeyOrganizationID+"/"+testAccAppKeyAppDefinitionID+"/"+jwk.kid)),
+				}},
 			},
 			{
 				Config: testAccAppKeyJWKConfig(replacementJWK),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionReplace),
+						plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionCreateBeforeDestroy),
 					},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
