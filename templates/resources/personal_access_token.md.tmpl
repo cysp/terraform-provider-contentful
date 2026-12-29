@@ -24,7 +24,7 @@ description: |-
 
 ## Import
 
-To keep an existing token, match its `name` and `scopes` and omit `expires_in`. Contentful returns the expiry timestamp in `expires_at`. Setting `expires_in`, even to the original duration, plans a replacement that revokes the imported token. Import cannot recover the secret `token` value.
+To keep an existing token, match its `name` and `scopes` and omit `expires_in`. Contentful returns the expiry timestamp in `expires_at`. Setting `expires_in`, even to the original duration, plans a replacement that requests revocation of the imported token. Import cannot recover the secret `token` value.
 {{- end }}
 {{- if .HasImportIdentityConfig }}
 

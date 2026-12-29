@@ -3,12 +3,12 @@
 page_title: "contentful_personal_access_token Resource - terraform-provider-contentful"
 subcategory: ""
 description: |-
-  Manages a Contentful Personal Access Token. Changing name, scopes, or expires_in requires a new token; Terraform revokes the old token during replacement. Changing only timeouts preserves the existing token. Destroy revokes the token.
+  Manages a Contentful Personal Access Token. Changing name, scopes, or expires_in replaces the token. Changing only timeouts preserves it. Destroy and replacement request revocation of the old token. If Terraform warns that revocation is unconfirmed, check the token in Contentful and revoke it if necessary.
 ---
 
 # contentful_personal_access_token (Resource)
 
-Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` requires a new token; Terraform revokes the old token during replacement. Changing only `timeouts` preserves the existing token. Destroy revokes the token.
+Manages a Contentful Personal Access Token. Changing `name`, `scopes`, or `expires_in` replaces the token. Changing only `timeouts` preserves it. Destroy and replacement request revocation of the old token. If Terraform warns that revocation is unconfirmed, check the token in Contentful and revoke it if necessary.
 
 ## Example Usage
 
@@ -51,7 +51,7 @@ Optional:
 
 ## Import
 
-To keep an existing token, match its `name` and `scopes` and omit `expires_in`. Contentful returns the expiry timestamp in `expires_at`. Setting `expires_in`, even to the original duration, plans a replacement that revokes the imported token. Import cannot recover the secret `token` value.
+To keep an existing token, match its `name` and `scopes` and omit `expires_in`. Contentful returns the expiry timestamp in `expires_at`. Setting `expires_in`, even to the original duration, plans a replacement that requests revocation of the imported token. Import cannot recover the secret `token` value.
 
 ### By identity (Terraform 1.12 or later)
 

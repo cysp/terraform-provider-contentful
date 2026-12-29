@@ -215,7 +215,10 @@ func (r *personalAccessTokenResource) Delete(ctx context.Context, req resource.D
 
 			handled = true
 		} else if response, ok := response.(cm.StatusCodeResponse); ok && response.GetStatusCode() == http.StatusConflict {
-			resp.Diagnostics.AddWarning("personal access token already revoked", util.ErrorDetailFromContentfulManagementResponse(response, err))
+			resp.Diagnostics.AddWarning(
+				"Personal access token revocation unconfirmed",
+				"Contentful returned HTTP 409 (Conflict). Terraform can finish destroying this resource while the token is still active. Check the token in Contentful and revoke it if necessary.",
+			)
 
 			handled = true
 		}

@@ -208,7 +208,10 @@ Inspect the installation before retrying a failed write. Contentful may have acc
 
 If a create response was lost and no consumer has the credential, identify and revoke the unusable token and issue a new one for the consumer. If consumers already have the credential, [import the existing token](../resources/personal_access_token#import) to manage it without interrupting them.
 
-If Terraform reports that it could not confirm revocation during destroy or replacement, it keeps the token in state. Check the token's system ID and revocation status in Contentful before retrying. A revocation timestamp for a different ID does not confirm that the requested token was revoked.
+During destroy or replacement, check the token's system ID and revocation status in Contentful if Terraform reports either of these outcomes.
+
+- **Revocation unconfirmed warning.** A conflict (HTTP 409) can let Terraform finish removing the token from state without confirming revocation. Revoke the token in Contentful if it is still active.
+- **Revocation error.** For example, a response with a different ID or no revocation timestamp fails the operation. Check the saved state before retrying.
 
 ## App keys
 
