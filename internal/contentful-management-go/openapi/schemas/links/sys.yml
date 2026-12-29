@@ -1,14 +1,14 @@
 LinkSys:
-  allOf:
-    - $ref: "../sys/with-type.yml"
-    - $ref: "../sys/with-id.yml"
-    - type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - Link
-        linkType:
-          type: string
-      required:
-        - linkType
+  type: object
+  properties:
+    type:
+      type: string
+      enum: [Link]
+    id:
+      type: string
+    linkType:
+      type: string
+  required:
+    - type
+    - id
+    - linkType

@@ -1,9 +1,20 @@
 PreviewApiKey:
-  allOf:
-    - type: object
-      properties:
-        sys:
-          $ref: "./sys.yml#/PreviewApiKeySys"
-      required:
-        - sys
-    - $ref: "./data.yml#/PreviewApiKeyData"
+  type: object
+  properties:
+    sys:
+      $ref: "./sys.yml#/PreviewApiKeySys"
+    name:
+      type: string
+    description:
+      type: string
+      nullable: true
+    accessToken:
+      type: string
+    environments:
+      type: array
+      items:
+        $ref: "../links/environment-link.yml#/EnvironmentLink"
+  required:
+    - sys
+    - name
+    - accessToken

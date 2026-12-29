@@ -1,9 +1,21 @@
 PersonalAccessToken:
-  allOf:
-    - type: object
-      properties:
-        sys:
-          $ref: "./sys.yml#/PersonalAccessTokenSys"
-      required:
-        - sys
-    - $ref: "./data.yml#/PersonalAccessTokenData"
+  type: object
+  properties:
+    sys:
+      $ref: "./sys.yml#/PersonalAccessTokenSys"
+    name:
+      type: string
+    scopes:
+      type: array
+      items:
+        type: string
+    token:
+      type: string
+    revokedAt:
+      type: string
+      format: date-time
+      nullable: true
+  required:
+    - sys
+    - name
+    - scopes

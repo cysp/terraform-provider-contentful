@@ -1,9 +1,16 @@
 User:
-  allOf:
-    - type: object
-      properties:
-        sys:
-          $ref: "./sys.yml#/UserSys"
-      required:
-        - sys
-    - $ref: "./data.yml#/UserData"
+  type: object
+  properties:
+    sys:
+      $ref: "./sys.yml#/UserSys"
+    email:
+      type: string
+    firstName:
+      type: string
+    lastName:
+      type: string
+  required:
+    - sys
+    - email
+    - firstName
+    - lastName
