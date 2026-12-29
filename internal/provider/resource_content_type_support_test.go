@@ -13,9 +13,9 @@ import (
 )
 
 var (
-	errUnexpectedContentTypeRequestCount        = errors.New("unexpected content type request count")
-	errUnexpectedContentTypeResponseType        = errors.New("unexpected content type response type")
-	errUnexpectedContentTypePublicationVersions = errors.New("unexpected content type publication versions")
+	errUnexpectedContentTypeRequestCount       = errors.New("unexpected content type request count")
+	errUnexpectedContentTypeResponseType       = errors.New("unexpected content type response type")
+	errUnexpectedContentTypeActivationVersions = errors.New("unexpected content type activation versions")
 )
 
 func expectedContentTypeDraftJSON(contentTypeID string) string {
@@ -84,7 +84,7 @@ func contentTypeActivationRequestCheck(handler *contentTypeActivationTestHandler
 				}
 
 				if len(request.VersionValues) != 1 || request.VersionValues[0] != strconv.FormatInt(request.Version, 10) {
-					return fmt.Errorf("%w: content-type activation version headers=%v parsed-version=%d", errUnexpectedContentTypePublicationVersions, request.VersionValues, request.Version)
+					return fmt.Errorf("%w: content-type activation version headers=%v parsed-version=%d", errUnexpectedContentTypeActivationVersions, request.VersionValues, request.Version)
 				}
 			}
 		}
@@ -105,7 +105,7 @@ func contentTypeActivationRequestAndVersionsCheck(
 			if got := handler.activationVersionHistory(); !slices.Equal(got, wantActivationVersions) {
 				return fmt.Errorf(
 					"%w: got activation versions %v, want %v",
-					errUnexpectedContentTypePublicationVersions,
+					errUnexpectedContentTypeActivationVersions,
 					got,
 					wantActivationVersions,
 				)

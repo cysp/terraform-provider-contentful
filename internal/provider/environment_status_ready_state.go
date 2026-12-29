@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 )
 
-func publishEnvironmentStatusReadyResponse(
+func setEnvironmentStatusReadyState(
 	ctx context.Context,
 	state *tfsdk.State,
 	response cm.Environment,

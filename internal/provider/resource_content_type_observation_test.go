@@ -360,7 +360,7 @@ func TestAccContentTypeResourceLeavesExternalPendingDraftObservational(t *testin
 	}})
 }
 
-func TestAccContentTypeResourceImportUnpublishedDoesNotActivate(t *testing.T) {
+func TestAccContentTypeResourceImportInactiveDoesNotActivate(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)

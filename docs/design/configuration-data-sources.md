@@ -74,7 +74,7 @@ live-verified assertion that every collection/detail response contains those fie
 ## App Definition, Preview API Key and Team lookups
 
 Check the App Definition against the requested organization and app ID.
-Verify the Space and Preview API Key ID before publishing the access token.
+Verify the space ID and Preview API key ID before setting the access token in data source state.
 Every Team on every page must belong to the requested organization.
 
 For Marketplace App Definitions, take the organization from the sole returned

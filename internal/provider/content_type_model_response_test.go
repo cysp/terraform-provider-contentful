@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestContentTypeResponseProjectionIncludesPublicationState(t *testing.T) {
+func TestContentTypeResponseProjectionIncludesPublishedVersion(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {

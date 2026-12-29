@@ -136,7 +136,7 @@ func (c contentfulRetryCoordinator) checkRetry(
 		return true, nil
 	}
 
-	backoff := util.ContentfulRateLimitLinearJitterBackoff(
+	backoff := util.ContentfulRateLimitBackoff(
 		c.client.RetryWaitMin,
 		c.client.RetryWaitMax,
 		attempt,
@@ -197,7 +197,7 @@ func (c contentfulRetryCoordinator) backoff(
 		}
 	}
 
-	return util.ContentfulRateLimitLinearJitterBackoff(minDelay, maxDelay, attempt, response)
+	return util.ContentfulRateLimitBackoff(minDelay, maxDelay, attempt, response)
 }
 
 func contentfulRetryPolicy(ctx context.Context, response *http.Response, err error) (bool, error) {

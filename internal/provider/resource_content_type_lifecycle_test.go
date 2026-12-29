@@ -230,13 +230,13 @@ func TestContentTypeActivationResponsePostcondition(t *testing.T) {
 		expectError      bool
 		expectWarning    bool
 	}{
-		"exact active response":              {1, 2, new(1), false, false},
-		"higher coherent current version":    {3, 7, new(3), false, false},
-		"missing publication":                {1, 2, nil, true, false},
-		"older pending publication":          {3, 5, new(2), true, false},
-		"active but wrong attempted version": {3, 3, new(2), true, false},
-		"nonpositive current version":        {1, 0, new(1), true, false},
-		"publication not before current":     {1, 1, new(1), true, false},
+		"exact active response":                        {1, 2, new(1), false, false},
+		"higher coherent current version":              {3, 7, new(3), false, false},
+		"missing publishedVersion":                     {1, 2, nil, true, false},
+		"publishedVersion before attempted activation": {3, 5, new(2), true, false},
+		"active but wrong attempted version":           {3, 3, new(2), true, false},
+		"nonpositive current version":                  {1, 0, new(1), true, false},
+		"publishedVersion equals version":              {1, 1, new(1), true, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -263,14 +263,14 @@ func TestContentTypeDraftResponsePostcondition(t *testing.T) {
 		publishedVersion *int
 		expectError      bool
 	}{
-		"positive returned version":    {4, nil, false},
-		"arbitrary positive version":   {99, nil, false},
-		"recent publication":           {3, new(2), false},
-		"zero publication":             {3, new(0), false},
-		"nonpositive current version":  {0, nil, true},
-		"publication equals version":   {3, new(3), true},
-		"future publication version":   {3, new(4), true},
-		"negative publication version": {3, new(-1), true},
+		"positive returned version":       {4, nil, false},
+		"arbitrary positive version":      {99, nil, false},
+		"recent publishedVersion":         {3, new(2), false},
+		"zero publishedVersion":           {3, new(0), false},
+		"nonpositive current version":     {0, nil, true},
+		"publishedVersion equals version": {3, new(3), true},
+		"future publishedVersion":         {3, new(4), true},
+		"negative publishedVersion":       {3, new(-1), true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

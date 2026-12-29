@@ -38,7 +38,7 @@ func TestContentfulRateLimitDelayUsesResetAsLowerBoundWithoutMultiplication(t *t
 	assert.Equal(t, 904*time.Second+99*time.Millisecond, contentfulRateLimitDelay(900, 3999*time.Millisecond))
 }
 
-func TestContentfulRateLimitLinearJitterBackoffDoesNotMultiplyLargeReset(t *testing.T) {
+func TestContentfulRateLimitBackoffDoesNotMultiplyLargeReset(t *testing.T) {
 	t.Parallel()
 
 	header := http.Header{"Retry-After": []string{"9223372037"}}
@@ -49,7 +49,7 @@ func TestContentfulRateLimitLinearJitterBackoffDoesNotMultiplyLargeReset(t *test
 		Header:     header,
 	}
 
-	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 20, resp)
+	delay := ContentfulRateLimitBackoff(time.Second, 3*time.Second, 20, resp)
 
 	assert.GreaterOrEqual(t, delay, 900*time.Second+100*time.Millisecond)
 	assert.Less(t, delay, 904*time.Second+100*time.Millisecond)
@@ -61,7 +61,7 @@ func TestContentfulRateLimitDelayPreservesPositivePostResetFloor(t *testing.T) {
 	assert.Equal(t, 100*time.Millisecond, contentfulRateLimitDelay(0, 0))
 }
 
-func TestContentfulRateLimitLinearJitterBackoffFallsBackForUnusableContentfulReset(t *testing.T) {
+func TestContentfulRateLimitBackoffFallsBackForUnusableContentfulReset(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]string{
@@ -85,14 +85,14 @@ func TestContentfulRateLimitLinearJitterBackoffFallsBackForUnusableContentfulRes
 				Header:     header,
 			}
 
-			delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)
+			delay := ContentfulRateLimitBackoff(time.Second, 3*time.Second, 0, resp)
 
 			assert.Equal(t, 2*time.Second, delay)
 		})
 	}
 }
 
-func TestContentfulRateLimitLinearJitterBackoffPrefersResetOverRetryAfter(t *testing.T) {
+func TestContentfulRateLimitBackoffPrefersResetOverRetryAfter(t *testing.T) {
 	t.Parallel()
 
 	header := http.Header{"Retry-After": []string{"2"}}
@@ -103,7 +103,7 @@ func TestContentfulRateLimitLinearJitterBackoffPrefersResetOverRetryAfter(t *tes
 		Header:     header,
 	}
 
-	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)
+	delay := ContentfulRateLimitBackoff(time.Second, 3*time.Second, 0, resp)
 
 	assert.GreaterOrEqual(t, delay, 1100*time.Millisecond)
 	assert.Less(t, delay, 1600*time.Millisecond)
@@ -129,12 +129,12 @@ func TestContentfulRetryAfterDurationBounds(t *testing.T) {
 			Header:     http.Header{"Retry-After": []string{test.header}},
 		}
 
-		delay := ContentfulRateLimitLinearJitterBackoff(time.Second, time.Second, 0, resp)
+		delay := ContentfulRateLimitBackoff(time.Second, time.Second, 0, resp)
 		assert.Equal(t, test.want, delay, "status %d, Retry-After %q", test.status, test.header)
 	}
 }
 
-func TestContentfulRateLimitLinearJitterBackoffDelegatesToFallbackForNon429Responses(t *testing.T) {
+func TestContentfulRateLimitBackoffDelegatesToFallbackForNon429Responses(t *testing.T) {
 	t.Parallel()
 
 	resp := &http.Response{
@@ -144,7 +144,7 @@ func TestContentfulRateLimitLinearJitterBackoffDelegatesToFallbackForNon429Respo
 		},
 	}
 
-	delay := ContentfulRateLimitLinearJitterBackoff(time.Second, 3*time.Second, 0, resp)
+	delay := ContentfulRateLimitBackoff(time.Second, 3*time.Second, 0, resp)
 
 	assert.Equal(t, 3*time.Second, delay)
 }

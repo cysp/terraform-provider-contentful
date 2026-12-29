@@ -92,7 +92,7 @@ func (d *environmentStatusReadyDataSource) Read(ctx context.Context, req datasou
 
 		switch response := response.(type) {
 		case *cm.Environment:
-			continuePolling, responseDiags := publishEnvironmentStatusReadyResponse(
+			continuePolling, responseDiags := setEnvironmentStatusReadyState(
 				ctx,
 				&resp.State,
 				*response,
