@@ -1,8 +1,0 @@
-AppSigningSecretData:
-  type: object
-  properties:
-    redactedValue:
-      type: string
-      description: The final four characters of the signing secret.
-  required:
-    - redactedValue

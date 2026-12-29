@@ -859,7 +859,6 @@ func (s *AppBundleLink) SetSys(val AppBundleLinkSys) {
 
 // Merged schema.
 type AppBundleLinkSys struct {
-	// Merged property.
 	Type AppBundleLinkSysType `json:"type"`
 	ID   string               `json:"id"`
 	// Merged property.
@@ -931,7 +930,6 @@ func (s *AppBundleLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type AppBundleLinkSysType string
 
 const (
@@ -1115,7 +1113,6 @@ func (s *AppDefinitionLink) SetSys(val AppDefinitionLinkSys) {
 
 // Merged schema.
 type AppDefinitionLinkSys struct {
-	// Merged property.
 	Type AppDefinitionLinkSysType `json:"type"`
 	ID   string                   `json:"id"`
 	// Merged property.
@@ -1187,7 +1184,6 @@ func (s *AppDefinitionLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type AppDefinitionLinkSysType string
 
 const (
@@ -2449,7 +2445,6 @@ func (s *AppKeySysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 // Ref: #/AppSigningSecret
 type AppSigningSecret struct {
 	Sys AppSigningSecretSys `json:"sys"`
@@ -3019,7 +3014,6 @@ func (s *ContentTypeLink) SetSys(val ContentTypeLinkSys) {
 
 // Merged schema.
 type ContentTypeLinkSys struct {
-	// Merged property.
 	Type ContentTypeLinkSysType `json:"type"`
 	ID   string                 `json:"id"`
 	// Merged property.
@@ -3091,7 +3085,6 @@ func (s *ContentTypeLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type ContentTypeLinkSysType string
 
 const (
@@ -3180,7 +3173,6 @@ func (s *ContentTypeMetadataTaxonomyItem) SetRequired(val OptBool) {
 
 // Merged schema.
 type ContentTypeMetadataTaxonomyItemSys struct {
-	// Merged property.
 	Type ContentTypeMetadataTaxonomyItemSysType `json:"type"`
 	ID   string                                 `json:"id"`
 	// Merged property.
@@ -3259,7 +3251,6 @@ func (s *ContentTypeMetadataTaxonomyItemSysLinkType) UnmarshalText(data []byte) 
 	}
 }
 
-// Merged schema.
 type ContentTypeMetadataTaxonomyItemSysType string
 
 const (
@@ -4624,7 +4615,6 @@ func (s *EnvironmentAliasLink) SetSys(val EnvironmentAliasLinkSys) {
 
 // Merged schema.
 type EnvironmentAliasLinkSys struct {
-	// Merged property.
 	Type EnvironmentAliasLinkSysType `json:"type"`
 	ID   string                      `json:"id"`
 	// Merged property.
@@ -4696,7 +4686,6 @@ func (s *EnvironmentAliasLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type EnvironmentAliasLinkSysType string
 
 const (
@@ -4993,7 +4982,6 @@ func (s *EnvironmentLink) SetSys(val EnvironmentLinkSys) {
 
 // Merged schema.
 type EnvironmentLinkSys struct {
-	// Merged property.
 	Type EnvironmentLinkSysType `json:"type"`
 	ID   string                 `json:"id"`
 	// Merged property.
@@ -5065,7 +5053,6 @@ func (s *EnvironmentLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type EnvironmentLinkSysType string
 
 const (
@@ -5819,7 +5806,6 @@ func (s *FunctionLink) SetSys(val FunctionLinkSys) {
 
 // Merged schema.
 type FunctionLinkSys struct {
-	// Merged property.
 	Type FunctionLinkSysType `json:"type"`
 	ID   string              `json:"id"`
 	// Merged property.
@@ -5891,7 +5877,6 @@ func (s *FunctionLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type FunctionLinkSysType string
 
 const (
@@ -8655,7 +8640,6 @@ func (s *OrganizationLink) SetSys(val OrganizationLinkSys) {
 
 // Merged schema.
 type OrganizationLinkSys struct {
-	// Merged property.
 	Type OrganizationLinkSysType `json:"type"`
 	ID   string                  `json:"id"`
 	// Merged property.
@@ -8727,7 +8711,6 @@ func (s *OrganizationLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type OrganizationLinkSysType string
 
 const (
@@ -8762,7 +8745,6 @@ func (s *OrganizationLinkSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 // Ref: #/PersonalAccessToken
 type PersonalAccessToken struct {
 	Sys       PersonalAccessTokenSys `json:"sys"`
@@ -9003,7 +8985,6 @@ func (s *PreviewAPIKeyLink) SetSys(val PreviewAPIKeyLinkSys) {
 
 // Merged schema.
 type PreviewAPIKeyLinkSys struct {
-	// Merged property.
 	Type PreviewAPIKeyLinkSysType `json:"type"`
 	ID   string                   `json:"id"`
 	// Merged property.
@@ -9075,7 +9056,6 @@ func (s *PreviewAPIKeyLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type PreviewAPIKeyLinkSysType string
 
 const (
@@ -9110,7 +9090,6 @@ func (s *PreviewAPIKeyLinkSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 // Ref: #/PreviewApiKey
 type PreviewApiKey struct {
 	Sys          PreviewApiKeySys  `json:"sys"`
@@ -9670,7 +9649,6 @@ func (s *ResourceProviderLink) SetSys(val ResourceProviderLinkSys) {
 
 // Merged schema.
 type ResourceProviderLinkSys struct {
-	// Merged property.
 	Type ResourceProviderLinkSysType `json:"type"`
 	ID   string                      `json:"id"`
 	// Merged property.
@@ -9742,7 +9720,6 @@ func (s *ResourceProviderLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type ResourceProviderLinkSysType string
 
 const (
@@ -10781,7 +10758,6 @@ func (s *RoleLink) SetSys(val RoleLinkSys) {
 
 // Merged schema.
 type RoleLinkSys struct {
-	// Merged property.
 	Type RoleLinkSysType `json:"type"`
 	ID   string          `json:"id"`
 	// Merged property.
@@ -10853,7 +10829,6 @@ func (s *RoleLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type RoleLinkSysType string
 
 const (
@@ -11603,7 +11578,6 @@ func (s *SpaceLink) SetSys(val SpaceLinkSys) {
 
 // Merged schema.
 type SpaceLinkSys struct {
-	// Merged property.
 	Type SpaceLinkSysType `json:"type"`
 	ID   string           `json:"id"`
 	// Merged property.
@@ -11675,7 +11649,6 @@ func (s *SpaceLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type SpaceLinkSysType string
 
 const (
@@ -11801,7 +11774,6 @@ func (s *StatusLink) SetSys(val StatusLinkSys) {
 
 // Merged schema.
 type StatusLinkSys struct {
-	// Merged property.
 	Type StatusLinkSysType `json:"type"`
 	ID   string            `json:"id"`
 	// Merged property.
@@ -11873,7 +11845,6 @@ func (s *StatusLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type StatusLinkSysType string
 
 const (
@@ -11955,7 +11926,6 @@ func (s *TagLink) SetSys(val TagLinkSys) {
 
 // Merged schema.
 type TagLinkSys struct {
-	// Merged property.
 	Type TagLinkSysType `json:"type"`
 	ID   string         `json:"id"`
 	// Merged property.
@@ -12027,7 +11997,6 @@ func (s *TagLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type TagLinkSysType string
 
 const (
@@ -12090,10 +12059,8 @@ func (s *TagRequest) SetName(val string) {
 	s.Name = val
 }
 
-// Merged schema.
 // Ref: #/TagRequestSys
 type TagRequestSys struct {
-	// Merged property.
 	Type       TagRequestSysType `json:"type"`
 	ID         OptString         `json:"id"`
 	Visibility OptString         `json:"visibility"`
@@ -12129,7 +12096,6 @@ func (s *TagRequestSys) SetVisibility(val OptString) {
 	s.Visibility = val
 }
 
-// Merged schema.
 type TagRequestSysType string
 
 const (
@@ -12501,7 +12467,6 @@ func (s *TaxonomyConceptLink) SetSys(val TaxonomyConceptLinkSys) {
 
 // Merged schema.
 type TaxonomyConceptLinkSys struct {
-	// Merged property.
 	Type TaxonomyConceptLinkSysType `json:"type"`
 	ID   string                     `json:"id"`
 	// Merged property.
@@ -12573,7 +12538,6 @@ func (s *TaxonomyConceptLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type TaxonomyConceptLinkSysType string
 
 const (
@@ -12869,7 +12833,6 @@ func (s *TaxonomyConceptSchemeLink) SetSys(val TaxonomyConceptSchemeLinkSys) {
 
 // Merged schema.
 type TaxonomyConceptSchemeLinkSys struct {
-	// Merged property.
 	Type TaxonomyConceptSchemeLinkSysType `json:"type"`
 	ID   string                           `json:"id"`
 	// Merged property.
@@ -12941,7 +12904,6 @@ func (s *TaxonomyConceptSchemeLinkSysLinkType) UnmarshalText(data []byte) error 
 	}
 }
 
-// Merged schema.
 type TaxonomyConceptSchemeLinkSysType string
 
 const (
@@ -13481,7 +13443,6 @@ func (s *TeamLink) SetSys(val TeamLinkSys) {
 
 // Merged schema.
 type TeamLinkSys struct {
-	// Merged property.
 	Type TeamLinkSysType `json:"type"`
 	ID   string          `json:"id"`
 	// Merged property.
@@ -13553,7 +13514,6 @@ func (s *TeamLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type TeamLinkSysType string
 
 const (
@@ -13994,7 +13954,6 @@ func (s *TeamSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 // Ref: #/User
 type User struct {
 	Sys       UserSys `json:"sys"`
@@ -14062,7 +14021,6 @@ func (s *UserLink) SetSys(val UserLinkSys) {
 
 // Merged schema.
 type UserLinkSys struct {
-	// Merged property.
 	Type UserLinkSysType `json:"type"`
 	ID   string          `json:"id"`
 	// Merged property.
@@ -14134,7 +14092,6 @@ func (s *UserLinkSysLinkType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 type UserLinkSysType string
 
 const (
@@ -14996,7 +14953,6 @@ func (s *WebhookDefinitionTransformation) SetBody(val jx.Raw) {
 	s.Body = val
 }
 
-// Merged schema.
 // Ref: #/WebhookSigningSecret
 type WebhookSigningSecret struct {
 	Sys WebhookSigningSecretSys `json:"sys"`

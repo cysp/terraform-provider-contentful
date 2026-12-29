@@ -4,16 +4,8 @@ EntryMetadata:
     concepts:
       type: array
       items:
-        $ref: "#/EntryMetadataConceptsItem"
+        $ref: "../links/taxonomy-concept-link.yml#/TaxonomyConceptLink"
     tags:
       type: array
       items:
-        $ref: "#/EntryMetadataTagsItem"
-
-EntryMetadataConceptsItem:
-  allOf:
-    - $ref: "../links/taxonomy-concept-link.yml#/TaxonomyConceptLink"
-
-EntryMetadataTagsItem:
-  allOf:
-    - $ref: "../links/tag-link.yml#/TagLink"
+        $ref: "../links/tag-link.yml#/TagLink"

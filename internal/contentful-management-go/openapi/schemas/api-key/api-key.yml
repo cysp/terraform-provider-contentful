@@ -6,4 +6,12 @@ ApiKey:
           $ref: "./sys.yml#/ApiKeySys"
       required:
         - sys
-    - $ref: "./data.yml#/ApiKeyData"
+    - $ref: "./request-data.yml#/ApiKeyRequestData"
+    - type: object
+      properties:
+        accessToken:
+          type: string
+        preview_api_key:
+          $ref: "../links/preview-api-key-link.yml#/PreviewAPIKeyLink"
+      required:
+        - accessToken
