@@ -24,7 +24,7 @@ func TestAccContentTypeDataSourcesComposition(t *testing.T) {
 	server.SetContentType("space", targetID, "article", cm.ContentTypeRequestData{
 		Name:         "Article",
 		DisplayField: "title",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{
+		Fields: []cm.ContentTypeField{{
 			ID:       "title",
 			Name:     "Title",
 			Type:     "Symbol",

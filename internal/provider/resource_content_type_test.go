@@ -35,7 +35,7 @@ func TestAccContentTypeResourceImport(t *testing.T) {
 
 	server.SetContentType("0p38pssr0fi3", "test", "author", cm.ContentTypeRequestData{
 		Name:   "Author",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{},
+		Fields: []cm.ContentTypeField{},
 	})
 
 	testAccMockableResource(t, server, resource.TestCase{
@@ -91,7 +91,7 @@ func TestAccContentTypeResourceImportWithTaxonomy(t *testing.T) {
 		Name:         "Author",
 		Description:  cm.NewOptNilString("An author"),
 		DisplayField: "name",
-		Fields:       []cm.ContentTypeRequestDataFieldsItem{},
+		Fields:       []cm.ContentTypeField{},
 		Metadata: cm.NewOptContentTypeMetadata(cm.ContentTypeMetadata{
 			Taxonomy: []cm.ContentTypeMetadataTaxonomyItem{
 				{

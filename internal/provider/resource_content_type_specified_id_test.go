@@ -125,7 +125,7 @@ func TestAccContentTypeResourceSpecifiedIDCollisionDoesNotMutateActivateOrAdopt(
 		Name:         "Sentinel",
 		Description:  cm.NewOptNilString("Must survive"),
 		DisplayField: "sentinel",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{
+		Fields: []cm.ContentTypeField{{
 			ID: "sentinel", Name: "Sentinel", Type: "Symbol",
 			Localized: cm.NewOptBool(false), Required: cm.NewOptBool(true),
 			Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false),

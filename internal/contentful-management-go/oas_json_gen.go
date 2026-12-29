@@ -6514,9 +6514,9 @@ func (s *ContentType) Decode(d *jx.Decoder) error {
 		case "fields":
 			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				s.Fields = make([]ContentTypeFieldsItem, 0)
+				s.Fields = make([]ContentTypeField, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem ContentTypeFieldsItem
+					var elem ContentTypeField
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -6900,14 +6900,14 @@ func (s *ContentTypeCollectionSysType) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *ContentTypeFieldsItem) Encode(e *jx.Encoder) {
+func (s *ContentTypeField) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *ContentTypeFieldsItem) encodeFields(e *jx.Encoder) {
+func (s *ContentTypeField) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("id")
 		e.Str(s.ID)
@@ -6982,7 +6982,7 @@ func (s *ContentTypeFieldsItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfContentTypeFieldsItem = [12]string{
+var jsonFieldsNameOfContentTypeField = [12]string{
 	0:  "id",
 	1:  "name",
 	2:  "type",
@@ -6997,10 +6997,10 @@ var jsonFieldsNameOfContentTypeFieldsItem = [12]string{
 	11: "allowedResources",
 }
 
-// Decode decodes ContentTypeFieldsItem from json.
-func (s *ContentTypeFieldsItem) Decode(d *jx.Decoder) error {
+// Decode decodes ContentTypeField from json.
+func (s *ContentTypeField) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ContentTypeFieldsItem to nil")
+		return errors.New("invalid: unable to decode ContentTypeField to nil")
 	}
 	var requiredBitSet [2]uint8
 
@@ -7147,7 +7147,7 @@ func (s *ContentTypeFieldsItem) Decode(d *jx.Decoder) error {
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode ContentTypeFieldsItem")
+		return errors.Wrap(err, "decode ContentTypeField")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -7165,8 +7165,8 @@ func (s *ContentTypeFieldsItem) Decode(d *jx.Decoder) error {
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfContentTypeFieldsItem) {
-					name = jsonFieldsNameOfContentTypeFieldsItem[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfContentTypeField) {
+					name = jsonFieldsNameOfContentTypeField[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -7187,27 +7187,27 @@ func (s *ContentTypeFieldsItem) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *ContentTypeFieldsItem) MarshalJSON() ([]byte, error) {
+func (s *ContentTypeField) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ContentTypeFieldsItem) UnmarshalJSON(data []byte) error {
+func (s *ContentTypeField) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s *ContentTypeFieldsItemItems) Encode(e *jx.Encoder) {
+func (s *ContentTypeFieldItems) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *ContentTypeFieldsItemItems) encodeFields(e *jx.Encoder) {
+func (s *ContentTypeFieldItems) encodeFields(e *jx.Encoder) {
 	{
 		if s.Type.Set {
 			e.FieldStart("type")
@@ -7234,16 +7234,16 @@ func (s *ContentTypeFieldsItemItems) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfContentTypeFieldsItemItems = [3]string{
+var jsonFieldsNameOfContentTypeFieldItems = [3]string{
 	0: "type",
 	1: "linkType",
 	2: "validations",
 }
 
-// Decode decodes ContentTypeFieldsItemItems from json.
-func (s *ContentTypeFieldsItemItems) Decode(d *jx.Decoder) error {
+// Decode decodes ContentTypeFieldItems from json.
+func (s *ContentTypeFieldItems) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ContentTypeFieldsItemItems to nil")
+		return errors.New("invalid: unable to decode ContentTypeFieldItems to nil")
 	}
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -7292,21 +7292,21 @@ func (s *ContentTypeFieldsItemItems) Decode(d *jx.Decoder) error {
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode ContentTypeFieldsItemItems")
+		return errors.Wrap(err, "decode ContentTypeFieldItems")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *ContentTypeFieldsItemItems) MarshalJSON() ([]byte, error) {
+func (s *ContentTypeFieldItems) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ContentTypeFieldsItemItems) UnmarshalJSON(data []byte) error {
+func (s *ContentTypeFieldItems) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -8107,9 +8107,9 @@ func (s *ContentTypeRequestData) Decode(d *jx.Decoder) error {
 		case "fields":
 			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				s.Fields = make([]ContentTypeRequestDataFieldsItem, 0)
+				s.Fields = make([]ContentTypeField, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem ContentTypeRequestDataFieldsItem
+					var elem ContentTypeField
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -8184,418 +8184,6 @@ func (s *ContentTypeRequestData) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ContentTypeRequestData) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *ContentTypeRequestDataFieldsItem) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *ContentTypeRequestDataFieldsItem) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("id")
-		e.Str(s.ID)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("type")
-		e.Str(s.Type)
-	}
-	{
-		if s.LinkType.Set {
-			e.FieldStart("linkType")
-			s.LinkType.Encode(e)
-		}
-	}
-	{
-		if s.Items.Set {
-			e.FieldStart("items")
-			s.Items.Encode(e)
-		}
-	}
-	{
-		if s.Localized.Set {
-			e.FieldStart("localized")
-			s.Localized.Encode(e)
-		}
-	}
-	{
-		if s.Omitted.Set {
-			e.FieldStart("omitted")
-			s.Omitted.Encode(e)
-		}
-	}
-	{
-		if s.Required.Set {
-			e.FieldStart("required")
-			s.Required.Encode(e)
-		}
-	}
-	{
-		if s.Disabled.Set {
-			e.FieldStart("disabled")
-			s.Disabled.Encode(e)
-		}
-	}
-	{
-		if len(s.DefaultValue) != 0 {
-			e.FieldStart("defaultValue")
-			e.Raw(s.DefaultValue)
-		}
-	}
-	{
-		if s.Validations != nil {
-			e.FieldStart("validations")
-			e.ArrStart()
-			for _, elem := range s.Validations {
-				if len(elem) != 0 {
-					e.Raw(elem)
-				}
-			}
-			e.ArrEnd()
-		}
-	}
-	{
-		if s.AllowedResources.Set {
-			e.FieldStart("allowedResources")
-			s.AllowedResources.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfContentTypeRequestDataFieldsItem = [12]string{
-	0:  "id",
-	1:  "name",
-	2:  "type",
-	3:  "linkType",
-	4:  "items",
-	5:  "localized",
-	6:  "omitted",
-	7:  "required",
-	8:  "disabled",
-	9:  "defaultValue",
-	10: "validations",
-	11: "allowedResources",
-}
-
-// Decode decodes ContentTypeRequestDataFieldsItem from json.
-func (s *ContentTypeRequestDataFieldsItem) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode ContentTypeRequestDataFieldsItem to nil")
-	}
-	var requiredBitSet [2]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "id":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.ID = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"id\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "type":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.Type = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"type\"")
-			}
-		case "linkType":
-			if err := func() error {
-				s.LinkType.Reset()
-				if err := s.LinkType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"linkType\"")
-			}
-		case "items":
-			if err := func() error {
-				s.Items.Reset()
-				if err := s.Items.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"items\"")
-			}
-		case "localized":
-			if err := func() error {
-				s.Localized.Reset()
-				if err := s.Localized.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"localized\"")
-			}
-		case "omitted":
-			if err := func() error {
-				s.Omitted.Reset()
-				if err := s.Omitted.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"omitted\"")
-			}
-		case "required":
-			if err := func() error {
-				s.Required.Reset()
-				if err := s.Required.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"required\"")
-			}
-		case "disabled":
-			if err := func() error {
-				s.Disabled.Reset()
-				if err := s.Disabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disabled\"")
-			}
-		case "defaultValue":
-			if err := func() error {
-				v, err := d.RawAppend(nil)
-				s.DefaultValue = jx.Raw(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"defaultValue\"")
-			}
-		case "validations":
-			if err := func() error {
-				s.Validations = make([]jx.Raw, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem jx.Raw
-					v, err := d.RawAppend(nil)
-					elem = jx.Raw(v)
-					if err != nil {
-						return err
-					}
-					s.Validations = append(s.Validations, elem)
-					return nil
-				}); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"validations\"")
-			}
-		case "allowedResources":
-			if err := func() error {
-				s.AllowedResources.Reset()
-				if err := s.AllowedResources.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allowedResources\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode ContentTypeRequestDataFieldsItem")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b00000111,
-		0b00000000,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfContentTypeRequestDataFieldsItem) {
-					name = jsonFieldsNameOfContentTypeRequestDataFieldsItem[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *ContentTypeRequestDataFieldsItem) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ContentTypeRequestDataFieldsItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *ContentTypeRequestDataFieldsItemItems) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *ContentTypeRequestDataFieldsItemItems) encodeFields(e *jx.Encoder) {
-	{
-		if s.Type.Set {
-			e.FieldStart("type")
-			s.Type.Encode(e)
-		}
-	}
-	{
-		if s.LinkType.Set {
-			e.FieldStart("linkType")
-			s.LinkType.Encode(e)
-		}
-	}
-	{
-		if s.Validations != nil {
-			e.FieldStart("validations")
-			e.ArrStart()
-			for _, elem := range s.Validations {
-				if len(elem) != 0 {
-					e.Raw(elem)
-				}
-			}
-			e.ArrEnd()
-		}
-	}
-}
-
-var jsonFieldsNameOfContentTypeRequestDataFieldsItemItems = [3]string{
-	0: "type",
-	1: "linkType",
-	2: "validations",
-}
-
-// Decode decodes ContentTypeRequestDataFieldsItemItems from json.
-func (s *ContentTypeRequestDataFieldsItemItems) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode ContentTypeRequestDataFieldsItemItems to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "type":
-			if err := func() error {
-				s.Type.Reset()
-				if err := s.Type.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"type\"")
-			}
-		case "linkType":
-			if err := func() error {
-				s.LinkType.Reset()
-				if err := s.LinkType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"linkType\"")
-			}
-		case "validations":
-			if err := func() error {
-				s.Validations = make([]jx.Raw, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem jx.Raw
-					v, err := d.RawAppend(nil)
-					elem = jx.Raw(v)
-					if err != nil {
-						return err
-					}
-					s.Validations = append(s.Validations, elem)
-					return nil
-				}); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"validations\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode ContentTypeRequestDataFieldsItemItems")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *ContentTypeRequestDataFieldsItemItems) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ContentTypeRequestDataFieldsItemItems) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -16917,18 +16505,18 @@ func (s *OptBool) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes ContentTypeFieldsItemItems as json.
-func (o OptContentTypeFieldsItemItems) Encode(e *jx.Encoder) {
+// Encode encodes ContentTypeFieldItems as json.
+func (o OptContentTypeFieldItems) Encode(e *jx.Encoder) {
 	if !o.Set {
 		return
 	}
 	o.Value.Encode(e)
 }
 
-// Decode decodes ContentTypeFieldsItemItems from json.
-func (o *OptContentTypeFieldsItemItems) Decode(d *jx.Decoder) error {
+// Decode decodes ContentTypeFieldItems from json.
+func (o *OptContentTypeFieldItems) Decode(d *jx.Decoder) error {
 	if o == nil {
-		return errors.New("invalid: unable to decode OptContentTypeFieldsItemItems to nil")
+		return errors.New("invalid: unable to decode OptContentTypeFieldItems to nil")
 	}
 	o.Set = true
 	if err := o.Value.Decode(d); err != nil {
@@ -16938,7 +16526,7 @@ func (o *OptContentTypeFieldsItemItems) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s OptContentTypeFieldsItemItems) MarshalJSON() ([]byte, error) {
+func (s OptContentTypeFieldItems) MarshalJSON() ([]byte, error) {
 	if !s.Set {
 		return []byte("null"), nil
 	}
@@ -16948,9 +16536,9 @@ func (s OptContentTypeFieldsItemItems) MarshalJSON() ([]byte, error) {
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptContentTypeFieldsItemItems) UnmarshalJSON(data []byte) error {
+func (s *OptContentTypeFieldItems) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
-		*s = OptContentTypeFieldsItemItems{}
+		*s = OptContentTypeFieldItems{}
 		return nil
 	}
 	d := jx.DecodeBytes(data)
@@ -16991,46 +16579,6 @@ func (s OptContentTypeMetadata) MarshalJSON() ([]byte, error) {
 func (s *OptContentTypeMetadata) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
 		*s = OptContentTypeMetadata{}
-		return nil
-	}
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes ContentTypeRequestDataFieldsItemItems as json.
-func (o OptContentTypeRequestDataFieldsItemItems) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes ContentTypeRequestDataFieldsItemItems from json.
-func (o *OptContentTypeRequestDataFieldsItemItems) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptContentTypeRequestDataFieldsItemItems to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptContentTypeRequestDataFieldsItemItems) MarshalJSON() ([]byte, error) {
-	if !s.Set {
-		return []byte("null"), nil
-	}
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptContentTypeRequestDataFieldsItemItems) UnmarshalJSON(data []byte) error {
-	if string(data) == "null" {
-		*s = OptContentTypeRequestDataFieldsItemItems{}
 		return nil
 	}
 	d := jx.DecodeBytes(data)

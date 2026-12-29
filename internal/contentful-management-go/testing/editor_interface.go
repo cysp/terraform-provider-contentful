@@ -48,7 +48,7 @@ func UpdateEditorInterfaceFromFields(editorInterface *cm.EditorInterface, editor
 	}
 }
 
-func NewDefaultEditorInterface(spaceID, environmentID, contentTypeID string, fields []cm.ContentTypeFieldsItem) cm.EditorInterface {
+func NewDefaultEditorInterface(spaceID, environmentID, contentTypeID string, fields []cm.ContentTypeField) cm.EditorInterface {
 	controls := make([]cm.EditorInterfaceControlsItem, len(fields))
 	for index, field := range fields {
 		controls[index] = cm.EditorInterfaceControlsItem{FieldId: field.ID}
@@ -67,7 +67,7 @@ func NewDefaultEditorInterface(spaceID, environmentID, contentTypeID string, fie
 	}
 }
 
-func SyncEditorInterfaceWithContentType(editorInterface *cm.EditorInterface, previousFields *contentTypeActivationSnapshot, fields []cm.ContentTypeFieldsItem) {
+func SyncEditorInterfaceWithContentType(editorInterface *cm.EditorInterface, previousFields *contentTypeActivationSnapshot, fields []cm.ContentTypeField) {
 	editorInterface.Sys.Version++
 
 	existingControls, controlsSet := editorInterface.Controls.Get()

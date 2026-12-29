@@ -265,9 +265,9 @@ func TestContentTypesDataSourceWarningPathUsesResponseOrder(t *testing.T) {
 
 	// The generated decoder rejects unrecognized taxonomy link types. Typed input
 	// tests the provider projector's lenient warning behavior separately.
-	alpha := cm.ContentType{Sys: cm.NewContentTypeSys("space", "master", "alpha"), Name: "Alpha", DisplayField: cm.NewNilString(""), Fields: []cm.ContentTypeFieldsItem{}}
+	alpha := cm.ContentType{Sys: cm.NewContentTypeSys("space", "master", "alpha"), Name: "Alpha", DisplayField: cm.NewNilString(""), Fields: []cm.ContentTypeField{}}
 	alpha.Metadata.SetTo(cm.ContentTypeMetadata{Taxonomy: []cm.ContentTypeMetadataTaxonomyItem{{Sys: cm.ContentTypeMetadataTaxonomyItemSys{Type: cm.ContentTypeMetadataTaxonomyItemSysTypeLink, ID: "future", LinkType: cm.ContentTypeMetadataTaxonomyItemSysLinkType("Future")}}}})
-	zeta := cm.ContentType{Sys: cm.NewContentTypeSys("space", "master", "zeta"), Name: "Zeta", DisplayField: cm.NewNilString(""), Fields: []cm.ContentTypeFieldsItem{}}
+	zeta := cm.ContentType{Sys: cm.NewContentTypeSys("space", "master", "zeta"), Name: "Zeta", DisplayField: cm.NewNilString(""), Fields: []cm.ContentTypeField{}}
 	items, diagnostics := readContentfulCollection(t.Context(), "Failed to read content types",
 		func(_ context.Context, skip int64) (contentfulCollection[cm.ContentType], diag.Diagnostics) {
 			if skip == 0 {

@@ -83,7 +83,7 @@ func TestContentTypeModelRoundTrip(t *testing.T) {
 	})
 }
 
-func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeRequestDataFieldsItem {
+func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeField {
 	validations := func(values []jsontypes.Normalized) []jx.Raw {
 		raw := make([]jx.Raw, len(values))
 		for i, v := range values {
@@ -93,7 +93,7 @@ func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeRequest
 		return raw
 	}
 
-	want := cm.ContentTypeRequestDataFieldsItem{
+	want := cm.ContentTypeField{
 		ID: field.ID.ValueString(), Name: field.Name.ValueString(), Type: field.FieldType.ValueString(),
 		Localized: cm.NewOptBool(field.Localized.ValueBool()), Required: cm.NewOptBool(field.Required.ValueBool()),
 		Disabled:    cm.NewOptPointerBool(field.Disabled.ValueBoolPointer()),
@@ -106,7 +106,7 @@ func expectedContentTypeField(field ContentTypeFieldValue) cm.ContentTypeRequest
 	}
 
 	if items, ok := field.Items.GetValue(); ok {
-		want.Items.SetTo(cm.ContentTypeRequestDataFieldsItemItems{
+		want.Items.SetTo(cm.ContentTypeFieldItems{
 			Type:        cm.NewOptString(items.ItemsType.ValueString()),
 			LinkType:    cm.NewOptPointerString(items.LinkType.ValueStringPointer()),
 			Validations: validations(items.Validations.Elements()),

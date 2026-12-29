@@ -21,7 +21,7 @@ func newContentTypeRequest() cm.ContentTypeRequestData {
 	return cm.ContentTypeRequestData{
 		Name:         "Content Type",
 		DisplayField: "title",
-		Fields:       []cm.ContentTypeRequestDataFieldsItem{{ID: "title", Name: "Title", Type: "Symbol"}},
+		Fields:       []cm.ContentTypeField{{ID: "title", Name: "Title", Type: "Symbol"}},
 	}
 }
 

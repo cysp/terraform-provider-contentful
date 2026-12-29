@@ -20,7 +20,7 @@ func TestGetContentTypesPaginates(t *testing.T) {
 	for i := range 3 {
 		server.SetContentType("space", "environment", fmt.Sprintf("content-type-%d", i), cm.ContentTypeRequestData{
 			Name:   fmt.Sprintf("Content Type %d", i),
-			Fields: []cm.ContentTypeRequestDataFieldsItem{},
+			Fields: []cm.ContentTypeField{},
 		})
 	}
 
@@ -82,7 +82,7 @@ func TestGetContentTypesRejectsInvalidPaginationParams(t *testing.T) {
 
 	server.SetContentType("space", "environment", "content-type", cm.ContentTypeRequestData{
 		Name:   "Content Type",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{},
+		Fields: []cm.ContentTypeField{},
 	})
 
 	testCases := map[string]struct {

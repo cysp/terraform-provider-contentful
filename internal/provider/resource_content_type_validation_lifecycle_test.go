@@ -17,7 +17,7 @@ func TestAccContentTypeResourceValidationRecovery(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.SetContentType("space", "master", "type", cm.ContentTypeRequestData{
 		Name: "Type", Description: cm.NewOptNilString(""), DisplayField: "field",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{ID: "field", Name: "Field", Type: "Symbol", Localized: cm.NewOptBool(false), Required: cm.NewOptBool(false), Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false), DefaultValue: []byte("[]")}},
+		Fields: []cm.ContentTypeField{{ID: "field", Name: "Field", Type: "Symbol", Localized: cm.NewOptBool(false), Required: cm.NewOptBool(false), Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false), DefaultValue: []byte("[]")}},
 	})
 
 	var writes, deletes atomic.Int64

@@ -29,6 +29,19 @@ func TestAppDefinitionFieldsDetachLocationSlices(t *testing.T) {
 	}}, definition.Locations)
 }
 
+func TestContentTypeDetachesFields(t *testing.T) {
+	t.Parallel()
+
+	request := cm.ContentTypeRequestData{
+		Name: "Article", DisplayField: "title",
+		Fields: []cm.ContentTypeField{{ID: "title", Name: "Title", Type: "Symbol"}},
+	}
+	contentType := cmt.NewContentTypeFromRequestFields("space", "environment", "article", request)
+	request.Fields[0].Omitted = cm.NewOptBool(true)
+
+	assert.False(t, contentType.Fields[0].Omitted.IsSet())
+}
+
 func TestExtensionFieldsDetachFieldTypes(t *testing.T) {
 	t.Parallel()
 

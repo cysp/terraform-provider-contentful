@@ -43,7 +43,7 @@ func TestAccDiscoveryDataSourcesComposition(t *testing.T) {
 	require.NoError(t, json.Unmarshal(discoveryAcceptanceFixture(t, "locale"), &locale))
 	locale.Sys.Environment = cm.NewEnvironmentLink(targetID)
 	server.SetLocale(locale)
-	server.SetContentType("space", targetID, "article", cm.ContentTypeRequestData{Name: "Article", Fields: []cm.ContentTypeRequestDataFieldsItem{}})
+	server.SetContentType("space", targetID, "article", cm.ContentTypeRequestData{Name: "Article", Fields: []cm.ContentTypeField{}})
 	testAccMockedResource(t, server, resource.TestCase{Steps: []resource.TestStep{
 		{ConfigDirectory: config.TestNameDirectory(), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectUnknownValue("data.contentful_space.test", tfjsonpath.New("space_id")), plancheck.ExpectUnknownValue("data.contentful_locale.test", tfjsonpath.New("code"))}}, ConfigStateChecks: []statecheck.StateCheck{
 			statecheck.ExpectKnownValue("data.contentful_space.test", tfjsonpath.New("organization_id"), knownvalue.StringExact("org")),

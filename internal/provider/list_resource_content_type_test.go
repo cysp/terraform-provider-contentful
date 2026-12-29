@@ -52,7 +52,7 @@ func TestAccContentTypeListResourceQuery(t *testing.T) {
 	server.SetContentType("0p38pssr0fi3", "master", "author", cm.ContentTypeRequestData{
 		Name:         "Author",
 		DisplayField: "name",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{
+		Fields: []cm.ContentTypeField{
 			{
 				ID:       "name",
 				Name:     "Name",
@@ -158,7 +158,7 @@ func TestAccContentTypeListResourceIncludesUnpublished(t *testing.T) {
 	server.SetContentType("0p38pssr0fi3", "master", "unpublished", cm.ContentTypeRequestData{
 		Name:         "Unpublished",
 		DisplayField: "title",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{
+		Fields: []cm.ContentTypeField{{
 			ID: "title", Name: "Title", Type: "Symbol", Required: cm.NewOptBool(true),
 		}},
 	})

@@ -2656,9 +2656,9 @@ type ContentType struct {
 	// Merged property.
 	Description OptNilString `json:"description"`
 	// Merged property.
-	DisplayField NilString               `json:"displayField"`
-	Fields       []ContentTypeFieldsItem `json:"fields"`
-	Metadata     OptContentTypeMetadata  `json:"metadata"`
+	DisplayField NilString              `json:"displayField"`
+	Fields       []ContentTypeField     `json:"fields"`
+	Metadata     OptContentTypeMetadata `json:"metadata"`
 }
 
 // GetSys returns the value of Sys.
@@ -2682,7 +2682,7 @@ func (s *ContentType) GetDisplayField() NilString {
 }
 
 // GetFields returns the value of Fields.
-func (s *ContentType) GetFields() []ContentTypeFieldsItem {
+func (s *ContentType) GetFields() []ContentTypeField {
 	return s.Fields
 }
 
@@ -2712,7 +2712,7 @@ func (s *ContentType) SetDisplayField(val NilString) {
 }
 
 // SetFields sets the value of Fields.
-func (s *ContentType) SetFields(val []ContentTypeFieldsItem) {
+func (s *ContentType) SetFields(val []ContentTypeField) {
 	s.Fields = val
 }
 
@@ -2833,174 +2833,175 @@ func (s *ContentTypeCollectionSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-type ContentTypeFieldsItem struct {
-	ID               string                        `json:"id"`
-	Name             string                        `json:"name"`
-	Type             string                        `json:"type"`
-	LinkType         OptString                     `json:"linkType"`
-	Items            OptContentTypeFieldsItemItems `json:"items"`
-	Localized        OptBool                       `json:"localized"`
-	Omitted          OptBool                       `json:"omitted"`
-	Required         OptBool                       `json:"required"`
-	Disabled         OptBool                       `json:"disabled"`
-	DefaultValue     jx.Raw                        `json:"defaultValue"`
-	Validations      []jx.Raw                      `json:"validations"`
-	AllowedResources OptNilResourceLinkArray       `json:"allowedResources"`
+// Ref: #/ContentTypeField
+type ContentTypeField struct {
+	ID               string                   `json:"id"`
+	Name             string                   `json:"name"`
+	Type             string                   `json:"type"`
+	LinkType         OptString                `json:"linkType"`
+	Items            OptContentTypeFieldItems `json:"items"`
+	Localized        OptBool                  `json:"localized"`
+	Omitted          OptBool                  `json:"omitted"`
+	Required         OptBool                  `json:"required"`
+	Disabled         OptBool                  `json:"disabled"`
+	DefaultValue     jx.Raw                   `json:"defaultValue"`
+	Validations      []jx.Raw                 `json:"validations"`
+	AllowedResources OptNilResourceLinkArray  `json:"allowedResources"`
 }
 
 // GetID returns the value of ID.
-func (s *ContentTypeFieldsItem) GetID() string {
+func (s *ContentTypeField) GetID() string {
 	return s.ID
 }
 
 // GetName returns the value of Name.
-func (s *ContentTypeFieldsItem) GetName() string {
+func (s *ContentTypeField) GetName() string {
 	return s.Name
 }
 
 // GetType returns the value of Type.
-func (s *ContentTypeFieldsItem) GetType() string {
+func (s *ContentTypeField) GetType() string {
 	return s.Type
 }
 
 // GetLinkType returns the value of LinkType.
-func (s *ContentTypeFieldsItem) GetLinkType() OptString {
+func (s *ContentTypeField) GetLinkType() OptString {
 	return s.LinkType
 }
 
 // GetItems returns the value of Items.
-func (s *ContentTypeFieldsItem) GetItems() OptContentTypeFieldsItemItems {
+func (s *ContentTypeField) GetItems() OptContentTypeFieldItems {
 	return s.Items
 }
 
 // GetLocalized returns the value of Localized.
-func (s *ContentTypeFieldsItem) GetLocalized() OptBool {
+func (s *ContentTypeField) GetLocalized() OptBool {
 	return s.Localized
 }
 
 // GetOmitted returns the value of Omitted.
-func (s *ContentTypeFieldsItem) GetOmitted() OptBool {
+func (s *ContentTypeField) GetOmitted() OptBool {
 	return s.Omitted
 }
 
 // GetRequired returns the value of Required.
-func (s *ContentTypeFieldsItem) GetRequired() OptBool {
+func (s *ContentTypeField) GetRequired() OptBool {
 	return s.Required
 }
 
 // GetDisabled returns the value of Disabled.
-func (s *ContentTypeFieldsItem) GetDisabled() OptBool {
+func (s *ContentTypeField) GetDisabled() OptBool {
 	return s.Disabled
 }
 
 // GetDefaultValue returns the value of DefaultValue.
-func (s *ContentTypeFieldsItem) GetDefaultValue() jx.Raw {
+func (s *ContentTypeField) GetDefaultValue() jx.Raw {
 	return s.DefaultValue
 }
 
 // GetValidations returns the value of Validations.
-func (s *ContentTypeFieldsItem) GetValidations() []jx.Raw {
+func (s *ContentTypeField) GetValidations() []jx.Raw {
 	return s.Validations
 }
 
 // GetAllowedResources returns the value of AllowedResources.
-func (s *ContentTypeFieldsItem) GetAllowedResources() OptNilResourceLinkArray {
+func (s *ContentTypeField) GetAllowedResources() OptNilResourceLinkArray {
 	return s.AllowedResources
 }
 
 // SetID sets the value of ID.
-func (s *ContentTypeFieldsItem) SetID(val string) {
+func (s *ContentTypeField) SetID(val string) {
 	s.ID = val
 }
 
 // SetName sets the value of Name.
-func (s *ContentTypeFieldsItem) SetName(val string) {
+func (s *ContentTypeField) SetName(val string) {
 	s.Name = val
 }
 
 // SetType sets the value of Type.
-func (s *ContentTypeFieldsItem) SetType(val string) {
+func (s *ContentTypeField) SetType(val string) {
 	s.Type = val
 }
 
 // SetLinkType sets the value of LinkType.
-func (s *ContentTypeFieldsItem) SetLinkType(val OptString) {
+func (s *ContentTypeField) SetLinkType(val OptString) {
 	s.LinkType = val
 }
 
 // SetItems sets the value of Items.
-func (s *ContentTypeFieldsItem) SetItems(val OptContentTypeFieldsItemItems) {
+func (s *ContentTypeField) SetItems(val OptContentTypeFieldItems) {
 	s.Items = val
 }
 
 // SetLocalized sets the value of Localized.
-func (s *ContentTypeFieldsItem) SetLocalized(val OptBool) {
+func (s *ContentTypeField) SetLocalized(val OptBool) {
 	s.Localized = val
 }
 
 // SetOmitted sets the value of Omitted.
-func (s *ContentTypeFieldsItem) SetOmitted(val OptBool) {
+func (s *ContentTypeField) SetOmitted(val OptBool) {
 	s.Omitted = val
 }
 
 // SetRequired sets the value of Required.
-func (s *ContentTypeFieldsItem) SetRequired(val OptBool) {
+func (s *ContentTypeField) SetRequired(val OptBool) {
 	s.Required = val
 }
 
 // SetDisabled sets the value of Disabled.
-func (s *ContentTypeFieldsItem) SetDisabled(val OptBool) {
+func (s *ContentTypeField) SetDisabled(val OptBool) {
 	s.Disabled = val
 }
 
 // SetDefaultValue sets the value of DefaultValue.
-func (s *ContentTypeFieldsItem) SetDefaultValue(val jx.Raw) {
+func (s *ContentTypeField) SetDefaultValue(val jx.Raw) {
 	s.DefaultValue = val
 }
 
 // SetValidations sets the value of Validations.
-func (s *ContentTypeFieldsItem) SetValidations(val []jx.Raw) {
+func (s *ContentTypeField) SetValidations(val []jx.Raw) {
 	s.Validations = val
 }
 
 // SetAllowedResources sets the value of AllowedResources.
-func (s *ContentTypeFieldsItem) SetAllowedResources(val OptNilResourceLinkArray) {
+func (s *ContentTypeField) SetAllowedResources(val OptNilResourceLinkArray) {
 	s.AllowedResources = val
 }
 
-type ContentTypeFieldsItemItems struct {
+type ContentTypeFieldItems struct {
 	Type        OptString `json:"type"`
 	LinkType    OptString `json:"linkType"`
 	Validations []jx.Raw  `json:"validations"`
 }
 
 // GetType returns the value of Type.
-func (s *ContentTypeFieldsItemItems) GetType() OptString {
+func (s *ContentTypeFieldItems) GetType() OptString {
 	return s.Type
 }
 
 // GetLinkType returns the value of LinkType.
-func (s *ContentTypeFieldsItemItems) GetLinkType() OptString {
+func (s *ContentTypeFieldItems) GetLinkType() OptString {
 	return s.LinkType
 }
 
 // GetValidations returns the value of Validations.
-func (s *ContentTypeFieldsItemItems) GetValidations() []jx.Raw {
+func (s *ContentTypeFieldItems) GetValidations() []jx.Raw {
 	return s.Validations
 }
 
 // SetType sets the value of Type.
-func (s *ContentTypeFieldsItemItems) SetType(val OptString) {
+func (s *ContentTypeFieldItems) SetType(val OptString) {
 	s.Type = val
 }
 
 // SetLinkType sets the value of LinkType.
-func (s *ContentTypeFieldsItemItems) SetLinkType(val OptString) {
+func (s *ContentTypeFieldItems) SetLinkType(val OptString) {
 	s.LinkType = val
 }
 
 // SetValidations sets the value of Validations.
-func (s *ContentTypeFieldsItemItems) SetValidations(val []jx.Raw) {
+func (s *ContentTypeFieldItems) SetValidations(val []jx.Raw) {
 	s.Validations = val
 }
 
@@ -3298,11 +3299,11 @@ func (s *ContentTypeMetadataTaxonomyItemSysType) UnmarshalText(data []byte) erro
 
 // Ref: #/ContentTypeRequestData
 type ContentTypeRequestData struct {
-	Name         string                             `json:"name"`
-	Description  OptNilString                       `json:"description"`
-	DisplayField string                             `json:"displayField"`
-	Fields       []ContentTypeRequestDataFieldsItem `json:"fields"`
-	Metadata     OptContentTypeMetadata             `json:"metadata"`
+	Name         string                 `json:"name"`
+	Description  OptNilString           `json:"description"`
+	DisplayField string                 `json:"displayField"`
+	Fields       []ContentTypeField     `json:"fields"`
+	Metadata     OptContentTypeMetadata `json:"metadata"`
 }
 
 // GetName returns the value of Name.
@@ -3321,7 +3322,7 @@ func (s *ContentTypeRequestData) GetDisplayField() string {
 }
 
 // GetFields returns the value of Fields.
-func (s *ContentTypeRequestData) GetFields() []ContentTypeRequestDataFieldsItem {
+func (s *ContentTypeRequestData) GetFields() []ContentTypeField {
 	return s.Fields
 }
 
@@ -3346,184 +3347,13 @@ func (s *ContentTypeRequestData) SetDisplayField(val string) {
 }
 
 // SetFields sets the value of Fields.
-func (s *ContentTypeRequestData) SetFields(val []ContentTypeRequestDataFieldsItem) {
+func (s *ContentTypeRequestData) SetFields(val []ContentTypeField) {
 	s.Fields = val
 }
 
 // SetMetadata sets the value of Metadata.
 func (s *ContentTypeRequestData) SetMetadata(val OptContentTypeMetadata) {
 	s.Metadata = val
-}
-
-type ContentTypeRequestDataFieldsItem struct {
-	ID               string                                   `json:"id"`
-	Name             string                                   `json:"name"`
-	Type             string                                   `json:"type"`
-	LinkType         OptString                                `json:"linkType"`
-	Items            OptContentTypeRequestDataFieldsItemItems `json:"items"`
-	Localized        OptBool                                  `json:"localized"`
-	Omitted          OptBool                                  `json:"omitted"`
-	Required         OptBool                                  `json:"required"`
-	Disabled         OptBool                                  `json:"disabled"`
-	DefaultValue     jx.Raw                                   `json:"defaultValue"`
-	Validations      []jx.Raw                                 `json:"validations"`
-	AllowedResources OptNilResourceLinkArray                  `json:"allowedResources"`
-}
-
-// GetID returns the value of ID.
-func (s *ContentTypeRequestDataFieldsItem) GetID() string {
-	return s.ID
-}
-
-// GetName returns the value of Name.
-func (s *ContentTypeRequestDataFieldsItem) GetName() string {
-	return s.Name
-}
-
-// GetType returns the value of Type.
-func (s *ContentTypeRequestDataFieldsItem) GetType() string {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *ContentTypeRequestDataFieldsItem) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// GetItems returns the value of Items.
-func (s *ContentTypeRequestDataFieldsItem) GetItems() OptContentTypeRequestDataFieldsItemItems {
-	return s.Items
-}
-
-// GetLocalized returns the value of Localized.
-func (s *ContentTypeRequestDataFieldsItem) GetLocalized() OptBool {
-	return s.Localized
-}
-
-// GetOmitted returns the value of Omitted.
-func (s *ContentTypeRequestDataFieldsItem) GetOmitted() OptBool {
-	return s.Omitted
-}
-
-// GetRequired returns the value of Required.
-func (s *ContentTypeRequestDataFieldsItem) GetRequired() OptBool {
-	return s.Required
-}
-
-// GetDisabled returns the value of Disabled.
-func (s *ContentTypeRequestDataFieldsItem) GetDisabled() OptBool {
-	return s.Disabled
-}
-
-// GetDefaultValue returns the value of DefaultValue.
-func (s *ContentTypeRequestDataFieldsItem) GetDefaultValue() jx.Raw {
-	return s.DefaultValue
-}
-
-// GetValidations returns the value of Validations.
-func (s *ContentTypeRequestDataFieldsItem) GetValidations() []jx.Raw {
-	return s.Validations
-}
-
-// GetAllowedResources returns the value of AllowedResources.
-func (s *ContentTypeRequestDataFieldsItem) GetAllowedResources() OptNilResourceLinkArray {
-	return s.AllowedResources
-}
-
-// SetID sets the value of ID.
-func (s *ContentTypeRequestDataFieldsItem) SetID(val string) {
-	s.ID = val
-}
-
-// SetName sets the value of Name.
-func (s *ContentTypeRequestDataFieldsItem) SetName(val string) {
-	s.Name = val
-}
-
-// SetType sets the value of Type.
-func (s *ContentTypeRequestDataFieldsItem) SetType(val string) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *ContentTypeRequestDataFieldsItem) SetLinkType(val OptString) {
-	s.LinkType = val
-}
-
-// SetItems sets the value of Items.
-func (s *ContentTypeRequestDataFieldsItem) SetItems(val OptContentTypeRequestDataFieldsItemItems) {
-	s.Items = val
-}
-
-// SetLocalized sets the value of Localized.
-func (s *ContentTypeRequestDataFieldsItem) SetLocalized(val OptBool) {
-	s.Localized = val
-}
-
-// SetOmitted sets the value of Omitted.
-func (s *ContentTypeRequestDataFieldsItem) SetOmitted(val OptBool) {
-	s.Omitted = val
-}
-
-// SetRequired sets the value of Required.
-func (s *ContentTypeRequestDataFieldsItem) SetRequired(val OptBool) {
-	s.Required = val
-}
-
-// SetDisabled sets the value of Disabled.
-func (s *ContentTypeRequestDataFieldsItem) SetDisabled(val OptBool) {
-	s.Disabled = val
-}
-
-// SetDefaultValue sets the value of DefaultValue.
-func (s *ContentTypeRequestDataFieldsItem) SetDefaultValue(val jx.Raw) {
-	s.DefaultValue = val
-}
-
-// SetValidations sets the value of Validations.
-func (s *ContentTypeRequestDataFieldsItem) SetValidations(val []jx.Raw) {
-	s.Validations = val
-}
-
-// SetAllowedResources sets the value of AllowedResources.
-func (s *ContentTypeRequestDataFieldsItem) SetAllowedResources(val OptNilResourceLinkArray) {
-	s.AllowedResources = val
-}
-
-type ContentTypeRequestDataFieldsItemItems struct {
-	Type        OptString `json:"type"`
-	LinkType    OptString `json:"linkType"`
-	Validations []jx.Raw  `json:"validations"`
-}
-
-// GetType returns the value of Type.
-func (s *ContentTypeRequestDataFieldsItemItems) GetType() OptString {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *ContentTypeRequestDataFieldsItemItems) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// GetValidations returns the value of Validations.
-func (s *ContentTypeRequestDataFieldsItemItems) GetValidations() []jx.Raw {
-	return s.Validations
-}
-
-// SetType sets the value of Type.
-func (s *ContentTypeRequestDataFieldsItemItems) SetType(val OptString) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *ContentTypeRequestDataFieldsItemItems) SetLinkType(val OptString) {
-	s.LinkType = val
-}
-
-// SetValidations sets the value of Validations.
-func (s *ContentTypeRequestDataFieldsItemItems) SetValidations(val []jx.Raw) {
-	s.Validations = val
 }
 
 // ContentTypeStatusCode wraps ContentType with StatusCode.
@@ -7235,38 +7065,38 @@ func (o OptBool) Or(d bool) bool {
 	return d
 }
 
-// NewOptContentTypeFieldsItemItems returns new OptContentTypeFieldsItemItems with value set to v.
-func NewOptContentTypeFieldsItemItems(v ContentTypeFieldsItemItems) OptContentTypeFieldsItemItems {
-	return OptContentTypeFieldsItemItems{
+// NewOptContentTypeFieldItems returns new OptContentTypeFieldItems with value set to v.
+func NewOptContentTypeFieldItems(v ContentTypeFieldItems) OptContentTypeFieldItems {
+	return OptContentTypeFieldItems{
 		Value: v,
 		Set:   true,
 	}
 }
 
-// OptContentTypeFieldsItemItems is optional ContentTypeFieldsItemItems.
-type OptContentTypeFieldsItemItems struct {
-	Value ContentTypeFieldsItemItems
+// OptContentTypeFieldItems is optional ContentTypeFieldItems.
+type OptContentTypeFieldItems struct {
+	Value ContentTypeFieldItems
 	Set   bool
 }
 
-// IsSet returns true if OptContentTypeFieldsItemItems was set.
-func (o OptContentTypeFieldsItemItems) IsSet() bool { return o.Set }
+// IsSet returns true if OptContentTypeFieldItems was set.
+func (o OptContentTypeFieldItems) IsSet() bool { return o.Set }
 
 // Reset unsets value.
-func (o *OptContentTypeFieldsItemItems) Reset() {
-	var v ContentTypeFieldsItemItems
+func (o *OptContentTypeFieldItems) Reset() {
+	var v ContentTypeFieldItems
 	o.Value = v
 	o.Set = false
 }
 
 // SetTo sets value to v.
-func (o *OptContentTypeFieldsItemItems) SetTo(v ContentTypeFieldsItemItems) {
+func (o *OptContentTypeFieldItems) SetTo(v ContentTypeFieldItems) {
 	o.Set = true
 	o.Value = v
 }
 
 // Get returns value and boolean that denotes whether value was set.
-func (o OptContentTypeFieldsItemItems) Get() (v ContentTypeFieldsItemItems, ok bool) {
+func (o OptContentTypeFieldItems) Get() (v ContentTypeFieldItems, ok bool) {
 	if !o.Set {
 		return v, false
 	}
@@ -7274,7 +7104,7 @@ func (o OptContentTypeFieldsItemItems) Get() (v ContentTypeFieldsItemItems, ok b
 }
 
 // Or returns value if set, or given parameter if does not.
-func (o OptContentTypeFieldsItemItems) Or(d ContentTypeFieldsItemItems) ContentTypeFieldsItemItems {
+func (o OptContentTypeFieldItems) Or(d ContentTypeFieldItems) ContentTypeFieldItems {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7321,52 +7151,6 @@ func (o OptContentTypeMetadata) Get() (v ContentTypeMetadata, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptContentTypeMetadata) Or(d ContentTypeMetadata) ContentTypeMetadata {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptContentTypeRequestDataFieldsItemItems returns new OptContentTypeRequestDataFieldsItemItems with value set to v.
-func NewOptContentTypeRequestDataFieldsItemItems(v ContentTypeRequestDataFieldsItemItems) OptContentTypeRequestDataFieldsItemItems {
-	return OptContentTypeRequestDataFieldsItemItems{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptContentTypeRequestDataFieldsItemItems is optional ContentTypeRequestDataFieldsItemItems.
-type OptContentTypeRequestDataFieldsItemItems struct {
-	Value ContentTypeRequestDataFieldsItemItems
-	Set   bool
-}
-
-// IsSet returns true if OptContentTypeRequestDataFieldsItemItems was set.
-func (o OptContentTypeRequestDataFieldsItemItems) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptContentTypeRequestDataFieldsItemItems) Reset() {
-	var v ContentTypeRequestDataFieldsItemItems
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptContentTypeRequestDataFieldsItemItems) SetTo(v ContentTypeRequestDataFieldsItemItems) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptContentTypeRequestDataFieldsItemItems) Get() (v ContentTypeRequestDataFieldsItemItems, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptContentTypeRequestDataFieldsItemItems) Or(d ContentTypeRequestDataFieldsItemItems) ContentTypeRequestDataFieldsItemItems {
 	if v, ok := o.Get(); ok {
 		return v
 	}

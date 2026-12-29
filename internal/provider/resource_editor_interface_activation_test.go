@@ -51,7 +51,7 @@ func TestAccEditorInterfaceResourceCreateAfterImportedDraftActivation(t *testing
 	server := newTestCMAServer(t)
 	server.SetContentType("space", "environment", "editor-offset", cm.ContentTypeRequestData{
 		Name: "Offset", Description: cm.NewOptNilString("initial"), DisplayField: "name",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{ID: "name", Name: "Name", Type: "Symbol"}},
+		Fields: []cm.ContentTypeField{{ID: "name", Name: "Name", Type: "Symbol"}},
 	})
 	handler := &editorInterfaceRequestRecorder{next: server}
 
