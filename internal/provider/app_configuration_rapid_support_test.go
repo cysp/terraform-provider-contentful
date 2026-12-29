@@ -10,13 +10,13 @@ import (
 
 // Both resources expose the same field types under different generated Go
 // types. Include ordinary arrays of links and opaque, irregular responses.
-func appFieldType() *rapid.Generator[cm.AppDefinitionLocationsItemFieldTypesItem] {
+func appFieldType() *rapid.Generator[cm.SupportedFieldType] {
 	text := rapid.StringN(0, 12, 48)
 	link := rapid.SampledFrom([]string{"Entry", "Asset"})
 	optional := testdata.RandomZeroable(rapid.Map(text, cm.NewOptString))
 
-	return rapid.Custom(func(t *rapid.T) cm.AppDefinitionLocationsItemFieldTypesItem {
-		var field cm.AppDefinitionLocationsItemFieldTypesItem
+	return rapid.Custom(func(t *rapid.T) cm.SupportedFieldType {
+		var field cm.SupportedFieldType
 
 		switch rapid.IntRange(0, 3).Draw(t, "shape") {
 		case 0:
@@ -27,7 +27,7 @@ func appFieldType() *rapid.Generator[cm.AppDefinitionLocationsItemFieldTypesItem
 		case 2:
 			field.Type = "Array"
 
-			items := cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Symbol"}
+			items := cm.SupportedFieldTypeItems{Type: "Symbol"}
 			if rapid.Bool().Draw(t, "array of links") {
 				items.Type = "Link"
 				items.LinkType.SetTo(link.Draw(t, "items.linkType"))
@@ -39,7 +39,7 @@ func appFieldType() *rapid.Generator[cm.AppDefinitionLocationsItemFieldTypesItem
 			field.LinkType = optional.Draw(t, "linkType")
 
 			if rapid.Bool().Draw(t, "items") {
-				field.Items.SetTo(cm.AppDefinitionLocationsItemFieldTypesItemItems{
+				field.Items.SetTo(cm.SupportedFieldTypeItems{
 					Type: text.Draw(t, "items.type"), LinkType: optional.Draw(t, "items.linkType"),
 				})
 			}

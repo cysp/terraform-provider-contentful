@@ -31,7 +31,7 @@ func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
 				},
 				{
 					Location: "entry-field",
-					FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{
+					FieldTypes: []cm.SupportedFieldType{
 						{
 							Type: "Symbol",
 						},
@@ -40,14 +40,14 @@ func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
 						},
 						{
 							Type: "Array",
-							Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(
-								cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Symbol"},
+							Items: cm.NewOptSupportedFieldTypeItems(
+								cm.SupportedFieldTypeItems{Type: "Symbol"},
 							),
 						},
 						{
 							Type: "Array",
-							Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(
-								cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Entry")},
+							Items: cm.NewOptSupportedFieldTypeItems(
+								cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Entry")},
 							),
 						},
 					},

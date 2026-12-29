@@ -18,11 +18,11 @@ func validAppDefinitionRequestModel() AppDefinitionBaseModel {
 		Locations: []AppDefinitionLocationsItem{
 			{
 				Location: types.StringValue("entry-field"),
-				FieldTypes: []AppDefinitionLocationFieldTypesItem{
+				FieldTypes: []SupportedFieldType{
 					{
 						Type:     types.StringValue("Array"),
 						LinkType: types.StringNull(),
-						Items: &AppDefinitionLocationFieldTypeItemsItem{
+						Items: &SupportedFieldTypeItems{
 							Type:     types.StringValue("Link"),
 							LinkType: types.StringNull(),
 						},

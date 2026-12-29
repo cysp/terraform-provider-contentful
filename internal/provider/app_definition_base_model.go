@@ -22,18 +22,18 @@ type AppDefinitionBaseModel struct {
 }
 
 type AppDefinitionLocationsItem struct {
-	Location       types.String                          `tfsdk:"location"`
-	FieldTypes     []AppDefinitionLocationFieldTypesItem `tfsdk:"field_types"`
-	NavigationItem *AppDefinitionLocationNavigationItem  `tfsdk:"navigation_item"`
+	Location       types.String                         `tfsdk:"location"`
+	FieldTypes     []SupportedFieldType                 `tfsdk:"field_types"`
+	NavigationItem *AppDefinitionLocationNavigationItem `tfsdk:"navigation_item"`
 }
 
-type AppDefinitionLocationFieldTypesItem struct {
-	Type     types.String                             `tfsdk:"type"`
-	LinkType types.String                             `tfsdk:"link_type"`
-	Items    *AppDefinitionLocationFieldTypeItemsItem `tfsdk:"items"`
+type SupportedFieldType struct {
+	Type     types.String             `tfsdk:"type"`
+	LinkType types.String             `tfsdk:"link_type"`
+	Items    *SupportedFieldTypeItems `tfsdk:"items"`
 }
 
-type AppDefinitionLocationFieldTypeItemsItem struct {
+type SupportedFieldTypeItems struct {
 	Type     types.String `tfsdk:"type"`
 	LinkType types.String `tfsdk:"link_type"`
 }

@@ -147,11 +147,11 @@ func (prior extensionStateV0) currentModel() ExtensionModel {
 		Name: prior.Extension.Name, Src: prior.Extension.Src, SrcDoc: prior.Extension.SrcDoc, Sidebar: prior.Extension.Sidebar,
 	}
 	if prior.Extension.FieldTypes != nil {
-		model.Extension.FieldTypes = make([]AppDefinitionLocationFieldTypesItem, len(prior.Extension.FieldTypes))
+		model.Extension.FieldTypes = make([]SupportedFieldType, len(prior.Extension.FieldTypes))
 		for i, fieldType := range prior.Extension.FieldTypes {
-			model.Extension.FieldTypes[i] = AppDefinitionLocationFieldTypesItem{
+			model.Extension.FieldTypes[i] = SupportedFieldType{
 				Type: fieldType.Type, LinkType: fieldType.LinkType,
-				Items: (*AppDefinitionLocationFieldTypeItemsItem)(fieldType.Items),
+				Items: (*SupportedFieldTypeItems)(fieldType.Items),
 			}
 		}
 	}

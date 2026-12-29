@@ -159,7 +159,7 @@ func extensionPlanTestModel(src, srcdoc types.String) ExtensionModel {
 			Name:       types.StringValue("Extension"),
 			Src:        src,
 			SrcDoc:     srcdoc,
-			FieldTypes: []AppDefinitionLocationFieldTypesItem{},
+			FieldTypes: []SupportedFieldType{},
 			Sidebar:    types.BoolValue(false),
 		},
 		Parameters: jsontypes.NewNormalizedNull(),

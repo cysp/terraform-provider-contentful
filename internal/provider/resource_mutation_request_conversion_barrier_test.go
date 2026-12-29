@@ -503,7 +503,7 @@ func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 			Name:       types.StringValue("Extension"),
 			Src:        types.StringNull(),
 			SrcDoc:     types.StringUnknown(),
-			FieldTypes: []AppDefinitionLocationFieldTypesItem{},
+			FieldTypes: []SupportedFieldType{},
 			Sidebar:    types.BoolValue(false),
 		},
 		Parameters: jsontypes.NewNormalizedNull(),
@@ -515,7 +515,7 @@ func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 		Name:       types.StringValue("Extension"),
 		Src:        types.StringNull(),
 		SrcDoc:     types.StringValue("<!doctype html>"),
-		FieldTypes: []AppDefinitionLocationFieldTypesItem{},
+		FieldTypes: []SupportedFieldType{},
 		Sidebar:    types.BoolValue(false),
 	}
 

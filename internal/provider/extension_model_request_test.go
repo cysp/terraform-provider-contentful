@@ -18,11 +18,11 @@ func validExtensionRequestModel() ExtensionModel {
 			Name:   types.StringValue("Extension"),
 			Src:    types.StringValue("https://example.com/extension.js"),
 			SrcDoc: types.StringNull(),
-			FieldTypes: []AppDefinitionLocationFieldTypesItem{
+			FieldTypes: []SupportedFieldType{
 				{
 					Type:     types.StringValue("Array"),
 					LinkType: types.StringNull(),
-					Items: &AppDefinitionLocationFieldTypeItemsItem{
+					Items: &SupportedFieldTypeItems{
 						Type:     types.StringValue("Link"),
 						LinkType: types.StringValue("Entry"),
 					},

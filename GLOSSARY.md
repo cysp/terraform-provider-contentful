@@ -104,6 +104,8 @@ An **App Bundle** is a deployable set of app files associated with an **App Defi
 
 A **UI Extension** is an environment-scoped editor integration. Its configuration describes the extension and its parameter definitions, separately from the installed parameter values.
 
+A **supported field type** describes a kind of field an app or **UI Extension** can edit, such as an array of Entry links. The **Editor Interface** selects the editor for a particular field.
+
 An **App Action** is an operation an app exposes for invocation through an endpoint or Function. An **App Event Subscription** selects events for delivery to an endpoint or Function across installations of the app.
 
 A **Resource Provider** represents an external source of resources connected through an app. A **Resource Type** describes a kind of external resource such as `Catalog:Product`.

@@ -22,11 +22,11 @@ func TestAccAppDefinitionDataSourceArrayItems(t *testing.T) {
 		Locations: []cm.AppDefinitionLocationsItem{
 			{
 				Location: "entry-field",
-				FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{
-					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Symbol"})},
-					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
+				FieldTypes: []cm.SupportedFieldType{
+					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Symbol"})},
+					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
 					{Type: "Link", LinkType: cm.NewOptString("Entry")},
-					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("")})},
+					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("")})},
 				},
 			},
 			{
@@ -35,7 +35,7 @@ func TestAccAppDefinitionDataSourceArrayItems(t *testing.T) {
 					Name: "App page", Path: "/app-page",
 				}),
 			},
-			{Location: "dialog", FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{}},
+			{Location: "dialog", FieldTypes: []cm.SupportedFieldType{}},
 		},
 		Parameters: cm.NewOptAppDefinitionParameters(cm.AppDefinitionParameters{
 			Installation: []cm.AppDefinitionParameter{{ID: "client-id", Type: "Symbol", Name: "Client ID", Required: cm.NewOptBool(true)}},
@@ -113,8 +113,8 @@ func TestAccMarketplaceAppDefinitionDataSourceArrayItems(t *testing.T) {
 		Name: "Marketplace nested fields",
 		Locations: []cm.AppDefinitionLocationsItem{{
 			Location: "entry-field",
-			FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{
-				{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
+			FieldTypes: []cm.SupportedFieldType{
+				{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
 				{Type: "Symbol"},
 			},
 		}},

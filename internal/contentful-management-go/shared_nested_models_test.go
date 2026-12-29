@@ -21,13 +21,13 @@ func TestAppDefinitionSharedLocationsWireValues(t *testing.T) {
 		"empty":   {locations: []cm.AppDefinitionLocationsItem{}, wire: map[string]any{"name": "App", "locations": []any{}}},
 		"nested": {
 			locations: []cm.AppDefinitionLocationsItem{
-				{Location: "entry-field", FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{
+				{Location: "entry-field", FieldTypes: []cm.SupportedFieldType{
 					{Type: "Symbol"},
 					{Type: "Link", LinkType: cm.NewOptString("")},
-					{Type: "Array", Items: cm.NewOptAppDefinitionLocationsItemFieldTypesItemItems(cm.AppDefinitionLocationsItemFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Entry")})},
+					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Entry")})},
 				}},
 				{Location: "page", NavigationItem: cm.NewOptAppDefinitionLocationsItemNavigationItem(cm.AppDefinitionLocationsItemNavigationItem{Name: "", Path: "/app"})},
-				{Location: "entry-sidebar", FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{}},
+				{Location: "entry-sidebar", FieldTypes: []cm.SupportedFieldType{}},
 			},
 			wire: map[string]any{"name": "App", "locations": []any{
 				map[string]any{"location": "entry-field", "fieldTypes": []any{
@@ -95,16 +95,16 @@ func TestExtensionSharedConfigurationWireValues(t *testing.T) {
 		wire      map[string]any
 	}{
 		"empty field types": {
-			extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.ExtensionExtensionFieldTypesItem{}},
+			extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
 			wire:      map[string]any{"name": "Extension", "fieldTypes": []any{}},
 		},
 		"nested and zero values": {
 			extension: cm.ExtensionExtension{
 				Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false),
-				FieldTypes: []cm.ExtensionExtensionFieldTypesItem{
+				FieldTypes: []cm.SupportedFieldType{
 					{Type: "Symbol"},
 					{Type: "Link", LinkType: cm.NewOptString("")},
-					{Type: "Array", Items: cm.NewOptExtensionExtensionFieldTypesItemItems(cm.ExtensionExtensionFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
+					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},
 				},
 			},
 			wire: map[string]any{

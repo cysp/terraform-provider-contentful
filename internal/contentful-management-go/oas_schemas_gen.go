@@ -1173,7 +1173,7 @@ func (s *AppDefinitionLinkSysType) UnmarshalText(data []byte) error {
 // Ref: #/AppDefinitionLocationsItem
 type AppDefinitionLocationsItem struct {
 	Location       string                                      `json:"location"`
-	FieldTypes     []AppDefinitionLocationsItemFieldTypesItem  `json:"fieldTypes"`
+	FieldTypes     []SupportedFieldType                        `json:"fieldTypes"`
 	NavigationItem OptAppDefinitionLocationsItemNavigationItem `json:"navigationItem"`
 }
 
@@ -1183,7 +1183,7 @@ func (s *AppDefinitionLocationsItem) GetLocation() string {
 }
 
 // GetFieldTypes returns the value of FieldTypes.
-func (s *AppDefinitionLocationsItem) GetFieldTypes() []AppDefinitionLocationsItemFieldTypesItem {
+func (s *AppDefinitionLocationsItem) GetFieldTypes() []SupportedFieldType {
 	return s.FieldTypes
 }
 
@@ -1198,74 +1198,13 @@ func (s *AppDefinitionLocationsItem) SetLocation(val string) {
 }
 
 // SetFieldTypes sets the value of FieldTypes.
-func (s *AppDefinitionLocationsItem) SetFieldTypes(val []AppDefinitionLocationsItemFieldTypesItem) {
+func (s *AppDefinitionLocationsItem) SetFieldTypes(val []SupportedFieldType) {
 	s.FieldTypes = val
 }
 
 // SetNavigationItem sets the value of NavigationItem.
 func (s *AppDefinitionLocationsItem) SetNavigationItem(val OptAppDefinitionLocationsItemNavigationItem) {
 	s.NavigationItem = val
-}
-
-type AppDefinitionLocationsItemFieldTypesItem struct {
-	Type     string                                           `json:"type"`
-	LinkType OptString                                        `json:"linkType"`
-	Items    OptAppDefinitionLocationsItemFieldTypesItemItems `json:"items"`
-}
-
-// GetType returns the value of Type.
-func (s *AppDefinitionLocationsItemFieldTypesItem) GetType() string {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *AppDefinitionLocationsItemFieldTypesItem) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// GetItems returns the value of Items.
-func (s *AppDefinitionLocationsItemFieldTypesItem) GetItems() OptAppDefinitionLocationsItemFieldTypesItemItems {
-	return s.Items
-}
-
-// SetType sets the value of Type.
-func (s *AppDefinitionLocationsItemFieldTypesItem) SetType(val string) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *AppDefinitionLocationsItemFieldTypesItem) SetLinkType(val OptString) {
-	s.LinkType = val
-}
-
-// SetItems sets the value of Items.
-func (s *AppDefinitionLocationsItemFieldTypesItem) SetItems(val OptAppDefinitionLocationsItemFieldTypesItemItems) {
-	s.Items = val
-}
-
-type AppDefinitionLocationsItemFieldTypesItemItems struct {
-	Type     string    `json:"type"`
-	LinkType OptString `json:"linkType"`
-}
-
-// GetType returns the value of Type.
-func (s *AppDefinitionLocationsItemFieldTypesItemItems) GetType() string {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *AppDefinitionLocationsItemFieldTypesItemItems) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// SetType sets the value of Type.
-func (s *AppDefinitionLocationsItemFieldTypesItemItems) SetType(val string) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *AppDefinitionLocationsItemFieldTypesItemItems) SetLinkType(val OptString) {
-	s.LinkType = val
 }
 
 type AppDefinitionLocationsItemNavigationItem struct {
@@ -5256,12 +5195,12 @@ func (s *ExtensionData) SetParameters(val jx.Raw) {
 
 // Ref: #/ExtensionExtension
 type ExtensionExtension struct {
-	Name       string                             `json:"name"`
-	Src        OptString                          `json:"src"`
-	Srcdoc     OptString                          `json:"srcdoc"`
-	FieldTypes []ExtensionExtensionFieldTypesItem `json:"fieldTypes"`
-	Sidebar    OptBool                            `json:"sidebar"`
-	Parameters OptAppDefinitionParameters         `json:"parameters"`
+	Name       string                     `json:"name"`
+	Src        OptString                  `json:"src"`
+	Srcdoc     OptString                  `json:"srcdoc"`
+	FieldTypes []SupportedFieldType       `json:"fieldTypes"`
+	Sidebar    OptBool                    `json:"sidebar"`
+	Parameters OptAppDefinitionParameters `json:"parameters"`
 }
 
 // GetName returns the value of Name.
@@ -5280,7 +5219,7 @@ func (s *ExtensionExtension) GetSrcdoc() OptString {
 }
 
 // GetFieldTypes returns the value of FieldTypes.
-func (s *ExtensionExtension) GetFieldTypes() []ExtensionExtensionFieldTypesItem {
+func (s *ExtensionExtension) GetFieldTypes() []SupportedFieldType {
 	return s.FieldTypes
 }
 
@@ -5310,7 +5249,7 @@ func (s *ExtensionExtension) SetSrcdoc(val OptString) {
 }
 
 // SetFieldTypes sets the value of FieldTypes.
-func (s *ExtensionExtension) SetFieldTypes(val []ExtensionExtensionFieldTypesItem) {
+func (s *ExtensionExtension) SetFieldTypes(val []SupportedFieldType) {
 	s.FieldTypes = val
 }
 
@@ -5322,67 +5261,6 @@ func (s *ExtensionExtension) SetSidebar(val OptBool) {
 // SetParameters sets the value of Parameters.
 func (s *ExtensionExtension) SetParameters(val OptAppDefinitionParameters) {
 	s.Parameters = val
-}
-
-type ExtensionExtensionFieldTypesItem struct {
-	Type     string                                   `json:"type"`
-	LinkType OptString                                `json:"linkType"`
-	Items    OptExtensionExtensionFieldTypesItemItems `json:"items"`
-}
-
-// GetType returns the value of Type.
-func (s *ExtensionExtensionFieldTypesItem) GetType() string {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *ExtensionExtensionFieldTypesItem) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// GetItems returns the value of Items.
-func (s *ExtensionExtensionFieldTypesItem) GetItems() OptExtensionExtensionFieldTypesItemItems {
-	return s.Items
-}
-
-// SetType sets the value of Type.
-func (s *ExtensionExtensionFieldTypesItem) SetType(val string) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *ExtensionExtensionFieldTypesItem) SetLinkType(val OptString) {
-	s.LinkType = val
-}
-
-// SetItems sets the value of Items.
-func (s *ExtensionExtensionFieldTypesItem) SetItems(val OptExtensionExtensionFieldTypesItemItems) {
-	s.Items = val
-}
-
-type ExtensionExtensionFieldTypesItemItems struct {
-	Type     string    `json:"type"`
-	LinkType OptString `json:"linkType"`
-}
-
-// GetType returns the value of Type.
-func (s *ExtensionExtensionFieldTypesItemItems) GetType() string {
-	return s.Type
-}
-
-// GetLinkType returns the value of LinkType.
-func (s *ExtensionExtensionFieldTypesItemItems) GetLinkType() OptString {
-	return s.LinkType
-}
-
-// SetType sets the value of Type.
-func (s *ExtensionExtensionFieldTypesItemItems) SetType(val string) {
-	s.Type = val
-}
-
-// SetLinkType sets the value of LinkType.
-func (s *ExtensionExtensionFieldTypesItemItems) SetLinkType(val OptString) {
-	s.LinkType = val
 }
 
 // ExtensionStatusCode wraps Extension with StatusCode.
@@ -6395,52 +6273,6 @@ func (o OptAppBundleLink) Or(d AppBundleLink) AppBundleLink {
 	return d
 }
 
-// NewOptAppDefinitionLocationsItemFieldTypesItemItems returns new OptAppDefinitionLocationsItemFieldTypesItemItems with value set to v.
-func NewOptAppDefinitionLocationsItemFieldTypesItemItems(v AppDefinitionLocationsItemFieldTypesItemItems) OptAppDefinitionLocationsItemFieldTypesItemItems {
-	return OptAppDefinitionLocationsItemFieldTypesItemItems{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppDefinitionLocationsItemFieldTypesItemItems is optional AppDefinitionLocationsItemFieldTypesItemItems.
-type OptAppDefinitionLocationsItemFieldTypesItemItems struct {
-	Value AppDefinitionLocationsItemFieldTypesItemItems
-	Set   bool
-}
-
-// IsSet returns true if OptAppDefinitionLocationsItemFieldTypesItemItems was set.
-func (o OptAppDefinitionLocationsItemFieldTypesItemItems) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptAppDefinitionLocationsItemFieldTypesItemItems) Reset() {
-	var v AppDefinitionLocationsItemFieldTypesItemItems
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppDefinitionLocationsItemFieldTypesItemItems) SetTo(v AppDefinitionLocationsItemFieldTypesItemItems) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppDefinitionLocationsItemFieldTypesItemItems) Get() (v AppDefinitionLocationsItemFieldTypesItemItems, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppDefinitionLocationsItemFieldTypesItemItems) Or(d AppDefinitionLocationsItemFieldTypesItemItems) AppDefinitionLocationsItemFieldTypesItemItems {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptAppDefinitionLocationsItemNavigationItem returns new OptAppDefinitionLocationsItemNavigationItem with value set to v.
 func NewOptAppDefinitionLocationsItemNavigationItem(v AppDefinitionLocationsItemNavigationItem) OptAppDefinitionLocationsItemNavigationItem {
 	return OptAppDefinitionLocationsItemNavigationItem{
@@ -6987,52 +6819,6 @@ func (o OptEnvironmentLink) Get() (v EnvironmentLink, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptEnvironmentLink) Or(d EnvironmentLink) EnvironmentLink {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptExtensionExtensionFieldTypesItemItems returns new OptExtensionExtensionFieldTypesItemItems with value set to v.
-func NewOptExtensionExtensionFieldTypesItemItems(v ExtensionExtensionFieldTypesItemItems) OptExtensionExtensionFieldTypesItemItems {
-	return OptExtensionExtensionFieldTypesItemItems{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptExtensionExtensionFieldTypesItemItems is optional ExtensionExtensionFieldTypesItemItems.
-type OptExtensionExtensionFieldTypesItemItems struct {
-	Value ExtensionExtensionFieldTypesItemItems
-	Set   bool
-}
-
-// IsSet returns true if OptExtensionExtensionFieldTypesItemItems was set.
-func (o OptExtensionExtensionFieldTypesItemItems) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptExtensionExtensionFieldTypesItemItems) Reset() {
-	var v ExtensionExtensionFieldTypesItemItems
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptExtensionExtensionFieldTypesItemItems) SetTo(v ExtensionExtensionFieldTypesItemItems) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptExtensionExtensionFieldTypesItemItems) Get() (v ExtensionExtensionFieldTypesItemItems, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptExtensionExtensionFieldTypesItemItems) Or(d ExtensionExtensionFieldTypesItemItems) ExtensionExtensionFieldTypesItemItems {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8195,6 +7981,52 @@ func (o OptString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSupportedFieldTypeItems returns new OptSupportedFieldTypeItems with value set to v.
+func NewOptSupportedFieldTypeItems(v SupportedFieldTypeItems) OptSupportedFieldTypeItems {
+	return OptSupportedFieldTypeItems{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSupportedFieldTypeItems is optional SupportedFieldTypeItems.
+type OptSupportedFieldTypeItems struct {
+	Value SupportedFieldTypeItems
+	Set   bool
+}
+
+// IsSet returns true if OptSupportedFieldTypeItems was set.
+func (o OptSupportedFieldTypeItems) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSupportedFieldTypeItems) Reset() {
+	var v SupportedFieldTypeItems
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSupportedFieldTypeItems) SetTo(v SupportedFieldTypeItems) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSupportedFieldTypeItems) Get() (v SupportedFieldTypeItems, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSupportedFieldTypeItems) Or(d SupportedFieldTypeItems) SupportedFieldTypeItems {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -11405,6 +11237,68 @@ func (s *StatusLinkSysType) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/SupportedFieldType
+type SupportedFieldType struct {
+	Type     string                     `json:"type"`
+	LinkType OptString                  `json:"linkType"`
+	Items    OptSupportedFieldTypeItems `json:"items"`
+}
+
+// GetType returns the value of Type.
+func (s *SupportedFieldType) GetType() string {
+	return s.Type
+}
+
+// GetLinkType returns the value of LinkType.
+func (s *SupportedFieldType) GetLinkType() OptString {
+	return s.LinkType
+}
+
+// GetItems returns the value of Items.
+func (s *SupportedFieldType) GetItems() OptSupportedFieldTypeItems {
+	return s.Items
+}
+
+// SetType sets the value of Type.
+func (s *SupportedFieldType) SetType(val string) {
+	s.Type = val
+}
+
+// SetLinkType sets the value of LinkType.
+func (s *SupportedFieldType) SetLinkType(val OptString) {
+	s.LinkType = val
+}
+
+// SetItems sets the value of Items.
+func (s *SupportedFieldType) SetItems(val OptSupportedFieldTypeItems) {
+	s.Items = val
+}
+
+type SupportedFieldTypeItems struct {
+	Type     string    `json:"type"`
+	LinkType OptString `json:"linkType"`
+}
+
+// GetType returns the value of Type.
+func (s *SupportedFieldTypeItems) GetType() string {
+	return s.Type
+}
+
+// GetLinkType returns the value of LinkType.
+func (s *SupportedFieldTypeItems) GetLinkType() OptString {
+	return s.LinkType
+}
+
+// SetType sets the value of Type.
+func (s *SupportedFieldTypeItems) SetType(val string) {
+	s.Type = val
+}
+
+// SetLinkType sets the value of LinkType.
+func (s *SupportedFieldTypeItems) SetLinkType(val OptString) {
+	s.LinkType = val
 }
 
 // Merged schema.

@@ -23,10 +23,10 @@ type ExtensionModel struct {
 }
 
 type ExtensionConfiguration struct {
-	Name       types.String                          `tfsdk:"name"`
-	FieldTypes []AppDefinitionLocationFieldTypesItem `tfsdk:"field_types"`
-	Src        types.String                          `tfsdk:"src"`
-	SrcDoc     types.String                          `tfsdk:"srcdoc"`
-	Parameters *AppDefinitionParameters              `tfsdk:"parameters"`
-	Sidebar    types.Bool                            `tfsdk:"sidebar"`
+	Name       types.String             `tfsdk:"name"`
+	FieldTypes []SupportedFieldType     `tfsdk:"field_types"`
+	Src        types.String             `tfsdk:"src"`
+	SrcDoc     types.String             `tfsdk:"srcdoc"`
+	Parameters *AppDefinitionParameters `tfsdk:"parameters"`
+	Sidebar    types.Bool               `tfsdk:"sidebar"`
 }
