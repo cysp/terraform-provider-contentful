@@ -16,7 +16,7 @@ func TestAppDefinitionFieldsDetachLocationSlices(t *testing.T) {
 	fields := cm.AppDefinitionData{
 		Name: "App",
 		Locations: []cm.AppDefinitionLocationsItem{{
-			Location: "entry-field", FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{{Type: "Symbol"}},
+			Location: "entry-field", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 		}},
 	}
 	definition := cmt.NewAppDefinitionFromFields("organization", "app", fields)
@@ -25,7 +25,7 @@ func TestAppDefinitionFieldsDetachLocationSlices(t *testing.T) {
 	fields.Locations[0].FieldTypes[0].Type = "Text"
 
 	assert.Equal(t, []cm.AppDefinitionLocationsItem{{
-		Location: "entry-field", FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{{Type: "Symbol"}},
+		Location: "entry-field", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 	}}, definition.Locations)
 }
 
@@ -46,13 +46,13 @@ func TestExtensionFieldsDetachFieldTypes(t *testing.T) {
 	t.Parallel()
 
 	fields := cm.ExtensionData{Extension: cm.ExtensionExtension{
-		Name: "Extension", FieldTypes: []cm.ExtensionExtensionFieldTypesItem{{Type: "Symbol"}},
+		Name: "Extension", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 	}}
 	extension := cmt.NewExtensionFromFields("space", "environment", "extension", fields)
 
 	fields.Extension.FieldTypes[0].Type = "Text"
 
-	assert.Equal(t, []cm.ExtensionExtensionFieldTypesItem{{Type: "Symbol"}}, extension.Extension.FieldTypes)
+	assert.Equal(t, []cm.SupportedFieldType{{Type: "Symbol"}}, extension.Extension.FieldTypes)
 }
 
 func TestEditorInterfaceFieldsDetachControlSlices(t *testing.T) {

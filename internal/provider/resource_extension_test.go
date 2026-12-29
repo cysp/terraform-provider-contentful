@@ -360,7 +360,7 @@ func TestAccExtensionResourcePreservesImportedSourceOnUpdate(t *testing.T) {
 					Name:       "Imported",
 					Src:        test.initialSrc,
 					Srcdoc:     test.initialSrcdoc,
-					FieldTypes: []cm.ExtensionExtensionFieldTypesItem{},
+					FieldTypes: []cm.SupportedFieldType{},
 				},
 			}, params)
 			require.NoError(t, err)
@@ -405,7 +405,7 @@ resource "contentful_extension" "test" {
 									Name:       "Updated",
 									Src:        test.driftSrc,
 									Srcdoc:     test.driftSrcdoc,
-									FieldTypes: []cm.ExtensionExtensionFieldTypesItem{},
+									FieldTypes: []cm.SupportedFieldType{},
 								},
 							}, params)
 							require.NoError(t, putErr)

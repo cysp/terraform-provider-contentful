@@ -67,37 +67,10 @@ func (model AppDefinitionLocationsItem) ToAppDefinitionLocationsItem(path path.P
 		Location: location,
 	}
 
-	if model.FieldTypes != nil {
-		fieldTypes := make([]cm.AppDefinitionLocationsItemFieldTypesItem, 0, len(model.FieldTypes))
+	fieldTypes, fieldTypesDiags := supportedFieldTypesToRequest(model.FieldTypes, path.AtName("field_types"))
+	diags.Append(fieldTypesDiags...)
 
-		for index, fieldType := range model.FieldTypes {
-			fieldType, fieldTypeDiags := appDefinitionLocationFieldTypeToRequest(
-				fieldType,
-				path.AtName("field_types").AtListIndex(index),
-			)
-			diags.Append(fieldTypeDiags...)
-
-			if fieldTypeDiags.HasError() {
-				continue
-			}
-
-			fieldTypesItem := cm.AppDefinitionLocationsItemFieldTypesItem{
-				Type:     fieldType.Type,
-				LinkType: fieldType.LinkType,
-			}
-
-			if fieldType.Items != nil {
-				fieldTypesItem.Items.SetTo(cm.AppDefinitionLocationsItemFieldTypesItemItems{
-					Type:     fieldType.Items.Type,
-					LinkType: fieldType.Items.LinkType,
-				})
-			}
-
-			fieldTypes = append(fieldTypes, fieldTypesItem)
-		}
-
-		item.FieldTypes = fieldTypes
-	}
+	item.FieldTypes = fieldTypes
 
 	if model.NavigationItem != nil {
 		name, nameDiags := requestRequiredString(model.NavigationItem.Name, path.AtName("navigation_item").AtName("name"))
@@ -119,16 +92,33 @@ func (model AppDefinitionLocationsItem) ToAppDefinitionLocationsItem(path path.P
 	return item, diags
 }
 
-type appDefinitionLocationFieldTypeRequest struct {
-	Type     string
-	LinkType cm.OptString
-	Items    *appDefinitionLocationFieldTypeRequest
+func supportedFieldTypesToRequest(models []SupportedFieldType, path path.Path) ([]cm.SupportedFieldType, diag.Diagnostics) {
+	if models == nil {
+		return nil, nil
+	}
+
+	fields := make([]cm.SupportedFieldType, len(models))
+
+	var diags diag.Diagnostics
+
+	for i, model := range models {
+		field, fieldDiags := supportedFieldTypeToRequest(model, path.AtListIndex(i))
+		diags.Append(fieldDiags...)
+
+		fields[i] = field
+	}
+
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	return fields, diags
 }
 
-func appDefinitionLocationFieldTypeToRequest(
-	model AppDefinitionLocationFieldTypesItem,
+func supportedFieldTypeToRequest(
+	model SupportedFieldType,
 	path path.Path,
-) (appDefinitionLocationFieldTypeRequest, diag.Diagnostics) {
+) (cm.SupportedFieldType, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	typeValue, typeDiags := requestRequiredString(model.Type, path.AtName("type"))
@@ -137,7 +127,7 @@ func appDefinitionLocationFieldTypeToRequest(
 	diags.Append(typeDiags...)
 	diags.Append(linkTypeDiags...)
 
-	fieldType := appDefinitionLocationFieldTypeRequest{
+	fieldType := cm.SupportedFieldType{
 		Type:     typeValue,
 		LinkType: linkType,
 	}
@@ -149,14 +139,14 @@ func appDefinitionLocationFieldTypeToRequest(
 		diags.Append(itemsTypeDiags...)
 		diags.Append(itemsLinkTypeDiags...)
 
-		fieldType.Items = &appDefinitionLocationFieldTypeRequest{
+		fieldType.Items.SetTo(cm.SupportedFieldTypeItems{
 			Type:     itemsType,
 			LinkType: itemsLinkType,
-		}
+		})
 	}
 
 	if diags.HasError() {
-		return appDefinitionLocationFieldTypeRequest{}, diags
+		return cm.SupportedFieldType{}, diags
 	}
 
 	return fieldType, diags

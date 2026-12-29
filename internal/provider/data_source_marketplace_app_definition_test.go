@@ -28,7 +28,7 @@ func TestAccMarketplaceAppDefinitionDataSourceRead(t *testing.T) {
 			},
 			{
 				Location: "entry-field",
-				FieldTypes: []cm.AppDefinitionLocationsItemFieldTypesItem{
+				FieldTypes: []cm.SupportedFieldType{
 					{
 						Type: "Object",
 					},

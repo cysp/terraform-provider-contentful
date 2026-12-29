@@ -120,23 +120,10 @@ func (model *ExtensionConfiguration) ToExtensionExtension(
 		fields.Srcdoc = cm.NewOptString(model.SrcDoc.ValueString())
 	}
 
-	if model.FieldTypes != nil {
-		fieldTypes := make([]cm.ExtensionExtensionFieldTypesItem, 0, len(model.FieldTypes))
+	fieldTypes, fieldTypesDiags := supportedFieldTypesToRequest(model.FieldTypes, path.AtName("field_types"))
+	diags.Append(fieldTypesDiags...)
 
-		for index, fieldType := range model.FieldTypes {
-			requestFieldType, fieldTypeDiags := appDefinitionLocationFieldTypeToExtensionExtensionFieldTypesItem(
-				fieldType,
-				path.AtName("field_types").AtListIndex(index),
-			)
-			diags.Append(fieldTypeDiags...)
-
-			if !fieldTypeDiags.HasError() {
-				fieldTypes = append(fieldTypes, requestFieldType)
-			}
-		}
-
-		fields.FieldTypes = fieldTypes
-	}
+	fields.FieldTypes = fieldTypes
 
 	if model.Parameters != nil {
 		parameters, parameterDiags := model.Parameters.ToAppDefinitionParameters(path.AtName("parameters"))
@@ -152,29 +139,4 @@ func (model *ExtensionConfiguration) ToExtensionExtension(
 	}
 
 	return fields, diags
-}
-
-func appDefinitionLocationFieldTypeToExtensionExtensionFieldTypesItem(
-	fieldType AppDefinitionLocationFieldTypesItem,
-	path path.Path,
-) (cm.ExtensionExtensionFieldTypesItem, diag.Diagnostics) {
-	requestFieldType, diags := appDefinitionLocationFieldTypeToRequest(fieldType, path)
-
-	if diags.HasError() {
-		return cm.ExtensionExtensionFieldTypesItem{}, diags
-	}
-
-	fieldTypesItem := cm.ExtensionExtensionFieldTypesItem{
-		Type:     requestFieldType.Type,
-		LinkType: requestFieldType.LinkType,
-	}
-
-	if requestFieldType.Items != nil {
-		fieldTypesItem.Items.SetTo(cm.ExtensionExtensionFieldTypesItemItems{
-			Type:     requestFieldType.Items.Type,
-			LinkType: requestFieldType.Items.LinkType,
-		})
-	}
-
-	return fieldTypesItem, diags
 }

@@ -44,7 +44,7 @@ func TestAccExtensionResourceLegacyStatePreservesSources(t *testing.T) {
 
 		for i, source := range sources {
 			_, err := server.Handler().PutExtension(t.Context(), &cm.ExtensionData{Extension: cm.ExtensionExtension{
-				Name: source.id, Src: source.src, Srcdoc: source.srcdoc, FieldTypes: []cm.ExtensionExtensionFieldTypesItem{}, Sidebar: cm.NewOptBool(false),
+				Name: source.id, Src: source.src, Srcdoc: source.srcdoc, FieldTypes: []cm.SupportedFieldType{}, Sidebar: cm.NewOptBool(false),
 			}}, cm.PutExtensionParams{SpaceID: "space", EnvironmentID: "environment", ExtensionID: source.id})
 			require.NoError(t, err)
 

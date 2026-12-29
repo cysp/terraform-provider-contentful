@@ -55,28 +55,7 @@ func NewExtensionConfigurationFromResponse(response cm.ExtensionExtension) Exten
 		model.SrcDoc = types.StringValue(srcdoc)
 	}
 
-	if response.FieldTypes != nil {
-		fieldTypes := make([]AppDefinitionLocationFieldTypesItem, 0, len(response.FieldTypes))
-
-		for _, fieldType := range response.FieldTypes {
-			fieldTypeItem := AppDefinitionLocationFieldTypesItem{
-				Type:     types.StringValue(fieldType.Type),
-				LinkType: types.StringPointerValue(fieldType.LinkType.ValueStringPointer()),
-			}
-
-			if fieldTypeItems, ok := fieldType.Items.Get(); ok {
-				fieldTypeItem.Items = &AppDefinitionLocationFieldTypeItemsItem{
-					Type:     types.StringValue(fieldTypeItems.Type),
-					LinkType: types.StringPointerValue(fieldTypeItems.LinkType.ValueStringPointer()),
-				}
-			}
-
-			fieldTypes = append(fieldTypes, fieldTypeItem)
-		}
-
-		model.FieldTypes = fieldTypes
-	}
-
+	model.FieldTypes = supportedFieldTypesFromResponse(response.FieldTypes)
 	model.Parameters = appDefinitionParametersFromResponse(response.Parameters)
 
 	return model

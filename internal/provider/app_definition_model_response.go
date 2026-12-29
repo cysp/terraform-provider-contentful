@@ -46,7 +46,7 @@ func NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(locations []cm.
 	items := make([]AppDefinitionLocationsItem, len(locations))
 
 	for i, location := range locations {
-		fieldTypes := NewAppDefinitionLocationFieldTypesItemSliceFromFieldTypes(location.FieldTypes)
+		fieldTypes := supportedFieldTypesFromResponse(location.FieldTypes)
 
 		items[i] = AppDefinitionLocationsItem{
 			Location:   types.StringValue(location.Location),
@@ -64,30 +64,30 @@ func NewAppDefinitionLocationItemSliceFromAppDefinitionLocations(locations []cm.
 	return items
 }
 
-func NewAppDefinitionLocationFieldTypesItemSliceFromFieldTypes(fieldTypes []cm.AppDefinitionLocationsItemFieldTypesItem) []AppDefinitionLocationFieldTypesItem {
+func supportedFieldTypesFromResponse(fieldTypes []cm.SupportedFieldType) []SupportedFieldType {
 	if fieldTypes == nil {
 		return nil
 	}
 
-	fieldTypedItems := make([]AppDefinitionLocationFieldTypesItem, len(fieldTypes))
+	supportedTypes := make([]SupportedFieldType, len(fieldTypes))
 
 	for i, fieldType := range fieldTypes {
-		item := AppDefinitionLocationFieldTypesItem{
+		item := SupportedFieldType{
 			Type:     types.StringValue(fieldType.Type),
 			LinkType: types.StringPointerValue(fieldType.LinkType.ValueStringPointer()),
 		}
 
 		if items, ok := fieldType.Items.Get(); ok {
-			item.Items = &AppDefinitionLocationFieldTypeItemsItem{
+			item.Items = &SupportedFieldTypeItems{
 				Type:     types.StringValue(items.Type),
 				LinkType: types.StringPointerValue(items.LinkType.ValueStringPointer()),
 			}
 		}
 
-		fieldTypedItems[i] = item
+		supportedTypes[i] = item
 	}
 
-	return fieldTypedItems
+	return supportedTypes
 }
 
 func appDefinitionParametersFromResponse(value cm.OptAppDefinitionParameters) *AppDefinitionParameters {

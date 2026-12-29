@@ -61,7 +61,7 @@ func TestExtensionSourceSchemaMatchesContentfulContract(t *testing.T) {
 					Name:       types.StringValue("Extension"),
 					Src:        test.src,
 					SrcDoc:     test.srcdoc,
-					FieldTypes: []AppDefinitionLocationFieldTypesItem{},
+					FieldTypes: []SupportedFieldType{},
 					Sidebar:    types.BoolValue(false),
 				},
 				Parameters: NewNormalizedJSONValue([]byte(testJSON(map[string]any{}))),

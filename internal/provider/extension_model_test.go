@@ -18,14 +18,14 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 	corpus := []cm.Extension{
 		{
 			Sys:       cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
-			Extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.ExtensionExtensionFieldTypesItem{}},
+			Extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
 		},
 		{
 			Sys: cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
 			Extension: cm.ExtensionExtension{
 				Name:       "Extension Name",
 				Srcdoc:     cm.NewOptString(""),
-				FieldTypes: []cm.ExtensionExtensionFieldTypesItem{},
+				FieldTypes: []cm.SupportedFieldType{},
 			},
 		},
 		{
@@ -33,7 +33,7 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 			Extension: cm.ExtensionExtension{
 				Name: "Extension Name",
 				Src:  cm.NewOptString("https://example.com/extension.js"),
-				FieldTypes: []cm.ExtensionExtensionFieldTypesItem{
+				FieldTypes: []cm.SupportedFieldType{
 					{
 						Type: "Symbol",
 					},
@@ -42,14 +42,14 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 					},
 					{
 						Type: "Array",
-						Items: cm.NewOptExtensionExtensionFieldTypesItemItems(
-							cm.ExtensionExtensionFieldTypesItemItems{Type: "Symbol"},
+						Items: cm.NewOptSupportedFieldTypeItems(
+							cm.SupportedFieldTypeItems{Type: "Symbol"},
 						),
 					},
 					{
 						Type: "Array",
-						Items: cm.NewOptExtensionExtensionFieldTypesItemItems(
-							cm.ExtensionExtensionFieldTypesItemItems{Type: "Link", LinkType: cm.NewOptString("Entry")},
+						Items: cm.NewOptSupportedFieldTypeItems(
+							cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Entry")},
 						),
 					},
 				},
@@ -83,15 +83,7 @@ func TestExtensionModelRoundTrip(t *testing.T) {
 
 	text := rapid.StringN(0, 12, 48)
 	source := testdata.RandomZeroable(rapid.Map(text, cm.NewOptString))
-	fieldType := rapid.Map(appFieldType(), func(field cm.AppDefinitionLocationsItemFieldTypesItem) cm.ExtensionExtensionFieldTypesItem {
-		result := cm.ExtensionExtensionFieldTypesItem{Type: field.Type, LinkType: field.LinkType}
-		if items, ok := field.Items.Get(); ok {
-			result.Items.SetTo(cm.ExtensionExtensionFieldTypesItemItems(items))
-		}
-
-		return result
-	})
-	fieldTypes := testdata.RandomZeroable(rapid.SliceOfN(fieldType, 0, 4))
+	fieldTypes := testdata.RandomZeroable(rapid.SliceOfN(appFieldType(), 0, 4))
 
 	rapid.Check(t, func(t *rapid.T) {
 		input := cm.Extension{
