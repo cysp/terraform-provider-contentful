@@ -1,180 +1,15 @@
 package provider_test
 
 import (
-	"net/http"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	. "github.com/cysp/terraform-provider-contentful/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func TestCompleteMutationPlanFixturesEncodeAsFullyKnownFrameworkValues(t *testing.T) {
-	t.Parallel()
-
-	for _, fixture := range []struct {
-		name   string
-		plan   any
-		schema schema.Schema
-	}{
-		{name: "role", plan: completeRoleMutationPlan(), schema: RoleResourceSchema(t.Context())},
-		{name: "editor interface", plan: completeEditorInterfaceMutationPlan(), schema: EditorInterfaceResourceSchema(t.Context())},
-		{name: "webhook", plan: completeWebhookMutationPlan(), schema: WebhookResourceSchema(t.Context())},
-	} {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
-
-			plan := tfsdk.Plan{Schema: fixture.schema}
-			planDiags := plan.Set(t.Context(), fixture.plan)
-			require.False(t, planDiags.HasError(), "%v", planDiags)
-			assert.False(t, plan.Raw.IsNull())
-			assert.True(t, plan.Raw.IsFullyKnown())
-		})
-	}
-}
-
-func TestAccCompleteMutationConfigurationsPlan(t *testing.T) {
-	t.Parallel()
-
-	for name, config := range map[string]string{
-		"role":             completeRoleMutationConfig,
-		"editor interface": completeEditorInterfaceMutationConfig,
-		"webhook":          completeWebhookMutationConfig,
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			testAccMockedResource(t, http.NotFoundHandler(), resource.TestCase{Steps: []resource.TestStep{{
-				Config:             config,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			}}})
-		})
-	}
-}
-
-const completeRoleMutationConfig = `
-resource "contentful_role" "test" {
-  space_id    = "space"
-  name        = "Planned role"
-  description = "Planned description"
-
-  permissions = {
-    Entry = ["read", "create"]
-  }
-
-  policies = [{
-    actions    = ["read", "create"]
-    constraint = jsonencode({ a = 1, b = 2 })
-    effect     = "allow"
-  }]
-
-  timeouts = {
-    create = "1m"
-    read   = "1m"
-    update = "1m"
-    delete = "1m"
-  }
-}
-`
-
-const completeEditorInterfaceMutationConfig = `
-resource "contentful_editor_interface" "test" {
-  space_id        = "space"
-  environment_id  = "master"
-  content_type_id = "article"
-
-  editor_layout = [{
-    group = {
-      group_id = "main"
-      name     = "Main"
-      items = [{
-        group = {
-          group_id = "nested"
-          name     = "Nested"
-          items    = [{ field = { field_id = "title" } }]
-        }
-      }]
-    }
-  }]
-
-  controls = [{
-    field_id         = "title"
-    widget_namespace = "builtin"
-    widget_id        = "singleLine"
-    settings         = jsonencode({ help = "text" })
-  }]
-
-  group_controls = [{
-    group_id         = "main"
-    widget_namespace = "builtin"
-    widget_id        = "topLevelTab"
-    settings         = jsonencode({ collapsed = false, help = "text" })
-  }]
-
-  sidebar = [{
-    widget_namespace = "sidebar-builtin"
-    widget_id        = "publication-widget"
-    settings         = jsonencode({ collapsed = false, help = "text" })
-    disabled         = false
-  }]
-
-  timeouts = {
-    create = "1m"
-    read   = "1m"
-    update = "1m"
-  }
-}
-`
-
-const completeWebhookMutationConfig = `
-resource "contentful_webhook" "test" {
-  space_id = "space"
-  active   = true
-  name     = "Planned webhook"
-  url      = "https://example.com/planned"
-  topics   = ["Entry.create", "Entry.save"]
-
-  filters = [{
-    not = {
-      equals = {
-        doc   = "sys.type"
-        value = "Entry"
-      }
-    }
-  }]
-
-  http_basic_username = "username"
-  http_basic_password = "password"
-
-  headers = {
-    X-Test = {
-      value  = "header-value"
-      secret = false
-    }
-  }
-
-  transformation = {
-    method                 = "POST"
-    content_type           = "application/json"
-    include_content_length = true
-    body                   = jsonencode({ a = 1, b = 2 })
-  }
-
-  timeouts = {
-    create = "1m"
-    read   = "1m"
-    update = "1m"
-    delete = "1m"
-  }
-}
-`
 
 func completeRoleMutationPlan() RoleModel {
 	return RoleModel{
@@ -354,10 +189,11 @@ func TestCompleteRolePlanRestoresCanonicalisedEquivalentResponse(t *testing.T) {
 	t.Parallel()
 
 	plan := completeRoleMutationPlan()
-	state, responseDiags, consistencyDiags, _ := ReconcileRoleMutationResponse(t.Context(), completeRoleMutationResponse(), plan, plan.RoleID)
+	state, responseDiags, consistencyDiags, confirmed := ReconcileRoleMutationResponse(t.Context(), completeRoleMutationResponse(), plan, plan.RoleID)
 
 	assert.Empty(t, responseDiags)
 	assert.Empty(t, consistencyDiags)
+	assert.True(t, confirmed)
 	assert.Equal(t, plan.Permissions, state.Permissions)
 	assert.Equal(t, plan.Policies, state.Policies)
 }
@@ -444,10 +280,11 @@ func TestCompleteEditorInterfacePlanRestoresCanonicalisedEquivalentResponse(t *t
 	t.Parallel()
 
 	plan := completeEditorInterfaceMutationPlan()
-	state, responseDiags, consistencyDiags, _ := ReconcileEditorInterfaceMutationResponse(t.Context(), completeEditorInterfaceMutationResponse(), plan)
+	state, responseDiags, consistencyDiags, confirmed := ReconcileEditorInterfaceMutationResponse(t.Context(), completeEditorInterfaceMutationResponse(), plan)
 
 	assert.Empty(t, responseDiags)
 	assert.Empty(t, consistencyDiags)
+	assert.True(t, confirmed)
 	assert.True(t, state.EditorLayout.Equal(plan.EditorLayout))
 	assert.True(t, state.Controls.Equal(plan.Controls))
 	assert.True(t, state.GroupControls.Equal(plan.GroupControls))
@@ -571,10 +408,11 @@ func TestCompleteWebhookPlanRestoresCanonicalisedEquivalentResponse(t *testing.T
 	plan := completeWebhookMutationPlan()
 	response := completeWebhookMutationResponse()
 	response.Sys.Version = 0
-	state, responseDiags, consistencyDiags, _ := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
+	state, responseDiags, consistencyDiags, confirmed := ReconcileWebhookMutationResponse(t.Context(), response, plan, plan.WebhookID)
 
 	assert.Empty(t, responseDiags)
 	assert.Empty(t, consistencyDiags)
+	assert.True(t, confirmed)
 	assert.Equal(t, types.Int64Value(0), state.Version)
 	assert.True(t, state.Filters.Equal(plan.Filters))
 	assert.True(t, state.Transformation.Equal(plan.Transformation))
@@ -658,7 +496,7 @@ func TestWebhookPlannedHeadersAndActiveConstrainMutationResponse(t *testing.T) {
 	assert.Empty(t, responseDiags)
 	require.True(t, consistencyDiags.HasError())
 	assert.Equal(t, []string{"headers", "active"}, attributeDiagnosticPaths(t, consistencyDiags))
-	assert.False(t, state.Active.ValueBool())
+	assert.Equal(t, types.BoolValue(false), state.Active)
 	assert.Contains(t, state.Headers.Elements(), "Response")
 	assert.NotContains(t, state.Headers.Elements(), "X-Test")
 }

@@ -117,13 +117,13 @@ func TestAccAppActionResourceRecoveryState(t *testing.T) {
 			}, resource.TestStep{
 				Config: planned,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("name"), knownvalue.StringExact("Returned"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("parameters_schema"), knownvalue.StringExact(testJSON(map[string]any{"properties": map[string]any{"returned": map[string]any{"type": "boolean"}}, "type": "object"})))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("result_schema"), knownvalue.StringExact(testJSON(map[string]any{"type": "string"})))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("organization_id"), knownvalue.StringExact("org"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("app_definition_id"), knownvalue.StringExact("app"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("app_action_id"), recordID(&recoveryID))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("id"), recordID(&recoveryMultipartID))},
+					expectPriorValue(actionAddress, tfjsonpath.New("name"), knownvalue.StringExact("Returned")),
+					expectPriorValue(actionAddress, tfjsonpath.New("parameters_schema"), knownvalue.StringExact(testJSON(map[string]any{"properties": map[string]any{"returned": map[string]any{"type": "boolean"}}, "type": "object"}))),
+					expectPriorValue(actionAddress, tfjsonpath.New("result_schema"), knownvalue.StringExact(testJSON(map[string]any{"type": "string"}))),
+					expectPriorValue(actionAddress, tfjsonpath.New("organization_id"), knownvalue.StringExact("org")),
+					expectPriorValue(actionAddress, tfjsonpath.New("app_definition_id"), knownvalue.StringExact("app")),
+					expectPriorValue(actionAddress, tfjsonpath.New("app_action_id"), recordID(&recoveryID)),
+					expectPriorValue(actionAddress, tfjsonpath.New("id"), recordID(&recoveryMultipartID)),
 					testAccPriorState{check: statecheck.ExpectIdentity(actionAddress, map[string]knownvalue.Check{
 						"organization_id": knownvalue.StringExact("org"), "app_definition_id": knownvalue.StringExact("app"), "app_action_id": recordID(&recoveryIdentityID),
 					})},

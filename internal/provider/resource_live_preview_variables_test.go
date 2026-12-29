@@ -59,7 +59,7 @@ func TestAccLivePreviewVariablesResource(t *testing.T) {
 	}
 	drift.ConfigPlanChecks = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 		plancheck.ExpectResourceAction(livePreviewVariablesAddress, plancheck.ResourceActionUpdate),
-		testAccPriorState{check: statecheck.ExpectKnownValue(livePreviewVariablesAddress, tfjsonpath.New("variables"), knownvalue.StringExact(testJSON(map[string]any{"external": "change"})))},
+		expectPriorValue(livePreviewVariablesAddress, tfjsonpath.New("variables"), knownvalue.StringExact(testJSON(map[string]any{"external": "change"}))),
 	}}
 	disappeared := livePreviewVariablesStep(removed)
 	disappeared.PreConfig = func() {
@@ -107,7 +107,7 @@ func TestAccLivePreviewVariablesResourceIgnoreChanges(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "environment")
 
-	requests := &taxonomyRequestBodyRecorder{next: server}
+	requests := newCMARequestRecorder(t, server)
 	initial := livePreviewVariablesStep(testJSON(map[string]any{"managed": "original"}))
 	initial.ConfigDirectory = config.StaticDirectory("testdata/TestAccLivePreviewVariablesResourceIgnoreChanges")
 	ignored := initial

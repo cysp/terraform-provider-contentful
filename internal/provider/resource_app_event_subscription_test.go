@@ -277,7 +277,7 @@ func TestAccAppEventSubscriptionResourceIgnoreChanges(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.SetAppDefinition("organization", "app", cm.AppDefinitionData{Name: "App"})
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	const subscription = `resource "contentful_app_event_subscription" "test" {
   organization_id   = "organization"
@@ -481,8 +481,8 @@ func TestAccAppEventSubscriptionResourceRecoveryState(t *testing.T) {
 
 			steps = append(steps, resource.TestStep{ConfigFile: configFile, ConfigVariables: planned, ConfigPlanChecks: resource.ConfigPlanChecks{
 				PreApply: []plancheck.PlanCheck{
-					testAccPriorState{check: statecheck.ExpectKnownValue(appEventResourceAddress, tfjsonpath.New("target_url"), knownvalue.StringExact("https://example.invalid/returned"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(appEventResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact("organization/app"))},
+					expectPriorValue(appEventResourceAddress, tfjsonpath.New("target_url"), knownvalue.StringExact("https://example.invalid/returned")),
+					expectPriorValue(appEventResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact("organization/app")),
 					plancheck.ExpectResourceAction(appEventResourceAddress, action),
 				},
 			}})

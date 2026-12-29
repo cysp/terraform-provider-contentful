@@ -93,7 +93,7 @@ func TestAccLocaleResourceUpdateRecovery(t *testing.T) {
 			// Check persisted state before refresh can repair it.
 			priorStateChecks := func(name string) resource.ConfigPlanChecks {
 				return resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("name"), knownvalue.StringExact(name))},
+					expectPriorValue(address, tfjsonpath.New("name"), knownvalue.StringExact(name)),
 					testAccPriorState{check: identity.AddStateValue(address, tfjsonpath.New("id"))},
 				}}
 			}

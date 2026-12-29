@@ -1,26 +1,22 @@
 package provider_test
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"regexp"
 	"sync"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
-
-var errUnexpectedTerraformPlan = errors.New("unexpected Terraform plan")
 
 func editorInterfaceLayoutConfig(groupID string) string {
 	return fmt.Sprintf(`
@@ -84,11 +80,7 @@ func TestAccEditorInterfaceResourceUpdateConsistencyErrorRetainsResponseState(t 
 				Config: editorInterfaceLayoutConfig("planned"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
-					expectResponseStateInPlan{
-						address:   "contentful_editor_interface.test",
-						valuePath: groupIDPath,
-						value:     "response",
-					},
+					expectPriorValue("contentful_editor_interface.test", groupIDPath, knownvalue.StringExact("response")),
 				}},
 			},
 		},
@@ -121,11 +113,7 @@ func TestAccEditorInterfaceResourceCreateConsistencyErrorRetainsStateAndRequires
 				ExpectError: regexp.MustCompile(`(?s)Editor Interface version mismatch.*import\s+it\s+into\s+this\s+resource`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionReplace),
-					expectResponseStateInPlan{
-						address:   "contentful_editor_interface.test",
-						valuePath: groupIDPath,
-						value:     "response",
-					},
+					expectPriorValue("contentful_editor_interface.test", groupIDPath, knownvalue.StringExact("response")),
 				}},
 			},
 		},
@@ -171,11 +159,7 @@ resource "contentful_role" "test" {
 				Config: config("read"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_role.test", plancheck.ResourceActionReplace),
-					expectResponseStateInPlan{
-						address:   "contentful_role.test",
-						valuePath: permissionPath,
-						value:     "manage",
-					},
+					expectPriorValue("contentful_role.test", permissionPath, knownvalue.StringExact("manage")),
 				}},
 			},
 			{
@@ -191,11 +175,7 @@ resource "contentful_role" "test" {
 				Config: config("create"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_role.test", plancheck.ResourceActionUpdate),
-					expectResponseStateInPlan{
-						address:   "contentful_role.test",
-						valuePath: permissionPath,
-						value:     "manage",
-					},
+					expectPriorValue("contentful_role.test", permissionPath, knownvalue.StringExact("manage")),
 				}},
 			},
 		},
@@ -259,50 +239,4 @@ func (a *mutationJSONResponseAdapter) takeMutation(method string, statusCode int
 	a.mutate = nil
 
 	return mutate, true
-}
-
-type expectResponseStateInPlan struct {
-	address            string
-	valuePath          tfjsonpath.Path
-	value              any
-	nonEmptyBeforePath *tfjsonpath.Path
-}
-
-func (check expectResponseStateInPlan) CheckPlan(_ context.Context, request plancheck.CheckPlanRequest, response *plancheck.CheckPlanResponse) {
-	for _, change := range request.Plan.ResourceChanges {
-		if change.Address != check.address {
-			continue
-		}
-
-		value, err := tfjsonpath.Traverse(change.Change.Before, check.valuePath)
-		if err != nil {
-			response.Error = fmt.Errorf("read response-derived value from plan: %w", err)
-
-			return
-		}
-
-		if !reflect.DeepEqual(value, check.value) {
-			response.Error = fmt.Errorf("%w: response-derived value is %#v, want %#v", errUnexpectedTerraformPlan, value, check.value)
-
-			return
-		}
-
-		if check.nonEmptyBeforePath != nil {
-			beforeValue, err := tfjsonpath.Traverse(change.Change.Before, *check.nonEmptyBeforePath)
-			if err != nil {
-				response.Error = fmt.Errorf("read response-derived value from prior state: %w", err)
-
-				return
-			}
-
-			stringValue, ok := beforeValue.(string)
-			if !ok || stringValue == "" {
-				response.Error = fmt.Errorf("%w: prior state value at %s is %#v, want a nonempty string", errUnexpectedTerraformPlan, check.nonEmptyBeforePath.String(), beforeValue)
-			}
-		}
-
-		return
-	}
-
-	response.Error = fmt.Errorf("%w: resource %s is absent", errUnexpectedTerraformPlan, check.address)
 }

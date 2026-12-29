@@ -16,11 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newTaxonomySavedPlanRuntime(t *testing.T, server *cmt.Server) (*terraformTestRuntime, *taxonomyRequestBodyRecorder) {
+func newTaxonomySavedPlanRuntime(t *testing.T, server *cmt.Server) (*terraformTestRuntime, *cmaRequestRecorder) {
 	t.Helper()
 
 	runtime := newTerraformTestRuntime(t)
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	api := httptest.NewServer(recorder)
 	t.Cleanup(api.Close)
 	runtime.providerURL = api.URL

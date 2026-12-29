@@ -36,7 +36,7 @@ func TestAccWebhookResourceRefreshStateWithoutVersion(t *testing.T) {
 	require.NoError(t, err)
 	require.IsType(t, &cm.WebhookDefinitionStatusCode{}, updated)
 
-	recorder := &webhookWriteRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	version := tfjsonpath.New("version")
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
@@ -49,10 +49,7 @@ func TestAccWebhookResourceRefreshStateWithoutVersion(t *testing.T) {
 				statecheck.ExpectKnownValue(address, version, knownvalue.Int64Exact(1)),
 			},
 			PostApplyFunc: func() {
-				recorder.mu.Lock()
-				defer recorder.mu.Unlock()
-
-				require.Empty(t, recorder.writes)
+				require.Empty(t, recorder.mutations())
 			},
 		},
 	}})

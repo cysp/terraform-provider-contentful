@@ -18,7 +18,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
-	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
@@ -66,11 +65,11 @@ func TestAccWebhookResourceOrdinaryHeaderRecovery(t *testing.T) {
 				})
 			}, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionUpdate),
-				testAccPriorState{check: statecheck.ExpectKnownValue("contentful_webhook.test", tfjsonpath.New("headers"), knownvalue.MapExact(map[string]knownvalue.Check{
+				expectPriorValue("contentful_webhook.test", tfjsonpath.New("headers"), knownvalue.MapExact(map[string]knownvalue.Check{
 					"X-Ordinary": knownvalue.ObjectExact(map[string]knownvalue.Check{
 						"secret": knownvalue.Bool(false), "value": knownvalue.StringExact("changed-public-value"), "value_wo": knownvalue.Null(),
 					}),
-				}))},
+				})),
 			}},
 			ExpectError: regexp.MustCompile("(?s)Error running apply:.*Contentful returned different webhook headers"),
 		},

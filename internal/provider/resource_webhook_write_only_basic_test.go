@@ -1,7 +1,6 @@
 package provider_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -29,7 +28,7 @@ func TestAccWebhookResourceWriteOnlyBasicPassword(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	adapter := &mutationJSONResponseAdapter{delegate: recorder}
 
 	var observations webhookProtocolObservations
@@ -170,13 +169,13 @@ resource "contentful_webhook" "test" {
 					t.Setenv(variable, planned)
 				},
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
-					testAccPriorState{check: check("name", knownvalue.StringExact("Contradictory"))},
-					expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("version"), value: json.Number("2")},
-					testAccPriorState{check: check("http_basic_password", knownvalue.Null())},
-					testAccPriorState{check: check("http_basic_password_wo", knownvalue.Null())},
-					testAccPriorState{check: check("headers", knownvalue.MapExact(map[string]knownvalue.Check{
+					expectPriorValue(address, tfjsonpath.New("name"), knownvalue.StringExact("Contradictory")),
+					expectPriorValue(address, tfjsonpath.New("version"), knownvalue.Int64Exact(2)),
+					expectPriorValue(address, tfjsonpath.New("http_basic_password"), knownvalue.Null()),
+					expectPriorValue(address, tfjsonpath.New("http_basic_password_wo"), knownvalue.Null()),
+					expectPriorValue(address, tfjsonpath.New("headers"), knownvalue.MapExact(map[string]knownvalue.Check{
 						"X-Key": knownvalue.ObjectExact(map[string]knownvalue.Check{"secret": knownvalue.Bool(true), "value": knownvalue.StringExact("ordinary-header"), "value_wo": knownvalue.Null()}),
-					}))},
+					})),
 				}},
 			},
 			{

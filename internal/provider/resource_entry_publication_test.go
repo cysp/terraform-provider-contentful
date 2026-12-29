@@ -913,11 +913,7 @@ func TestAccEntryResourceContradictoryDraftRevokesPendingPublication(t *testing.
 				},
 				Config: managedEntryConfig("contradictory"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					expectResponseStateInPlan{
-						address:   "contentful_entry.test",
-						valuePath: tfjsonpath.New("fields").AtMapKey("managed"),
-						value:     `{"en-US":"contradictory"}`,
-					},
+					expectPriorValue("contentful_entry.test", tfjsonpath.New("fields").AtMapKey("managed"), knownvalue.StringExact(`{"en-US":"contradictory"}`)),
 				}},
 				Check: func(*terraform.State) error {
 					requireNoEntryMutations(t, recorder, "the new checkpoint must not inherit the previous draft's publication authority")

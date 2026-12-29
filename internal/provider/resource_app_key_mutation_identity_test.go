@@ -79,8 +79,8 @@ func TestAccAppKeyResourceIdentityContradictionRetainsSuppliedKey(t *testing.T) 
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(testAccAppKeyResourceAddress, plancheck.ResourceActionDestroyBeforeCreate),
-					testAccPriorState{check: statecheck.ExpectKnownValue(testAccAppKeyResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact("org/app/"+requested.kid))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(testAccAppKeyResourceAddress, tfjsonpath.New("key_kid"), knownvalue.StringExact(requested.kid))},
+					expectPriorValue(testAccAppKeyResourceAddress, tfjsonpath.New("id"), knownvalue.StringExact("org/app/"+requested.kid)),
+					expectPriorValue(testAccAppKeyResourceAddress, tfjsonpath.New("key_kid"), knownvalue.StringExact(requested.kid)),
 					testAccPriorState{check: statecheck.ExpectIdentity(testAccAppKeyResourceAddress, map[string]knownvalue.Check{
 						"organization_id": knownvalue.StringExact("org"), "app_definition_id": knownvalue.StringExact("app"), "key_kid": knownvalue.StringExact(requested.kid),
 					})},

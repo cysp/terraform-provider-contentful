@@ -591,8 +591,8 @@ func TestAccAppActionResourceCategoryDrift(t *testing.T) {
 					require.IsType(t, &cm.AppAction{}, updated)
 				}, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(actionAddress, plancheck.ResourceActionUpdate),
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("category"), knownvalue.StringExact(test.category))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("parameters"), test.refreshed)},
+					expectPriorValue(actionAddress, tfjsonpath.New("category"), knownvalue.StringExact(test.category)),
+					expectPriorValue(actionAddress, tfjsonpath.New("parameters"), test.refreshed),
 				}}, ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("parameters"), test.restored),
 				}},

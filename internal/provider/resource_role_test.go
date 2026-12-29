@@ -26,6 +26,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestAccRoleResourceRefreshPermissionsAndPolicies(t *testing.T) {
+	t.Parallel()
+
+	const address = "contentful_role.test"
+
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("space", "master")
+
+	testAccMockedResource(t, server, resource.TestCase{Steps: []resource.TestStep{{
+		ConfigDirectory: config.TestNameDirectory(),
+		ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
+			expectPriorValue(address, tfjsonpath.New("permissions").AtMapKey("ContentModel"), knownvalue.ListExact([]knownvalue.Check{
+				knownvalue.StringExact("read"),
+			})),
+			expectPriorValue(address, tfjsonpath.New("policies").AtSliceIndex(0).AtMapKey("actions"), knownvalue.ListExact([]knownvalue.Check{
+				knownvalue.StringExact("read"), knownvalue.StringExact("create"),
+			})),
+		}},
+	}}})
+}
+
 //nolint:paralleltest
 func TestAccRoleResourceImport(t *testing.T) {
 	parallelWhenMocked(t)

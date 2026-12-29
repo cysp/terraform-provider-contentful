@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
-	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/assert"
@@ -37,7 +36,7 @@ func testTaxonomyDeleteIdentityRecovery(t *testing.T, kind, contradiction string
 	server := newTestCMAServer(t)
 
 	mutator := newTaxonomyResponseMutator(t, server)
-	recorder := &taxonomyRequestBodyRecorder{next: mutator}
+	recorder := newCMARequestRecorder(t, mutator)
 	config := fmt.Sprintf(`
 resource "contentful_taxonomy_%[1]s" "target" {
   organization_id = "organization-id"
@@ -100,7 +99,7 @@ resource "contentful_taxonomy_%[1]s" "unrelated" {
 				Config: config,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(address, plancheck.ResourceActionDestroyBeforeCreate),
-					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("id"), knownvalue.StringExact("organization-id/target"))},
+					expectPriorValue(address, tfjsonpath.New("id"), knownvalue.StringExact("organization-id/target")),
 				}},
 				Check: func(*terraform.State) error {
 					deletes := recorder.matchingRequests(http.MethodDelete, endpoint)

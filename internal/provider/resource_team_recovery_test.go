@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
-	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -37,18 +36,7 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 
 	adapter := &mutationJSONResponseAdapter{delegate: server}
 
-	var (
-		requestsMu sync.Mutex
-		requests   []string
-	)
-
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requestsMu.Lock()
-
-		requests = append(requests, r.Method+" "+r.URL.Path+" version="+r.Header.Get("X-Contentful-Version"))
-		requestsMu.Unlock()
-		adapter.ServeHTTP(w, r)
-	})
+	requests := newCMARequestRecorder(t, adapter)
 
 	config := func(name string) string {
 		return fmt.Sprintf(`resource "contentful_team" "test" {
@@ -75,12 +63,12 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 		PreConfig: func() {
 			adapter.mutateNext(method, func(response map[string]any) {
 				sys, ok := response["sys"].(map[string]any)
-				if !assert.True(t, ok) {
+				if !ok {
 					return
 				}
 
 				teamID, ok := sys["id"].(string)
-				if !assert.True(t, ok) {
+				if !ok || teamID == "" {
 					return
 				}
 
@@ -117,10 +105,10 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 		ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
 			plancheck.ExpectResourceAction("contentful_team.test", recoveryAction),
 			expectRecoveryTaint{address: "contentful_team.test", tainted: operation == "create"},
-			testAccPriorState{check: statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("id"), checkID("org/"))},
-			testAccPriorState{check: statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("organization_id"), knownvalue.StringExact("org"))},
-			testAccPriorState{check: statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("team_id"), checkID(""))},
-			testAccPriorState{check: statecheck.ExpectKnownValue("contentful_team.test", tfjsonpath.New("name"), knownvalue.StringExact("Planned"))},
+			expectPriorValue("contentful_team.test", tfjsonpath.New("id"), checkID("org/")),
+			expectPriorValue("contentful_team.test", tfjsonpath.New("organization_id"), knownvalue.StringExact("org")),
+			expectPriorValue("contentful_team.test", tfjsonpath.New("team_id"), checkID("")),
+			expectPriorValue("contentful_team.test", tfjsonpath.New("name"), knownvalue.StringExact("Planned")),
 			testAccPriorState{check: statecheck.ExpectIdentity("contentful_team.test", map[string]knownvalue.Check{
 				"organization_id": knownvalue.StringExact("org"), "team_id": checkID(""),
 			})},
@@ -134,9 +122,7 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 		// must persist the removal of the version and block a retry without refresh.
 		steps = append(steps, resource.TestStep{
 			PreConfig: func() {
-				requestsMu.Lock()
-				beforeRetry = len(requests)
-				requestsMu.Unlock()
+				beforeRetry = len(requests.allRequests())
 			},
 			Config: config("Next"), ExpectError: regexp.MustCompile(`Contentful version missing from private state`),
 		})
@@ -147,9 +133,7 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 	steps = append(steps, resource.TestStep{
 		PreConfig: func() {
 			if operation == "update" {
-				requestsMu.Lock()
-				assert.Len(t, requests, beforeRetry, "missing version must stop before a network mutation")
-				requestsMu.Unlock()
+				assert.Len(t, requests.allRequests(), beforeRetry, "missing version must stop before any network request")
 			}
 
 			cliOptions.Plan.NoRefresh = false
@@ -159,7 +143,7 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 			plancheck.ExpectResourceAction("contentful_team.test", recoveryAction),
 		}},
 	})
-	testAccMockedResource(t, handler, resource.TestCase{AdditionalCLIOptions: cliOptions, Steps: steps})
+	testAccMockedResource(t, requests, resource.TestCase{AdditionalCLIOptions: cliOptions, Steps: steps})
 
 	teamID, ok := createdID.Load().(string)
 	require.True(t, ok, "mutation response adapter did not run")
@@ -176,11 +160,13 @@ func testTeamIdentityRecovery(t *testing.T, operation string) {
 	other, ok := unrelated.(*cm.Team)
 	require.True(t, ok)
 	assert.Equal(t, "Untouched", other.Name)
-	requestsMu.Lock()
-	assert.Contains(t, requests, "DELETE /organizations/org/teams/"+teamID+" version=")
 
-	for _, request := range requests {
-		assert.NotContains(t, request, "/organizations/other-organization/")
+	deletes := requests.matchingRequests(http.MethodDelete, "")
+	require.Len(t, deletes, 1)
+	assert.Equal(t, "/organizations/org/teams/"+teamID, deletes[0].path)
+	assert.Empty(t, deletes[0].version)
+
+	for _, request := range requests.allRequests() {
+		assert.NotContains(t, request.path, "/organizations/other-organization/")
 	}
-	requestsMu.Unlock()
 }

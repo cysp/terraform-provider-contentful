@@ -88,9 +88,9 @@ func testAppActionSpecifiedIDRecovery(t *testing.T, responseID string) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(actionAddress, plancheck.ResourceActionDestroyBeforeCreate),
 					expectRecoveryTaint{address: actionAddress, tainted: true},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("id"), knownvalue.StringExact("org/app/chosenAction"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("app_action_id"), knownvalue.StringExact("chosenAction"))},
-					testAccPriorState{check: statecheck.ExpectKnownValue(actionAddress, tfjsonpath.New("name"), knownvalue.StringExact("Returned"))},
+					expectPriorValue(actionAddress, tfjsonpath.New("id"), knownvalue.StringExact("org/app/chosenAction")),
+					expectPriorValue(actionAddress, tfjsonpath.New("app_action_id"), knownvalue.StringExact("chosenAction")),
+					expectPriorValue(actionAddress, tfjsonpath.New("name"), knownvalue.StringExact("Returned")),
 					testAccPriorState{check: statecheck.ExpectIdentity(actionAddress, map[string]knownvalue.Check{
 						"organization_id": knownvalue.StringExact("org"), "app_definition_id": knownvalue.StringExact("app"), "app_action_id": knownvalue.StringExact("chosenAction"),
 					})},

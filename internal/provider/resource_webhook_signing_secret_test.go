@@ -325,7 +325,7 @@ func TestAccWebhookSigningSecretResourceAmbiguousUpdate(t *testing.T) {
 				require.True(t, ok)
 				assert.Equal(t, "/=_+", secret.RedactedValue, "shared server committed the new value")
 			}, Config: initial, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-				testAccPriorState{check: statecheck.ExpectKnownValue(testWebhookSigningSecretAddress, tfjsonpath.New("value"), knownvalue.StringExact(testWebhookSigningSecretValue))},
+				expectPriorValue(testWebhookSigningSecretAddress, tfjsonpath.New("value"), knownvalue.StringExact(testWebhookSigningSecretValue)),
 				plancheck.ExpectEmptyPlan(),
 			}}},
 			{RefreshState: true, Check: resource.TestCheckResourceAttr(testWebhookSigningSecretAddress, "value", testWebhookSigningSecretValue)},

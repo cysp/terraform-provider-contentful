@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -21,17 +20,8 @@ func TestAccWebhookResourceTransformationValidationRecovery(t *testing.T) {
 		Transformation: cm.NewOptNilWebhookDefinitionTransformation(cm.WebhookDefinitionTransformation{Method: cm.NewOptString("HEAD")}),
 	})
 
-	var writes, deletes atomic.Int64
-
-	httpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodDelete {
-			deletes.Add(1)
-		} else if r.Method != http.MethodGet {
-			writes.Add(1)
-		}
-
-		server.ServeHTTP(w, r)
-	}))
+	recorder := newCMARequestRecorder(t, server)
+	httpServer := httptest.NewServer(recorder)
 	t.Cleanup(httpServer.Close)
 	runtime := newTerraformTestRuntime(t)
 	runtime.providerURL = httpServer.URL
@@ -56,15 +46,21 @@ func TestAccWebhookResourceTransformationValidationRecovery(t *testing.T) {
 	output, err = runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
 	require.Error(t, err, output)
 	require.Contains(t, output, "Invalid webhook transformation value")
-	require.Zero(t, writes.Load())
+	require.Empty(t, recorder.mutations())
 	runtime.writeConfig(t, configuration("Webhook", "HEAD"))
 	output, err = runtime.run(t.Context(), "destroy", "-auto-approve", "-input=false", "-no-color")
 	require.Error(t, err, output)
 	require.Contains(t, output, "Invalid webhook transformation value")
-	require.Zero(t, deletes.Load())
+	require.Empty(t, recorder.mutations())
 	runtime.writeConfig(t, configuration("Webhook", "POST"))
 	output, err = runtime.run(t.Context(), "destroy", "-auto-approve", "-input=false", "-no-color")
 	require.NoError(t, err, output)
-	require.Zero(t, writes.Load())
-	require.EqualValues(t, 1, deletes.Load())
+
+	writes := recorder.mutations()
+	require.Len(t, writes, 1)
+	require.Equal(t, http.MethodDelete, writes[0].method)
+	require.Equal(t, "/spaces/space/webhook_definitions/webhook", writes[0].path)
+
+	_, exists := server.StoredWebhookDefinition("space", "webhook")
+	require.False(t, exists)
 }

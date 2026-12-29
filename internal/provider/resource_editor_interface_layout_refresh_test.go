@@ -21,7 +21,7 @@ func TestAccEditorInterfaceResourceRefreshLayoutGroupItems(t *testing.T) {
 	const address = "contentful_editor_interface.test"
 
 	server := activatedArticleEditorInterface(t)
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	// Synthetic omission at both depths. The CMA client can decode this
 	// response, but live omission of group items has not been established.
@@ -94,10 +94,10 @@ output "item_count" {
 			RefreshState:       true,
 			ExpectNonEmptyPlan: true,
 			RefreshPlanChecks: resource.RefreshPlanChecks{PostRefresh: []plancheck.PlanCheck{
-				expectResponseStateInPlan{address: address, valuePath: items(layout, 0), value: nil},
-				expectResponseStateInPlan{address: address, valuePath: items(layout, 1), value: []any{}},
-				expectResponseStateInPlan{address: address, valuePath: items(children, 0), value: nil},
-				expectResponseStateInPlan{address: address, valuePath: items(children, 1), value: []any{}},
+				expectPriorValue(address, items(layout, 0), knownvalue.Null()),
+				expectPriorValue(address, items(layout, 1), knownvalue.ListSizeExact(0)),
+				expectPriorValue(address, items(children, 0), knownvalue.Null()),
+				expectPriorValue(address, items(children, 1), knownvalue.ListSizeExact(0)),
 				plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
 			}},
 		},

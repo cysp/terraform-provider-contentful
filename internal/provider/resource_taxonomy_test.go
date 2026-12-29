@@ -8,7 +8,6 @@ import (
 	"maps"
 	"net/http"
 	"regexp"
-	"strings"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -434,12 +433,14 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 		method       string
 		path         string
 		resourceName string
+		labelKey     string
+		label        string
 		update       bool
 	}{
-		"concept create": {method: http.MethodPut, path: "/taxonomy/concepts/furniture", resourceName: "taxonomy concept"},
-		"concept update": {method: http.MethodPatch, path: "/taxonomy/concepts/furniture", resourceName: "taxonomy concept", update: true},
-		"scheme create":  {method: http.MethodPut, path: "/taxonomy/concept-schemes/products", resourceName: "taxonomy concept scheme"},
-		"scheme update":  {method: http.MethodPatch, path: "/taxonomy/concept-schemes/products", resourceName: "taxonomy concept scheme", update: true},
+		"concept create": {method: http.MethodPut, path: "/taxonomy/concepts/furniture", labelKey: "concept_label", label: "Home furniture", resourceName: "taxonomy concept"},
+		"concept update": {method: http.MethodPatch, path: "/taxonomy/concepts/furniture", labelKey: "concept_label", label: "Home furniture", resourceName: "taxonomy concept", update: true},
+		"scheme create":  {method: http.MethodPut, path: "/taxonomy/concept-schemes/products", labelKey: "scheme_label", label: "Home products", resourceName: "taxonomy concept scheme"},
+		"scheme update":  {method: http.MethodPatch, path: "/taxonomy/concept-schemes/products", labelKey: "scheme_label", label: "Home products", resourceName: "taxonomy concept scheme", update: true},
 	}
 
 	for name, test := range tests {
@@ -449,7 +450,7 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 			server := newTestCMAServer(t)
 
 			mutator := newTaxonomyResponseMutator(t, server)
-			recorder := &taxonomyRequestBodyRecorder{next: mutator}
+			recorder := newCMARequestRecorder(t, mutator)
 			base := taxonomyConfigVariables("Furniture", "Products")
 			steps := []resource.TestStep{}
 
@@ -461,11 +462,7 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 			}
 
 			updated := maps.Clone(base)
-			if strings.Contains(test.path, "concept-schemes") {
-				updated["scheme_label"] = config.StringVariable("Home products")
-			} else {
-				updated["concept_label"] = config.StringVariable("Home furniture")
-			}
+			updated[test.labelKey] = config.StringVariable(test.label)
 
 			steps = append(steps, resource.TestStep{
 				PreConfig: func() {
@@ -488,14 +485,8 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 			requests := recorder.matchingRequests(http.MethodPatch, test.path)
 			if test.update {
 				require.Len(t, requests, 2)
-				assert.Equal(t, "2", requests[len(requests)-1].version)
-
-				var patch []struct {
-					Path string `json:"path"`
-				}
-				require.NoError(t, json.Unmarshal(requests[len(requests)-1].body, &patch))
-				require.Len(t, patch, 1)
-				assert.Equal(t, "/prefLabel", patch[0].Path)
+				assertTaxonomyLabelPatch(t, requests[0], test.path, "1", test.label)
+				assertTaxonomyLabelPatch(t, requests[1], test.path, "2", test.label)
 			} else {
 				require.Empty(t, requests)
 				require.Len(t, recorder.matchingRequests(http.MethodGet, test.path), 1, "errored Create recovery should fetch its missing private version")
@@ -508,16 +499,22 @@ func TestAccTaxonomyResourcesRecoverFromUnexpectedResponses(t *testing.T) {
 	}
 }
 
-func requireTaxonomyLabelPatch(t *testing.T, recorder *taxonomyRequestBodyRecorder, path, version, label string) {
+func requireTaxonomyLabelPatch(t *testing.T, recorder *cmaRequestRecorder, path, version, label string) {
 	t.Helper()
 
 	patches := recorder.matchingRequests(http.MethodPatch, "")
 	require.Len(t, patches, 1)
-	assert.Equal(t, "/organizations/organization-id"+path, patches[0].path)
-	assert.Equal(t, version, patches[0].version)
+	assertTaxonomyLabelPatch(t, patches[0], path, version, label)
+}
+
+func assertTaxonomyLabelPatch(t *testing.T, request recordedCMARequest, path, version, label string) {
+	t.Helper()
+
+	assert.Equal(t, "/organizations/organization-id"+path, request.path)
+	assert.Equal(t, version, request.version)
 	assert.JSONEq(t, testJSON([]map[string]any{{
 		"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": label},
-	}}), string(patches[0].body))
+	}}), string(request.body))
 }
 
 //nolint:paralleltest
@@ -563,7 +560,7 @@ func TestAccTaxonomyUpdatePreservesExternalRelationshipDeletion(t *testing.T) {
 			server := newTestCMAServer(t)
 
 			hook := &taxonomyRequestHook{next: server}
-			recorder := &taxonomyRequestBodyRecorder{next: hook}
+			recorder := newCMARequestRecorder(t, hook)
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.initialConfig},
 				{PreConfig: func() {
@@ -627,7 +624,7 @@ func TestAccTaxonomyResourcesRejectResponseIdentityRetargeting(t *testing.T) {
 			server := newTestCMAServer(t)
 
 			mutator := newTaxonomyResponseMutator(t, server)
-			recorder := &taxonomyRequestBodyRecorder{next: mutator}
+			recorder := newCMARequestRecorder(t, mutator)
 			steps := []resource.TestStep{}
 
 			if test.update {
@@ -687,7 +684,7 @@ func TestAccTaxonomyConceptResourcePreservesExplicitEmptyLabelMapsAgainstCanonic
 
 			server := newTestCMAServer(t)
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 			base := taxonomyConceptEmptyLabelMapsConfig("Chair")
 			steps := []resource.TestStep{}
 
@@ -715,20 +712,11 @@ func TestAccTaxonomyConceptResourcePreservesExplicitEmptyLabelMapsAgainstCanonic
 
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: steps})
 
-			if !test.update {
-				return
+			if test.update {
+				requireTaxonomyLabelPatch(t, recorder, "/taxonomy/concepts/furniture", "1", "Chaise")
+			} else {
+				require.Empty(t, recorder.matchingRequests(http.MethodPatch, ""))
 			}
-
-			requests := recorder.matchingRequests(http.MethodPatch, "/taxonomy/concepts/furniture")
-			require.Len(t, requests, 1)
-
-			var patch []struct {
-				Path string `json:"path"`
-			}
-
-			require.NoError(t, json.Unmarshal(requests[0].body, &patch))
-			require.Len(t, patch, 1)
-			require.Equal(t, []string{"/prefLabel"}, []string{patch[0].Path})
 		})
 	}
 }
@@ -866,11 +854,14 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 		initialConfig    string
 		mismatchedConfig string
 		recoveredConfig  string
+		firstLabel       string
+		finalLabel       string
 		prepareRemote    func(context.Context, *cmt.Server) error
 		mutateRemote     func(context.Context, *cmt.Server) error
 	}{
 		"concept with configured label map": {
-			path:             "/taxonomy/concepts/furniture",
+			path:       "/taxonomy/concepts/furniture",
+			firstLabel: "Home furniture", finalLabel: "Final furniture",
 			initialConfig:    taxonomyConceptRecoveryLabelMapsConfig("Furniture", "Furniture"),
 			mismatchedConfig: taxonomyConceptRecoveryLabelMapsConfig("Home furniture", "Furniture"),
 			recoveredConfig:  taxonomyConceptRecoveredLabelMapConfig("Final furniture"),
@@ -879,7 +870,8 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 			},
 		},
 		"scheme with configured concepts": {
-			path:             "/taxonomy/concept-schemes/products",
+			path:       "/taxonomy/concept-schemes/products",
+			firstLabel: "Home products", finalLabel: "Final products",
 			initialConfig:    taxonomyConceptSchemeConfig("Products"),
 			mismatchedConfig: taxonomyConceptSchemeConfig("Home products"),
 			recoveredConfig:  taxonomyConceptSchemeRecoveredConceptsConfig("Final products"),
@@ -926,7 +918,7 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 				require.NoError(t, test.prepareRemote(t.Context(), server))
 			}
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 
 			testAccMockedResource(t, recorder, resource.TestCase{
 				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
@@ -945,14 +937,8 @@ func TestAccTaxonomyResourcesRecoverRemoteStateAfterMutationMismatch(t *testing.
 
 			requests := recorder.matchingRequests(http.MethodPatch, test.path)
 			require.Len(t, requests, 2)
-			assert.Equal(t, "2", requests[1].version, "recovered remote version must be used")
-
-			var patch []struct {
-				Path string `json:"path"`
-			}
-			require.NoError(t, json.Unmarshal(requests[1].body, &patch))
-			require.Len(t, patch, 1)
-			assert.Equal(t, "/prefLabel", patch[0].Path)
+			assertTaxonomyLabelPatch(t, requests[0], test.path, "1", test.firstLabel)
+			assertTaxonomyLabelPatch(t, requests[1], test.path, "2", test.finalLabel)
 		})
 	}
 }
@@ -1079,7 +1065,7 @@ func TestAccTaxonomyTaintedReplacementFetchesMissingDeleteVersion(t *testing.T) 
 
 			server := newTestCMAServer(t)
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 			testAccMockedResource(t, recorder, resource.TestCase{
 				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 				Steps: []resource.TestStep{
@@ -1132,7 +1118,7 @@ func TestAccTaxonomyTaintedReplacementPreservesDeleteVersionLock(t *testing.T) {
 			server := newTestCMAServer(t)
 
 			hook := &taxonomyRequestHook{next: server}
-			recorder := &taxonomyRequestBodyRecorder{next: hook}
+			recorder := newCMARequestRecorder(t, hook)
 			testAccMockedResource(t, recorder, resource.TestCase{
 				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 				Steps: []resource.TestStep{
@@ -1196,7 +1182,7 @@ func TestAccTaxonomyTaintedReplacementHandlesMissingResource(t *testing.T) {
 
 			server := newTestCMAServer(t)
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 			testAccMockedResource(t, recorder, resource.TestCase{
 				AdditionalCLIOptions: &resource.AdditionalCLIOptions{Plan: resource.PlanOptions{NoRefresh: true}},
 				Steps: []resource.TestStep{
@@ -1266,11 +1252,14 @@ func TestAccTaxonomyCreateRequestDistinguishesOmittedAndEmptyCollections(t *test
 
 			server := newTestCMAServer(t)
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{{Config: test.config}}})
 
-			fields, ok := recorder.request(http.MethodPut, test.path)
-			require.True(t, ok, "missing PUT request for %s", test.path)
+			puts := recorder.matchingRequests(http.MethodPut, test.path)
+			require.Len(t, puts, 1, test.path)
+
+			var fields map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(puts[0].body, &fields))
 
 			for _, field := range test.absent {
 				assert.NotContains(t, fields, field)
@@ -1643,6 +1632,7 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 	parallelWhenMocked(t)
 
 	tests := map[string]struct {
+		patchPaths   []string
 		resourceName string
 		path         string
 		config       string
@@ -1650,6 +1640,7 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 		fields       []string
 	}{
 		"concept": {
+			patchPaths:   []string{"/note"},
 			resourceName: "contentful_taxonomy_concept.test", path: "/taxonomy/concepts/furniture", config: taxonomyConceptEmptyLocalizedStringsConfig("Furniture"),
 			seedDrift: func(server *cmt.Server) error {
 				response, err := server.Handler().PatchTaxonomyConcept(t.Context(), cm.TaxonomyPatch{{Op: cm.TaxonomyPatchItemOpAdd, Path: "/note", Value: jx.Raw(testJSON(map[string]any{"en-US": "remote"}))}}, cm.PatchTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "furniture", XContentfulVersion: 1})
@@ -1666,6 +1657,7 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 			fields: []string{"note", "changeNote", "definition", "editorialNote", "example", "historyNote", "scopeNote"},
 		},
 		"scheme": {
+			patchPaths:   []string{"/definition"},
 			resourceName: "contentful_taxonomy_concept_scheme.test", path: "/taxonomy/concept-schemes/products", config: taxonomyConceptSchemeEmptyDefinitionConfig("Products"),
 			seedDrift: func(server *cmt.Server) error {
 				response, err := server.Handler().PatchTaxonomyConceptScheme(t.Context(), cm.TaxonomyPatch{{Op: cm.TaxonomyPatchItemOpAdd, Path: "/definition", Value: jx.Raw(testJSON(map[string]any{"en-US": "remote"}))}}, cm.PatchTaxonomyConceptSchemeParams{OrganizationID: "organization-id", TaxonomyConceptSchemeID: "products", XContentfulVersion: 1})
@@ -1689,7 +1681,7 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 
 			server := newTestCMAServer(t)
 
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.config, ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}},
@@ -1697,8 +1689,11 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 				{PreConfig: func() { require.NoError(t, test.seedDrift(server)) }, Config: test.config, ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(test.resourceName, plancheck.ResourceActionUpdate)}, PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}},
 			}})
 
-			put, ok := recorder.request(http.MethodPut, test.path)
-			require.True(t, ok)
+			puts := recorder.matchingRequests(http.MethodPut, test.path)
+			require.Len(t, puts, 1)
+
+			var put map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(puts[0].body, &put))
 
 			for _, field := range test.fields {
 				require.Contains(t, put, field)
@@ -1706,14 +1701,10 @@ func TestAccTaxonomyExplicitEmptyLocalizedMapsRemainStable(t *testing.T) {
 			}
 
 			patches := recorder.matchingRequests(http.MethodPatch, test.path)
-			require.NotEmpty(t, patches)
-			assert.Equal(t, "2", patches[len(patches)-1].version)
+			require.Len(t, patches, 1)
+			assert.Equal(t, "2", patches[0].version)
 
-			if name == "concept" {
-				assertTaxonomyEmptyPatch(t, patches[len(patches)-1].body, []string{"/note"})
-			} else {
-				assertTaxonomyEmptyPatch(t, patches[len(patches)-1].body, []string{"/definition"})
-			}
+			assertTaxonomyEmptyPatch(t, patches[0].body, test.patchPaths)
 		})
 	}
 }
@@ -1723,6 +1714,7 @@ func TestAccTaxonomyImportRemoteNullThenConfiguresEmptyLocalizedMap(t *testing.T
 	parallelWhenMocked(t)
 
 	tests := map[string]struct {
+		patchPaths   []string
 		resourceName string
 		importID     string
 		path         string
@@ -1730,6 +1722,7 @@ func TestAccTaxonomyImportRemoteNullThenConfiguresEmptyLocalizedMap(t *testing.T
 		seed         func(*cmt.Server) error
 	}{
 		"concept": {
+			patchPaths:   []string{"/changeNote", "/definition", "/editorialNote", "/example", "/historyNote", "/note", "/scopeNote"},
 			resourceName: "contentful_taxonomy_concept.test", importID: "organization-id/furniture", path: "/taxonomy/concepts/furniture", config: taxonomyConceptEmptyLocalizedStringsConfig("Furniture"),
 			seed: func(server *cmt.Server) error {
 				_, err := server.Handler().PutTaxonomyConcept(t.Context(), &cm.TaxonomyConceptRequest{PrefLabel: cm.LocalizedString{"en-US": "Furniture"}}, cm.PutTaxonomyConceptParams{OrganizationID: "organization-id", TaxonomyConceptID: "furniture"})
@@ -1741,6 +1734,7 @@ func TestAccTaxonomyImportRemoteNullThenConfiguresEmptyLocalizedMap(t *testing.T
 			},
 		},
 		"scheme": {
+			patchPaths:   []string{"/definition"},
 			resourceName: "contentful_taxonomy_concept_scheme.test", importID: "organization-id/products", path: "/taxonomy/concept-schemes/products", config: taxonomyConceptSchemeEmptyDefinitionConfig("Products"),
 			seed: func(server *cmt.Server) error {
 				_, err := server.Handler().PutTaxonomyConceptScheme(t.Context(), &cm.TaxonomyConceptSchemeRequest{PrefLabel: cm.LocalizedString{"en-US": "Products"}}, cm.PutTaxonomyConceptSchemeParams{OrganizationID: "organization-id", TaxonomyConceptSchemeID: "products"})
@@ -1759,7 +1753,7 @@ func TestAccTaxonomyImportRemoteNullThenConfiguresEmptyLocalizedMap(t *testing.T
 
 			server := newTestCMAServer(t)
 			require.NoError(t, test.seed(server))
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 
 			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 				{Config: test.config, ResourceName: test.resourceName, ImportState: true, ImportStateId: test.importID, ImportStatePersist: true},
@@ -1771,11 +1765,7 @@ func TestAccTaxonomyImportRemoteNullThenConfiguresEmptyLocalizedMap(t *testing.T
 			require.Len(t, patches, 1)
 			assert.Equal(t, "1", patches[0].version)
 
-			if name == "concept" {
-				assertTaxonomyEmptyPatch(t, patches[0].body, []string{"/changeNote", "/definition", "/editorialNote", "/example", "/historyNote", "/note", "/scopeNote"})
-			} else {
-				assertTaxonomyEmptyPatch(t, patches[0].body, []string{"/definition"})
-			}
+			assertTaxonomyEmptyPatch(t, patches[0].body, test.patchPaths)
 		})
 	}
 }
