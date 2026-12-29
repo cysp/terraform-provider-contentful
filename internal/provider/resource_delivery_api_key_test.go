@@ -15,6 +15,32 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
+const deliveryAPIKeyResourceDirectory = "testdata/delivery_api_key_resource"
+
+//nolint:paralleltest
+func TestAccDeliveryAPIKeyResourceImportNotFound(t *testing.T) {
+	parallelWhenMocked(t)
+
+	const spaceID = "0p38pssr0fi3"
+
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment(spaceID, "master")
+
+	// Plan the import with the dependent Preview API Key lookup in the graph.
+	testAccMockableResource(t, server, resource.TestCase{Steps: []resource.TestStep{{
+		ConfigDirectory: config.StaticDirectory(deliveryAPIKeyResourceDirectory),
+		ConfigVariables: config.Variables{
+			"space_id":                   config.StringVariable(spaceID),
+			"test_delivery_api_key_name": config.StringVariable("Missing key"),
+		},
+		ResourceName:    "contentful_delivery_api_key.test",
+		ImportState:     true,
+		ImportStateKind: resource.ImportBlockWithID,
+		ImportStateId:   spaceID + "/nonexistent",
+		ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
+	}}})
+}
+
 //nolint:paralleltest
 func TestAccDeliveryAPIKeyResourceLifecycle(t *testing.T) {
 	parallelWhenMocked(t)
@@ -41,7 +67,7 @@ func TestAccDeliveryAPIKeyResourceLifecycle(t *testing.T) {
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory(deliveryAPIKeyResourceDirectory),
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -60,14 +86,14 @@ func TestAccDeliveryAPIKeyResourceLifecycle(t *testing.T) {
 				},
 			},
 			{
-				ConfigDirectory:   config.TestNameDirectory(),
+				ConfigDirectory:   config.StaticDirectory(deliveryAPIKeyResourceDirectory),
 				ConfigVariables:   configVariables,
 				ResourceName:      "contentful_delivery_api_key.test",
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
 			{
-				ConfigDirectory: config.TestNameDirectory(),
+				ConfigDirectory: config.StaticDirectory(deliveryAPIKeyResourceDirectory),
 				ConfigVariables: updatedVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -83,31 +109,6 @@ func TestAccDeliveryAPIKeyResourceLifecycle(t *testing.T) {
 					deliveryToken.AddStateValue("contentful_delivery_api_key.test", tfjsonpath.New("access_token")),
 					previewToken.AddStateValue("data.contentful_preview_api_key.test", tfjsonpath.New("access_token")),
 				},
-			},
-		},
-	})
-}
-
-//nolint:paralleltest
-func TestAccDeliveryAPIKeyResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	apiKeyName := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
-
-	configVariables := config.Variables{
-		"space_id":                   config.StringVariable("0p38pssr0fi3"),
-		"environment_id":             config.StringVariable("test"),
-		"test_delivery_api_key_name": config.StringVariable(apiKeyName),
-	}
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables,
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
 			},
 		},
 	})

@@ -86,6 +86,11 @@ Choose checks for the behavior being proved:
   possible. For pre-existing remote fixtures, persist imported state and use a
   following configuration step to check its values and plan. CLI import steps
   run `ImportStateCheck`, not `Check` or `ConfigStateChecks`.
+- For a missing object, [the import protocol test](../internal/provider/resource_identity_test.go)
+  passes each resource's imported state and identity directly to Read. Check the
+  requested endpoint, diagnostics and returned state there. The test supplies
+  a decodable 404. Keep acceptance coverage when the endpoint's actual response,
+  missing-parent behavior or Terraform import workflow adds evidence.
 - Import-block steps selected through `ImportStateKind` only plan the import;
   they do not apply it or run `ImportStateCheck`, `ImportStateVerify`, `Check`,
   or `ConfigStateChecks`. Use `ImportPlanChecks.PreApply` to inspect the planned

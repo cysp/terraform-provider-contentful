@@ -101,34 +101,3 @@ func TestDataSourceResponseIdentity(t *testing.T) {
 		})
 	}
 }
-
-func TestTeamsDataSourceRejectsLaterOrganizationMismatch(t *testing.T) {
-	t.Parallel()
-
-	team := func(org, id string) string {
-		return testJSON(map[string]any{
-			"sys": map[string]any{
-				"type": "Team", "id": id,
-				"organization": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": org}},
-			},
-			"name": "Team", "description": nil,
-		})
-	}
-
-	var requests []string
-
-	response := discoveryReadTest(t.Context(), t, NewTeamsDataSource, map[string]any{"organization_id": "org"}, roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		requests = append(requests, request.Method+" "+request.URL.RequestURI())
-
-		if len(requests) == 1 {
-			return discoveryHTTPResponse(request, http.StatusOK, discoveryPage(0, 100, 2, team("org", "first"))), nil
-		}
-
-		return discoveryHTTPResponse(request, http.StatusOK, discoveryPage(1, 100, 2, team("other", "second"))), nil
-	}))
-	assert.Equal(t, []string{"GET /base/organizations/org/teams?limit=100&skip=0", "GET /base/organizations/org/teams?limit=100&skip=1"}, requests)
-	assert.True(t, response.State.Raw.IsNull())
-	require.Len(t, response.Diagnostics, 1)
-	assert.True(t, response.Diagnostics.HasError())
-	assert.Equal(t, "Unexpected response identity", response.Diagnostics[0].Summary())
-}

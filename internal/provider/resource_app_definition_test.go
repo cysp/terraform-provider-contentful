@@ -164,27 +164,3 @@ func TestAccAppDefinitionResourceImport(t *testing.T) {
 		},
 	})
 }
-
-//nolint:paralleltest
-func TestAccAppDefinitionResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"organization_id": config.StringVariable("2zuSjSO4A0e6GKBrhJRe2m"),
-	}
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.StaticDirectory("testdata/app_definition_resource/import"),
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_app_definition.test",
-				ImportState:     true,
-				ImportStateId:   "2zuSjSO4A0e6GKBrhJRe2m/nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
-			},
-		},
-	})
-}

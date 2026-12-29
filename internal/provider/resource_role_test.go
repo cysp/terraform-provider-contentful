@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -56,38 +55,6 @@ func TestAccRoleResourceImport(t *testing.T) {
 				ImportState:      true,
 				ImportStateId:    "0p38pssr0fi3/2EZrF9oDqi4AnsLNy21n6z",
 				ImportStateCheck: testAccImportAttributes(map[string]string{"id": "0p38pssr0fi3/2EZrF9oDqi4AnsLNy21n6z", "space_id": "0p38pssr0fi3", "role_id": "2EZrF9oDqi4AnsLNy21n6z"}),
-			},
-		},
-	})
-}
-
-//nolint:paralleltest
-func TestAccRoleResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"space_id": config.StringVariable("0p38pssr0fi3"),
-	}
-
-	minimalConfig := config.StaticDirectory("testdata/role_resource/minimal")
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory:    minimalConfig,
-				ConfigVariables:    configVariables,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				ConfigDirectory: minimalConfig,
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_role.test",
-				ImportState:     true,
-				ImportStateId:   "0p38pssr0fi3/nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
 			},
 		},
 	})

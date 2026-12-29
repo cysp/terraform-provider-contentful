@@ -193,37 +193,6 @@ func TestAccContentTypeResourceImportWithTaxonomy(t *testing.T) {
 }
 
 //nolint:paralleltest
-func TestAccContentTypeResourceImportNotFound(t *testing.T) {
-	parallelWhenMocked(t)
-
-	server := newTestCMAServer(t)
-
-	configVariables := config.Variables{
-		"space_id":       config.StringVariable("0p38pssr0fi3"),
-		"environment_id": config.StringVariable("test"),
-	}
-
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory:    config.TestNameDirectory(),
-				ConfigVariables:    configVariables,
-				PlanOnly:           true,
-				ExpectNonEmptyPlan: true,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables,
-				ResourceName:    "contentful_content_type.test",
-				ImportState:     true,
-				ImportStateId:   "0p38pssr0fi3/test/nonexistent",
-				ExpectError:     regexp.MustCompile(`Cannot import non-existent remote object`),
-			},
-		},
-	})
-}
-
-//nolint:paralleltest
 func TestAccContentTypeResourceCreateNotFoundEnvironment(t *testing.T) {
 	parallelWhenMocked(t)
 
