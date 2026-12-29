@@ -45,6 +45,9 @@ func TestContentfulManagementServerAppSigningSecretLifecycle(t *testing.T) {
 	status, body = appSigningSecretHTTPRequest(t, testServer, http.MethodDelete, "")
 	assert.Equal(t, http.StatusNoContent, status)
 	assert.Empty(t, body)
+
+	status, _ = appSigningSecretHTTPRequest(t, testServer, http.MethodGet, "")
+	assert.Equal(t, http.StatusNotFound, status)
 }
 
 func TestContentfulManagementServerRejectsInvalidAppSigningSecretsWithoutEchoingThem(t *testing.T) {
@@ -122,9 +125,8 @@ func assertAppSigningSecretResponse(t *testing.T, body []byte, submittedValue st
 	require.NoError(t, json.Unmarshal(body, &response))
 	require.NoError(t, response.Validate())
 
-	assert.Len(t, response.RedactedValue, 4)
+	assert.NotContains(t, string(body), submittedValue)
 	assert.Equal(t, submittedValue[len(submittedValue)-4:], response.RedactedValue)
-	assert.NotEqual(t, submittedValue, response.RedactedValue)
 	assert.Equal(t, "organization", response.Sys.Organization.Sys.ID)
 	assert.Equal(t, "app-definition", response.Sys.AppDefinition.Sys.ID)
 }

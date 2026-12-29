@@ -106,21 +106,20 @@ func TestAppKeyCreateAcceptsNonCanonicalBase64PaddingBits(t *testing.T) {
 	publicKeyDER := bytes.Repeat([]byte{0}, 550)
 	request := appKeyRequestFromDER(publicKeyDER)
 
-	jwk := request.Jwk
+	jwk := &request.Jwk
 	require.Len(t, jwk.X5c, 1)
 	require.True(t, strings.HasSuffix(jwk.X5c[0], "AA=="))
 
-	jwk.X5c[0] = jwk.X5c[0][:len(jwk.X5c[0])-3] + "P=="
+	noncanonical := jwk.X5c[0][:len(jwk.X5c[0])-3] + "P=="
+	jwk.X5c[0] = noncanonical
 	decoded, err := base64.StdEncoding.DecodeString(jwk.X5c[0])
 	require.NoError(t, err)
 	require.Equal(t, publicKeyDER, decoded)
 	require.NotEqual(t, jwk.X5c[0], base64.StdEncoding.EncodeToString(decoded))
 
-	request.Jwk = jwk
-
 	created := createAppKey(t, handler, request)
 	assert.Equal(t, "JXePFixCQxZ_jqqHbxsGGeZ6_BWN54BWAEcaVj7F6Lc", created.Sys.ID)
-	require.Equal(t, jwk.X5c[0], created.Jwk.X5c[0])
+	assert.Equal(t, []string{noncanonical}, created.Jwk.X5c)
 
 	response, err := handler.GetAppKey(t.Context(), cm.GetAppKeyParams{
 		OrganizationID:  "organization",
@@ -131,7 +130,7 @@ func TestAppKeyCreateAcceptsNonCanonicalBase64PaddingBits(t *testing.T) {
 
 	read, ok := response.(*cm.AppKey)
 	require.True(t, ok)
-	require.Equal(t, jwk.X5c[0], read.Jwk.X5c[0])
+	assert.Equal(t, []string{noncanonical}, read.Jwk.X5c)
 }
 
 func TestAppKeyCreateRejectsInvalidMaterial(t *testing.T) {

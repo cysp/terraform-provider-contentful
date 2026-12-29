@@ -1,10 +1,8 @@
 package integration_tests_test
 
 import (
-	"io"
 	"net/http"
-	"net/http/httptest"
-	"sync/atomic"
+	"strconv"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -27,158 +25,190 @@ var livePreviewVariablesResponse = testJSON(map[string]any{
 	},
 })
 
-func TestLivePreviewVariablesWireContract(t *testing.T) {
+const (
+	livePreviewVariablesEndpoint = "/spaces/space/environments/alias/live_preview/variables"
+	livePreviewCMAMediaType      = "application/vnd.contentful.management.v1+json"
+)
+
+func assertLivePreviewDocument(t *testing.T, response any) {
+	t.Helper()
+
+	document, ok := response.(*cm.LivePreviewVariables)
+	require.True(t, ok, "expected LivePreviewVariables, got %T", response)
+	require.NotNil(t, document)
+	assert.Equal(t, 8, document.Sys.Version)
+	assert.Equal(t, "space", document.Sys.Space.Sys.ID)
+	assert.Equal(t, "alias", document.Sys.Environment.Sys.ID)
+	assert.JSONEq(t, testJSON(map[string]any{
+		"global": "value", "localized": map[string]any{"en-US": nil}, "empty": map[string]any{}, "null": nil,
+	}), string(document.Variables))
+}
+
+func assertLivePreviewCMAError(t *testing.T, response any, status int, errorID string) {
+	t.Helper()
+
+	failure, ok := response.(*cm.LivePreviewVariablesErrorStatusCode)
+	require.True(t, ok, "expected LivePreviewVariablesErrorStatusCode, got %T", response)
+	require.NotNil(t, failure)
+	assert.Equal(t, status, failure.GetStatusCode())
+	cmaError, ok := failure.GetError()
+	require.True(t, ok)
+	assert.Equal(t, errorID, cmaError.Sys.ID)
+}
+
+func TestGetLivePreviewVariables(t *testing.T) {
 	t.Parallel()
 
+	params := cm.GetLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias"}
+	readClient := func(t *testing.T, status int, contentType, body string) cm.Client {
+		t.Helper()
+
+		return testSingleRequestClient(t, status, contentType, body, func(r *http.Request, body []byte) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, livePreviewVariablesEndpoint, r.URL.RequestURI())
+			assert.Empty(t, r.Header.Values("If-Match"))
+			assert.Empty(t, r.Header.Values("X-Contentful-Version"))
+			assert.Empty(t, body)
+		})
+	}
+
+	t.Run("ordinary JSON", func(t *testing.T) {
+		t.Parallel()
+
+		client := readClient(t, http.StatusOK, "application/json; charset=utf-8", livePreviewVariablesResponse)
+		response, err := client.GetLivePreviewVariables(t.Context(), params)
+		require.NoError(t, err)
+		assertLivePreviewDocument(t, response)
+	})
+
+	t.Run("CMA not found", func(t *testing.T) {
+		t.Parallel()
+
+		client := readClient(t, http.StatusNotFound, livePreviewCMAMediaType, testJSON(map[string]any{
+			"sys": map[string]any{"type": "Error", "id": "NotFound"}, "message": "The resource could not be found.",
+		}))
+		response, err := client.GetLivePreviewVariables(t.Context(), params)
+		require.NoError(t, err)
+		assertLivePreviewCMAError(t, response, http.StatusNotFound, "NotFound")
+	})
+
 	for name, test := range map[string]struct {
-		method         string
-		version        int
-		status         int
-		contentType    string
-		response       string
-		errorID        string
-		service        bool
-		serviceMessage string
-		decodeError    bool
+		httpStatus int
+		body       map[string]any
+		message    string
 	}{
-		"get ordinary JSON":     {method: http.MethodGet, status: http.StatusOK, contentType: "application/json; charset=utf-8", response: livePreviewVariablesResponse},
-		"create version zero":   {method: http.MethodPut, version: 0, status: http.StatusOK, contentType: "application/json", response: livePreviewVariablesResponse},
-		"update exact version":  {method: http.MethodPut, version: 7, status: http.StatusOK, contentType: "application/json", response: livePreviewVariablesResponse},
-		"delete empty response": {method: http.MethodDelete, status: http.StatusNoContent},
-		"CMA not found": {method: http.MethodGet, status: http.StatusNotFound, contentType: "application/vnd.contentful.management.v1+json", response: testJSON(map[string]any{
-			"sys":     map[string]any{"type": "Error", "id": "NotFound"},
-			"message": "The resource could not be found.",
-		}), errorID: "NotFound"},
-		"version conflict": {method: http.MethodPut, version: 7, status: http.StatusConflict, contentType: "application/vnd.contentful.management.v1+json", response: testJSON(map[string]any{
-			"sys":     map[string]any{"type": "Error", "id": "VersionMismatch"},
-			"message": "The given version value is not the current one",
-		}), errorID: "VersionMismatch"},
-		"validation without optional fields": {method: http.MethodPut, status: http.StatusUnprocessableEntity, contentType: "application/json", response: testJSON(map[string]any{
-			"sys":     map[string]any{"type": "Error", "id": "ValidationFailed"},
-			"message": "Validation error",
-			"details": map[string]any{"errors": []any{map[string]any{"name": "required", "details": "Required property"}}},
-		}), errorID: "ValidationFailed"},
-		"enterprise feature unavailable":      {method: http.MethodGet, status: http.StatusForbidden, contentType: "application/vnd.contentful.management.v1+json", response: testJSON(map[string]any{"statusCode": 403, "error": "Forbidden", "message": "previewLocalization is not enabled"}), service: true, serviceMessage: "previewLocalization is not enabled"},
-		"service error preserves HTTP status": {method: http.MethodGet, status: http.StatusNotFound, contentType: "application/vnd.contentful.management.v1+json", response: testJSON(map[string]any{"statusCode": 500, "error": "Not Found", "message": "Not Found"}), service: true, serviceMessage: "Not Found"},
-		"missing variables": {method: http.MethodGet, status: http.StatusOK, contentType: "application/json", response: testJSON(map[string]any{
+		"enterprise feature unavailable":      {httpStatus: http.StatusForbidden, body: map[string]any{"statusCode": 403, "error": "Forbidden", "message": "previewLocalization is not enabled"}, message: "previewLocalization is not enabled"},
+		"service error preserves HTTP status": {httpStatus: http.StatusNotFound, body: map[string]any{"statusCode": 500, "error": "Not Found", "message": "Not Found"}, message: "Not Found"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			client := readClient(t, test.httpStatus, livePreviewCMAMediaType, testJSON(test.body))
+			response, err := client.GetLivePreviewVariables(t.Context(), params)
+			require.NoError(t, err)
+
+			failure, ok := response.(*cm.LivePreviewVariablesErrorStatusCode)
+			require.True(t, ok, "expected LivePreviewVariablesErrorStatusCode, got %T", response)
+			require.NotNil(t, failure)
+			assert.Equal(t, test.httpStatus, failure.GetStatusCode())
+			_, isCMAError := failure.GetError()
+			assert.False(t, isCMAError)
+
+			serviceError, ok := failure.Response.GetLivePreviewVariablesServiceError()
+			require.True(t, ok)
+			assert.Equal(t, test.message, serviceError.Message)
+		})
+	}
+
+	for name, body := range map[string]string{
+		"missing variables": testJSON(map[string]any{
 			"sys": map[string]any{
 				"space":       map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Space", "id": "space"}},
 				"environment": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Environment", "id": "alias"}},
 				"version":     8,
 			},
-		}), decodeError: true},
-		"malformed response": {method: http.MethodGet, status: http.StatusOK, contentType: "application/json", response: `{`, decodeError: true},
+		}),
+		"malformed response": "{",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var requests atomic.Int64
-
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				requests.Add(1)
-				assert.Equal(t, test.method, r.Method)
-				assert.Equal(t, "/spaces/space/environments/alias/live_preview/variables", r.URL.Path)
-				assert.Empty(t, r.URL.RawQuery)
-				assert.Empty(t, r.Header.Get("If-Match"))
-
-				body, err := io.ReadAll(r.Body)
-				assert.NoError(t, err)
-
-				if r.Method == http.MethodPut {
-					assert.Equal(t, "application/vnd.contentful.management.v1+json", r.Header.Get("Content-Type"))
-
-					if test.version == 0 {
-						assert.Equal(t, "0", r.Header.Get("X-Contentful-Version"))
-					} else {
-						assert.Equal(t, "7", r.Header.Get("X-Contentful-Version"))
-					}
-
-					assert.JSONEq(t, testJSON(map[string]any{
-						"variables": map[string]any{
-							"global":    "value",
-							"localized": map[string]any{"en-US": nil},
-							"empty":     map[string]any{},
-							"null":      nil,
-						},
-					}), string(body))
-				} else {
-					assert.Empty(t, r.Header.Get("X-Contentful-Version"))
-					assert.Empty(t, body)
-				}
-
-				if test.contentType != "" {
-					w.Header().Set("Content-Type", test.contentType)
-				}
-
-				w.WriteHeader(test.status)
-				_, writeErr := io.WriteString(w, test.response)
-				assert.NoError(t, writeErr)
-			}))
-			t.Cleanup(server.Close)
-
-			client := testContentfulManagementClient(t, server, cmt.ValidAccessToken)
-
-			var (
-				response any
-				err      error
-			)
-
-			switch test.method {
-			case http.MethodGet:
-				response, err = client.GetLivePreviewVariables(t.Context(), cm.GetLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias"})
-			case http.MethodPut:
-				response, err = client.PutLivePreviewVariables(t.Context(), &cm.LivePreviewVariablesData{Variables: []byte(testJSON(map[string]any{
-					"global":    "value",
-					"localized": map[string]any{"en-US": nil},
-					"empty":     map[string]any{},
-					"null":      nil,
-				}))}, cm.PutLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias", XContentfulVersion: test.version})
-			case http.MethodDelete:
-				response, err = client.DeleteLivePreviewVariables(t.Context(), cm.DeleteLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias"})
-			}
-
-			require.EqualValues(t, 1, requests.Load())
-
-			if test.decodeError {
-				require.Error(t, err)
-
-				return
-			}
-
-			require.NoError(t, err)
-
-			switch test.status {
-			case http.StatusOK:
-				variables, ok := response.(*cm.LivePreviewVariables)
-				require.True(t, ok)
-				require.Equal(t, 8, variables.Sys.Version)
-				require.Equal(t, "alias", variables.Sys.Environment.Sys.ID)
-				require.JSONEq(t, testJSON(map[string]any{
-					"global":    "value",
-					"localized": map[string]any{"en-US": nil},
-					"empty":     map[string]any{},
-					"null":      nil,
-				}), string(variables.Variables))
-			case http.StatusNoContent:
-				require.IsType(t, &cm.NoContent{}, response)
-			default:
-				failure, ok := response.(*cm.LivePreviewVariablesErrorStatusCode)
-				require.True(t, ok)
-				require.Equal(t, test.status, failure.GetStatusCode())
-				cmaError, isCMAError := failure.GetError()
-				require.Equal(t, !test.service, isCMAError)
-
-				if isCMAError {
-					require.Equal(t, test.errorID, cmaError.Sys.ID)
-				} else {
-					serviceError, isServiceError := failure.Response.GetLivePreviewVariablesServiceError()
-					require.True(t, isServiceError)
-
-					require.Equal(t, test.serviceMessage, serviceError.Message)
-				}
-			}
+			client := readClient(t, http.StatusOK, "application/json", body)
+			response, err := client.GetLivePreviewVariables(t.Context(), params)
+			require.Error(t, err)
+			assert.Nil(t, response)
 		})
 	}
+}
+
+func TestPutLivePreviewVariables(t *testing.T) {
+	t.Parallel()
+
+	put := func(t *testing.T, version, status int, contentType, body string) cm.PutLivePreviewVariablesRes {
+		t.Helper()
+
+		client := testSingleRequestClient(t, status, contentType, body, func(r *http.Request, body []byte) {
+			assert.Equal(t, http.MethodPut, r.Method)
+			assert.Equal(t, livePreviewVariablesEndpoint, r.URL.RequestURI())
+			assert.Empty(t, r.Header.Values("If-Match"))
+			assert.Equal(t, livePreviewCMAMediaType, r.Header.Get("Content-Type"))
+			assert.Equal(t, []string{strconv.Itoa(version)}, r.Header.Values("X-Contentful-Version"))
+			assert.JSONEq(t, testJSON(map[string]any{
+				"variables": map[string]any{
+					"global": "value", "localized": map[string]any{"en-US": nil}, "empty": map[string]any{}, "null": nil,
+				},
+			}), string(body))
+		})
+		response, err := client.PutLivePreviewVariables(t.Context(), &cm.LivePreviewVariablesData{Variables: []byte(testJSON(map[string]any{
+			"global": "value", "localized": map[string]any{"en-US": nil}, "empty": map[string]any{}, "null": nil,
+		}))}, cm.PutLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias", XContentfulVersion: version})
+		require.NoError(t, err)
+
+		return response
+	}
+
+	for name, version := range map[string]int{"create version zero": 0, "update exact version": 7} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			response := put(t, version, http.StatusOK, "application/json", livePreviewVariablesResponse)
+			assertLivePreviewDocument(t, response)
+		})
+	}
+
+	t.Run("version conflict", func(t *testing.T) {
+		t.Parallel()
+
+		response := put(t, 7, http.StatusConflict, livePreviewCMAMediaType, testJSON(map[string]any{
+			"sys": map[string]any{"type": "Error", "id": "VersionMismatch"}, "message": "The given version value is not the current one",
+		}))
+		assertLivePreviewCMAError(t, response, http.StatusConflict, "VersionMismatch")
+	})
+
+	t.Run("validation without optional fields", func(t *testing.T) {
+		t.Parallel()
+
+		response := put(t, 0, http.StatusUnprocessableEntity, "application/json", testJSON(map[string]any{
+			"sys": map[string]any{"type": "Error", "id": "ValidationFailed"}, "message": "Validation error",
+			"details": map[string]any{"errors": []any{map[string]any{"name": "required", "details": "Required property"}}},
+		}))
+		assertLivePreviewCMAError(t, response, http.StatusUnprocessableEntity, "ValidationFailed")
+	})
+}
+
+func TestDeleteLivePreviewVariables(t *testing.T) {
+	t.Parallel()
+
+	client := testSingleRequestClient(t, http.StatusNoContent, "", "", func(r *http.Request, body []byte) {
+		assert.Equal(t, http.MethodDelete, r.Method)
+		assert.Equal(t, livePreviewVariablesEndpoint, r.URL.RequestURI())
+		assert.Empty(t, r.Header.Values("If-Match"))
+		assert.Empty(t, r.Header.Values("X-Contentful-Version"))
+		assert.Empty(t, body)
+	})
+	response, err := client.DeleteLivePreviewVariables(t.Context(), cm.DeleteLivePreviewVariablesParams{SpaceID: "space", EnvironmentID: "alias"})
+	require.NoError(t, err)
+	require.IsType(t, &cm.NoContent{}, response)
 }
 
 func TestLivePreviewVariablesMockLifecycle(t *testing.T) {

@@ -28,8 +28,8 @@ func TestWebhookSigningSecretMockWireContract(t *testing.T) {
 		status              int
 		expected            string
 	}{
-		{"GET", "space", "", 404, `"id":"NotFound"`},
-		{"PUT", "missing", testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}), 404, `"id":"NotFound"`},
+		{"GET", "space", "", 404, "NotFound"},
+		{"PUT", "missing", testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}), 404, "NotFound"},
 		{"PUT", "space", testJSON(map[string]any{"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAb09+/=_-"}), 201, testJSON(map[string]any{
 			"sys": map[string]any{
 				"type":  "WebhookSigningSecret",
@@ -51,12 +51,12 @@ func TestWebhookSigningSecretMockWireContract(t *testing.T) {
 			},
 			"redactedValue": "/=_+",
 		})},
-		{"GET", "missing", "", 404, `"id":"NotFound"`},
-		{"DELETE", "missing", "", 404, `"id":"NotFound"`},
+		{"GET", "missing", "", 404, "NotFound"},
+		{"DELETE", "missing", "", 404, "NotFound"},
 		{"DELETE", "space", "", 204, ""},
-		{"GET", "space", "", 404, `"id":"NotFound"`},
-		{"DELETE", "space", "", 404, `"id":"NotFound"`},
-		{"PUT", "space", testJSON(map[string]any{"value": "DO_NOT_ECHO_INVALID_SECRET!"}), 422, `"id":"ValidationFailed"`},
+		{"GET", "space", "", 404, "NotFound"},
+		{"DELETE", "space", "", 404, "NotFound"},
+		{"PUT", "space", testJSON(map[string]any{"value": "DO_NOT_ECHO_INVALID_SECRET!"}), 422, "ValidationFailed"},
 	} {
 		req, requestErr := http.NewRequestWithContext(t.Context(), step.method, server.URL+"/spaces/"+step.space+"/webhook_settings/signing_secret", strings.NewReader(step.body))
 		require.NoError(t, requestErr)
@@ -77,7 +77,7 @@ func TestWebhookSigningSecretMockWireContract(t *testing.T) {
 		if step.status == 200 || step.status == 201 {
 			assert.JSONEq(t, step.expected, string(body))
 		} else if step.expected != "" {
-			assert.Contains(t, string(body), step.expected)
+			assertContentfulErrorID(t, body, step.expected)
 		}
 
 		if step.status == 204 {

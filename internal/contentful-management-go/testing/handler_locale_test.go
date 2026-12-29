@@ -54,7 +54,7 @@ func TestLocaleMutationHTTPRejectsInvalidFallbacksAndCodes(t *testing.T) {
 			response := localeHTTPMutation(t, server, test.method, test.localeID, "7", body)
 
 			assert.Equal(t, test.status, response.Code, response.Body.String())
-			assert.Contains(t, response.Body.String(), `"id":"`+test.errorID+`"`)
+			assertContentfulErrorID(t, response.Body.Bytes(), test.errorID)
 			assert.JSONEq(t, before, localeCollectionJSON(t, server), "rejected mutation must not change values or versions")
 		})
 	}
@@ -123,7 +123,7 @@ func TestDeleteLocaleHTTPRejectsDefaultAndFallbackTargets(t *testing.T) {
 			before := localeCollectionJSON(t, server)
 			response := localeHTTPMutation(t, server, http.MethodDelete, test.localeID, "", "")
 			assert.Equal(t, test.status, response.Code, response.Body.String())
-			assert.Contains(t, response.Body.String(), `"id":"`+test.errorID+`"`)
+			assertContentfulErrorID(t, response.Body.Bytes(), test.errorID)
 			assert.JSONEq(t, before, localeCollectionJSON(t, server))
 		})
 	}
@@ -384,8 +384,10 @@ func TestLocaleHTTPNoOpAndVersionLocking(t *testing.T) {
 func TestLocaleHTTPCodeSyntaxPrecedesVersionCheck(t *testing.T) {
 	t.Parallel()
 
-	for _, code := range []string{"", "x", "en_CA", "abcdefghijkl"} {
-		t.Run(code, func(t *testing.T) {
+	for name, code := range map[string]string{
+		"empty": "", "single letter": "x", "underscore": "en_CA", "long code": "abcdefghijkl",
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			server := newLocaleValidationServer(t)
 			before := localeCollectionJSON(t, server)

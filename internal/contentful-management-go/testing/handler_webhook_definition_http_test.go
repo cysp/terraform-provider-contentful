@@ -51,11 +51,20 @@ func TestContentfulManagementServerRejectsMissingOrEmptyWebhookTopics(t *testing
 			name:   "create missing topics and header value",
 			method: http.MethodPost,
 			path:   "/spaces/space/webhook_definitions",
-			body:   `{"name":"Webhook","url":"https://example.invalid/webhook","active":false,"headers":[{"key":"X","secret":true}]}`,
-			want: `{"sys":{"type":"Error","id":"ValidationFailed"},"message":"Validation error","details":{"errors":[
-				{"name":"invalid_type","path":["headers",0,"value"],"details":"Invalid input: expected string, received undefined at \"headers.0.value\""},
-				{"name":"invalid_type","path":["topics"],"details":"Invalid input: expected array, received undefined at \"topics\""}
-			]}}`,
+			body: testJSON(map[string]any{
+				"name": "Webhook", "url": "https://example.invalid/webhook", "active": false,
+				"headers": []any{map[string]any{"key": "X", "secret": true}},
+			}),
+			want: testJSON(map[string]any{
+				"sys":     map[string]any{"type": "Error", "id": "ValidationFailed"},
+				"message": "Validation error",
+				"details": map[string]any{
+					"errors": []any{
+						map[string]any{"name": "invalid_type", "path": []any{"headers", 0, "value"}, "details": "Invalid input: expected string, received undefined at \"headers.0.value\""},
+						map[string]any{"name": "invalid_type", "path": []any{"topics"}, "details": "Invalid input: expected array, received undefined at \"topics\""},
+					},
+				},
+			}),
 		},
 		{
 			name:   "create empty",

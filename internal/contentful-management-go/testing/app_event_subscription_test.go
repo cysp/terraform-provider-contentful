@@ -1,6 +1,7 @@
 package cmtesting_test
 
 import (
+	"net/http"
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -28,25 +29,59 @@ func TestAppEventSubscriptionParentAndValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.IsType(t, &cm.PutAppEventSubscriptionCreated{}, result)
 
-	for name, invalid := range map[string]cm.AppEventSubscriptionData{
-		"no topics":           {TargetUrl: request.TargetUrl},
-		"duplicate topics":    {Topics: []string{"Entry.publish", "Entry.publish"}, TargetUrl: request.TargetUrl},
-		"empty topic":         {Topics: []string{""}, TargetUrl: request.TargetUrl},
-		"missing HTTP target": {Topics: request.Topics},
-		"empty target":        {Topics: request.Topics, TargetUrl: cm.NewOptString("")},
-		"non HTTPS target":    {Topics: request.Topics, TargetUrl: cm.NewOptString("http://example.invalid/events")},
+	for name, test := range map[string]struct {
+		data        cm.AppEventSubscriptionData
+		status      int
+		id, message string
+	}{
+		"no topics": {
+			data:    cm.AppEventSubscriptionData{TargetUrl: request.TargetUrl},
+			status:  http.StatusUnprocessableEntity,
+			id:      "ValidationFailed",
+			message: "At least one topic is required",
+		},
+		"duplicate topics": {
+			data:    cm.AppEventSubscriptionData{Topics: []string{"Entry.publish", "Entry.publish"}, TargetUrl: request.TargetUrl},
+			status:  http.StatusUnprocessableEntity,
+			id:      "ValidationFailed",
+			message: "Topics must be nonempty and unique",
+		},
+		"empty topic": {
+			data:    cm.AppEventSubscriptionData{Topics: []string{""}, TargetUrl: request.TargetUrl},
+			status:  http.StatusUnprocessableEntity,
+			id:      "ValidationFailed",
+			message: "Topics must be nonempty and unique",
+		},
+		"missing HTTP target": {
+			data:    cm.AppEventSubscriptionData{Topics: request.Topics},
+			status:  http.StatusBadRequest,
+			id:      "BadRequest",
+			message: "A target is required for HTTP subscriptions",
+		},
+		"empty target": {
+			data:    cm.AppEventSubscriptionData{Topics: request.Topics, TargetUrl: cm.NewOptString("")},
+			status:  http.StatusUnprocessableEntity,
+			id:      "ValidationFailed",
+			message: "An HTTPS target is required",
+		},
+		"non HTTPS target": {
+			data:    cm.AppEventSubscriptionData{Topics: request.Topics, TargetUrl: cm.NewOptString("http://example.invalid/events")},
+			status:  http.StatusUnprocessableEntity,
+			id:      "ValidationFailed",
+			message: "An HTTPS target is required",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			result, err := handler.PutAppEventSubscription(t.Context(), &invalid, params)
+			result, err := handler.PutAppEventSubscription(t.Context(), &test.data, params)
 			require.NoError(t, err)
-			require.IsType(t, &cm.ErrorStatusCode{}, result)
+			requireContentfulError(t, result, test.status, test.id, test.message)
 			resultRead, err := handler.GetAppEventSubscription(t.Context(), cm.GetAppEventSubscriptionParams(params))
 			require.NoError(t, err)
 
 			actual, ok := resultRead.(*cm.AppEventSubscription)
 			require.True(t, ok)
 			assert.Equal(t, []string{"Entry.publish"}, actual.Topics)
-			assert.Equal(t, "https://example.invalid/events", actual.TargetUrl.Value)
+			assert.Equal(t, cm.NewOptString("https://example.invalid/events"), actual.TargetUrl)
 		})
 	}
 
@@ -82,5 +117,5 @@ func appEventAssertNotFound(t *testing.T, result any) {
 
 	status, ok := result.(cm.StatusCodeResponse)
 	require.True(t, ok)
-	assert.Equal(t, 404, status.GetStatusCode())
+	assert.Equal(t, http.StatusNotFound, status.GetStatusCode())
 }
