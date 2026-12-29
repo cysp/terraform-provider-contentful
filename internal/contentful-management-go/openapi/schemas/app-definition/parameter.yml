@@ -20,9 +20,9 @@ AppDefinitionParameter:
       properties:
         empty:
           type: string
-        true:
+        "true":
           type: string
-        false:
+        "false":
           type: string
   required:
     - id
