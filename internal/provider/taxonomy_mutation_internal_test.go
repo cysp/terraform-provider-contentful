@@ -270,91 +270,76 @@ func TestPreparedTaxonomyConceptPatchDistinguishesOmittedAndEmptyCollections(t *
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
 		require.False(t, patchDiags.HasError(), patchDiags)
-		require.Len(t, patch, 1)
-		assert.Equal(t, "/prefLabel", patch[0].Path)
+		requireTaxonomyPatch(t, patch, map[string]any{"/prefLabel": map[string]string{"en-US": "Updated"}})
 	})
 
 	t.Run("unchanged configured sparse labels do not create spurious patches", func(t *testing.T) {
 		t.Parallel()
 
-		patchState := state
-		config := state
 		plan := state
 		plan.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Updated")})
-		config.PrefLabel = plan.PrefLabel
-		config.AltLabels = state.AltLabels
-		config.HiddenLabels = state.HiddenLabels
-		plan.AltLabels = state.AltLabels
-		plan.HiddenLabels = state.HiddenLabels
-
-		prepared, diags := prepareTaxonomyConceptMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 		require.False(t, diags.HasError())
-		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
+		patch, patchDiags := prepared.PatchFromState(t.Context(), state)
 		require.False(t, patchDiags.HasError())
-		require.Len(t, patch, 1)
-		assert.Equal(t, "/prefLabel", patch[0].Path)
+		requireTaxonomyPatch(t, patch, map[string]any{"/prefLabel": map[string]string{"en-US": "Updated"}})
 	})
 
 	t.Run("known empty collections clear remote values", func(t *testing.T) {
 		t.Parallel()
 
-		patchState := state
-		config := state
 		plan := state
-		config.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		config.HiddenLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		config.Notations = types.ListValueMust(types.StringType, []attr.Value{})
-		config.BroaderConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
-		config.RelatedConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
-		plan.AltLabels = config.AltLabels
-		plan.HiddenLabels = config.HiddenLabels
-		plan.Notations = config.Notations
-		plan.BroaderConceptIDs = config.BroaderConceptIDs
-		plan.RelatedConceptIDs = config.RelatedConceptIDs
+		plan.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
+		plan.HiddenLabels = types.MapValueMust(listType, map[string]attr.Value{})
+		plan.Notations = types.ListValueMust(types.StringType, []attr.Value{})
+		plan.BroaderConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
+		plan.RelatedConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
 
-		prepared, diags := prepareTaxonomyConceptMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 		require.False(t, diags.HasError())
-		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
+		patch, patchDiags := prepared.PatchFromState(t.Context(), state)
 		require.False(t, patchDiags.HasError())
-		assert.ElementsMatch(t, []string{"/altLabels", "/broader", "/hiddenLabels", "/notations", "/related"}, taxonomyPatchPaths(patch))
+		requireTaxonomyPatch(t, patch, map[string]any{
+			"/altLabels":    map[string][]string{"en-US": {}},
+			"/hiddenLabels": map[string][]string{"en-US": {}},
+			"/broader":      []any{},
+			"/related":      []any{},
+			"/notations":    []string{},
+		})
 	})
 
 	t.Run("add a configured empty label for a preferred locale absent from state", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
-		config := state
 		plan := state
-		config.AltLabels = types.MapValueMust(listType, map[string]attr.Value{
+		plan.AltLabels = types.MapValueMust(listType, map[string]attr.Value{
 			"en-US": types.ListValueMust(types.StringType, []attr.Value{}),
 		})
-		plan.AltLabels = config.AltLabels
 		patchState.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
 
-		prepared, diags := prepareTaxonomyConceptMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
 		require.False(t, patchDiags.HasError())
-		assert.Contains(t, taxonomyPatchPaths(patch), "/altLabels")
+		requireTaxonomyPatch(t, patch, map[string]any{"/altLabels": map[string][]string{"en-US": {}}})
 	})
 
 	t.Run("response-added preferred-empty label is not removed", func(t *testing.T) {
 		t.Parallel()
 
 		patchState := state
-		config := state
 		plan := state
-		config.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		plan.AltLabels = config.AltLabels
+		plan.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
 		patchState.AltLabels = types.MapValueMust(listType, map[string]attr.Value{
 			"en-US": types.ListValueMust(types.StringType, []attr.Value{}),
 		})
 
-		prepared, diags := prepareTaxonomyConceptMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
 		require.False(t, patchDiags.HasError())
-		assert.NotContains(t, taxonomyPatchPaths(patch), "/altLabels")
+		assert.Empty(t, patch)
 	})
 
 	t.Run("changing the preferred locale updates configured empty label maps", func(t *testing.T) {
@@ -364,18 +349,17 @@ func TestPreparedTaxonomyConceptPatchDistinguishesOmittedAndEmptyCollections(t *
 		patchState.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Chair")})
 		patchState.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
 		patchState.HiddenLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		config := patchState
-		config.AltLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		config.HiddenLabels = types.MapValueMust(listType, map[string]attr.Value{})
-		plan := config
+		plan := patchState
 		plan.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"fr-FR": types.StringValue("Chaise")})
-		config.PrefLabel = plan.PrefLabel
-
-		prepared, diags := prepareTaxonomyConceptMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptMutation(plan, plan)
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), patchState)
 		require.False(t, patchDiags.HasError(), patchDiags)
-		assert.Equal(t, []string{"/altLabels", "/hiddenLabels", "/prefLabel"}, taxonomyPatchPaths(patch))
+		requireTaxonomyPatch(t, patch, map[string]any{
+			"/altLabels":    map[string][]string{"fr-FR": {}},
+			"/hiddenLabels": map[string][]string{"fr-FR": {}},
+			"/prefLabel":    map[string]string{"fr-FR": "Chaise"},
+		})
 	})
 }
 
@@ -402,11 +386,10 @@ func TestPreparedTaxonomyConceptPatchDistinguishesExplicitAndResponseAddedLabels
 	patch, patchDiags := prepared.PatchFromState(t.Context(), state)
 	require.False(t, patchDiags.HasError(), patchDiags)
 
-	require.Equal(t, []string{"/hiddenLabels", "/notations"}, taxonomyPatchPaths(patch))
-	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[0].Op)
-	assert.JSONEq(t, testJSON(map[string][]string{"en-US": {}}), string(patch[0].Value))
-	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[1].Op)
-	assert.JSONEq(t, testJSON([]string{"CHAIR"}), string(patch[1].Value))
+	requireTaxonomyPatch(t, patch, map[string]any{
+		"/hiddenLabels": map[string][]string{"en-US": {}},
+		"/notations":    []string{"CHAIR"},
+	})
 }
 
 func TestPreparedTaxonomyConceptSchemePatchDistinguishesOmittedAndEmptyCollections(t *testing.T) {
@@ -432,25 +415,21 @@ func TestPreparedTaxonomyConceptSchemePatchDistinguishesOmittedAndEmptyCollectio
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), state)
 		require.False(t, patchDiags.HasError())
-		require.Len(t, patch, 1)
-		assert.Equal(t, "/prefLabel", patch[0].Path)
+		requireTaxonomyPatch(t, patch, map[string]any{"/prefLabel": map[string]string{"en-US": "Updated"}})
 	})
 
 	t.Run("known empty arrays clear remote values", func(t *testing.T) {
 		t.Parallel()
 
-		config := state
 		plan := state
-		config.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
-		config.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
-		plan.TopConceptIDs = config.TopConceptIDs
-		plan.ConceptIDs = config.ConceptIDs
+		plan.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
+		plan.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{})
 
-		prepared, diags := prepareTaxonomyConceptSchemeMutation(config, plan)
+		prepared, diags := prepareTaxonomyConceptSchemeMutation(plan, plan)
 		require.False(t, diags.HasError())
 		patch, patchDiags := prepared.PatchFromState(t.Context(), state)
 		require.False(t, patchDiags.HasError())
-		assert.ElementsMatch(t, []string{"/concepts", "/topConcepts"}, taxonomyPatchPaths(patch))
+		requireTaxonomyPatch(t, patch, map[string]any{"/concepts": []any{}, "/topConcepts": []any{}})
 	})
 }
 
@@ -525,15 +504,6 @@ func TestPreparedTaxonomyConceptSchemeNoopStatePreservesComputedValues(t *testin
 	want := state
 	want.Timeouts = config.Timeouts
 	assert.Equal(t, want, prepared.NoopState(state))
-}
-
-func taxonomyPatchPaths(patch cm.TaxonomyPatch) []string {
-	paths := make([]string, 0, len(patch))
-	for _, item := range patch {
-		paths = append(paths, item.Path)
-	}
-
-	return paths
 }
 
 func TestPreparedTaxonomyConceptSchemeMutationOmitsUnknownArraysWhenConfigOmitsCollections(t *testing.T) {

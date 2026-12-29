@@ -14,65 +14,129 @@ import (
 
 func appActionTestModel() AppActionModel {
 	return AppActionModel{
-		IDIdentityModel: NewIDIdentityModelFromMultipartID("org", "app", "action"), OrganizationID: types.StringValue("org"), AppDefinitionID: types.StringValue("app"),
-		AppActionID: types.StringValue("action"), Name: types.StringValue("Action"), Category: types.StringValue("Custom"), Type: types.StringValue("endpoint"), URL: types.StringValue("https://example.invalid/action"), Parameters: jsontypes.NewNormalizedValue(testJSON([]any{})), Timeouts: TimeoutsNull(),
+		IDIdentityModel: NewIDIdentityModelFromMultipartID("org", "app", "action"),
+		OrganizationID:  types.StringValue("org"),
+		AppDefinitionID: types.StringValue("app"),
+		AppActionID:     types.StringValue("action"),
+		Name:            types.StringValue("Action"),
+		Category:        types.StringValue("Custom"),
+		Type:            types.StringValue("endpoint"),
+		URL:             types.StringValue("https://example.invalid/action"),
+		Parameters:      jsontypes.NewNormalizedValue(testJSON([]any{})),
+		Timeouts:        TimeoutsNull(),
 	}
 }
 
 func appActionTestResponse() cm.AppAction {
-	return cm.AppAction{Sys: cm.AppActionSys{ID: "action", Type: cm.AppActionSysTypeAppAction, Organization: cm.NewOrganizationLink("org"), AppDefinition: cm.NewAppDefinitionLink("app")}, Name: "Action", Category: "Custom", Type: "endpoint", URL: cm.NewOptString("https://example.invalid/action"), Parameters: jx.Raw(testJSON([]any{}))}
+	return cm.AppAction{
+		Sys: cm.AppActionSys{
+			ID:            "action",
+			Type:          cm.AppActionSysTypeAppAction,
+			Organization:  cm.NewOrganizationLink("org"),
+			AppDefinition: cm.NewAppDefinitionLink("app"),
+		},
+		Name:       "Action",
+		Category:   "Custom",
+		Type:       "endpoint",
+		URL:        cm.NewOptString("https://example.invalid/action"),
+		Parameters: jx.Raw(testJSON([]any{})),
+	}
 }
 
 func TestAppActionRequest(t *testing.T) {
 	t.Parallel()
 
-	for _, test := range []struct {
-		name      string
-		alter     func(*AppActionModel)
-		want      string
-		wantError bool
+	for name, test := range map[string]struct {
+		category                                   string
+		parameters, parametersSchema, resultSchema jsontypes.Normalized
+		want                                       map[string]any
 	}{
-		{name: "legacy empty", want: testJSON([]any{})},
-		{name: "schema input", alter: func(plan *AppActionModel) {
-			plan.Parameters = jsontypes.NewNormalizedNull()
-			plan.ParametersSchema = jsontypes.NewNormalizedValue(testJSON(map[string]any{}))
-		}},
-		{name: "unknown parameters", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedUnknown() }, wantError: true},
-		{name: "missing custom input", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedNull() }, wantError: true},
+		"legacy empty": {
+			category:   "Custom",
+			parameters: jsontypes.NewNormalizedValue(testJSON([]any{})),
+
+			want: map[string]any{
+				"name": "Action", "category": "Custom", "type": "endpoint",
+				"url": "https://example.invalid/action", "parameters": []any{},
+			},
+		},
+		"schema input": {
+			category:         "Custom",
+			parametersSchema: jsontypes.NewNormalizedValue(testJSON(map[string]any{"type": "object"})),
+			resultSchema:     jsontypes.NewNormalizedValue(testJSON(map[string]any{"type": "string"})),
+
+			want: map[string]any{
+				"name": "Action", "category": "Custom", "type": "endpoint",
+				"url":              "https://example.invalid/action",
+				"parametersSchema": map[string]any{"type": "object"},
+				"resultSchema":     map[string]any{"type": "string"},
+			},
+		},
+		"builtin input omitted": {
+			category: "Entries.v1.0",
+
+			want: map[string]any{
+				"name": "Action", "category": "Entries.v1.0", "type": "endpoint",
+				"url": "https://example.invalid/action",
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			plan := appActionTestModel()
+			plan.Category = types.StringValue(test.category)
+			plan.Parameters = test.parameters
+			plan.ParametersSchema = test.parametersSchema
+			plan.ResultSchema = test.resultSchema
+
+			body, diags := plan.ToAppActionData()
+			require.Empty(t, diags)
+
+			encoded, err := body.MarshalJSON()
+			require.NoError(t, err)
+			assert.JSONEq(t, testJSON(test.want), string(encoded))
+		})
+	}
+}
+
+func TestAppActionRequestRejectsInvalidInputs(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name     string
+		alter    func(*AppActionModel)
+		wantPath string
+	}{
+		{name: "unknown parameters", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedUnknown() }, wantPath: "parameters"},
+		{name: "missing custom input", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedNull() }, wantPath: "parameters"},
 		{name: "both custom inputs", alter: func(plan *AppActionModel) {
 			plan.ParametersSchema = jsontypes.NewNormalizedValue(testJSON(map[string]any{}))
-		}, wantError: true},
-		{name: "builtin input omitted", alter: func(plan *AppActionModel) {
-			plan.Category = types.StringValue("Entries.v1.0")
-			plan.Parameters = jsontypes.NewNormalizedNull()
-		}},
-		{name: "builtin input rejected", alter: func(plan *AppActionModel) { plan.Category = types.StringValue("Entries.v1.0") }, wantError: true},
+		}, wantPath: "parameters"},
+		{name: "builtin input rejected", alter: func(plan *AppActionModel) { plan.Category = types.StringValue("Entries.v1.0") }, wantPath: "parameters"},
 		{name: "unknown builtin parameters", alter: func(plan *AppActionModel) {
 			plan.Category = types.StringValue("Entries.v1.0")
 			plan.Parameters = jsontypes.NewNormalizedUnknown()
-		}, wantError: true},
-		{name: "unsupported category", alter: func(plan *AppActionModel) { plan.Category = types.StringValue("Future.v1.0") }, wantError: true},
-		{name: "unknown name", alter: func(plan *AppActionModel) { plan.Name = types.StringUnknown() }, wantError: true},
-		{name: "unknown description", alter: func(plan *AppActionModel) { plan.Description = types.StringUnknown() }, wantError: true},
-		{name: "both executors", alter: func(plan *AppActionModel) { plan.FunctionID = types.StringValue("fn") }, wantError: true},
-		{name: "HTTP endpoint", alter: func(plan *AppActionModel) { plan.URL = types.StringValue("http://example.invalid") }, wantError: true},
-		{name: "null legacy member rejected", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedValue(testJSON([]any{nil})) }, wantError: true},
-		{name: "JSON null schema", alter: func(plan *AppActionModel) { plan.ResultSchema = jsontypes.NewNormalizedValue(testJSON(nil)) }, wantError: true},
+		}, wantPath: "parameters"},
+		{name: "unsupported category", alter: func(plan *AppActionModel) {
+			plan.Category = types.StringValue("Future.v1.0")
+			plan.Parameters = jsontypes.NewNormalizedNull()
+		}, wantPath: "category"},
+		{name: "unknown name", alter: func(plan *AppActionModel) { plan.Name = types.StringUnknown() }, wantPath: "name"},
+		{name: "unknown description", alter: func(plan *AppActionModel) { plan.Description = types.StringUnknown() }, wantPath: "description"},
+		{name: "both executors", alter: func(plan *AppActionModel) { plan.FunctionID = types.StringValue("fn") }, wantPath: "url"},
+		{name: "HTTP endpoint", alter: func(plan *AppActionModel) { plan.URL = types.StringValue("http://example.invalid") }, wantPath: "url"},
+		{name: "null legacy member rejected", alter: func(plan *AppActionModel) { plan.Parameters = jsontypes.NewNormalizedValue(testJSON([]any{nil})) }, wantPath: "parameters"},
+		{name: "JSON null schema", alter: func(plan *AppActionModel) { plan.ResultSchema = jsontypes.NewNormalizedValue(testJSON(nil)) }, wantPath: "result_schema"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
 			plan := appActionTestModel()
-			if test.alter != nil {
-				test.alter(&plan)
-			}
+			test.alter(&plan)
 
-			body, diags := plan.ToAppActionData()
-			require.Equal(t, test.wantError, diags.HasError(), "%v", diags)
-
-			if !test.wantError {
-				assert.Equal(t, test.want, string(body.Parameters))
-			}
+			_, diags := plan.ToAppActionData()
+			assert.Equal(t, []string{test.wantPath}, attributeDiagnosticPaths(t, diags))
 		})
 	}
 }

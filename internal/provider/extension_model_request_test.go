@@ -134,67 +134,113 @@ func TestExtensionRequestPreservesOptionalScalarPresence(t *testing.T) {
 	require.False(t, diags.HasError(), diags.Errors())
 	assert.Empty(t, actual.Extension.Name)
 	assert.False(t, actual.Extension.Src.IsSet())
-	assert.Empty(t, requireOptString(t, actual.Extension.Srcdoc))
-	assert.Empty(t, requireOptString(t, actual.Extension.FieldTypes[0].LinkType))
+	assert.Equal(t, cm.NewOptString(""), actual.Extension.Srcdoc)
+	require.Len(t, actual.Extension.FieldTypes, 1)
+	assert.Equal(t, cm.NewOptString(""), actual.Extension.FieldTypes[0].LinkType)
 	items, ok := actual.Extension.FieldTypes[0].Items.Get()
 	require.True(t, ok)
-	assert.Empty(t, requireOptString(t, items.LinkType))
+	assert.Equal(t, cm.NewOptString(""), items.LinkType)
 
 	sidebar, ok := actual.Extension.Sidebar.Get()
 	require.True(t, ok)
 	assert.False(t, sidebar)
 }
 
-func TestExtensionRequestUsesKnownPlanSourcesWhenConfigurationIsNull(t *testing.T) {
+func TestExtensionRequestSourceSelection(t *testing.T) {
 	t.Parallel()
 
+	src := types.StringValue("https://example.com/extension.js")
+	doc := types.StringValue("<html></html>")
+
 	for name, test := range map[string]struct {
-		src               types.String
-		srcdoc            types.String
-		expectedSrc       string
-		expectedSrcSet    bool
-		expectedSrcdoc    string
-		expectedSrcdocSet bool
+		src, srcdoc             types.String
+		config                  ExtensionConfiguration
+		wantSrc, wantDoc        cm.OptString
+		errorPath, errorSummary string
 	}{
-		"known src from plan": {
-			src:            types.StringValue("https://example.com/extension.js"),
-			srcdoc:         types.StringNull(),
-			expectedSrc:    "https://example.com/extension.js",
-			expectedSrcSet: true,
+		"retained URL":            {src: src, wantSrc: cm.NewOptString("https://example.com/extension.js")},
+		"retained empty document": {srcdoc: types.StringValue(""), wantDoc: cm.NewOptString("")},
+		"neither source":          {errorPath: "extension.src", errorSummary: "Missing extension source"},
+		"conflicting sources": {
+			src: src, srcdoc: doc, config: ExtensionConfiguration{Src: src, SrcDoc: doc},
+			errorPath: "extension.srcdoc", errorSummary: "Conflicting extension sources",
 		},
-		"known empty srcdoc from plan": {
-			src:               types.StringNull(),
-			srcdoc:            types.StringValue(""),
-			expectedSrcdocSet: true,
+		"both unknown and omitted": {
+			src: types.StringUnknown(), srcdoc: types.StringUnknown(),
+			errorPath: "extension.srcdoc", errorSummary: "Missing extension source",
+		},
+		"configured URL unresolved": {
+			src: types.StringUnknown(), config: ExtensionConfiguration{Src: src},
+			errorPath: "extension.src", errorSummary: "Unknown planned value for configured attribute",
+		},
+		"configured document unresolved": {
+			srcdoc: types.StringUnknown(), config: ExtensionConfiguration{SrcDoc: doc},
+			errorPath: "extension.srcdoc", errorSummary: "Unknown planned value for configured attribute",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			model := validExtensionRequestModel()
-			model.Extension.Src = test.src
-			model.Extension.SrcDoc = test.srcdoc
+			model.Extension.Src, model.Extension.SrcDoc = test.src, test.srcdoc
+			model.Parameters = jsontypes.NewNormalizedValue(testJSON(map[string]any{"known": true}))
 
-			actual, diags := model.ToExtensionData(ExtensionModel{
-				Extension: &ExtensionConfiguration{
-					Src:    types.StringNull(),
-					SrcDoc: types.StringNull(),
-				},
-			}, path.Empty())
+			request, diags := model.ToExtensionData(ExtensionModel{Extension: &test.config}, path.Empty())
+			if test.errorPath != "" {
+				require.Equal(t, []string{test.errorPath}, attributeDiagnosticPaths(t, diags))
+				assert.Equal(t, test.errorSummary, diags.Errors()[0].Summary())
+				assert.Equal(t, cm.ExtensionData{}, request)
 
-			require.False(t, diags.HasError(), diags.Errors())
-
-			if !test.expectedSrcSet {
-				assert.False(t, actual.Extension.Src.IsSet())
-			} else {
-				assert.Equal(t, test.expectedSrc, requireOptString(t, actual.Extension.Src))
+				return
 			}
 
-			if !test.expectedSrcdocSet {
-				assert.False(t, actual.Extension.Srcdoc.IsSet())
-			} else {
-				assert.Equal(t, test.expectedSrcdoc, requireOptString(t, actual.Extension.Srcdoc))
+			require.Empty(t, diags)
+			assert.Equal(t, test.wantSrc, request.Extension.Src)
+			assert.Equal(t, test.wantDoc, request.Extension.Srcdoc)
+		})
+	}
+}
+
+func TestExtensionRequestParameters(t *testing.T) {
+	t.Parallel()
+
+	empty := jsontypes.NewNormalizedValue(testJSON(map[string]any{}))
+	for name, test := range map[string]struct {
+		planned, configured jsontypes.Normalized
+		reject              bool
+		want                map[string]any
+	}{
+		"unconfigured unknown is omitted": {planned: jsontypes.NewNormalizedUnknown()},
+		"configured unknown fails closed": {planned: jsontypes.NewNormalizedUnknown(), configured: empty, reject: true},
+		"retained empty object":           {planned: empty, want: map[string]any{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			model := validExtensionRequestModel()
+			model.Parameters = test.planned
+
+			request, diags := model.ToExtensionData(ExtensionModel{Parameters: test.configured}, path.Empty())
+			if test.reject {
+				assert.Equal(t, []string{"parameters"}, attributeDiagnosticPaths(t, diags))
+				assert.Equal(t, cm.ExtensionData{}, request)
+
+				return
 			}
+
+			require.Empty(t, diags)
+
+			encoded, err := request.MarshalJSON()
+			require.NoError(t, err)
+
+			body := testJSONObject(string(encoded))
+			if test.want == nil {
+				assert.NotContains(t, body, "parameters")
+
+				return
+			}
+
+			assert.Equal(t, test.want, body["parameters"])
 		})
 	}
 }
@@ -210,41 +256,6 @@ func TestExtensionRequestRejectsNullExtensionWithoutPanic(t *testing.T) {
 	assert.Equal(t, cm.ExtensionData{}, actual)
 	require.True(t, diags.HasError())
 	assert.Equal(t, []string{"extension"}, attributeDiagnosticPaths(t, diags))
-}
-
-func TestExtensionRequestRejectsMissingSource(t *testing.T) {
-	t.Parallel()
-
-	model := validExtensionRequestModel()
-	model.Extension.Src = types.StringNull()
-	model.Extension.SrcDoc = types.StringNull()
-	model.Extension.Sidebar = types.BoolNull()
-
-	actual, diags := model.ToExtensionData(ExtensionModel{}, path.Empty())
-
-	assert.Equal(t, cm.ExtensionData{}, actual)
-	require.True(t, diags.HasError())
-	assert.Equal(t, []string{"extension.src"}, attributeDiagnosticPaths(t, diags))
-}
-
-func TestExtensionRequestRejectsConflictingSources(t *testing.T) {
-	t.Parallel()
-
-	model := validExtensionRequestModel()
-	model.Extension.Src = types.StringValue("https://example.com")
-	model.Extension.SrcDoc = types.StringValue("<html></html>")
-	model.Parameters = jsontypes.NewNormalizedValue(testJSON(map[string]any{"known": true}))
-
-	actual, diags := model.ToExtensionData(ExtensionModel{
-		Extension: &ExtensionConfiguration{
-			Src:    types.StringValue("https://example.com"),
-			SrcDoc: types.StringValue("<html></html>"),
-		},
-	}, path.Empty())
-
-	assert.Equal(t, cm.ExtensionData{}, actual)
-	require.True(t, diags.HasError())
-	assert.Equal(t, []string{"extension.srcdoc"}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestExtensionParameterListsFailClosed(t *testing.T) {
@@ -305,23 +316,4 @@ func TestExtensionParameterListsPreserveNilAndEmpty(t *testing.T) {
 	require.NotNil(t, parameters.Installation)
 	assert.Empty(t, parameters.Installation)
 	assert.Nil(t, parameters.Instance)
-}
-
-func TestExtensionRequestRejectsUnknownSourcesWhenConfigOmitsBoth(t *testing.T) {
-	t.Parallel()
-
-	model := ExtensionModel{
-		Extension: &ExtensionConfiguration{
-			Name:   types.StringValue("Extension"),
-			Src:    types.StringUnknown(),
-			SrcDoc: types.StringUnknown(),
-		},
-		Parameters: jsontypes.NewNormalizedUnknown(),
-	}
-
-	actual, diags := model.ToExtensionData(ExtensionModel{}, path.Empty())
-
-	assert.Equal(t, cm.ExtensionData{}, actual)
-	require.True(t, diags.HasError())
-	assert.Equal(t, []string{"extension.srcdoc"}, attributeDiagnosticPaths(t, diags))
 }

@@ -135,23 +135,14 @@ func TestEntryRequestRejectsUnknownMetadataCollections(t *testing.T) {
 func TestEntryRequestInvalidMetadataChildrenFailWithoutPartialOutput(t *testing.T) {
 	t.Parallel()
 
-	for name, metadata := range map[string]TypedObject[EntryMetadataValue]{
-		"null concept": NewTypedObject(EntryMetadataValue{
-			Concepts: NewTypedList([]types.String{types.StringValue("concept"), types.StringNull()}),
-			Tags:     NewTypedList([]types.String{types.StringValue("tag")}),
-		}),
-		"unknown concept": NewTypedObject(EntryMetadataValue{
-			Concepts: NewTypedList([]types.String{types.StringValue("concept"), types.StringUnknown()}),
-			Tags:     NewTypedList([]types.String{types.StringValue("tag")}),
-		}),
-		"null tag": NewTypedObject(EntryMetadataValue{
-			Concepts: NewTypedList([]types.String{types.StringValue("concept")}),
-			Tags:     NewTypedList([]types.String{types.StringValue("tag"), types.StringNull()}),
-		}),
-		"unknown tag": NewTypedObject(EntryMetadataValue{
-			Concepts: NewTypedList([]types.String{types.StringValue("concept")}),
-			Tags:     NewTypedList([]types.String{types.StringValue("tag"), types.StringUnknown()}),
-		}),
+	for name, test := range map[string]struct {
+		concept, tag types.String
+		path         string
+	}{
+		"null concept":    {concept: types.StringNull(), tag: types.StringValue("other-tag"), path: "metadata.concepts[1]"},
+		"unknown concept": {concept: types.StringUnknown(), tag: types.StringValue("other-tag"), path: "metadata.concepts[1]"},
+		"null tag":        {concept: types.StringValue("other-concept"), tag: types.StringNull(), path: "metadata.tags[1]"},
+		"unknown tag":     {concept: types.StringValue("other-concept"), tag: types.StringUnknown(), path: "metadata.tags[1]"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -160,19 +151,15 @@ func TestEntryRequestInvalidMetadataChildrenFailWithoutPartialOutput(t *testing.
 				Fields: NewTypedMap(map[string]jsontypes.Normalized{
 					"known": NewNormalizedJSONValue([]byte(testJSON("value"))),
 				}),
-				Metadata: metadata,
+				Metadata: NewTypedObject(EntryMetadataValue{
+					Concepts: NewTypedList([]types.String{types.StringValue("concept"), test.concept}),
+					Tags:     NewTypedList([]types.String{types.StringValue("tag"), test.tag}),
+				}),
 			}
 
 			request, diags := model.ToEntryRequest(t.Context())
 			assert.Equal(t, cm.EntryRequest{}, request)
-			require.True(t, diags.HasError())
-
-			expectedPath := "metadata.concepts[1]"
-			if name == "null tag" || name == "unknown tag" {
-				expectedPath = "metadata.tags[1]"
-			}
-
-			assert.Equal(t, []string{expectedPath}, attributeDiagnosticPaths(t, diags))
+			assert.Equal(t, []string{test.path}, attributeDiagnosticPaths(t, diags))
 		})
 	}
 }

@@ -5,129 +5,85 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRequestRequiredString(t *testing.T) {
+func assertRequestValueDiagnostics(t *testing.T, diags diag.Diagnostics, rejected bool) {
+	t.Helper()
+
+	if rejected {
+		assert.Equal(t, []string{"value"}, attributeDiagnosticPaths(t, diags))
+	} else {
+		assert.Empty(t, diags)
+	}
+}
+
+func TestRequestStringPresence(t *testing.T) {
 	t.Parallel()
 
-	for name, test := range map[string]struct {
-		value         types.String
-		expected      string
-		expectedError bool
-		expectedPaths []string
+	for _, test := range []struct {
+		name           string
+		input          types.String
+		required       string
+		nullable       cm.OptNilString
+		omittable      cm.OptString
+		rejectRequired bool
+		rejectOptional bool
 	}{
-		"known":       {value: types.StringValue("value"), expected: "value", expectedPaths: []string{}},
-		"known empty": {value: types.StringValue(""), expected: "", expectedPaths: []string{}},
-		"null":        {value: types.StringNull(), expectedError: true, expectedPaths: []string{"value"}},
-		"unknown":     {value: types.StringUnknown(), expectedError: true, expectedPaths: []string{"value"}},
+		{name: "known", input: types.StringValue("text"), required: "text", nullable: cm.NewOptNilString("text"), omittable: cm.NewOptString("text")},
+		{name: "empty", input: types.StringValue(""), nullable: cm.NewOptNilString(""), omittable: cm.NewOptString("")},
+		{name: "null", input: types.StringNull(), nullable: cm.NewOptNilStringNull(), rejectRequired: true},
+		{name: "unknown", input: types.StringUnknown(), rejectRequired: true, rejectOptional: true},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := requestRequiredString(test.value, path.Root("value"))
+			valuePath := path.Root("value")
+			required, diags := requestRequiredString(test.input, valuePath)
+			assert.Equal(t, test.required, required)
+			assertRequestValueDiagnostics(t, diags, test.rejectRequired)
 
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedError, diags.HasError())
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
+			nullable, diags := requestNullableString(test.input, valuePath)
+			assert.Equal(t, test.nullable, nullable)
+			assertRequestValueDiagnostics(t, diags, test.rejectOptional)
+
+			omittable, diags := requestOmittableString(test.input, valuePath)
+			assert.Equal(t, test.omittable, omittable)
+			assertRequestValueDiagnostics(t, diags, test.rejectOptional)
 		})
 	}
 }
 
-func TestRequestRequiredBool(t *testing.T) {
+func TestRequestBoolPresence(t *testing.T) {
 	t.Parallel()
 
-	for name, test := range map[string]struct {
-		value         types.Bool
-		expected      bool
-		expectedPaths []string
+	for _, test := range []struct {
+		name           string
+		input          types.Bool
+		required       bool
+		omittable      cm.OptBool
+		rejectRequired bool
+		rejectOptional bool
 	}{
-		"known true":  {value: types.BoolValue(true), expected: true, expectedPaths: []string{}},
-		"known false": {value: types.BoolValue(false), expected: false, expectedPaths: []string{}},
-		"null":        {value: types.BoolNull(), expectedPaths: []string{"value"}},
-		"unknown":     {value: types.BoolUnknown(), expectedPaths: []string{"value"}},
+		{name: "true", input: types.BoolValue(true), required: true, omittable: cm.NewOptBool(true)},
+		{name: "false", input: types.BoolValue(false), omittable: cm.NewOptBool(false)},
+		{name: "null", input: types.BoolNull(), rejectRequired: true},
+		{name: "unknown", input: types.BoolUnknown(), rejectRequired: true, rejectOptional: true},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := requestRequiredBool(test.value, path.Root("value"))
+			valuePath := path.Root("value")
+			required, diags := requestRequiredBool(test.input, valuePath)
+			assert.Equal(t, test.required, required)
+			assertRequestValueDiagnostics(t, diags, test.rejectRequired)
 
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-		})
-	}
-}
-
-func TestRequestNullableString(t *testing.T) {
-	t.Parallel()
-
-	for name, test := range map[string]struct {
-		value         types.String
-		expected      cm.OptNilString
-		expectedPaths []string
-	}{
-		"known":       {value: types.StringValue("value"), expected: cm.NewOptNilString("value"), expectedPaths: []string{}},
-		"known empty": {value: types.StringValue(""), expected: cm.NewOptNilString(""), expectedPaths: []string{}},
-		"null":        {value: types.StringNull(), expected: cm.NewOptNilStringNull(), expectedPaths: []string{}},
-		"unknown":     {value: types.StringUnknown(), expectedPaths: []string{"value"}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, diags := requestNullableString(test.value, path.Root("value"))
-
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-		})
-	}
-}
-
-func TestRequestOmittableString(t *testing.T) {
-	t.Parallel()
-
-	for name, test := range map[string]struct {
-		value         types.String
-		expected      cm.OptString
-		expectedPaths []string
-	}{
-		"known":       {value: types.StringValue("value"), expected: cm.NewOptString("value"), expectedPaths: []string{}},
-		"known empty": {value: types.StringValue(""), expected: cm.NewOptString(""), expectedPaths: []string{}},
-		"null":        {value: types.StringNull(), expectedPaths: []string{}},
-		"unknown":     {value: types.StringUnknown(), expectedPaths: []string{"value"}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, diags := requestOmittableString(test.value, path.Root("value"))
-
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
-		})
-	}
-}
-
-func TestRequestOmittableBool(t *testing.T) {
-	t.Parallel()
-
-	for name, test := range map[string]struct {
-		value         types.Bool
-		expected      cm.OptBool
-		expectedPaths []string
-	}{
-		"known true":  {value: types.BoolValue(true), expected: cm.NewOptBool(true), expectedPaths: []string{}},
-		"known false": {value: types.BoolValue(false), expected: cm.NewOptBool(false), expectedPaths: []string{}},
-		"null":        {value: types.BoolNull(), expectedPaths: []string{}},
-		"unknown":     {value: types.BoolUnknown(), expectedPaths: []string{"value"}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			actual, diags := requestOmittableBool(test.value, path.Root("value"))
-
-			assert.Equal(t, test.expected, actual)
-			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
+			omittable, diags := requestOmittableBool(test.input, valuePath)
+			assert.Equal(t, test.omittable, omittable)
+			assertRequestValueDiagnostics(t, diags, test.rejectOptional)
 		})
 	}
 }
