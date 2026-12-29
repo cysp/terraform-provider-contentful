@@ -18,54 +18,79 @@ func TestRoleModelRoundTripToRoleData(t *testing.T) {
 
 	ctx := t.Context()
 
+	entryConstraint := testJSON(map[string]any{
+		"and": []map[string]any{
+			{"equals": []any{map[string]string{"doc": "sys.type"}, "Entry"}},
+		},
+	})
+	stagingConstraint := testJSON(map[string]any{
+		"and": []map[string]any{
+			{"equals": []any{map[string]string{"doc": "sys.type"}, "Environment"}},
+			{"equals": []any{map[string]string{"doc": "sys.id"}, "staging"}},
+		},
+	})
+
 	model := DiagsNoErrorsMust(NewRoleResourceModelFromResponse(ctx, cm.Role{
 		Sys:         cm.NewRoleSys("space", "abcdef"),
-		Name:        "Reader",
-		Description: cm.NewOptNilString("Read access to content"),
+		Name:        "Staging editor",
+		Description: cm.NewOptNilString("Edit staging Entries and manage API keys"),
 		Permissions: map[string]cm.RolePermissionsItem{
 			"ContentDelivery": cm.NewStringRolePermissionsItem("all"),
 			"ContentModel":    cm.NewStringArrayRolePermissionsItem([]string{"read"}),
+			"Environments":    cm.NewStringArrayRolePermissionsItem([]string{}),
 		},
 		Policies: []cm.RolePolicy{
 			{
 				Effect:     "allow",
 				Actions:    cm.NewStringRolePolicyActions("all"),
-				Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
+				Constraint: []byte(entryConstraint),
 			},
 			{
 				Effect:     "deny",
 				Actions:    cm.NewStringArrayRolePolicyActions([]string{"delete"}),
-				Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
+				Constraint: []byte(entryConstraint),
+			},
+			{
+				Effect:     "allow",
+				Actions:    cm.NewStringArrayRolePolicyActions([]string{"access"}),
+				Constraint: []byte(stagingConstraint),
 			},
 		},
 	}))
 
-	assert.Equal(t, "Reader", model.Name.ValueString())
-	assert.Equal(t, "Read access to content", model.Description.ValueString())
+	assert.Equal(t, "Staging editor", model.Name.ValueString())
+	assert.Equal(t, "Edit staging Entries and manage API keys", model.Description.ValueString())
 	assert.Equal(t, "abcdef", model.RoleID.ValueString())
 
 	req, diags := model.ToRoleData()
 
-	assert.Equal(t, "Reader", req.Name)
-	assert.True(t, req.Description.Set)
-	assert.Equal(t, "Read access to content", req.Description.Value)
+	require.Empty(t, diags)
 
-	assert.Len(t, req.Permissions, 2)
-	assert.Equal(t, cm.NewStringRolePermissionsItem("all"), req.Permissions["ContentDelivery"])
-	assert.Equal(t, cm.NewStringArrayRolePermissionsItem([]string{"read"}), req.Permissions["ContentModel"])
-
-	require.Len(t, req.Policies, 2)
-	assert.Equal(t, cm.RolePolicy{
-		Effect:     "allow",
-		Actions:    cm.NewStringRolePolicyActions("all"),
-		Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
-	}, req.Policies[0])
-	assert.Equal(t, cm.RolePolicy{
-		Effect:     "deny",
-		Actions:    cm.NewStringArrayRolePolicyActions([]string{"delete"}),
-		Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
-	}, req.Policies[1])
-	assert.Empty(t, diags)
+	wantEntry := map[string]any{
+		"and": []map[string]any{
+			{"equals": []any{map[string]string{"doc": "sys.type"}, "Entry"}},
+		},
+	}
+	wantStaging := map[string]any{
+		"and": []map[string]any{
+			{"equals": []any{map[string]string{"doc": "sys.type"}, "Environment"}},
+			{"equals": []any{map[string]string{"doc": "sys.id"}, "staging"}},
+		},
+	}
+	assert.JSONEq(t, testJSON(map[string]any{
+		"name":        "Staging editor",
+		"description": "Edit staging Entries and manage API keys",
+		"permissions": map[string]any{
+			"ContentDelivery": "all",
+			"ContentModel":    []string{"read"},
+			"Environments":    []string{},
+		},
+		"policies": []map[string]any{
+			{"effect": "allow", "actions": "all", "constraint": wantEntry},
+			{"effect": "deny", "actions": []string{"delete"}, "constraint": wantEntry},
+			{"effect": "allow", "actions": []string{"access"}, "constraint": wantStaging},
+		},
+	}), testJSON(&req))
 }
 
 func TestRoleRequestRejectsUnresolvedValues(t *testing.T) {
