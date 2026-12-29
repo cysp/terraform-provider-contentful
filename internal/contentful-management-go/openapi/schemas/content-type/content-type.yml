@@ -1,9 +1,24 @@
 ContentType:
-  allOf:
-    - type: object
-      properties:
-        sys:
-          $ref: "./sys.yml#/ContentTypeSys"
-      required:
-        - sys
-    - $ref: "./data.yml#/ContentTypeData"
+  type: object
+  properties:
+    sys:
+      $ref: "./sys.yml#/ContentTypeSys"
+    name:
+      type: string
+    description:
+      type: string
+      nullable: true
+    displayField:
+      type: string
+      nullable: true
+    fields:
+      type: array
+      items:
+        $ref: "./field.yml#/ContentTypeField"
+    metadata:
+      $ref: "./metadata.yml#/ContentTypeMetadata"
+  required:
+    - sys
+    - name
+    - displayField
+    - fields

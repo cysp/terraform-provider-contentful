@@ -2648,14 +2648,11 @@ func NewErrorApplicationJSONError(v Error) ApplicationJSONError {
 	return s
 }
 
-// Merged schema.
 // Ref: #/ContentType
 type ContentType struct {
-	Sys  ContentTypeSys `json:"sys"`
-	Name string         `json:"name"`
-	// Merged property.
-	Description OptNilString `json:"description"`
-	// Merged property.
+	Sys          ContentTypeSys         `json:"sys"`
+	Name         string                 `json:"name"`
+	Description  OptNilString           `json:"description"`
 	DisplayField NilString              `json:"displayField"`
 	Fields       []ContentTypeField     `json:"fields"`
 	Metadata     OptContentTypeMetadata `json:"metadata"`
