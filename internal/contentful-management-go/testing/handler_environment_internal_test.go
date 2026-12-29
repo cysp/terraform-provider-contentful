@@ -1,6 +1,7 @@
 package cmtesting
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -47,7 +48,10 @@ func TestDeleteEnvironmentDiscardsOnlyItsIssuedTokens(t *testing.T) {
 	params := cm.DeleteEnvironmentParams{SpaceID: "space", EnvironmentID: "blue"}
 	blocked, err := handler.DeleteEnvironment(t.Context(), params)
 	require.NoError(t, err)
-	require.IsType(t, &cm.ErrorStatusCode{}, blocked)
+
+	failure, ok := blocked.(*cm.ErrorStatusCode)
+	require.True(t, ok)
+	require.Equal(t, http.StatusUnprocessableEntity, failure.StatusCode)
 	require.Len(t, handler.appAccessTokens, 4)
 
 	handler.environmentAliases.Delete("space", "alias")

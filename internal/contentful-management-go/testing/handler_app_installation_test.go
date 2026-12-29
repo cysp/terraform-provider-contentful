@@ -62,7 +62,7 @@ func appInstallationHTTP(t *testing.T, server *cmt.Server, method, body string, 
 // Literal expectations below come from the paired PAT/App Identity observations,
 // not from the mock's mask or request conversion implementation.
 //
-//nolint:paralleltest,tparallel // Each step depends on the preceding installation mutation.
+// Each mask is interpreted against the installation stored by the preceding step.
 func TestAppInstallationServerSecretLifecycle(t *testing.T) {
 	t.Parallel()
 	server := appInstallationServer(t,
@@ -87,17 +87,16 @@ func TestAppInstallationServerSecretLifecycle(t *testing.T) {
 		{"empty secret", map[string]any{"secret": ""}, map[string]any{"secret": ""}, map[string]any{"secret": ""}, map[string]any{"secret": ""}},
 		{"empty object", map[string]any{}, map[string]any{}, map[string]any{}, map[string]any{}},
 	} {
-		t.Run(step.name, func(t *testing.T) {
-			response := appInstallationHTTP(t, server, http.MethodPut, testJSON(map[string]any{"parameters": step.request}), 200)
-			assert.Equal(t, step.response, response["parameters"])
-			sys, ok := response["sys"].(map[string]any)
-			require.True(t, ok)
-			assert.NotContains(t, sys, "version")
-			assert.Equal(t, step.read, appInstallationHTTP(t, server, http.MethodGet, "", 200)["parameters"])
-			stored, present := server.StoredAppInstallation("space", "environment", "app")
-			require.True(t, present)
-			assert.JSONEq(t, testJSON(step.stored), string(stored.Parameters))
-		})
+		t.Log(step.name)
+		response := appInstallationHTTP(t, server, http.MethodPut, testJSON(map[string]any{"parameters": step.request}), 200)
+		assert.Equal(t, step.response, response["parameters"], step.name)
+		sys, ok := response["sys"].(map[string]any)
+		require.True(t, ok)
+		assert.NotContains(t, sys, "version")
+		assert.Equal(t, step.read, appInstallationHTTP(t, server, http.MethodGet, "", 200)["parameters"], step.name)
+		stored, present := server.StoredAppInstallation("space", "environment", "app")
+		require.True(t, present)
+		assert.JSONEq(t, testJSON(step.stored), string(stored.Parameters), step.name)
 	}
 
 	assert.NotContains(t, appInstallationHTTP(t, server, http.MethodPut, testJSON(map[string]any{}), 200), "parameters")

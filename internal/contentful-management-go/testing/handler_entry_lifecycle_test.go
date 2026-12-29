@@ -73,13 +73,17 @@ func TestDeletePublishedEntryReturnsBadRequestAndPreservesEntry(t *testing.T) {
 	require.NoError(t, err)
 	created := requireEntryStatusCode(t, createdResponse)
 
-	_, err = handler.PublishEntry(t.Context(), cm.PublishEntryParams{
+	publishedResponse, err := handler.PublishEntry(t.Context(), cm.PublishEntryParams{
 		SpaceID:            "space",
 		EnvironmentID:      "environment",
 		EntryID:            "entry",
 		XContentfulVersion: created.Response.Sys.Version,
 	})
 	require.NoError(t, err)
+
+	published := requireEntryStatusCode(t, publishedResponse)
+	require.Equal(t, http.StatusOK, published.StatusCode)
+	require.Equal(t, cm.NewOptInt(created.Response.Sys.Version), published.Response.Sys.PublishedVersion)
 
 	testServer := httptest.NewServer(server)
 	t.Cleanup(testServer.Close)
@@ -101,8 +105,10 @@ func TestDeletePublishedEntryReturnsBadRequestAndPreservesEntry(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, present := getResponse.(*cm.Entry)
+	entry, present := getResponse.(*cm.Entry)
 	require.True(t, present, "a rejected published Entry deletion must preserve the Entry")
+	assert.Equal(t, published.Response.Sys.Version, entry.Sys.Version)
+	assert.Equal(t, published.Response.Sys.PublishedVersion, entry.Sys.PublishedVersion)
 }
 
 func TestUnpublishUnpublishedEntryReturnsBadRequestWithoutMutation(t *testing.T) {

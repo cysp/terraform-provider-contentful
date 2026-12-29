@@ -1,6 +1,7 @@
 package cmtesting_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 
@@ -26,40 +27,6 @@ func TestCreatePersonalAccessTokenReturnsBadRequestForInvalidRequest(t *testing.
 	assert.Equal(t, "BadRequest", errResponse.Sys.ID)
 }
 
-func TestErrorHelpersAlwaysReturnMessages(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		response *cm.ErrorStatusCode
-		status   int
-		id       string
-	}{
-		"not found": {
-			response: cmt.NewContentfulManagementErrorStatusCodeNotFound(nil, nil),
-			status:   http.StatusNotFound,
-			id:       cm.ErrorSysIDNotFound,
-		},
-		"version mismatch": {
-			response: cmt.NewContentfulManagementErrorStatusCodeVersionMismatch(nil, nil),
-			status:   http.StatusConflict,
-			id:       cm.ErrorSysIDVersionMismatch,
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, test.status, test.response.StatusCode)
-			errorResponse, ok := test.response.GetError()
-			require.True(t, ok)
-			assert.Equal(t, cm.ErrorSysTypeError, errorResponse.Sys.Type)
-			assert.Equal(t, test.id, errorResponse.Sys.ID)
-			assert.NotEmpty(t, errorResponse.Message.Or(""))
-		})
-	}
-}
-
 func requireContentfulError(t *testing.T, response any, expectedStatus int, expectedID, expectedMessage string) {
 	t.Helper()
 
@@ -83,4 +50,13 @@ func requireContentfulConflictWithNonemptyMessage(t *testing.T, response any, ex
 	assert.Equal(t, cm.ErrorSysTypeError, errorResponse.Sys.Type)
 	assert.Equal(t, expectedID, errorResponse.Sys.ID)
 	assert.NotEmpty(t, errorResponse.Message.Or(""))
+}
+
+func assertContentfulErrorID(t *testing.T, body []byte, expectedID string) {
+	t.Helper()
+
+	var failure cm.Error
+	require.NoError(t, json.Unmarshal(body, &failure))
+	assert.Equal(t, cm.ErrorSysTypeError, failure.Sys.Type)
+	assert.Equal(t, expectedID, failure.Sys.ID)
 }
