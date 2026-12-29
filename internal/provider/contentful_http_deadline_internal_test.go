@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -113,104 +114,77 @@ func TestContentfulHTTPClientRetriesWhenRateLimitBackoffFitsDeadline(t *testing.
 func TestContentfulHTTPClientStopsWhenContextIsCancelled(t *testing.T) {
 	t.Parallel()
 
-	backoffStarted := make(chan struct{})
+	synctest.Test(t, func(t *testing.T) {
+		attempts := 0
+		client := newContentfulHTTPClient(&http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+			attempts++
+			response := contentfulRetryTestResponse(request, http.StatusTooManyRequests)
+			response.Header.Set("X-Contentful-Ratelimit-Reset", "10")
 
-	var requestCount atomic.Int64
+			return response, nil
+		})})
 
-	baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		requestCount.Add(1)
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
 
-		return contentfulRetryTestResponse(request, http.StatusTooManyRequests), nil
-	})}
-	client, retryClient := contentfulRetryTestClient(t, baseClient)
-	retryClient.Backoff = func(time.Duration, time.Duration, int, *http.Response) time.Duration {
-		close(backoffStarted)
+		request, err := http.NewRequestWithContext(ctx, http.MethodPut, "https://api.test.contentful.com/resource", strings.NewReader(testJSON(map[string]any{})))
+		require.NoError(t, err)
 
-		return time.Minute
-	}
+		result := make(chan error, 1)
 
-	ctx, cancel := context.WithCancel(t.Context())
-	t.Cleanup(cancel)
+		go func() {
+			response, doErr := client.Do(request)
+			if response != nil {
+				_ = response.Body.Close()
+			}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodPut, "https://api.test.contentful.com/resource", strings.NewReader(testJSON(map[string]any{})))
-	require.NoError(t, err)
+			result <- doErr
+		}()
 
-	result := make(chan error, 1)
+		synctest.Wait()
+		require.Equal(t, 1, attempts)
+		require.Empty(t, result, "request returned before cancellation")
 
-	go func() {
-		response, doErr := client.Do(request)
-		if response != nil {
-			_ = response.Body.Close()
-		}
+		started := time.Now()
 
-		result <- doErr
-	}()
-
-	select {
-	case <-backoffStarted:
-	case <-time.After(time.Second):
-		t.Fatal("request did not enter retry backoff")
-	}
-
-	cancel()
-
-	select {
-	case err := <-result:
-		require.ErrorIs(t, err, context.Canceled)
-	case <-time.After(time.Second):
-		t.Fatal("request did not stop after context cancellation")
-	}
-
-	assert.EqualValues(t, 1, requestCount.Load())
+		cancel()
+		require.ErrorIs(t, <-result, context.Canceled)
+		assert.Zero(t, time.Since(started), "cancellation must interrupt backoff")
+		assert.Equal(t, 1, attempts)
+	})
 }
 
 func TestContentfulHTTPClientTransportBackoffExpiresAtDeadline(t *testing.T) {
 	t.Parallel()
 
-	backoffStarted := make(chan struct{})
+	synctest.Test(t, func(t *testing.T) {
+		attempts := 0
+		client := newContentfulHTTPClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			attempts++
 
-	var requestCount atomic.Int64
+			return nil, errContentfulRetryTestConnectionLost
+		})})
 
-	baseClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
-		requestCount.Add(1)
+		const timeout = time.Millisecond
 
-		return nil, errContentfulRetryTestConnectionLost
-	})}
-	client, retryClient := contentfulRetryTestClient(t, baseClient)
-	retryClient.Backoff = func(time.Duration, time.Duration, int, *http.Response) time.Duration {
-		close(backoffStarted)
+		ctx, cancel := context.WithTimeout(t.Context(), timeout)
+		defer cancel()
 
-		return time.Minute
-	}
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.test.contentful.com/resource", nil)
+		require.NoError(t, err)
 
-	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
-	t.Cleanup(cancel)
+		started := time.Now()
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.test.contentful.com/resource", nil)
-	require.NoError(t, err)
+		response, err := client.Do(request)
+		if response != nil {
+			require.NoError(t, response.Body.Close())
+		}
 
-	result := make(chan contentfulRetryTestDoResult, 1)
-
-	go func() {
-		response, doErr := client.Do(request) //nolint:bodyclose // transport failures do not return a response.
-		result <- contentfulRetryTestDoResult{response: response, err: doErr}
-	}()
-
-	select {
-	case <-backoffStarted:
-	case <-time.After(time.Second):
-		t.Fatal("request did not enter transport-error backoff")
-	}
-
-	select {
-	case doResult := <-result:
-		assert.Nil(t, doResult.response)
-		require.ErrorIs(t, doResult.err, context.DeadlineExceeded)
-	case <-time.After(time.Second):
-		t.Fatal("request did not stop at its context deadline")
-	}
-
-	assert.EqualValues(t, 1, requestCount.Load())
+		assert.Nil(t, response)
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Equal(t, timeout, time.Since(started))
+		assert.Equal(t, 1, attempts)
+	})
 }
 
 func TestContentfulHTTPClientDoesNotAttemptAlreadyCancelledRequest(t *testing.T) {

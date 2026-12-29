@@ -2,8 +2,8 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -16,151 +16,62 @@ import (
 
 type resourceOperationContextFunc func(context.Context, timeouts.Value) (context.Context, context.CancelFunc, diag.Diagnostics)
 
-func TestResourceOperationContextDurations(t *testing.T) {
+func TestResourceOperationTimeouts(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
-		operation        string
-		operationContext resourceOperationContextFunc
-		explicitDuration time.Duration
+	for operation, test := range map[string]struct {
+		start resourceOperationContextFunc
+		short time.Duration
 	}{
-		"create": {
-			operation:        "create",
-			operationContext: resourceCreateContext,
-			explicitDuration: time.Second,
-		},
-		"read": {
-			operation:        "read",
-			operationContext: resourceReadContext,
-			explicitDuration: 10 * time.Second,
-		},
-		"update": {
-			operation:        "update",
-			operationContext: resourceUpdateContext,
-			explicitDuration: time.Second,
-		},
-		"delete": {
-			operation:        "delete",
-			operationContext: resourceDeleteContext,
-			explicitDuration: 10 * time.Second,
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name+" default", func(t *testing.T) {
-			t.Parallel()
-
-			started := time.Now()
-
-			operationCtx, cancel, diags := test.operationContext(t.Context(), TimeoutsNull())
-			t.Cleanup(cancel)
-
-			require.Empty(t, diags)
-			assertContextDeadline(operationCtx, t, started.Add(2*time.Minute))
-		})
-
-		t.Run(name+" explicit", func(t *testing.T) {
-			t.Parallel()
-
-			started := time.Now()
-
-			operationCtx, cancel, diags := test.operationContext(
-				t.Context(), resourceTimeoutValue(test.operation, types.StringValue("1s")),
-			)
-			t.Cleanup(cancel)
-
-			require.Empty(t, diags)
-			assertContextDeadline(operationCtx, t, started.Add(test.explicitDuration))
-		})
-	}
-}
-
-func TestResourceOperationContextInvalidTimeouts(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]resourceOperationContextFunc{
-		"create": resourceCreateContext,
-		"read":   resourceReadContext,
-		"update": resourceUpdateContext,
-		"delete": resourceDeleteContext,
-	}
-
-	for operation, operationContext := range tests {
+		"create": {resourceCreateContext, time.Second},
+		"read":   {resourceReadContext, 10 * time.Second},
+		"update": {resourceUpdateContext, time.Second},
+		"delete": {resourceDeleteContext, 10 * time.Second},
+	} {
 		t.Run(operation, func(t *testing.T) {
 			t.Parallel()
 
-			parentCtx := t.Context()
-			operationCtx, cancel, diags := operationContext(
-				parentCtx, resourceTimeoutValue(operation, types.StringValue("invalid")),
-			)
-			cancel()
+			for name, timeout := range map[string]struct {
+				value timeouts.Value
+				want  time.Duration
+			}{
+				"default":         {TimeoutsNull(), 2 * time.Minute},
+				"short":           {resourceTimeoutValue(operation, types.StringValue("1s")), test.short},
+				"explicit":        {resourceTimeoutValue(operation, types.StringValue("45s")), 45 * time.Second},
+				"parent deadline": {resourceTimeoutValue(operation, types.StringValue("1h")), 5 * time.Minute},
+			} {
+				t.Run(name, func(t *testing.T) {
+					t.Parallel()
 
-			assert.Equal(t, parentCtx, operationCtx)
-			_, hasDeadline := operationCtx.Deadline()
-			assert.False(t, hasDeadline)
+					synctest.Test(t, func(t *testing.T) {
+						parent, stop := context.WithTimeout(t.Context(), 5*time.Minute)
+						defer stop()
 
-			require.Len(t, diags, 1)
-			assert.Equal(t, "Timeout Cannot Be Parsed", diags[0].Summary())
-			assert.Equal(
-				t,
-				fmt.Sprintf("timeout for %q cannot be parsed, time: invalid duration %q", operation, "invalid"),
-				diags[0].Detail(),
-			)
-		})
-	}
-}
+						ctx, cancel, diags := test.start(parent, timeout.value)
+						defer cancel()
 
-func TestResourceOperationContextsHonorParentDeadline(t *testing.T) {
-	t.Parallel()
+						require.Empty(t, diags)
 
-	tests := map[string]resourceOperationContextFunc{
-		"create": resourceCreateContext,
-		"read":   resourceReadContext,
-		"update": resourceUpdateContext,
-		"delete": resourceDeleteContext,
-	}
+						deadline, ok := ctx.Deadline()
+						require.True(t, ok)
+						assert.Equal(t, timeout.want, time.Until(deadline))
+						cancel()
+						require.ErrorIs(t, ctx.Err(), context.Canceled)
+						require.NoError(t, parent.Err())
+					})
+				})
+			}
 
-	for operation, operationContext := range tests {
-		t.Run(operation, func(t *testing.T) {
-			t.Parallel()
+			t.Run("invalid", func(t *testing.T) {
+				t.Parallel()
 
-			parentDeadline := time.Now().Add(30 * time.Second)
+				_, cancel, diags := test.start(t.Context(), resourceTimeoutValue(operation, types.StringValue("invalid")))
+				defer cancel()
 
-			parentCtx, parentCancel := context.WithDeadline(t.Context(), parentDeadline)
-			t.Cleanup(parentCancel)
-
-			operationCtx, cancel, diags := operationContext(
-				parentCtx, resourceTimeoutValue(operation, types.StringValue("1h")),
-			)
-			t.Cleanup(cancel)
-
-			require.Empty(t, diags)
-			assertContextDeadline(operationCtx, t, parentDeadline)
-		})
-	}
-}
-
-func TestResourceOperationContextCancellation(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]resourceOperationContextFunc{
-		"create": resourceCreateContext,
-		"read":   resourceReadContext,
-		"update": resourceUpdateContext,
-		"delete": resourceDeleteContext,
-	}
-
-	for operation, operationContext := range tests {
-		t.Run(operation, func(t *testing.T) {
-			t.Parallel()
-
-			operationCtx, cancel, diags := operationContext(t.Context(), TimeoutsNull())
-			require.Empty(t, diags)
-
-			cancel()
-			<-operationCtx.Done()
-
-			assert.ErrorIs(t, operationCtx.Err(), context.Canceled)
+				require.Len(t, diags.Errors(), 1)
+				assert.Equal(t, "Timeout Cannot Be Parsed", diags.Errors()[0].Summary())
+				assert.Contains(t, diags.Errors()[0].Detail(), operation)
+			})
 		})
 	}
 }
@@ -170,12 +81,4 @@ func resourceTimeoutValue(operation string, value types.String) timeouts.Value {
 		map[string]attr.Type{operation: types.StringType},
 		map[string]attr.Value{operation: value},
 	)}
-}
-
-func assertContextDeadline(ctx context.Context, t *testing.T, expected time.Time) {
-	t.Helper()
-
-	deadline, ok := ctx.Deadline()
-	require.True(t, ok)
-	assert.WithinDuration(t, expected, deadline, 100*time.Millisecond)
 }

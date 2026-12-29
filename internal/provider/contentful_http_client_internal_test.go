@@ -17,45 +17,34 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-//nolint:wrapcheck // Forward generated client errors to the shared assertion.
 func TestContentfulHTTPClientGeneratedMutationsRetryRateLimits(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]func(context.Context, cm.Invoker) error{
-		"Entry Create": func(ctx context.Context, client cm.Invoker) error {
-			_, err := client.CreateEntry(ctx, &cm.EntryRequest{}, cm.CreateEntryParams{
+	tests := map[string]func(context.Context, cm.Invoker) (any, error){
+		"Entry Create": func(ctx context.Context, client cm.Invoker) (any, error) {
+			return client.CreateEntry(ctx, &cm.EntryRequest{}, cm.CreateEntryParams{
 				SpaceID: "space", EnvironmentID: "environment", XContentfulContentType: "content-type",
 			})
-
-			return err
 		},
-		"Entry specified-ID Create or Update": func(ctx context.Context, client cm.Invoker) error {
-			_, err := client.PutEntry(ctx, &cm.EntryRequest{}, cm.PutEntryParams{
+		"Entry specified-ID Create or Update": func(ctx context.Context, client cm.Invoker) (any, error) {
+			return client.PutEntry(ctx, &cm.EntryRequest{}, cm.PutEntryParams{
 				SpaceID: "space", EnvironmentID: "environment", EntryID: "entry",
 			})
-
-			return err
 		},
-		"Entry Publish": func(ctx context.Context, client cm.Invoker) error {
-			_, err := client.PublishEntry(ctx, cm.PublishEntryParams{
+		"Entry Publish": func(ctx context.Context, client cm.Invoker) (any, error) {
+			return client.PublishEntry(ctx, cm.PublishEntryParams{
 				SpaceID: "space", EnvironmentID: "environment", EntryID: "entry", XContentfulVersion: 3,
 			})
-
-			return err
 		},
-		"Content Type Create or Update": func(ctx context.Context, client cm.Invoker) error {
-			_, err := client.PutContentType(ctx, &cm.ContentTypeRequestData{}, cm.PutContentTypeParams{
+		"Content Type Create or Update": func(ctx context.Context, client cm.Invoker) (any, error) {
+			return client.PutContentType(ctx, &cm.ContentTypeRequestData{}, cm.PutContentTypeParams{
 				SpaceID: "space", EnvironmentID: "environment", ContentTypeID: "content-type",
 			})
-
-			return err
 		},
-		"Content Type Activate": func(ctx context.Context, client cm.Invoker) error {
-			_, err := client.ActivateContentType(ctx, cm.ActivateContentTypeParams{
+		"Content Type Activate": func(ctx context.Context, client cm.Invoker) (any, error) {
+			return client.ActivateContentType(ctx, cm.ActivateContentTypeParams{
 				SpaceID: "space", EnvironmentID: "environment", ContentTypeID: "content-type", XContentfulVersion: 3,
 			})
-
-			return err
 		},
 	}
 
@@ -68,14 +57,14 @@ func TestContentfulHTTPClientGeneratedMutationsRetryRateLimits(t *testing.T) {
 			baseClient := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 				attempt := requestCount.Add(1)
 
-				status := http.StatusTooManyRequests
+				status, errorID := http.StatusTooManyRequests, "RateLimitExceeded"
 				if attempt > 1 {
-					status = http.StatusBadRequest
+					status, errorID = http.StatusConflict, "VersionMismatch"
 				}
 
 				response := contentfulRetryTestResponse(request, status)
 				response.Header.Set("Content-Type", "application/json")
-				response.Body = io.NopCloser(strings.NewReader(testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "RateLimitExceeded"}, "message": "rate limit"})))
+				response.Body = io.NopCloser(strings.NewReader(testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": errorID}, "message": errorID})))
 
 				return response, nil
 			})}
@@ -89,7 +78,15 @@ func TestContentfulHTTPClientGeneratedMutationsRetryRateLimits(t *testing.T) {
 			)
 			require.NoError(t, err)
 
-			require.NoError(t, invoke(t.Context(), client))
+			result, err := invoke(t.Context(), client)
+			require.NoError(t, err)
+
+			failure, ok := result.(cm.ErrorStatusCodeResponse)
+			require.True(t, ok, "unexpected result %T", result)
+			assert.Equal(t, http.StatusConflict, failure.GetStatusCode())
+			body, ok := failure.GetError()
+			require.True(t, ok)
+			assert.Equal(t, "VersionMismatch", body.Sys.ID)
 
 			assert.EqualValues(t, 2, requestCount.Load())
 		})

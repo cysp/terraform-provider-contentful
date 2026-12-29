@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -40,18 +40,23 @@ var appEventHTTPResponse = testJSON(map[string]any{
 })
 
 func appEventTestModel() AppEventSubscriptionModel {
-	return AppEventSubscriptionModel{ID: types.StringUnknown(), OrganizationID: types.StringValue("organization"), AppDefinitionID: types.StringValue("app"), Topics: types.SetValueMust(types.StringType, []attr.Value{types.StringValue("Entry.publish"), types.StringValue("Asset.publish")}), TargetURL: types.StringValue("https://example.invalid/events?secret=sentinel"), FilterFunctionID: types.StringNull(), TransformationFunctionID: types.StringNull(), HandlerFunctionID: types.StringNull(), Timeouts: TimeoutsNull()}
+	return AppEventSubscriptionModel{
+		ID:                       types.StringUnknown(),
+		OrganizationID:           types.StringValue("organization"),
+		AppDefinitionID:          types.StringValue("app"),
+		Topics:                   types.SetValueMust(types.StringType, []attr.Value{types.StringValue("Entry.publish"), types.StringValue("Asset.publish")}),
+		TargetURL:                types.StringValue("https://example.invalid/events?secret=sentinel"),
+		FilterFunctionID:         types.StringNull(),
+		TransformationFunctionID: types.StringNull(),
+		HandlerFunctionID:        types.StringNull(),
+		Timeouts:                 TimeoutsNull(),
+	}
 }
 
 func appEventTestResource(t *testing.T, handler http.HandlerFunc) *appEventSubscriptionResource {
 	t.Helper()
 
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client, err := cm.NewClient(server.URL, cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(newContentfulHTTPClient(server.Client())))
-	require.NoError(t, err)
-
-	return &appEventSubscriptionResource{providerData: ContentfulProviderData{client: client}}
+	return &appEventSubscriptionResource{providerData: ContentfulProviderData{client: testManagementClient(t, handler)}}
 }
 
 func appEventTestPlan(t *testing.T, model AppEventSubscriptionModel) tfsdk.Plan {
@@ -68,68 +73,85 @@ func appEventTestIdentity() *tfsdk.ResourceIdentity {
 	return &tfsdk.ResourceIdentity{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(context.Background()), nil)}
 }
 
+func storedAppEventIdentity() *tfsdk.ResourceIdentity {
+	identity := appEventTestIdentity()
+	identity.Raw = tftypes.NewValue(identity.Raw.Type(), map[string]tftypes.Value{
+		"organization_id":   tftypes.NewValue(tftypes.String, "organization"),
+		"app_definition_id": tftypes.NewValue(tftypes.String, "app"),
+	})
+
+	return identity
+}
+
 //nolint:forcetypeassert // Fixture mutations target independently defined object shapes.
-func TestAppEventSubscriptionMutationResponses(t *testing.T) {
+func TestAppEventSubscriptionCreateResponses(t *testing.T) {
 	t.Parallel()
+
+	stored := appEventTestModel()
+	stored.ID = types.StringValue("organization/app")
+	changedTopics := stored
+	changedTopics.Topics = types.SetValueMust(types.StringType, []attr.Value{types.StringValue("Entry.publish"), types.StringValue("Entry.save")})
+	noTarget := stored
+	noTarget.TargetURL = types.StringNull()
 
 	cases := map[string]struct {
 		status    int
 		body      string
 		errorText string
-		stored    bool
+		want      *AppEventSubscriptionModel
 	}{
-		"created": {201, appEventHTTPResponse, "", true}, "updated": {200, appEventHTTPResponse, "", true},
-		"duplicate topics equal set": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+		"created":               {status: http.StatusCreated, body: appEventHTTPResponse, want: &stored},
+		"existing subscription": {status: http.StatusOK, body: appEventHTTPResponse, want: &stored},
+		"duplicate topics equal set": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
 			document["topics"] = []string{"Entry.publish", "Asset.publish", "Entry.publish"}
-		}), "cannot fully represent", true},
-		"different topics": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["topics"] = []string{"Entry.publish", "Entry.save"} }), "different app event topics", true},
-		"missing target": {200, testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":          "AppEventSubscription",
-				"organization":  map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "organization"}},
-				"appDefinition": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppDefinition", "id": "app"}},
-			},
-			"topics": []any{"Entry.publish", "Asset.publish"},
-		}), "different target_url", true},
-		"different parent": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+		}), errorText: "cannot fully represent", want: &stored},
+		"different topics": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["topics"] = []string{"Entry.publish", "Entry.save"}
+		}), errorText: "different app event topics", want: &changedTopics},
+		"missing target": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			delete(document, "targetUrl")
+		}), errorText: "different target_url", want: &noTarget},
+		"different parent": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
 			document["sys"].(map[string]any)["appDefinition"].(map[string]any)["sys"].(map[string]any)["id"] = "other"
-		}), "different app event subscription identity", true},
-		"empty functions":     {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{} }), "", true},
-		"null functions":      {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = nil }), "Failed to create or update", false},
-		"null function role":  {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": nil} }), "Failed to create or update", false},
-		"empty function link": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": map[string]any{}} }), "Failed to create or update", false},
-		"missing topics": {200, testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":          "AppEventSubscription",
-				"organization":  map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "organization"}},
-				"appDefinition": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppDefinition", "id": "app"}},
-			},
-		}), "Failed to create or update", false},
-		"missing parent": {200, testJSON(map[string]any{"sys": map[string]any{"type": "AppEventSubscription"}, "topics": []any{"Entry.publish"}}), "Failed to create or update", false},
-		"null topics": {200, testJSON(map[string]any{
-			"sys": map[string]any{
-				"type":          "AppEventSubscription",
-				"organization":  map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "organization"}},
-				"appDefinition": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppDefinition", "id": "app"}},
-			},
-			"topics": nil,
-		}), "Failed to create or update", false},
-		"malformed":            {201, `{"sentinel":`, "Failed to create or update", false},
-		"unauthorized":         {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to create or update", false},
-		"invalid access token": {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessTokenInvalid"}, "message": "sentinel"}), "Failed to create or update", false},
-		"server failure":       {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to create or update", false},
+		}), errorText: "different app event subscription identity", want: &stored},
+		"empty functions": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["functions"] = map[string]any{}
+		}), want: &stored},
+		"null functions": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["functions"] = nil
+		}), errorText: "Failed to create or update"},
+		"null function role": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["functions"] = map[string]any{"filter": nil}
+		}), errorText: "Failed to create or update"},
+		"empty function link": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["functions"] = map[string]any{"filter": map[string]any{}}
+		}), errorText: "Failed to create or update"},
+		"missing topics": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			delete(document, "topics")
+		}), errorText: "Failed to create or update"},
+		"missing parent": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			delete(document["sys"].(map[string]any), "appDefinition")
+		}), errorText: "Failed to create or update"},
+		"null topics": {status: http.StatusOK, body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+			document["topics"] = nil
+		}), errorText: "Failed to create or update"},
+		"malformed":            {status: http.StatusCreated, body: `{"sentinel":`, errorText: "Failed to create or update"},
+		"unauthorized":         {status: http.StatusUnauthorized, body: testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), errorText: "Failed to create or update"},
+		"invalid access token": {status: http.StatusUnauthorized, body: testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessTokenInvalid"}, "message": "sentinel"}), errorText: "Failed to create or update"},
+		"server failure":       {status: http.StatusInternalServerError, body: testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), errorText: "Failed to create or update"},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var count atomic.Int64
+			count := 0
 
 			implementation := appEventTestResource(t, func(w http.ResponseWriter, r *http.Request) {
-				count.Add(1)
+				count++
+
 				assert.Equal(t, http.MethodPut, r.Method)
-				assert.Equal(t, appEventTestPath, r.URL.Path)
-				assert.Empty(t, r.Header.Get("X-Contentful-Version"))
+				assert.Equal(t, appEventTestPath, r.URL.RequestURI())
+				assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 				assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
 				assert.Equal(t, "application/vnd.contentful.management.v1+json", r.Header.Get("Content-Type"))
 				raw, err := io.ReadAll(r.Body)
@@ -146,16 +168,17 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 			plan := appEventTestPlan(t, appEventTestModel())
 			response := resource.CreateResponse{State: tfsdk.State{Schema: plan.Schema}, Identity: appEventTestIdentity()}
 			implementation.Create(t.Context(), resource.CreateRequest{Plan: plan}, &response)
-			require.EqualValues(t, 1, count.Load())
+			require.Equal(t, 1, count)
 
 			if test.errorText == "" {
 				require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 			} else {
-				require.True(t, response.Diagnostics.HasError())
-				assert.Contains(t, response.Diagnostics.Errors()[0].Summary(), test.errorText)
+				failures := response.Diagnostics.Errors()
+				require.Len(t, failures, 1)
+				assert.Contains(t, failures[0].Summary(), test.errorText)
 
 				if test.status == http.StatusUnauthorized {
-					detail := response.Diagnostics.Errors()[0].Detail()
+					detail := failures[0].Detail()
 					assert.Contains(t, detail, "Contentful returned HTTP 401.")
 					assert.NotContains(t, detail, "AccessTokenInvalid")
 				}
@@ -166,23 +189,17 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 				assert.NotContains(t, d.Detail(), "sentinel")
 			}
 
-			if test.stored {
-				var state AppEventSubscriptionModel
-				require.False(t, response.State.Get(t.Context(), &state).HasError())
-				assert.Equal(t, "organization/app", state.ID.ValueString())
-				assert.Equal(t, "app", state.AppDefinitionID.ValueString())
-
-				if name == "missing target" {
-					assert.True(t, state.TargetURL.IsNull())
-				}
-
-				if name == "different topics" {
-					assert.Contains(t, state.Topics.Elements(), types.StringValue("Entry.save"))
-				}
-			} else {
+			if test.want == nil {
 				assert.True(t, response.State.Raw.IsNull())
 				assert.True(t, response.Identity.Raw.IsNull())
+
+				return
 			}
+
+			want := appEventTestPlan(t, *test.want)
+			assert.True(t, response.State.Raw.Equal(want.Raw), "stored subscription differs from expected state: %s", response.State.Raw)
+			require.NotNil(t, response.Identity)
+			assert.True(t, storedAppEventIdentity().Raw.Equal(response.Identity.Raw), "unexpected identity: %s", response.Identity.Raw)
 		})
 	}
 }
@@ -297,10 +314,15 @@ func TestAppEventSubscriptionInvalidValuesBlockMutation(t *testing.T) {
 			assert.Zero(t, count.Load())
 			assert.True(t, response.State.Raw.IsNull())
 			assert.True(t, response.Identity.Raw.IsNull())
-			prior := appEventTestPlan(t, appEventTestModel())
+
+			priorModel := appEventTestModel()
+			priorModel.ID = types.StringValue("organization/app")
+			prior := appEventTestPlan(t, priorModel)
 			update := resource.UpdateResponse{State: tfsdk.State{Schema: plan.Schema, Raw: prior.Raw}, Identity: appEventTestIdentity()}
 			implementation.Update(t.Context(), resource.UpdateRequest{Plan: plan, Config: tfsdk.Config(prior), State: tfsdk.State(prior)}, &update)
 			assert.Zero(t, count.Load())
+
+			assert.True(t, update.State.Raw.Equal(prior.Raw))
 
 			for _, diagnostics := range []diag.Diagnostics{response.Diagnostics, update.Diagnostics} {
 				assert.True(t, diagnostics.HasError())
@@ -448,8 +470,8 @@ func appEventRetryHandler(t *testing.T, method string, status int, count *atomic
 		attempt := count.Add(1)
 
 		assert.Equal(t, method, r.Method)
-		assert.Equal(t, appEventTestPath, r.URL.Path)
-		assert.Empty(t, r.Header.Get("X-Contentful-Version"))
+		assert.Equal(t, appEventTestPath, r.URL.RequestURI())
+		assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Retry-After", "0")
 
@@ -481,26 +503,20 @@ func appEventRetryHandler(t *testing.T, method string, status int, count *atomic
 func TestAppEventSubscriptionUpsertRetriesRateLimit(t *testing.T) {
 	t.Parallel()
 
-	var count atomic.Int64
-
-	bodies := make(chan string, 2)
+	var bodies []string
 
 	implementation := appEventTestResource(t, func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPut, r.Method)
-		assert.Equal(t, appEventTestPath, r.URL.Path)
+		assert.Equal(t, appEventTestPath, r.URL.RequestURI())
 		assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 		body, err := io.ReadAll(r.Body)
 		assert.NoError(t, err)
 
-		select {
-		case bodies <- string(body):
-		default:
-			t.Error("unexpected extra request")
-		}
+		bodies = append(bodies, string(body))
 
 		w.Header().Set("Content-Type", "application/json")
 
-		if count.Add(1) == 1 {
+		if len(bodies) == 1 {
 			w.Header().Set("X-Contentful-Ratelimit-Reset", "0")
 			w.WriteHeader(http.StatusTooManyRequests)
 			_, _ = w.Write([]byte(testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "RateLimitExceeded"}, "message": "sentinel"})))
@@ -517,9 +533,9 @@ func TestAppEventSubscriptionUpsertRetriesRateLimit(t *testing.T) {
 	data, diags, consistency := implementation.put(ctx, appEventTestModel())
 	require.False(t, diags.HasError(), diags)
 	assert.Empty(t, consistency)
-	require.EqualValues(t, 2, count.Load())
+	require.Len(t, bodies, 2)
 
-	first, second := <-bodies, <-bodies
+	first, second := bodies[0], bodies[1]
 	assert.JSONEq(t, testJSON(map[string]any{"topics": []any{"Asset.publish", "Entry.publish"}, "targetUrl": "https://example.invalid/events?secret=sentinel"}), first)
 	assert.Equal(t, first, second)
 	assert.Equal(t, "organization/app", data.ID.ValueString())
@@ -531,28 +547,33 @@ func TestAppEventSubscriptionUpsertRetriesRateLimit(t *testing.T) {
 func TestAppEventSubscriptionUpsertDeadline(t *testing.T) {
 	t.Parallel()
 
-	var count atomic.Int64
+	synctest.Test(t, func(t *testing.T) {
+		var attempts int
 
-	release := make(chan struct{})
-	defer close(release)
+		transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			attempts++
 
-	implementation := appEventTestResource(t, func(_ http.ResponseWriter, r *http.Request) {
-		count.Add(1)
+			if r.Body != nil {
+				require.NoError(t, r.Body.Close())
+			}
 
-		_, _ = io.Copy(io.Discard, r.Body)
-		select {
-		case <-r.Context().Done():
-		case <-release:
-		}
+			<-r.Context().Done()
+
+			return nil, r.Context().Err()
+		})
+		client, err := cm.NewClient("https://contentful.invalid", cm.NewAccessTokenSecuritySource("test-token"), cm.WithClient(newContentfulHTTPClient(&http.Client{Transport: transport})))
+		require.NoError(t, err)
+
+		implementation := appEventSubscriptionResource{providerData: ContentfulProviderData{client: client}}
+
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+
+		_, diags, _ := implementation.put(ctx, appEventTestModel())
+		require.Len(t, diags.Errors(), 1)
+		assert.Contains(t, diags.Errors()[0].Detail(), "deadline")
+		assert.Equal(t, 1, attempts)
 	})
-
-	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
-	defer cancel()
-
-	_, diags, _ := implementation.put(ctx, appEventTestModel())
-	require.True(t, diags.HasError())
-	assert.Contains(t, diags.Errors()[0].Detail(), "deadline")
-	assert.EqualValues(t, 1, count.Load())
 }
 
 func TestAppEventSubscriptionCanceledUpdate(t *testing.T) {
@@ -581,27 +602,52 @@ func TestAppEventSubscriptionCanceledUpdate(t *testing.T) {
 func TestAppEventSubscriptionUpdateRecoveryState(t *testing.T) {
 	t.Parallel()
 
+	priorModel := appEventTestModel()
+	priorModel.ID = types.StringValue("organization/app")
+	priorModel.TargetURL = types.StringValue("https://example.invalid/prior")
+	prior := appEventTestPlan(t, priorModel)
+	planned := priorModel
+	planned.TargetURL = types.StringValue("https://example.invalid/planned")
+	plan := appEventTestPlan(t, planned)
+	configured := planned
+	configured.ID = types.StringNull()
+	config := tfsdk.Config(appEventTestPlan(t, configured))
+
+	returned := priorModel
+	returned.TargetURL = types.StringValue("https://example.invalid/events?secret=sentinel")
+
 	for name, test := range map[string]struct {
-		status     int
-		body       string
-		checkpoint bool
+		status    int
+		body      string
+		wantPaths []string
+		wantState tftypes.Value
 	}{
-		"contradictory response": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
-			document["sys"].(map[string]any)["appDefinition"].(map[string]any)["sys"].(map[string]any)["id"] = "other"
-		}), true},
-		"malformed success":        {200, `{"sentinel":`, false},
-		"ambiguous server failure": {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), false},
+		"contradictory parent and target": {
+			status: http.StatusOK,
+			body: mutateTestJSON(appEventHTTPResponse, func(document map[string]any) {
+				document["sys"].(map[string]any)["appDefinition"].(map[string]any)["sys"].(map[string]any)["id"] = "other"
+			}),
+			wantPaths: []string{"app_definition_id", "target_url"},
+			wantState: appEventTestPlan(t, returned).Raw,
+		},
+		"malformed success": {status: http.StatusOK, body: `{"sentinel":`, wantState: prior.Raw},
+		"ambiguous server failure": {
+			status:    http.StatusInternalServerError,
+			body:      testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}),
+			wantState: prior.Raw,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var count atomic.Int64
+			count := 0
 
 			implementation := appEventTestResource(t, func(w http.ResponseWriter, r *http.Request) {
-				count.Add(1)
+				count++
+
 				assert.Equal(t, http.MethodPut, r.Method)
-				assert.Equal(t, appEventTestPath, r.URL.Path)
-				assert.Empty(t, r.Header.Get("X-Contentful-Version"))
+				assert.Equal(t, appEventTestPath, r.URL.RequestURI())
+				assert.Empty(t, r.Header.Values("X-Contentful-Version"))
 				raw, err := io.ReadAll(r.Body)
 				assert.NoError(t, err)
 				assert.JSONEq(t, testJSON(map[string]any{
@@ -610,30 +656,27 @@ func TestAppEventSubscriptionUpdateRecoveryState(t *testing.T) {
 				}), string(raw))
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(test.status)
-				_, _ = w.Write([]byte(test.body))
+				_, err = w.Write([]byte(test.body))
+				assert.NoError(t, err)
 			})
-			priorModel := appEventTestModel()
-			priorModel.ID = types.StringValue("organization/app")
-			priorModel.TargetURL = types.StringValue("https://example.invalid/prior")
-			prior := appEventTestPlan(t, priorModel)
-			model := priorModel
-			model.TargetURL = types.StringValue("https://example.invalid/planned")
-			plan := appEventTestPlan(t, model)
-			response := resource.UpdateResponse{State: tfsdk.State(prior), Identity: appEventTestIdentity()}
-			implementation.Update(t.Context(), resource.UpdateRequest{State: tfsdk.State(prior), Plan: plan, Config: tfsdk.Config(prior)}, &response)
-			require.True(t, response.Diagnostics.HasError())
-			assert.EqualValues(t, 1, count.Load())
 
-			var actual AppEventSubscriptionModel
-			require.False(t, response.State.Get(t.Context(), &actual).HasError())
-			assert.Equal(t, "organization/app", actual.ID.ValueString())
-			assert.Equal(t, "app", actual.AppDefinitionID.ValueString())
+			request := resource.UpdateRequest{State: tfsdk.State(prior), Plan: plan, Config: config, Identity: storedAppEventIdentity()}
+			response := resource.UpdateResponse{State: request.State, Identity: storedAppEventIdentity()}
+			implementation.Update(t.Context(), request, &response)
 
-			if test.checkpoint {
-				assert.Equal(t, "https://example.invalid/events?secret=sentinel", actual.TargetURL.ValueString())
+			require.Equal(t, 1, count)
+
+			if test.wantPaths != nil {
+				assert.ElementsMatch(t, test.wantPaths, attributeDiagnosticPaths(t, response.Diagnostics))
 			} else {
-				assert.True(t, response.State.Raw.Equal(prior.Raw))
+				failures := response.Diagnostics.Errors()
+				require.Len(t, failures, 1)
+				assert.Equal(t, "Failed to create or update app event subscription", failures[0].Summary())
 			}
+
+			require.NotNil(t, response.Identity)
+			assert.True(t, storedAppEventIdentity().Raw.Equal(response.Identity.Raw), "unexpected identity: %s", response.Identity.Raw)
+			assert.True(t, response.State.Raw.Equal(test.wantState), "unexpected recovery state: %s", response.State.Raw)
 		})
 	}
 }
