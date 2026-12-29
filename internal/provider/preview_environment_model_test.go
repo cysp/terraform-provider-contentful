@@ -655,7 +655,7 @@ func previewEnvironmentResponseConfiguration(contentTypeID, url string, enabled 
 	}
 }
 
-func TestReconcilePreviewEnvironmentMutationResponseRejectsInconsistentLegacyID(t *testing.T) {
+func TestReconcilePreviewEnvironmentMutationResponseRejectsInconsistentPlannedID(t *testing.T) {
 	t.Parallel()
 
 	plan := previewEnvironmentMutationModel("preview", "", map[string]string{})

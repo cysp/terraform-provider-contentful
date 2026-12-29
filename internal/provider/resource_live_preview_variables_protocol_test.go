@@ -80,7 +80,7 @@ func TestLivePreviewVariablesMutationPublishesResponseAndVersion(t *testing.T) {
 			"different variables":              {expectedVersion: "43", variables: testJSON(map[string]any{"remote": "VALUE_DO_NOT_ECHO"}), spaceID: "space", environmentID: "environment", paths: []string{"variables"}},
 			"different space":                  {variables: testJSON(map[string]any{"a": "VALUE_DO_NOT_ECHO", "b": nil}), spaceID: "other", environmentID: "environment", paths: []string{"space_id"}},
 			"different environment":            {variables: testJSON(map[string]any{"a": "VALUE_DO_NOT_ECHO", "b": nil}), spaceID: "space", environmentID: "other", paths: []string{"environment_id"}},
-			"different legacy ID":              {expectedVersion: "43", variables: testJSON(map[string]any{"a": "VALUE_DO_NOT_ECHO", "b": nil}), spaceID: "space", environmentID: "environment", plannedID: "other/identity", paths: []string{"id"}},
+			"different planned ID":             {expectedVersion: "43", variables: testJSON(map[string]any{"a": "VALUE_DO_NOT_ECHO", "b": nil}), spaceID: "space", environmentID: "environment", plannedID: "other/identity", paths: []string{"id"}},
 			"different identity and variables": {variables: testJSON(map[string]any{"remote": "VALUE_DO_NOT_ECHO"}), spaceID: "other", environmentID: "other", paths: []string{"space_id", "environment_id", "variables"}},
 		} {
 			t.Run(operation+"/"+name, func(t *testing.T) {

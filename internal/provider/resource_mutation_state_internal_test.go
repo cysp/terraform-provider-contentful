@@ -46,11 +46,11 @@ func TestMutationWritesVersionAfterSettingState(t *testing.T) {
 		privateFails      bool
 		expectedVersion   string
 	}{
-		"confirmed version":                    {identityConfirmed: true, expectedVersion: "42"},
-		"revoked version":                      {},
-		"failed version write":                 {identityConfirmed: true, privateFails: true, expectedVersion: "17"},
-		"failed revocation":                    {privateFails: true, expectedVersion: "17"},
-		"encoding failure precedes revocation": {encodingFails: true, expectedVersion: "17"},
+		"confirmed version":                         {identityConfirmed: true, expectedVersion: "42"},
+		"cleared version":                           {},
+		"failed version write":                      {identityConfirmed: true, privateFails: true, expectedVersion: "17"},
+		"failed version removal":                    {privateFails: true, expectedVersion: "17"},
+		"encoding failure precedes version removal": {encodingFails: true, expectedVersion: "17"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -105,11 +105,11 @@ func TestMutationChecksEndpointBeforeWritingVersion(t *testing.T) {
 		privateFails    bool
 		expectedVersion string
 	}{
-		"confirmed endpoint":                   {responseID: "target", expectedVersion: "42"},
-		"contradictory endpoint":               {responseID: "other"},
-		"failed version write":                 {responseID: "target", privateFails: true, expectedVersion: "17"},
-		"failed revocation keeps diagnostic":   {responseID: "other", privateFails: true, expectedVersion: "17"},
-		"encoding failure prevents revocation": {responseID: "other", encodingFails: true, expectedVersion: "17"},
+		"confirmed endpoint":                        {responseID: "target", expectedVersion: "42"},
+		"contradictory endpoint":                    {responseID: "other"},
+		"failed version write":                      {responseID: "target", privateFails: true, expectedVersion: "17"},
+		"failed version removal keeps diagnostic":   {responseID: "other", privateFails: true, expectedVersion: "17"},
+		"encoding failure prevents version removal": {responseID: "other", encodingFails: true, expectedVersion: "17"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

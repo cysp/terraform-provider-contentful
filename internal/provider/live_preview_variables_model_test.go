@@ -138,7 +138,7 @@ func TestLivePreviewVariablesResponseReconciliation(t *testing.T) {
 		"trailing JSON":                          {planned: testJSON(map[string]any{}), remote: `{"a":"VALUE_DO_NOT_ECHO"} {}`, projectionError: true},
 		"space mismatch":                         {planned: ` { "a": "value" } `, remote: testJSON(map[string]any{"a": "value"}), spaceID: "other", consistencyError: true, paths: []string{"space_id"}},
 		"environment mismatch":                   {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), environmentID: "other", consistencyError: true, paths: []string{"environment_id"}},
-		"legacy ID mismatch":                     {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), plannedID: "other/identity", consistencyError: true, paths: []string{"id"}},
+		"planned ID mismatch":                    {planned: testJSON(map[string]any{"a": "value"}), remote: testJSON(map[string]any{"a": "value"}), plannedID: "other/identity", consistencyError: true, paths: []string{"id"}},
 		"identity and variables mismatch":        {planned: testJSON(map[string]any{"a": "planned"}), remote: testJSON(map[string]any{"a": "remote"}), spaceID: "other", environmentID: "other", consistencyError: true, paths: []string{"space_id", "environment_id", "variables"}},
 	} {
 		t.Run(name, func(t *testing.T) {

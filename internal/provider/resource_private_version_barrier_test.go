@@ -73,8 +73,8 @@ func TestRequiredPrivateVersionErrorsStopBeforeMutation(t *testing.T) {
 	require.NoError(t, err)
 
 	privateStates := []privateVersionState{
-		{name: "missing", value: []byte(testJSON(map[string]any{})), expectedSummary: "Private version is unavailable"},
-		{name: "malformed", value: malformedPrivate, expectedSummary: "Failed to unmarshal value"},
+		{name: "missing", value: []byte(testJSON(map[string]any{})), expectedSummary: "Contentful version missing from private state"},
+		{name: "malformed", value: malformedPrivate, expectedSummary: "Cannot decode the Contentful version in private state"},
 	}
 
 	for _, test := range requiredPrivateVersionResourceCases(t) {

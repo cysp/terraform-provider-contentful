@@ -95,17 +95,17 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 			document["sys"].(map[string]any)["appDefinition"].(map[string]any)["sys"].(map[string]any)["id"] = "other"
 		}), "different app event subscription identity", true},
 		"empty functions":     {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{} }), "", true},
-		"null functions":      {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = nil }), "Failed to upsert", false},
-		"null function role":  {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": nil} }), "Failed to upsert", false},
-		"empty function link": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": map[string]any{}} }), "Failed to upsert", false},
+		"null functions":      {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = nil }), "Failed to create or update", false},
+		"null function role":  {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": nil} }), "Failed to create or update", false},
+		"empty function link": {200, mutateTestJSON(appEventHTTPResponse, func(document map[string]any) { document["functions"] = map[string]any{"filter": map[string]any{}} }), "Failed to create or update", false},
 		"missing topics": {200, testJSON(map[string]any{
 			"sys": map[string]any{
 				"type":          "AppEventSubscription",
 				"organization":  map[string]any{"sys": map[string]any{"type": "Link", "linkType": "Organization", "id": "organization"}},
 				"appDefinition": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppDefinition", "id": "app"}},
 			},
-		}), "Failed to upsert", false},
-		"missing parent": {200, testJSON(map[string]any{"sys": map[string]any{"type": "AppEventSubscription"}, "topics": []any{"Entry.publish"}}), "Failed to upsert", false},
+		}), "Failed to create or update", false},
+		"missing parent": {200, testJSON(map[string]any{"sys": map[string]any{"type": "AppEventSubscription"}, "topics": []any{"Entry.publish"}}), "Failed to create or update", false},
 		"null topics": {200, testJSON(map[string]any{
 			"sys": map[string]any{
 				"type":          "AppEventSubscription",
@@ -113,11 +113,11 @@ func TestAppEventSubscriptionMutationResponses(t *testing.T) {
 				"appDefinition": map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppDefinition", "id": "app"}},
 			},
 			"topics": nil,
-		}), "Failed to upsert", false},
-		"malformed":            {201, `{"sentinel":`, "Failed to upsert", false},
-		"unauthorized":         {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
-		"invalid access token": {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessTokenInvalid"}, "message": "sentinel"}), "Failed to upsert", false},
-		"server failure":       {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to upsert", false},
+		}), "Failed to create or update", false},
+		"malformed":            {201, `{"sentinel":`, "Failed to create or update", false},
+		"unauthorized":         {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to create or update", false},
+		"invalid access token": {401, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "AccessTokenInvalid"}, "message": "sentinel"}), "Failed to create or update", false},
+		"server failure":       {500, testJSON(map[string]any{"sys": map[string]any{"type": "Error", "id": "sentinel"}, "message": "sentinel"}), "Failed to create or update", false},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {

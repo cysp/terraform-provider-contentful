@@ -76,7 +76,7 @@ func ReconcileWebhookMutationResponse(ctx context.Context, webhookDefinition cm.
 	state.IDIdentityModel = NewIDIdentityModelFromMultipartID(state.SpaceID.ValueString(), state.WebhookID.ValueString())
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(state.ID) {
-		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Webhook identity is inconsistent with its endpoint", "The planned legacy ID differs from the requested Webhook endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the Webhook before applying again.")
+		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Webhook identity is inconsistent with its endpoint", "The planned \"id\" attribute differs from the composite ID for the Webhook. Review or re-import the Webhook before applying again.")
 	}
 
 	candidateState := state

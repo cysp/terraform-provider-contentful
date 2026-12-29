@@ -31,7 +31,7 @@ func (model *PreviewEnvironmentModel) setResponseID() diag.Diagnostics {
 		diagnostics.AddAttributeError(
 			path.Root("space_id"),
 			"Missing content preview platform space ID",
-			"Contentful returned a content preview platform without the space identity required to publish Terraform state.",
+			"Contentful returned a content preview platform without a space ID.",
 		)
 	}
 
@@ -39,7 +39,7 @@ func (model *PreviewEnvironmentModel) setResponseID() diag.Diagnostics {
 		diagnostics.AddAttributeError(
 			path.Root("preview_environment_id"),
 			"Missing content preview platform ID",
-			"Contentful returned a content preview platform without the resource identity required to publish Terraform state.",
+			"Contentful returned a content preview platform without a preview environment ID.",
 		)
 	}
 
@@ -67,7 +67,7 @@ func projectPreviewEnvironment(previewEnvironment cm.PreviewEnvironment) (Previe
 			diagnostics.AddAttributeWarning(
 				configurationPath,
 				"Duplicate content preview configuration response",
-				fmt.Sprintf("Contentful returned more than one active configuration for content type %q. Terraform retained the first configuration and omitted the duplicate.", contentTypeID),
+				fmt.Sprintf("Contentful returned more than one active configuration for content type %q. The provider uses the first configuration and ignores the duplicate.", contentTypeID),
 			)
 
 			continue
@@ -160,7 +160,7 @@ func ReconcilePreviewEnvironmentMutationResponse(
 	responseDiagnostics.Append(configurationDiagnostics...)
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(state.ID) {
-		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Content preview platform identity is inconsistent with its endpoint", "The planned legacy ID differs from the content preview platform endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the content preview platform before applying again.")
+		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Content preview platform identity is inconsistent with its endpoint", "The planned \"id\" attribute differs from the composite ID for the content preview platform. Review or re-import the content preview platform before applying again.")
 	}
 
 	reconciler.compareExact(path.Root("name"), "Contentful returned a different content preview platform name", plan.Name, state.Name)
@@ -171,7 +171,7 @@ func ReconcilePreviewEnvironmentMutationResponse(
 			reconciler.diagnostics.AddAttributeError(
 				path.Root("content_type_configurations"),
 				"Provider cannot fully represent content preview configurations",
-				"Contentful accepted the request, but the returned content preview configurations contain values this provider cannot fully represent. Terraform retained the representable response values but cannot verify that they match the value Terraform applied. Review the content preview platform in Contentful before applying again.",
+				"Contentful accepted the request, but the returned content preview configurations contain values this provider cannot fully represent. The provider cannot verify that the response matches the plan. Review the content preview platform in Contentful before applying again.",
 			)
 		} else {
 			checkPreviewEnvironmentConfigurationConsistency(plan.ContentTypeConfigurations, state.ContentTypeConfigurations, &reconciler.diagnostics)
@@ -191,7 +191,7 @@ func checkPreviewEnvironmentConfigurationConsistency(
 	}
 
 	if planned.IsNull() {
-		diagnostics.AddAttributeError(path.Root("content_type_configurations"), "Contentful returned unexpected content preview configurations", "Contentful accepted the request but returned configurations for a null planned value. Terraform retained the returned configuration map.")
+		diagnostics.AddAttributeError(path.Root("content_type_configurations"), "Contentful returned unexpected content preview configurations", "Contentful accepted the request but returned configurations for a null planned value. Check the preview URLs in Contentful before applying again.")
 
 		return
 	}
@@ -206,7 +206,7 @@ func checkPreviewEnvironmentConfigurationConsistency(
 			diagnostics.AddAttributeError(
 				configurationPath,
 				"Contentful omitted a planned content preview configuration",
-				fmt.Sprintf("Contentful accepted the request but did not return the planned active configuration for content type %q. Terraform retained the returned configuration map.", contentTypeID),
+				fmt.Sprintf("Contentful accepted the request but did not return the planned active configuration for content type %q. Check the preview URLs in Contentful before applying again.", contentTypeID),
 			)
 
 			continue
@@ -216,7 +216,7 @@ func checkPreviewEnvironmentConfigurationConsistency(
 			diagnostics.AddAttributeError(
 				configurationPath.AtName("url"),
 				"Contentful returned a different content preview URL",
-				fmt.Sprintf("Contentful accepted the request but returned a different active preview URL for content type %q. Terraform retained the returned configuration map.", contentTypeID),
+				fmt.Sprintf("Contentful accepted the request but returned a different active preview URL for content type %q. Check the preview URLs in Contentful before applying again.", contentTypeID),
 			)
 		}
 	}
@@ -229,7 +229,7 @@ func checkPreviewEnvironmentConfigurationConsistency(
 		diagnostics.AddAttributeError(
 			configurationsPath.AtMapKey(contentTypeID),
 			"Contentful returned an unexpected content preview configuration",
-			fmt.Sprintf("Contentful accepted the request but returned an active configuration for unplanned content type %q. Terraform retained the returned configuration map.", contentTypeID),
+			fmt.Sprintf("Contentful accepted the request but returned an active configuration for unplanned content type %q. Check the preview URLs in Contentful before applying again.", contentTypeID),
 		)
 	}
 }

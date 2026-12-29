@@ -93,7 +93,7 @@ func ReconcileEditorInterfaceMutationResponse(ctx context.Context, editorInterfa
 	state.IDIdentityModel = NewIDIdentityModelFromMultipartID(state.SpaceID.ValueString(), state.EnvironmentID.ValueString(), state.ContentTypeID.ValueString())
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(state.ID) {
-		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Editor Interface identity is inconsistent with its endpoint", "The planned legacy ID differs from the requested Editor Interface endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the Editor Interface before applying again.")
+		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Editor Interface identity is inconsistent with its endpoint", "The planned \"id\" attribute differs from the composite ID for the Editor Interface. Review or re-import the Editor Interface before applying again.")
 	}
 
 	candidateState := state

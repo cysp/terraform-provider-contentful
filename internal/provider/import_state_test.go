@@ -78,11 +78,11 @@ func TestImportStatePassthroughMultipartID(t *testing.T) {
 				Identity: importStatePassthroughIdentity(importStateRawValues("space", "entry")),
 			},
 		},
-		"legacy ID": {
+		"import by ID": {
 			request:        resource.ImportStateRequest{ID: "space/entry"},
 			expectIdentity: true,
 		},
-		"legacy ID without response identity": {
+		"import by ID without response identity": {
 			request: resource.ImportStateRequest{ID: "space/entry"},
 		},
 	}

@@ -47,7 +47,7 @@ type contentTypeMutationResult struct {
 }
 
 // contentTypeDraftMutationRequired reports whether the Terraform-managed draft
-// configuration differs from the prior state. Identity, publication, and
+// configuration differs from the prior state. Identity, activation status, and
 // timeout values do not belong to the Contentful draft request and are
 // intentionally excluded. Configuration distinguishes omitted Optional+Computed
 // metadata from metadata that is explicitly unknown during planning.
@@ -312,7 +312,7 @@ func (r *contentTypeResource) Read(ctx context.Context, req resource.ReadRequest
 	resp.Diagnostics.Append(pendingDiags...)
 
 	if pending {
-		pending, pendingDiags = reconcilePendingLifecycleAuthorityCheckpoint(
+		pending, pendingDiags = checkPendingDraftVersion(
 			ctx, resp.Private, contentTypePendingActivationVersionPrivateKey, pendingVersion,
 		)
 		resp.Diagnostics.Append(pendingDiags...)
@@ -562,8 +562,8 @@ func (r *contentTypeResource) applyContentTypeActivationTransition(
 		return
 	}
 
-	// An unpublished draft has no editor interface; activation creates version 1.
-	// Only activation of an already published type advances an existing interface.
+	// Activating an inactive Content Type creates its Editor Interface at version 1.
+	// Activating an already active Content Type advances the existing interface version.
 	// Use the pre-activation checkpoint, even when recovery reaches this via Update.
 	if !publishedVersion.IsNull() && !publishedVersion.IsUnknown() {
 		r.providerData.editorInterfaceVersionOffset.Increment(
@@ -700,7 +700,7 @@ func (r *contentTypeResource) activateContentType(
 	responseContentType, ok := response.(*cm.ContentTypeStatusCode)
 	if !ok {
 		recoveryDetail := fmt.Sprintf(
-			"Contentful accepted Content Type draft version %d, but activation was not confirmed. Terraform recorded the draft version and can retry activation on a later apply while that version remains current.",
+			"Contentful accepted Content Type draft version %d, but activation was not confirmed. A later apply can retry activation if Terraform saves the pending draft version and that version remains current.",
 			expectedVersion,
 		)
 

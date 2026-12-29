@@ -60,7 +60,7 @@ func ReconcileRoleMutationResponse(ctx context.Context, role cm.Role, plan RoleM
 	state.IDIdentityModel = NewIDIdentityModelFromMultipartID(state.SpaceID.ValueString(), state.RoleID.ValueString())
 
 	if !plan.ID.IsNull() && !plan.ID.IsUnknown() && !plan.ID.Equal(state.ID) {
-		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Role identity is inconsistent with its endpoint", "The planned legacy ID differs from the requested Role endpoint identity. Terraform retained the endpoint identity as the resource target and the remaining returned values as recovery state. Review or re-import the Role before applying again.")
+		reconciler.diagnostics.AddAttributeError(path.Root("id"), "Role identity is inconsistent with its endpoint", "The planned \"id\" attribute differs from the composite ID for the Role. Review or re-import the Role before applying again.")
 	}
 
 	candidateState := state

@@ -263,7 +263,7 @@ func TestContentTypesDataSourceLaterPageFailurePublishesNothing(t *testing.T) {
 func TestContentTypesDataSourceWarningPathUsesResponseOrder(t *testing.T) {
 	t.Parallel()
 
-	// The generated decoder rejects unknown taxonomy link types. Typed input
+	// The generated decoder rejects unrecognized taxonomy link types. Typed input
 	// tests the provider projector's lenient warning behavior separately.
 	alpha := cm.ContentType{Sys: cm.NewContentTypeSys("space", "master", "alpha"), Name: "Alpha", DisplayField: cm.NewNilString(""), Fields: []cm.ContentTypeFieldsItem{}}
 	alpha.Metadata.SetTo(cm.ContentTypeMetadata{Taxonomy: []cm.ContentTypeMetadataTaxonomyItem{{Sys: cm.ContentTypeMetadataTaxonomyItemSys{Type: cm.ContentTypeMetadataTaxonomyItemSysTypeLink, ID: "future", LinkType: cm.ContentTypeMetadataTaxonomyItemSysLinkType("Future")}}}})

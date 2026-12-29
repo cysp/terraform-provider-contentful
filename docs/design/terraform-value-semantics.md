@@ -289,7 +289,7 @@ Warnings from a representable response projection accompany the result. The
 provider encodes state and identity in local variables, then sets both in the
 Terraform response. An encoding error leaves both response values intact.
 
-For ordinary versioned responses, the provider records or revokes the private `version`
+For ordinary versioned responses, the provider records or clears the private `version`
 under the [endpoint identity policy](#mutation-endpoint-identity) only after
 setting the matching state and identity. An encoding error leaves the prior
 private version unchanged. A later private-data write error is reported without

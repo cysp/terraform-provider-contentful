@@ -28,7 +28,7 @@ func TestReconcilePendingDraftForPlan(t *testing.T) {
 		"missing version":    {marker: "3"},
 		"superseded draft":   {marker: "3", version: "4"},
 		"already published":  {marker: "3", version: "3", published: types.Int64Value(3)},
-		"unreadable version": {marker: "3", version: `"invalid"`, errorSummary: "Failed to unmarshal value"},
+		"unreadable version": {marker: "3", version: `"invalid"`, errorSummary: "Cannot decode the Contentful version in private state"},
 		"unreadable marker":  {marker: `"invalid"`, version: "3", errorSummary: "Failed to decode pending Entry publication"},
 		"nonpositive marker": {marker: "0", version: "0", errorSummary: "Invalid pending Entry publication"},
 	} {
@@ -97,7 +97,7 @@ func TestAppendDiagnosticsWithErrorsAsWarningsPreservesAttributePath(t *testing.
 
 	destination := diag.Diagnostics{}
 
-	appendDiagnosticsWithErrorsAsWarnings(&destination, source, "Terraform retained authority.")
+	appendDiagnosticsWithErrorsAsWarnings(&destination, source, "Check the draft version.")
 
 	require.Len(t, destination, 1)
 	assert.Equal(t, diag.SeverityWarning, destination[0].Severity())
@@ -105,5 +105,5 @@ func TestAppendDiagnosticsWithErrorsAsWarningsPreservesAttributePath(t *testing.
 	require.True(t, ok)
 	assert.Equal(t, publishedVersionPath, diagnosticWithPath.Path())
 	assert.Equal(t, "Publication contradiction", diagnosticWithPath.Summary())
-	assert.Equal(t, "The tuple was contradictory. Terraform retained authority.", diagnosticWithPath.Detail())
+	assert.Equal(t, "The tuple was contradictory. Check the draft version.", diagnosticWithPath.Detail())
 }

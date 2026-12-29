@@ -211,7 +211,7 @@ func (r *entryResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	if pending {
-		pending, pendingDiags = reconcilePendingLifecycleAuthorityCheckpoint(
+		pending, pendingDiags = checkPendingDraftVersion(
 			ctx, resp.Private, entryPendingPublicationVersionPrivateKey, pendingVersion,
 		)
 		resp.Diagnostics.Append(pendingDiags...)
@@ -482,7 +482,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 	response, ok := publishEntryResponse.(*cm.EntryStatusCode)
 	if !ok {
 		recoveryDetail := fmt.Sprintf(
-			"Contentful accepted Entry draft version %d, but publication was not confirmed. Terraform recorded the draft version and can retry publication on a later apply while that version remains current.",
+			"Contentful accepted Entry draft version %d, but publication was not confirmed. A later apply can retry publication if Terraform saves the pending draft version and that version remains current.",
 			version,
 		)
 
@@ -518,7 +518,7 @@ func (r *entryResource) publishAndCheckpointEntry(
 	if publicationDiags.HasError() {
 		return pendingLifecycleFailureFromDiagnostics(
 			"Unexpected entry publication response",
-			fmt.Sprintf("Contentful did not return a consistent confirmation for publication of Entry draft version %d. Terraform saved the returned state and will not retry publication of this draft.", version),
+			fmt.Sprintf("Contentful did not return a consistent confirmation for publication of Entry draft version %d. The provider will not retry publication of this draft. Check the Entry in Contentful before applying again.", version),
 			publicationDiags,
 		)
 	}

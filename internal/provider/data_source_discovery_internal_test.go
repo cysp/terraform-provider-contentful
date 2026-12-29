@@ -179,7 +179,7 @@ func TestDiscoveryDataSourcesPaginationMetadataBoundaries(t *testing.T) {
 	}
 }
 
-func TestDiscoveryDataSourcesPaginationFailuresPublishNothing(t *testing.T) {
+func TestDiscoveryDataSourcesPaginationFailuresReturnNoPartialState(t *testing.T) {
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
@@ -263,9 +263,9 @@ func TestDiscoveryDataSourcesUnresolvedAndInvalidIDsDoNotRead(t *testing.T) {
 						return discoveryHTTPResponse(request, 500, ""), nil
 					}))
 
-					wantSummary := "Unresolved lookup ID"
+					wantSummary := "Unresolved ID"
 					if _, known := value.(string); known {
-						wantSummary = "Invalid lookup ID"
+						wantSummary = "Invalid ID"
 					}
 
 					errs := response.Diagnostics.Errors()
@@ -326,7 +326,7 @@ func TestDiscoveryDataSourcesCancellationAndTimeout(t *testing.T) {
 	}
 }
 
-func TestDiscoveryDataSourcesCancellationAfterResponsePublishesNothing(t *testing.T) {
+func TestDiscoveryDataSourcesCancellationAfterResponseReturnsNoState(t *testing.T) {
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {
@@ -466,7 +466,7 @@ func TestDiscoveryDataSourcesUnknownParentScopesDoNotRead(t *testing.T) {
 }
 
 //nolint:forcetypeassert // Fixture mutations target independently defined object shapes.
-func TestDiscoveryDataSourcesLaterScopeContradictionPublishesNothing(t *testing.T) {
+func TestDiscoveryDataSourcesLaterScopeContradictionReturnsNoPartialState(t *testing.T) {
 	t.Parallel()
 
 	for _, family := range discoveryTestFamilies() {

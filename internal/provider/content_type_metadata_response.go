@@ -73,11 +73,10 @@ func NewContentTypeMetadataTaxonomyItemFromResponse(
 			Required: types.BoolPointerValue(item.Required.ValueBoolPointer()),
 		})
 	default:
-		// Preserve an unsupported response discriminator as a known empty-union
-		// sentinel so the list position and surrounding metadata remain visible.
-		// Request conversion remains strict and rejects this sentinel before an
-		// update.
-		diags.AddAttributeWarning(itemPath, "Unsupported taxonomy metadata item", "Contentful returned an unknown taxonomy link type. Terraform state retains the item as an empty known union; a later request conversion will reject it until configured as a supported alternative.")
+		// Leave both alternatives null to preserve the position of the item and
+		// surrounding metadata for an unrecognized link type.
+		// Request conversion rejects an item with neither alternative set.
+		diags.AddAttributeWarning(itemPath, "Unsupported taxonomy metadata item", "Contentful returned an unrecognized taxonomy link type. The provider leaves both the concept and the concept scheme unset. Configure one before updating this item.")
 	}
 
 	return NewTypedObject(value), diags

@@ -76,7 +76,7 @@ func TestAccSpaceEnablementsResourceRejectsOneSidedCreate(t *testing.T) {
 				recorder.expectNextRequestFields("1", map[string]bool{"crossSpaceLinks": true})
 			},
 			Config:      spaceEnablementsTestConfig("cross_space_links = true"),
-			ExpectError: regexp.MustCompile(`Failed to create space enablements(?s:.*)Error: ValidationFailed`),
+			ExpectError: regexp.MustCompile(`Failed to configure space enablements(?s:.*)Error: ValidationFailed`),
 		}},
 	})
 }

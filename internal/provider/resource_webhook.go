@@ -361,7 +361,7 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		state.Version = types.Int64Null()
 		state.Timeouts = plan.Timeouts
 		resp.Diagnostics.Append(setResourceIdentityStateAndMutationVersion(ctx, resp.Identity, &resp.State, resp.Private, webhookIdentityAttributeNames(), &state, definition.Response.Sys.Version, false)...)
-		resp.Diagnostics.AddError("Contentful returned a different webhook identity", "The PUT response identifies another webhook. Terraform retained the target’s prior settings and credentials and cleared its version. Refresh the target before applying again.")
+		resp.Diagnostics.AddError("Contentful returned a different webhook identity", "The PUT response identifies another webhook. The response cannot confirm the target’s settings or credentials. Refresh the target before applying again.")
 
 		return
 	}

@@ -135,7 +135,7 @@ func TestAccLocaleResourceUpdateRecovery(t *testing.T) {
 					resource.TestStep{
 						Config:           configuration("Final"),
 						ConfigPlanChecks: priorStateChecks("Returned"),
-						ExpectError:      regexp.MustCompile("Private version is unavailable"),
+						ExpectError:      regexp.MustCompile("Contentful version missing from private state"),
 					},
 					resource.TestStep{
 						PreConfig: func() {
