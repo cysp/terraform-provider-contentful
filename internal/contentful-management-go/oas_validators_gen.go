@@ -4664,101 +4664,6 @@ func (s *RoleData) Validate() error {
 	return nil
 }
 
-func (s RoleDataPermissions) Validate() error {
-	var failures []validate.FieldError
-	for key, elem := range s {
-		if err := func() error {
-			if err := elem.Validate(); err != nil {
-				return err
-			}
-			return nil
-		}(); err != nil {
-			failures = append(failures, validate.FieldError{
-				Name:  key,
-				Error: err,
-			})
-		}
-	}
-
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-	return nil
-}
-
-func (s RoleDataPermissionsItem) Validate() error {
-	switch s.Type {
-	case StringRoleDataPermissionsItem:
-		return nil // no validation needed
-	case StringArrayRoleDataPermissionsItem:
-		if s.StringArray == nil {
-			return errors.New("nil is invalid value")
-		}
-		return nil
-	default:
-		return errors.Errorf("invalid type %q", s.Type)
-	}
-}
-
-func (s *RoleDataPoliciesItem) Validate() error {
-	if s == nil {
-		return validate.ErrNilPointer
-	}
-
-	var failures []validate.FieldError
-	if err := func() error {
-		if err := s.Effect.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "effect",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Actions.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "actions",
-			Error: err,
-		})
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-	return nil
-}
-
-func (s RoleDataPoliciesItemActions) Validate() error {
-	switch s.Type {
-	case StringRoleDataPoliciesItemActions:
-		return nil // no validation needed
-	case StringArrayRoleDataPoliciesItemActions:
-		if s.StringArray == nil {
-			return errors.New("nil is invalid value")
-		}
-		return nil
-	default:
-		return errors.Errorf("invalid type %q", s.Type)
-	}
-}
-
-func (s RoleDataPoliciesItemEffect) Validate() error {
-	switch s {
-	case "allow":
-		return nil
-	case "deny":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s *RoleLink) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -4870,7 +4775,7 @@ func (s RolePermissionsItem) Validate() error {
 	}
 }
 
-func (s *RolePoliciesItem) Validate() error {
+func (s *RolePolicy) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}
@@ -4904,11 +4809,11 @@ func (s *RolePoliciesItem) Validate() error {
 	return nil
 }
 
-func (s RolePoliciesItemActions) Validate() error {
+func (s RolePolicyActions) Validate() error {
 	switch s.Type {
-	case StringRolePoliciesItemActions:
+	case StringRolePolicyActions:
 		return nil // no validation needed
-	case StringArrayRolePoliciesItemActions:
+	case StringArrayRolePolicyActions:
 		if s.StringArray == nil {
 			return errors.New("nil is invalid value")
 		}
@@ -4918,7 +4823,7 @@ func (s RolePoliciesItemActions) Validate() error {
 	}
 }
 
-func (s RolePoliciesItemEffect) Validate() error {
+func (s RolePolicyEffect) Validate() error {
 	switch s {
 	case "allow":
 		return nil

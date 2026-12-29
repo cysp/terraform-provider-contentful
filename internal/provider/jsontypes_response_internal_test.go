@@ -32,8 +32,8 @@ func TestResponseJSONNormalization(t *testing.T) {
 			name: "role policy",
 			path: path.Root("policies").AtListIndex(2).AtName("constraint"),
 			project: func(raw []byte) (jsontypes.Normalized, diag.Diagnostics) {
-				model, diags := NewPoliciesValueFromResponse(t.Context(), path.Root("policies").AtListIndex(2), cm.RolePoliciesItem{
-					Effect: cm.RolePoliciesItemEffectAllow, Actions: cm.NewStringRolePoliciesItemActions("read"), Constraint: raw,
+				model, diags := NewRolePolicyValueFromResponse(t.Context(), path.Root("policies").AtListIndex(2), cm.RolePolicy{
+					Effect: cm.RolePolicyEffectAllow, Actions: cm.NewStringRolePolicyActions("read"), Constraint: raw,
 				})
 
 				return model.Constraint, diags

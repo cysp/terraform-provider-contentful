@@ -39,7 +39,7 @@ func newRoleResourceModelFromResponseAtPath(ctx context.Context, role cm.Role, r
 
 	model.Permissions = permissionsMapValue
 
-	policiesListValue, policiesListValueDiags := NewPoliciesListValueFromResponse(ctx, root.AtName("policies"), role.Policies)
+	policiesListValue, policiesListValueDiags := NewRolePolicyValuesFromResponse(ctx, root.AtName("policies"), role.Policies)
 	diags.Append(policiesListValueDiags...)
 
 	model.Policies = policiesListValue

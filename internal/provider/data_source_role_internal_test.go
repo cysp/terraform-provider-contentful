@@ -16,8 +16,8 @@ func TestRoleDataSourceResponseOrderWarningPaths(t *testing.T) {
 	t.Parallel()
 
 	// Unknown effects fail decoding; typed values exercise projector warning paths.
-	firstRole := cm.Role{Sys: cm.NewRoleSys("space", "item-a"), Name: "First", Permissions: cm.RolePermissions{}, Policies: []cm.RolePoliciesItem{}}
-	warningRole := cm.Role{Sys: cm.NewRoleSys("space", "item-b"), Name: "Second", Permissions: cm.RolePermissions{}, Policies: []cm.RolePoliciesItem{{Effect: cm.RolePoliciesItemEffect("future"), Actions: cm.NewStringRolePoliciesItemActions("all")}}}
+	firstRole := cm.Role{Sys: cm.NewRoleSys("space", "item-a"), Name: "First", Permissions: cm.RolePermissions{}, Policies: []cm.RolePolicy{}}
+	warningRole := cm.Role{Sys: cm.NewRoleSys("space", "item-b"), Name: "Second", Permissions: cm.RolePermissions{}, Policies: []cm.RolePolicy{{Effect: cm.RolePolicyEffect("future"), Actions: cm.NewStringRolePolicyActions("all")}}}
 
 	_, singularDiagnostics := newRoleDataSourceItem(t.Context(), warningRole, path.Empty())
 	require.Len(t, singularDiagnostics.Warnings(), 1)
@@ -63,9 +63,9 @@ func TestRoleDataSourceProjectionWarningsFromTypedIrregularResponse(t *testing.T
 		Sys:         cm.NewRoleSys("space", "item"),
 		Name:        "irregular",
 		Permissions: cm.RolePermissions{"ContentModel": cm.RolePermissionsItem{}},
-		Policies: []cm.RolePoliciesItem{{
-			Effect:  cm.RolePoliciesItemEffect("future"),
-			Actions: cm.RolePoliciesItemActions{},
+		Policies: []cm.RolePolicy{{
+			Effect:  cm.RolePolicyEffect("future"),
+			Actions: cm.RolePolicyActions{},
 		}},
 	}
 	root := path.Root("roles").AtListIndex(2)

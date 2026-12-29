@@ -26,15 +26,15 @@ func TestRoleModelRoundTripToRoleData(t *testing.T) {
 			"ContentDelivery": cm.NewStringRolePermissionsItem("all"),
 			"ContentModel":    cm.NewStringArrayRolePermissionsItem([]string{"read"}),
 		},
-		Policies: []cm.RolePoliciesItem{
+		Policies: []cm.RolePolicy{
 			{
 				Effect:     "allow",
-				Actions:    cm.NewStringRolePoliciesItemActions("all"),
+				Actions:    cm.NewStringRolePolicyActions("all"),
 				Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
 			},
 			{
 				Effect:     "deny",
-				Actions:    cm.NewStringArrayRolePoliciesItemActions([]string{"delete"}),
+				Actions:    cm.NewStringArrayRolePolicyActions([]string{"delete"}),
 				Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
 			},
 		},
@@ -51,18 +51,18 @@ func TestRoleModelRoundTripToRoleData(t *testing.T) {
 	assert.Equal(t, "Read access to content", req.Description.Value)
 
 	assert.Len(t, req.Permissions, 2)
-	assert.Equal(t, cm.NewStringRoleDataPermissionsItem("all"), req.Permissions["ContentDelivery"])
-	assert.Equal(t, cm.NewStringArrayRoleDataPermissionsItem([]string{"read"}), req.Permissions["ContentModel"])
+	assert.Equal(t, cm.NewStringRolePermissionsItem("all"), req.Permissions["ContentDelivery"])
+	assert.Equal(t, cm.NewStringArrayRolePermissionsItem([]string{"read"}), req.Permissions["ContentModel"])
 
 	require.Len(t, req.Policies, 2)
-	assert.Equal(t, cm.RoleDataPoliciesItem{
+	assert.Equal(t, cm.RolePolicy{
 		Effect:     "allow",
-		Actions:    cm.NewStringRoleDataPoliciesItemActions("all"),
+		Actions:    cm.NewStringRolePolicyActions("all"),
 		Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
 	}, req.Policies[0])
-	assert.Equal(t, cm.RoleDataPoliciesItem{
+	assert.Equal(t, cm.RolePolicy{
 		Effect:     "deny",
-		Actions:    cm.NewStringArrayRoleDataPoliciesItemActions([]string{"delete"}),
+		Actions:    cm.NewStringArrayRolePolicyActions([]string{"delete"}),
 		Constraint: []byte(testJSON(map[string]any{"sys.type": "Entry"})),
 	}, req.Policies[1])
 	assert.Empty(t, diags)

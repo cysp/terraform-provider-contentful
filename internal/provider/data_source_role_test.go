@@ -29,16 +29,16 @@ func TestAccRoleDataSourcesComposition(t *testing.T) {
 
 	server.SetRole("space", "item-b", cm.RoleData{
 		Name: "Second",
-		Permissions: cm.RoleDataPermissions{
-			"ContentDelivery": cm.NewStringRoleDataPermissionsItem("all"),
-			"ContentModel":    cm.NewStringArrayRoleDataPermissionsItem([]string{"read", "read"}),
+		Permissions: cm.RolePermissions{
+			"ContentDelivery": cm.NewStringRolePermissionsItem("all"),
+			"ContentModel":    cm.NewStringArrayRolePermissionsItem([]string{"read", "read"}),
 		},
-		Policies: []cm.RoleDataPoliciesItem{
-			{Effect: cm.RoleDataPoliciesItemEffectAllow, Actions: cm.NewStringRoleDataPoliciesItemActions("all"), Constraint: []byte(constraint)},
-			{Effect: cm.RoleDataPoliciesItemEffectDeny, Actions: cm.NewStringArrayRoleDataPoliciesItemActions([]string{"read", "read"})},
+		Policies: []cm.RolePolicy{
+			{Effect: cm.RolePolicyEffectAllow, Actions: cm.NewStringRolePolicyActions("all"), Constraint: []byte(constraint)},
+			{Effect: cm.RolePolicyEffectDeny, Actions: cm.NewStringArrayRolePolicyActions([]string{"read", "read"})},
 		},
 	})
-	server.SetRole("space", "item-a", cm.RoleData{Name: "First", Permissions: cm.RoleDataPermissions{}, Policies: []cm.RoleDataPoliciesItem{}})
+	server.SetRole("space", "item-a", cm.RoleData{Name: "First", Permissions: cm.RolePermissions{}, Policies: []cm.RolePolicy{}})
 
 	var roleReads, roleMutations atomic.Int64
 

@@ -15,10 +15,10 @@ func (model *RoleModel) ToRoleData() (cm.RoleData, diag.Diagnostics) {
 	description, descriptionDiags := requestNullableString(model.Description, path.Root("description"))
 	diags.Append(descriptionDiags...)
 
-	permissions, permissionsDiags := ToRoleDataPermissions(path.Root("permissions"), model.Permissions)
+	permissions, permissionsDiags := ToRolePermissions(path.Root("permissions"), model.Permissions)
 	diags.Append(permissionsDiags...)
 
-	policies, policiesDiags := ToRoleDataPolicies(path.Root("policies"), model.Policies)
+	policies, policiesDiags := ToRolePolicies(path.Root("policies"), model.Policies)
 	diags.Append(policiesDiags...)
 
 	if diags.HasError() {

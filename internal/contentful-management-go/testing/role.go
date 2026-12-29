@@ -1,6 +1,9 @@
 package cmtesting
 
 import (
+	"maps"
+	"slices"
+
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 )
 
@@ -17,22 +20,6 @@ func NewRoleFromFields(spaceID, roleID string, roleFields cm.RoleData) cm.Role {
 func UpdateRoleFromFields(role *cm.Role, roleFields cm.RoleData) {
 	role.Name = roleFields.Name
 	role.Description = roleFields.Description
-	role.Permissions = convertMap(roleFields.Permissions, func(permission cm.RoleDataPermissionsItem) cm.RolePermissionsItem {
-		return cm.RolePermissionsItem{
-			Type:        cm.RolePermissionsItemType(permission.Type),
-			String:      permission.String,
-			StringArray: permission.StringArray,
-		}
-	})
-	role.Policies = convertSlice(roleFields.Policies, func(policy cm.RoleDataPoliciesItem) cm.RolePoliciesItem {
-		return cm.RolePoliciesItem{
-			Effect: cm.RolePoliciesItemEffect(policy.Effect),
-			Actions: cm.RolePoliciesItemActions{
-				Type:        cm.RolePoliciesItemActionsType(policy.Actions.Type),
-				String:      policy.Actions.String,
-				StringArray: policy.Actions.StringArray,
-			},
-			Constraint: policy.Constraint,
-		}
-	})
+	role.Permissions = maps.Clone(roleFields.Permissions)
+	role.Policies = slices.Clone(roleFields.Policies)
 }

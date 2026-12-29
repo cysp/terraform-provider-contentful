@@ -73,3 +73,22 @@ func TestEditorInterfaceFieldsDetachControlSlices(t *testing.T) {
 	assert.Equal(t, []cm.EditorInterfaceGroupControlsItem{{GroupId: "main"}}, editorInterface.GroupControls.Value)
 	assert.Equal(t, []cm.EditorInterfaceWidget{{WidgetNamespace: "builtin", WidgetId: "info-panel"}}, editorInterface.Sidebar.Value)
 }
+
+func TestRoleFieldsDetachPermissionsAndPolicies(t *testing.T) {
+	t.Parallel()
+
+	fields := cm.RoleData{
+		Name:        "Editor",
+		Permissions: cm.RolePermissions{"ContentModel": cm.NewStringRolePermissionsItem("all")},
+		Policies: []cm.RolePolicy{{
+			Effect: cm.RolePolicyEffectAllow, Actions: cm.NewStringRolePolicyActions("all"),
+		}},
+	}
+	role := cmt.NewRoleFromFields("space", "role", fields)
+
+	delete(fields.Permissions, "ContentModel")
+	fields.Policies[0].Effect = cm.RolePolicyEffectDeny
+
+	assert.Contains(t, role.Permissions, "ContentModel")
+	assert.Equal(t, cm.RolePolicyEffectAllow, role.Policies[0].Effect)
+}

@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func ToRoleDataPermissions(path path.Path, permissions map[string][]types.String) (cm.RoleDataPermissions, diag.Diagnostics) {
+func ToRolePermissions(path path.Path, permissions map[string][]types.String) (cm.RolePermissions, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	if permissions == nil {
@@ -23,12 +23,12 @@ func ToRoleDataPermissions(path path.Path, permissions map[string][]types.String
 		return nil, diags
 	}
 
-	rolePermissionsItems := make(cm.RoleDataPermissions, len(permissions))
+	rolePermissionsItems := make(cm.RolePermissions, len(permissions))
 
 	for _, key := range slices.Sorted(maps.Keys(permissions)) {
 		itemPath := path.AtMapKey(key)
 
-		permissionsItem, permissionsItemDiags := ToRoleDataPermissionsItem(itemPath, permissions[key])
+		permissionsItem, permissionsItemDiags := ToRolePermissionsItem(itemPath, permissions[key])
 		diags.Append(permissionsItemDiags...)
 
 		if !permissionsItemDiags.HasError() {
@@ -43,7 +43,7 @@ func ToRoleDataPermissions(path path.Path, permissions map[string][]types.String
 	return rolePermissionsItems, diags
 }
 
-func ToRoleDataPermissionsItem(path path.Path, value []types.String) (cm.RoleDataPermissionsItem, diag.Diagnostics) {
+func ToRolePermissionsItem(path path.Path, value []types.String) (cm.RolePermissionsItem, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	if value == nil {
@@ -53,33 +53,27 @@ func ToRoleDataPermissionsItem(path path.Path, value []types.String) (cm.RoleDat
 			"Permission values cannot be null.",
 		)
 
-		return cm.RoleDataPermissionsItem{}, diags
+		return cm.RolePermissionsItem{}, diags
 	}
 
 	permissionValues, valueDiags := knownStringListElements(path, value)
 	diags.Append(valueDiags...)
 
 	if valueDiags.HasError() {
-		return cm.RoleDataPermissionsItem{}, diags
+		return cm.RolePermissionsItem{}, diags
 	}
 
 	diags.Append(validateRolePermissionValues(path, len(permissionValues), permissionValues)...)
 
 	if diags.HasError() {
-		return cm.RoleDataPermissionsItem{}, diags
+		return cm.RolePermissionsItem{}, diags
 	}
 
 	if len(permissionValues) == 1 && permissionValues[0] == "all" {
-		return cm.RoleDataPermissionsItem{
-			Type:   cm.StringRoleDataPermissionsItem,
-			String: "all",
-		}, diags
+		return cm.NewStringRolePermissionsItem("all"), diags
 	}
 
-	return cm.RoleDataPermissionsItem{
-		Type:        cm.StringArrayRoleDataPermissionsItem,
-		StringArray: permissionValues,
-	}, diags
+	return cm.NewStringArrayRolePermissionsItem(permissionValues), diags
 }
 
 func validateRolePermissionValues(path path.Path, valueCount int, values []string) diag.Diagnostics {
