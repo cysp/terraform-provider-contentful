@@ -323,7 +323,7 @@ func TestAppEventSubscriptionErrorRedaction(t *testing.T) {
 		"ValidationFailed": "Contentful returned HTTP 422. ValidationFailed.",
 		"sentinel":         "Contentful returned HTTP 422.",
 	} {
-		response := &cm.ErrorStatusCode{StatusCode: 422, Response: cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.ErrorSys{Type: cm.ErrorSysTypeError, ID: id}, Message: cm.NewOptString("sentinel"), Details: []byte(testJSON(map[string]any{"value": "sentinel"}))})}
+		response := &cm.ErrorStatusCode{StatusCode: 422, Response: cm.Error{Sys: cm.ErrorSys{Type: cm.ErrorSysTypeError, ID: id}, Message: cm.NewOptString("sentinel"), Details: []byte(testJSON(map[string]any{"value": "sentinel"}))}}
 		assert.Equal(t, expected, appEventSubscriptionErrorDetail(response, errAppEventTestTransport))
 	}
 

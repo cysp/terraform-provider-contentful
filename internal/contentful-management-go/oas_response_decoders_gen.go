@@ -83,7 +83,7 @@ func decodeActivateContentTypeResponse(resp *http.Response) (res ActivateContent
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -228,7 +228,7 @@ func decodeCreateAppAccessTokenResponse(resp *http.Response) (res CreateAppAcces
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -329,7 +329,7 @@ func decodeCreateAppActionResponse(resp *http.Response) (res CreateAppActionRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -439,7 +439,7 @@ func decodeCreateAppDefinitionResponse(resp *http.Response) (res CreateAppDefini
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -540,7 +540,7 @@ func decodeCreateAppKeyResponse(resp *http.Response) (res CreateAppKeyRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -650,7 +650,7 @@ func decodeCreateDeliveryAPIKeyResponse(resp *http.Response) (res CreateDelivery
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -760,7 +760,7 @@ func decodeCreateEntryResponse(resp *http.Response) (res CreateEntryRes, _ error
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -870,7 +870,7 @@ func decodeCreateLocaleResponse(resp *http.Response) (res CreateLocaleRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -980,7 +980,7 @@ func decodeCreateOrUpdateEnvironmentResponse(resp *http.Response) (res CreateOrU
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1090,7 +1090,7 @@ func decodeCreateOrUpdateEnvironmentAliasResponse(resp *http.Response) (res Crea
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1200,7 +1200,7 @@ func decodeCreatePersonalAccessTokenResponse(resp *http.Response) (res CreatePer
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1301,7 +1301,7 @@ func decodeCreatePreviewEnvironmentResponse(resp *http.Response) (res CreatePrev
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1411,7 +1411,7 @@ func decodeCreateRoleResponse(resp *http.Response) (res CreateRoleRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1521,7 +1521,7 @@ func decodeCreateTeamResponse(resp *http.Response) (res CreateTeamRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1631,7 +1631,7 @@ func decodeCreateTeamSpaceMembershipResponse(resp *http.Response) (res CreateTea
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1741,7 +1741,7 @@ func decodeCreateWebhookDefinitionResponse(resp *http.Response) (res CreateWebho
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1845,7 +1845,7 @@ func decodeDeactivateContentTypeResponse(resp *http.Response) (res DeactivateCon
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1905,7 +1905,7 @@ func decodeDeleteAppActionResponse(resp *http.Response) (res DeleteAppActionRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -1965,7 +1965,7 @@ func decodeDeleteAppDefinitionResponse(resp *http.Response) (res DeleteAppDefini
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2025,7 +2025,7 @@ func decodeDeleteAppEventSubscriptionResponse(resp *http.Response) (res DeleteAp
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2085,7 +2085,7 @@ func decodeDeleteAppInstallationResponse(resp *http.Response) (res DeleteAppInst
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2145,7 +2145,7 @@ func decodeDeleteAppKeyResponse(resp *http.Response) (res DeleteAppKeyRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2205,7 +2205,7 @@ func decodeDeleteAppSigningSecretResponse(resp *http.Response) (res DeleteAppSig
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2265,7 +2265,7 @@ func decodeDeleteContentTypeResponse(resp *http.Response) (res DeleteContentType
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2325,7 +2325,7 @@ func decodeDeleteDeliveryAPIKeyResponse(resp *http.Response) (res DeleteDelivery
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2385,7 +2385,7 @@ func decodeDeleteEntryResponse(resp *http.Response) (res DeleteEntryRes, _ error
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2445,7 +2445,7 @@ func decodeDeleteEnvironmentResponse(resp *http.Response) (res DeleteEnvironment
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2505,7 +2505,7 @@ func decodeDeleteEnvironmentAliasResponse(resp *http.Response) (res DeleteEnviro
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2565,7 +2565,7 @@ func decodeDeleteExtensionResponse(resp *http.Response) (res DeleteExtensionRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2685,7 +2685,7 @@ func decodeDeleteLocaleResponse(resp *http.Response) (res DeleteLocaleRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2745,7 +2745,7 @@ func decodeDeletePreviewEnvironmentResponse(resp *http.Response) (res DeletePrev
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2805,7 +2805,7 @@ func decodeDeleteResourceProviderResponse(resp *http.Response) (res DeleteResour
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2865,7 +2865,7 @@ func decodeDeleteResourceTypeResponse(resp *http.Response) (res DeleteResourceTy
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2925,7 +2925,7 @@ func decodeDeleteRoleResponse(resp *http.Response) (res DeleteRoleRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -2985,7 +2985,7 @@ func decodeDeleteTagResponse(resp *http.Response) (res DeleteTagRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3045,7 +3045,7 @@ func decodeDeleteTaxonomyConceptResponse(resp *http.Response) (res DeleteTaxonom
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3105,7 +3105,7 @@ func decodeDeleteTaxonomyConceptSchemeResponse(resp *http.Response) (res DeleteT
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3165,7 +3165,7 @@ func decodeDeleteTeamResponse(resp *http.Response) (res DeleteTeamRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3225,7 +3225,7 @@ func decodeDeleteTeamSpaceMembershipResponse(resp *http.Response) (res DeleteTea
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3285,7 +3285,7 @@ func decodeDeleteWebhookDefinitionResponse(resp *http.Response) (res DeleteWebho
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3345,7 +3345,7 @@ func decodeDeleteWebhookSigningSecretResponse(resp *http.Response) (res DeleteWe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3446,7 +3446,7 @@ func decodeGetAppActionResponse(resp *http.Response) (res GetAppActionRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3547,7 +3547,7 @@ func decodeGetAppActionsResponse(resp *http.Response) (res GetAppActionsRes, _ e
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3648,7 +3648,7 @@ func decodeGetAppDefinitionResponse(resp *http.Response) (res GetAppDefinitionRe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3749,7 +3749,7 @@ func decodeGetAppEventSubscriptionResponse(resp *http.Response) (res GetAppEvent
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3850,7 +3850,7 @@ func decodeGetAppInstallationResponse(resp *http.Response) (res GetAppInstallati
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -3951,7 +3951,7 @@ func decodeGetAppKeyResponse(resp *http.Response) (res GetAppKeyRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4052,7 +4052,7 @@ func decodeGetAppKeysResponse(resp *http.Response) (res GetAppKeysRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4153,7 +4153,7 @@ func decodeGetAppSigningSecretResponse(resp *http.Response) (res GetAppSigningSe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4254,7 +4254,7 @@ func decodeGetAuthenticatedUserResponse(resp *http.Response) (res GetAuthenticat
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4355,7 +4355,7 @@ func decodeGetContentTypeResponse(resp *http.Response) (res GetContentTypeRes, _
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4456,7 +4456,7 @@ func decodeGetContentTypesResponse(resp *http.Response) (res GetContentTypesRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4557,7 +4557,7 @@ func decodeGetDeliveryAPIKeyResponse(resp *http.Response) (res GetDeliveryAPIKey
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4658,7 +4658,7 @@ func decodeGetEditorInterfaceResponse(resp *http.Response) (res GetEditorInterfa
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4759,7 +4759,7 @@ func decodeGetEntriesResponse(resp *http.Response) (res GetEntriesRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4860,7 +4860,7 @@ func decodeGetEntryResponse(resp *http.Response) (res GetEntryRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -4961,7 +4961,7 @@ func decodeGetEnvironmentResponse(resp *http.Response) (res GetEnvironmentRes, _
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5062,7 +5062,7 @@ func decodeGetEnvironmentAliasResponse(resp *http.Response) (res GetEnvironmentA
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5163,7 +5163,7 @@ func decodeGetEnvironmentAliasesResponse(resp *http.Response) (res GetEnvironmen
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5264,7 +5264,7 @@ func decodeGetEnvironmentsResponse(resp *http.Response) (res GetEnvironmentsRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5365,7 +5365,7 @@ func decodeGetExtensionResponse(resp *http.Response) (res GetExtensionRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5567,7 +5567,7 @@ func decodeGetLocaleResponse(resp *http.Response) (res GetLocaleRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5668,7 +5668,7 @@ func decodeGetLocalesResponse(resp *http.Response) (res GetLocalesRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5769,7 +5769,7 @@ func decodeGetMarketplaceAppDefinitionsResponse(resp *http.Response) (res GetMar
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5870,7 +5870,7 @@ func decodeGetPersonalAccessTokenResponse(resp *http.Response) (res GetPersonalA
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -5971,7 +5971,7 @@ func decodeGetPreviewAPIKeyResponse(resp *http.Response) (res GetPreviewAPIKeyRe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6072,7 +6072,7 @@ func decodeGetPreviewEnvironmentResponse(resp *http.Response) (res GetPreviewEnv
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6173,7 +6173,7 @@ func decodeGetResourceProviderResponse(resp *http.Response) (res GetResourceProv
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6274,7 +6274,7 @@ func decodeGetResourceTypeResponse(resp *http.Response) (res GetResourceTypeRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6375,7 +6375,7 @@ func decodeGetRoleResponse(resp *http.Response) (res GetRoleRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6476,7 +6476,7 @@ func decodeGetRolesResponse(resp *http.Response) (res GetRolesRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6577,7 +6577,7 @@ func decodeGetSpaceResponse(resp *http.Response) (res GetSpaceRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6678,7 +6678,7 @@ func decodeGetSpaceEnablementsResponse(resp *http.Response) (res GetSpaceEnablem
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6779,7 +6779,7 @@ func decodeGetSpacesResponse(resp *http.Response) (res GetSpacesRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6880,7 +6880,7 @@ func decodeGetTagResponse(resp *http.Response) (res GetTagRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -6981,7 +6981,7 @@ func decodeGetTaxonomyConceptResponse(resp *http.Response) (res GetTaxonomyConce
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7082,7 +7082,7 @@ func decodeGetTaxonomyConceptSchemeResponse(resp *http.Response) (res GetTaxonom
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7183,7 +7183,7 @@ func decodeGetTeamResponse(resp *http.Response) (res GetTeamRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7284,7 +7284,7 @@ func decodeGetTeamSpaceMembershipResponse(resp *http.Response) (res GetTeamSpace
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7385,7 +7385,7 @@ func decodeGetTeamsResponse(resp *http.Response) (res GetTeamsRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7486,7 +7486,7 @@ func decodeGetWebhookDefinitionResponse(resp *http.Response) (res GetWebhookDefi
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7587,7 +7587,7 @@ func decodeGetWebhookSigningSecretResponse(resp *http.Response) (res GetWebhookS
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7688,7 +7688,7 @@ func decodePatchTaxonomyConceptResponse(resp *http.Response) (res PatchTaxonomyC
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7789,7 +7789,7 @@ func decodePatchTaxonomyConceptSchemeResponse(resp *http.Response) (res PatchTax
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -7899,7 +7899,7 @@ func decodePublishEntryResponse(resp *http.Response) (res PublishEntryRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8009,7 +8009,7 @@ func decodePutAppDefinitionResponse(resp *http.Response) (res PutAppDefinitionRe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8154,7 +8154,7 @@ func decodePutAppEventSubscriptionResponse(resp *http.Response) (res PutAppEvent
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8264,7 +8264,7 @@ func decodePutAppInstallationResponse(resp *http.Response) (res PutAppInstallati
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8374,7 +8374,7 @@ func decodePutAppSigningSecretResponse(resp *http.Response) (res PutAppSigningSe
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8484,7 +8484,7 @@ func decodePutContentTypeResponse(resp *http.Response) (res PutContentTypeRes, _
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8594,7 +8594,7 @@ func decodePutEditorInterfaceResponse(resp *http.Response) (res PutEditorInterfa
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8704,7 +8704,7 @@ func decodePutEntryResponse(resp *http.Response) (res PutEntryRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -8814,7 +8814,7 @@ func decodePutExtensionResponse(resp *http.Response) (res PutExtensionRes, _ err
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9025,7 +9025,7 @@ func decodePutLocaleResponse(resp *http.Response) (res PutLocaleRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9126,7 +9126,7 @@ func decodePutPreviewEnvironmentResponse(resp *http.Response) (res PutPreviewEnv
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9236,7 +9236,7 @@ func decodePutResourceProviderResponse(resp *http.Response) (res PutResourceProv
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9346,7 +9346,7 @@ func decodePutResourceTypeResponse(resp *http.Response) (res PutResourceTypeRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9456,7 +9456,7 @@ func decodePutSpaceEnablementsResponse(resp *http.Response) (res PutSpaceEnablem
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9566,7 +9566,7 @@ func decodePutTagResponse(resp *http.Response) (res PutTagRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9667,7 +9667,7 @@ func decodePutTaxonomyConceptResponse(resp *http.Response) (res PutTaxonomyConce
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9768,7 +9768,7 @@ func decodePutTaxonomyConceptSchemeResponse(resp *http.Response) (res PutTaxonom
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9878,7 +9878,7 @@ func decodePutTeamResponse(resp *http.Response) (res PutTeamRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -9988,7 +9988,7 @@ func decodePutTeamSpaceMembershipResponse(resp *http.Response) (res PutTeamSpace
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10133,7 +10133,7 @@ func decodePutWebhookSigningSecretResponse(resp *http.Response) (res PutWebhookS
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10243,7 +10243,7 @@ func decodeRevokePersonalAccessTokenResponse(resp *http.Response) (res RevokePer
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10347,7 +10347,7 @@ func decodeUnpublishEntryResponse(resp *http.Response) (res UnpublishEntryRes, _
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10448,7 +10448,7 @@ func decodeUpdateAppActionResponse(resp *http.Response) (res UpdateAppActionRes,
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10558,7 +10558,7 @@ func decodeUpdateDeliveryAPIKeyResponse(resp *http.Response) (res UpdateDelivery
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10668,7 +10668,7 @@ func decodeUpdateRoleResponse(resp *http.Response) (res UpdateRoleRes, _ error) 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10778,7 +10778,7 @@ func decodeUpdateWebhookDefinitionResponse(resp *http.Response) (res UpdateWebho
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ApplicationJSONError
+			var response Error
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err

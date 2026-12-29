@@ -207,10 +207,6 @@ components:
         type: array
         items:
           type: string
-  schemas:
-    ApplicationJSONError:
-      anyOf:
-        - $ref: "./schemas/error/error.yml#/Error"
   securitySchemes:
     accessToken:
       type: http
@@ -228,7 +224,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ApplicationJSONError"
+            $ref: "./schemas/error/error.yml#/Error"
 security:
   - accessToken: []
 paths:

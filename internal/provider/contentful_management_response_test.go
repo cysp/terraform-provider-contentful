@@ -61,14 +61,14 @@ func TestDeleteResponseDiagnostics(t *testing.T) {
 		"not found": {
 			response: &cm.ErrorStatusCode{
 				StatusCode: http.StatusNotFound,
-				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDNotFound)}),
+				Response:   cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDNotFound)},
 			},
 			want: diag.Diagnostics{diag.NewWarningDiagnostic("Resource not found", "Error: NotFound")},
 		},
 		"conflict": {
 			response: &cm.ErrorStatusCode{
 				StatusCode: http.StatusConflict,
-				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDVersionMismatch)}),
+				Response:   cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDVersionMismatch)},
 			},
 			want: diag.Diagnostics{diag.NewErrorDiagnostic("Delete failed", "Error: VersionMismatch\n\nContentful rejected the request because its version precondition was not satisfied.")},
 		},
@@ -97,7 +97,7 @@ func TestResourceReadFailureRetainsState(t *testing.T) {
 		"forbidden": {
 			response: &cm.ErrorStatusCode{
 				StatusCode: http.StatusForbidden,
-				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys("AccessDenied")}),
+				Response:   cm.Error{Sys: cm.NewErrorSys("AccessDenied")},
 			},
 			detail: "Error: AccessDenied",
 		},

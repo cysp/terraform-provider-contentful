@@ -1440,18 +1440,6 @@ func (s AppSigningSecretSysType) Validate() error {
 	}
 }
 
-func (s ApplicationJSONError) Validate() error {
-	switch s.Type {
-	case ErrorApplicationJSONError:
-		if err := s.Error.Validate(); err != nil {
-			return err
-		}
-		return nil
-	default:
-		return errors.Errorf("invalid type %q", s.Type)
-	}
-}
-
 func (s *CollectionSys) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer

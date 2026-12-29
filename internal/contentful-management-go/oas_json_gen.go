@@ -6105,45 +6105,6 @@ func (s *AppSigningSecretSysType) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes ApplicationJSONError as json.
-func (s ApplicationJSONError) Encode(e *jx.Encoder) {
-	switch s.Type {
-	case ErrorApplicationJSONError:
-		s.Error.Encode(e)
-	}
-}
-
-// Decode decodes ApplicationJSONError from json.
-func (s *ApplicationJSONError) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode ApplicationJSONError to nil")
-	}
-	// Sum type type_discriminator.
-	switch t := d.Next(); t {
-	case jx.Object:
-		if err := s.Error.Decode(d); err != nil {
-			return err
-		}
-		s.Type = ErrorApplicationJSONError
-	default:
-		return errors.Errorf("unexpected json type %q", t)
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s ApplicationJSONError) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ApplicationJSONError) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode implements json.Marshaler.
 func (s *CollectionSys) Encode(e *jx.Encoder) {
 	e.ObjStart()

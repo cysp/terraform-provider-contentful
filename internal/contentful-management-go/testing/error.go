@@ -25,7 +25,7 @@ func NewContentfulManagementErrorStatusCodeAccessDenied(message *string, details
 func NewContentfulManagementErrorStatusCode(statusCode int, id string, message *string, details []byte) *cm.ErrorStatusCode {
 	return &cm.ErrorStatusCode{
 		StatusCode: statusCode,
-		Response:   cm.NewErrorApplicationJSONError(NewContentfulManagementError(id, message, details)),
+		Response:   NewContentfulManagementError(id, message, details),
 	}
 }
 
