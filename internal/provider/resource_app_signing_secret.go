@@ -278,7 +278,7 @@ func (r *appSigningSecretResource) Delete(ctx context.Context, req resource.Dele
 
 	default:
 		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("App signing secret already deleted", signingSecretErrorDetail(response, err, state.Value))
+			resp.Diagnostics.AddWarning("App signing secret not found", signingSecretErrorDetail(response, err, state.Value))
 
 			return
 		}

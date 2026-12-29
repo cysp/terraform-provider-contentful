@@ -244,5 +244,5 @@ func (r *environmentAliasResource) Delete(ctx context.Context, req resource.Dele
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Environment alias already deleted", "Failed to delete environment alias")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Environment alias not found", "Failed to delete environment alias")...)
 }

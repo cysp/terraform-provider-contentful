@@ -333,5 +333,5 @@ func (r *previewEnvironmentResource) Delete(ctx context.Context, req resource.De
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Content preview platform already deleted", "Failed to delete content preview platform")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Content preview platform not found", "Failed to delete content preview platform")...)
 }

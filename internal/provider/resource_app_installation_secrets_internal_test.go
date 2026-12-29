@@ -243,7 +243,7 @@ func TestAppInstallationResponseErrors(t *testing.T) {
 			installation.Delete(ctx, resource.DeleteRequest{State: state}, &deletion)
 
 			if test.absent {
-				check("delete", "App already uninstalled", mutationDetail, deletion.Diagnostics, true)
+				check("delete", "App installation not found", mutationDetail, deletion.Diagnostics, true)
 			} else {
 				check("delete", "Failed to uninstall app", mutationDetail, deletion.Diagnostics, false)
 			}

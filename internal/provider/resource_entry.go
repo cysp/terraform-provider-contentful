@@ -537,7 +537,7 @@ func (r *entryResource) deleteEntry(ctx context.Context, entry EntryModel, diags
 
 	tflog.Info(ctx, "entry.delete", entryOperationLogFields(deleteEntryParams, deleteEntryResponse, err))
 
-	diags.Append(deleteResponseDiagnostics(deleteEntryResponse, err, "Entry already deleted", "Failed to delete entry")...)
+	diags.Append(deleteResponseDiagnostics(deleteEntryResponse, err, "Entry not found", "Failed to delete entry")...)
 }
 
 func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, diags *diag.Diagnostics) {
@@ -554,9 +554,12 @@ func (r *entryResource) unpublishEntry(ctx context.Context, entry EntryModel, di
 	switch response := unpublishEntryResponse.(type) {
 	case *cm.NoContent, *cm.Entry:
 	default:
-		if contentfulResponseIsNotFound(response) || contentfulResponseIsUnpublished(response) {
-			diags.AddWarning("Entry already unpublished", "")
-		} else {
+		switch {
+		case contentfulResponseIsNotFound(response):
+			diags.AddWarning("Entry not found during unpublishing", "Contentful returned HTTP 404. The provider will continue with deletion.")
+		case contentfulResponseIsNotPublished(response):
+			diags.AddWarning("Entry is not published", "The provider will continue with deletion.")
+		default:
 			diags.AddError("Failed to unpublish entry", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
 	}

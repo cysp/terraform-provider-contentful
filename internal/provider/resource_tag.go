@@ -235,5 +235,5 @@ func (r *tagResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Tag already deleted", "Failed to delete tag")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Tag not found", "Failed to delete tag")...)
 }

@@ -268,5 +268,5 @@ func (r *teamSpaceMembershipResource) Delete(ctx context.Context, req resource.D
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Team space membership already deleted", "Failed to delete team space membership")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Team space membership not found", "Failed to delete team space membership")...)
 }

@@ -254,5 +254,5 @@ func (r *deliveryAPIKeyResource) Delete(ctx context.Context, req resource.Delete
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Delivery API key already deleted", "Failed to delete delivery API key")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Delivery API key not found", "Failed to delete delivery API key")...)
 }

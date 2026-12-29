@@ -211,5 +211,5 @@ func (r *appKeyResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		"err":    err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App key already deleted", "Failed to delete app key")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App key not found", "Failed to delete app key")...)
 }
