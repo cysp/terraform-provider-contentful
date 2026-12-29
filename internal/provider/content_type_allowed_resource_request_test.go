@@ -25,7 +25,7 @@ func TestContentTypeAllowedResourceRequiresExactlyOneAlternative(t *testing.T) {
 
 	tests := map[string]struct {
 		value         ContentTypeFieldAllowedResourceItemValue
-		expected      cm.ResourceLink
+		expected      cm.ContentTypeFieldAllowedResource
 		expectedPaths []string
 	}{
 		"external": {
@@ -33,7 +33,7 @@ func TestContentTypeAllowedResourceRequiresExactlyOneAlternative(t *testing.T) {
 				External:        external,
 				ContentfulEntry: NewTypedObjectNull[ContentTypeFieldAllowedResourceItemContentfulEntryValue](),
 			},
-			expected:      cm.ResourceLink{Type: "ExternalType"},
+			expected:      cm.ContentTypeFieldAllowedResource{Type: "ExternalType"},
 			expectedPaths: []string{},
 		},
 		"contentful entry": {
@@ -41,7 +41,7 @@ func TestContentTypeAllowedResourceRequiresExactlyOneAlternative(t *testing.T) {
 				External:        NewTypedObjectNull[ContentTypeFieldAllowedResourceItemExternalValue](),
 				ContentfulEntry: contentfulEntry,
 			},
-			expected: cm.ResourceLink{
+			expected: cm.ContentTypeFieldAllowedResource{
 				Type:         "Contentful:Entry",
 				Source:       cm.NewOptString("crn:contentful:::content:spaces/example"),
 				ContentTypes: []string{"article"},
@@ -84,7 +84,7 @@ func TestContentTypeAllowedResourceRequiresExactlyOneAlternative(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := test.value.ToResourceLink(valuePath)
+			actual, diags := test.value.ToContentTypeFieldAllowedResource(valuePath)
 
 			assert.Equal(t, test.expected, actual)
 			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
@@ -98,7 +98,7 @@ func TestContentTypeAllowedContentfulEntryPreservesKnownEmptyContentTypes(t *tes
 	actual, diags := ContentTypeFieldAllowedResourceItemContentfulEntryValue{
 		Source:       types.StringValue("source"),
 		ContentTypes: NewTypedList([]types.String{}),
-	}.ToResourceLink(path.Root("allowed_resources").AtListIndex(0).AtName("contentful_entry"))
+	}.ToContentTypeFieldAllowedResource(path.Root("allowed_resources").AtListIndex(0).AtName("contentful_entry"))
 
 	require.Empty(t, diags.Errors())
 
@@ -163,9 +163,9 @@ func TestContentTypeAllowedContentfulEntryRejectsUnresolvedValues(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := test.value.ToResourceLink(valuePath)
+			actual, diags := test.value.ToContentTypeFieldAllowedResource(valuePath)
 
-			assert.Equal(t, cm.ResourceLink{}, actual)
+			assert.Equal(t, cm.ContentTypeFieldAllowedResource{}, actual)
 			assert.Equal(t, test.expectedPaths, attributeDiagnosticPaths(t, diags))
 		})
 	}

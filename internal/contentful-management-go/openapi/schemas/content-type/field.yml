@@ -34,7 +34,7 @@ ContentTypeField:
     allowedResources:
       type: array
       items:
-        $ref: "./resource-link.yml#/ResourceLink"
+        $ref: "./allowed-resource.yml#/ContentTypeFieldAllowedResource"
       nullable: true
   required:
     - id

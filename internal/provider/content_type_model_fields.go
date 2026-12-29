@@ -71,16 +71,16 @@ func NewValidationsListFromResponse(validations []jx.Raw) TypedList[jsontypes.No
 	return NewTypedList(validationElements)
 }
 
-func NewContentTypeFieldAllowedResourcesListFromResponse(resourceLinks []cm.ResourceLink) TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]] {
-	allowedResourceElements := make([]TypedObject[ContentTypeFieldAllowedResourceItemValue], len(resourceLinks))
+func NewContentTypeFieldAllowedResourcesListFromResponse(allowedResources []cm.ContentTypeFieldAllowedResource) TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]] {
+	allowedResourceElements := make([]TypedObject[ContentTypeFieldAllowedResourceItemValue], len(allowedResources))
 
-	for i, resourceLink := range resourceLinks {
-		switch resourceLink.Type {
+	for i, allowedResource := range allowedResources {
+		switch allowedResource.Type {
 		case contentfulEntryAllowedResourceType:
 			allowedResourceElements[i] = NewTypedObject(ContentTypeFieldAllowedResourceItemValue{
 				ContentfulEntry: NewTypedObject(ContentTypeFieldAllowedResourceItemContentfulEntryValue{
-					Source:       types.StringPointerValue(resourceLink.Source.ValueStringPointer()),
-					ContentTypes: NewTypedListFromStringSlice(resourceLink.ContentTypes),
+					Source:       types.StringPointerValue(allowedResource.Source.ValueStringPointer()),
+					ContentTypes: NewTypedListFromStringSlice(allowedResource.ContentTypes),
 				}),
 				External: NewTypedObjectNull[ContentTypeFieldAllowedResourceItemExternalValue](),
 			})
@@ -89,7 +89,7 @@ func NewContentTypeFieldAllowedResourcesListFromResponse(resourceLinks []cm.Reso
 			allowedResourceElements[i] = NewTypedObject(ContentTypeFieldAllowedResourceItemValue{
 				ContentfulEntry: NewTypedObjectNull[ContentTypeFieldAllowedResourceItemContentfulEntryValue](),
 				External: NewTypedObject(ContentTypeFieldAllowedResourceItemExternalValue{
-					TypeID: types.StringValue(resourceLink.Type),
+					TypeID: types.StringValue(allowedResource.Type),
 				}),
 			})
 		}

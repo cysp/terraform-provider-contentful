@@ -147,21 +147,21 @@ func ToContentTypeField(
 		defaultValue = jx.Raw(v.DefaultValue.ValueString())
 	}
 
-	resourceLinks, resourceLinkDiags := AllowedResourceListToContentTypeRequestDataFieldAllowedResources(
+	allowedResourceItems, allowedResourceDiags := contentTypeFieldAllowedResourcesToRequest(
 		ctx,
 		valuePath.AtName("allowed_resources"),
 		v.AllowedResources,
 	)
-	diags.Append(resourceLinkDiags...)
+	diags.Append(allowedResourceDiags...)
 
 	if diags.HasError() {
 		return cm.ContentTypeField{}, diags
 	}
 
-	allowedResources := cm.OptNilResourceLinkArray{}
+	allowedResources := cm.OptNilContentTypeFieldAllowedResourceArray{}
 
-	if resourceLinks != nil {
-		allowedResources.SetTo(resourceLinks)
+	if allowedResourceItems != nil {
+		allowedResources.SetTo(allowedResourceItems)
 	}
 
 	return cm.ContentTypeField{
@@ -286,11 +286,11 @@ func ValidationsListToContentTypeRequestDataFieldValidations(
 	return validations, diags
 }
 
-func AllowedResourceListToContentTypeRequestDataFieldAllowedResources(
+func contentTypeFieldAllowedResourcesToRequest(
 	ctx context.Context,
 	valuePath path.Path,
 	allowedResourcesList TypedList[TypedObject[ContentTypeFieldAllowedResourceItemValue]],
-) ([]cm.ResourceLink, diag.Diagnostics) {
+) ([]cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 	if allowedResourcesList.IsUnknown() {
 		return nil, diag.Diagnostics{diag.NewAttributeErrorDiagnostic(
 			valuePath,
@@ -307,46 +307,46 @@ func AllowedResourceListToContentTypeRequestDataFieldAllowedResources(
 		ctx,
 		valuePath,
 		allowedResourcesList.Elements(),
-		func(_ context.Context, resourcePath path.Path, value ContentTypeFieldAllowedResourceItemValue) (cm.ResourceLink, diag.Diagnostics) {
-			return value.ToResourceLink(resourcePath)
+		func(_ context.Context, resourcePath path.Path, value ContentTypeFieldAllowedResourceItemValue) (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
+			return value.ToContentTypeFieldAllowedResource(resourcePath)
 		},
 	)
 }
 
-func (v ContentTypeFieldAllowedResourceItemValue) ToResourceLink(
+func (v ContentTypeFieldAllowedResourceItemValue) ToContentTypeFieldAllowedResource(
 	valuePath path.Path,
-) (cm.ResourceLink, diag.Diagnostics) {
+) (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 	externalPath := valuePath.AtName("external")
 	contentfulEntryPath := valuePath.AtName("contentful_entry")
 
 	return convertExactlyOneKnownAlternative(
 		valuePath,
-		knownUnionAlternative[cm.ResourceLink]{
+		knownUnionAlternative[cm.ContentTypeFieldAllowedResource]{
 			Name:  "external",
 			Path:  externalPath,
 			Value: v.External,
-			Convert: func() (cm.ResourceLink, diag.Diagnostics) {
+			Convert: func() (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 				external, _ := v.External.GetValue()
 
-				return external.ToResourceLink(externalPath)
+				return external.ToContentTypeFieldAllowedResource(externalPath)
 			},
 		},
-		knownUnionAlternative[cm.ResourceLink]{
+		knownUnionAlternative[cm.ContentTypeFieldAllowedResource]{
 			Name:  "contentful_entry",
 			Path:  contentfulEntryPath,
 			Value: v.ContentfulEntry,
-			Convert: func() (cm.ResourceLink, diag.Diagnostics) {
+			Convert: func() (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 				contentfulEntry, _ := v.ContentfulEntry.GetValue()
 
-				return contentfulEntry.ToResourceLink(contentfulEntryPath)
+				return contentfulEntry.ToContentTypeFieldAllowedResource(contentfulEntryPath)
 			},
 		},
 	)
 }
 
-func (v ContentTypeFieldAllowedResourceItemExternalValue) ToResourceLink(
+func (v ContentTypeFieldAllowedResourceItemExternalValue) ToContentTypeFieldAllowedResource(
 	valuePath path.Path,
-) (cm.ResourceLink, diag.Diagnostics) {
+) (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 	typePath := valuePath.AtName("type")
 
 	typeID, diags := requestRequiredString(v.TypeID, typePath)
@@ -355,15 +355,15 @@ func (v ContentTypeFieldAllowedResourceItemExternalValue) ToResourceLink(
 	}
 
 	if diags.HasError() {
-		return cm.ResourceLink{}, diags
+		return cm.ContentTypeFieldAllowedResource{}, diags
 	}
 
-	return cm.ResourceLink{Type: typeID}, diags
+	return cm.ContentTypeFieldAllowedResource{Type: typeID}, diags
 }
 
-func (v ContentTypeFieldAllowedResourceItemContentfulEntryValue) ToResourceLink(
+func (v ContentTypeFieldAllowedResourceItemContentfulEntryValue) ToContentTypeFieldAllowedResource(
 	valuePath path.Path,
-) (cm.ResourceLink, diag.Diagnostics) {
+) (cm.ContentTypeFieldAllowedResource, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	source, sourceDiags := requestRequiredString(v.Source, valuePath.AtName("source"))
@@ -393,10 +393,10 @@ func (v ContentTypeFieldAllowedResourceItemContentfulEntryValue) ToResourceLink(
 	}
 
 	if diags.HasError() {
-		return cm.ResourceLink{}, diags
+		return cm.ContentTypeFieldAllowedResource{}, diags
 	}
 
-	return cm.ResourceLink{
+	return cm.ContentTypeFieldAllowedResource{
 		Type:         contentfulEntryAllowedResourceType,
 		Source:       cm.NewOptString(source),
 		ContentTypes: contentTypes,
