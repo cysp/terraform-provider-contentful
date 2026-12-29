@@ -9,7 +9,7 @@ Tool requirements come from [`go.mod`](go.mod) (Go and generators),
 [CI coverage](#ci-coverage). Root documentation generation
 requires Terraform on `PATH`; acceptance-test options are under [Tests](#tests).
 
-Repository-wide guidance lives in [AGENTS.md](AGENTS.md). Use the [design index](docs/design/README.md) for resource contracts and [Reviewing changes](docs/reviewing.md) for code review.
+Repository-wide guidance lives in [AGENTS.md](AGENTS.md). Use the [glossary](GLOSSARY.md) for Contentful and Terraform terminology, the [design index](docs/design/README.md) for resource contracts and [Reviewing changes](docs/reviewing.md) for code review.
 
 ## Review skills for coding agents
 

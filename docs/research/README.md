@@ -39,25 +39,14 @@ specification. A missing operation is not proof that it does not exist.
 
 ## Terminology and scope
 
-**Content Management API (CMA)** names the management HTTP API. **Content Preview API
-(CPA)** serves unpublished content; preview environments configure preview URLs; live
-preview variables store custom preview token values. These are separate interfaces
-despite their shared preview terminology.
-
-Use Contentful's resource and property names, including AppDefinition,
-AppEventSubscription, Content Type, Entry, `sys.version`, and `sys.publishedVersion`. In
-a scoped version table, `version` and `publishedVersion` refer to those `sys` members.
-Use *activation* for a Content Type and *publication* for an Entry; the shared
-`/published` suffix does not make them the same resource operation. *Delete* describes
-an HTTP resource operation; Terraform *destroy* is a client workflow.
+See the [provider glossary](../../GLOSSARY.md) for API names, identity, preview,
+versions, Entry publication, Content Type activation and Terraform destroy.
 
 Paths are relative to the named API host. Braced snake_case names such as `{space_id}`
 are path placeholders; exact JSON properties and SDK argument names retain their native
-spelling. The App Framework overview defines its abbreviated paths. A Contentful Link is
-a JSON reference with `sys.type: "Link"`, `sys.linkType`, and `sys.id`. `Link<T>`
-abbreviates a Link whose `sys.linkType` is `T`; the enclosing field determines the
-relationship. A resource's addressing identity must be determined from its endpoint,
-not inferred solely from the presence of `sys.id`.
+spelling. The App Framework overview defines its abbreviated paths. `Link<T>`
+abbreviates a [Link](../../GLOSSARY.md#content-model-and-preview) whose `sys.linkType`
+is `T`. The enclosing field determines the relationship.
 
 ## Evidence and redaction
 
