@@ -311,11 +311,6 @@ func (r *webhookSigningSecretResource) put(ctx context.Context, plan WebhookSign
 
 func webhookSigningSecretNotFound(response any) bool {
 	responseError, ok := response.(*cm.ErrorStatusCode)
-	if !ok || responseError.StatusCode != http.StatusNotFound {
-		return false
-	}
 
-	contentfulError, ok := responseError.Response.GetError()
-
-	return ok && contentfulError.Sys.ID == cm.ErrorSysIDNotFound
+	return ok && responseError.StatusCode == http.StatusNotFound && responseError.Response.Sys.ID == cm.ErrorSysIDNotFound
 }

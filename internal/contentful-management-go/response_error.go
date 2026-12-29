@@ -14,5 +14,5 @@ type ErrorStatusCodeResponse interface {
 }
 
 func (r *ErrorStatusCode) GetError() (Error, bool) {
-	return r.GetResponse().GetError()
+	return r.Response, true
 }

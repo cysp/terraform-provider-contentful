@@ -119,7 +119,7 @@ func requireSpaceEnablementsError(t *testing.T, response cm.PutSpaceEnablementsR
 	statusCode, ok := response.(*cm.ErrorStatusCode)
 	require.True(t, ok)
 	assert.Equal(t, status, statusCode.StatusCode)
-	errorResponse, ok := statusCode.Response.GetError()
+	errorResponse, ok := statusCode.GetError()
 	require.True(t, ok)
 	assert.Equal(t, cm.ErrorSysTypeError, errorResponse.Sys.Type)
 	assert.Equal(t, expectedID, errorResponse.Sys.ID)

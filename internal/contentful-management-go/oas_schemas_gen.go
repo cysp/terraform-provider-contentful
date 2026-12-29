@@ -2507,46 +2507,6 @@ func (s *AppSigningSecretSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/ApplicationJSONError
-// ApplicationJSONError represents sum type.
-type ApplicationJSONError struct {
-	// Type selects the active sum variant, switch on this field.
-	Type  ApplicationJSONErrorType
-	Error Error
-}
-
-// ApplicationJSONErrorType is oneOf type of ApplicationJSONError.
-type ApplicationJSONErrorType string
-
-// Possible values for ApplicationJSONErrorType.
-const (
-	ErrorApplicationJSONError ApplicationJSONErrorType = "Error"
-)
-
-// IsError reports whether ApplicationJSONError is Error.
-func (s ApplicationJSONError) IsError() bool { return s.Type == ErrorApplicationJSONError }
-
-// SetError sets ApplicationJSONError to Error.
-func (s *ApplicationJSONError) SetError(v Error) {
-	s.Type = ErrorApplicationJSONError
-	s.Error = v
-}
-
-// GetError returns Error and true boolean if ApplicationJSONError is Error.
-func (s ApplicationJSONError) GetError() (v Error, ok bool) {
-	if !s.IsError() {
-		return v, false
-	}
-	return s.Error, true
-}
-
-// NewErrorApplicationJSONError returns new ApplicationJSONError from Error.
-func NewErrorApplicationJSONError(v Error) ApplicationJSONError {
-	var s ApplicationJSONError
-	s.SetError(v)
-	return s
-}
-
 // Ref: #/CollectionSys
 type CollectionSys struct {
 	Type CollectionSysType `json:"type"`
@@ -4994,7 +4954,6 @@ func (s *EnvironmentSysType) UnmarshalText(data []byte) error {
 	}
 }
 
-// Merged schema.
 // Ref: #/Error
 type Error struct {
 	Sys     ErrorSys  `json:"sys"`
@@ -5032,10 +4991,10 @@ func (s *Error) SetDetails(val jx.Raw) {
 	s.Details = val
 }
 
-// ErrorStatusCode wraps ApplicationJSONError with StatusCode.
+// ErrorStatusCode wraps Error with StatusCode.
 type ErrorStatusCode struct {
 	StatusCode int
-	Response   ApplicationJSONError
+	Response   Error
 }
 
 // GetStatusCode returns the value of StatusCode.
@@ -5044,7 +5003,7 @@ func (s *ErrorStatusCode) GetStatusCode() int {
 }
 
 // GetResponse returns the value of Response.
-func (s *ErrorStatusCode) GetResponse() ApplicationJSONError {
+func (s *ErrorStatusCode) GetResponse() Error {
 	return s.Response
 }
 
@@ -5054,7 +5013,7 @@ func (s *ErrorStatusCode) SetStatusCode(val int) {
 }
 
 // SetResponse sets the value of Response.
-func (s *ErrorStatusCode) SetResponse(val ApplicationJSONError) {
+func (s *ErrorStatusCode) SetResponse(val Error) {
 	s.Response = val
 }
 

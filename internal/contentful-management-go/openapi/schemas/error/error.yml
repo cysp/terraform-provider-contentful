@@ -1,9 +1,10 @@
 Error:
-  allOf:
-    - type: object
-      properties:
-        sys:
-          $ref: "./sys.yml#/ErrorSys"
-      required:
-        - sys
-    - $ref: "./data.yml#/ErrorData"
+  type: object
+  properties:
+    sys:
+      $ref: "./sys.yml#/ErrorSys"
+    message:
+      type: string
+    details: {}
+  required:
+    - sys

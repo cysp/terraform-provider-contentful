@@ -13,7 +13,7 @@ func requireAppDefinitionDoesNotExistDetails(t *testing.T, response any) {
 
 	errorStatus, ok := response.(*cm.ErrorStatusCode)
 	require.True(t, ok)
-	errorResponse, ok := errorStatus.Response.GetError()
+	errorResponse, ok := errorStatus.GetError()
 	require.True(t, ok)
 	require.Contains(t, string(errorResponse.Details), "AppDefinition does not exist.")
 }

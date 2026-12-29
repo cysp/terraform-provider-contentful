@@ -1,6 +1,0 @@
-ErrorData:
-  type: object
-  properties:
-    message:
-      type: string
-    details: {}

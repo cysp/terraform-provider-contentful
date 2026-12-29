@@ -117,7 +117,7 @@ func TestGetEntriesRejectsInvalidPaginationWithoutPanicking(t *testing.T) {
 			require.True(t, ok)
 			assert.Equal(t, http.StatusBadRequest, statusCode.StatusCode)
 
-			errorResponse, ok := statusCode.Response.GetError()
+			errorResponse, ok := statusCode.GetError()
 			require.True(t, ok)
 			assert.Equal(t, "InvalidQuery", errorResponse.Sys.ID)
 			assert.NotEmpty(t, errorResponse.Message.Or(""))
