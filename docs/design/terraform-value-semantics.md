@@ -69,6 +69,14 @@ before provider response conversion runs. Provider lenience applies only after
 the generated client has produced a typed value that the Terraform schema can
 represent, wholly or partially.
 
+For object alternatives in a `oneOf`, ogen can detect members of both
+alternatives even when only one satisfies all required properties. For example,
+an Editor Interface layout item with `fieldId` and a string `name` matches the
+field schema alone because a group also requires `groupId`. The decoder rejects
+the item as ambiguous. A Live Preview Variables CMA error with an extra numeric
+`statusCode` can fail the same way. A failed decode of a 404 response does
+not establish that the resource is absent.
+
 ### JSON normalization
 
 Opaque JSON normalization uses Go's `encoding/json` behavior throughout the
