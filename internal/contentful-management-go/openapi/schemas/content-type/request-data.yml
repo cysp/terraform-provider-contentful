@@ -11,47 +11,7 @@ ContentTypeRequestData:
     fields:
       type: array
       items:
-        type: object
-        properties:
-          id:
-            type: string
-          name:
-            type: string
-          type:
-            type: string
-          linkType:
-            type: string
-          items:
-            type: object
-            properties:
-              type:
-                type: string
-              linkType:
-                type: string
-              validations:
-                type: array
-                items: {}
-          localized:
-            type: boolean
-          omitted:
-            type: boolean
-          required:
-            type: boolean
-          disabled:
-            type: boolean
-          defaultValue: {}
-          validations:
-            type: array
-            items: {}
-          allowedResources:
-            type: array
-            items:
-              $ref: "./resource-link.yml#/ResourceLink"
-            nullable: true
-        required:
-          - id
-          - name
-          - type
+        $ref: "./field.yml#/ContentTypeField"
     metadata:
       $ref: "./metadata.yml#/ContentTypeMetadata"
   required:

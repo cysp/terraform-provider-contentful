@@ -115,7 +115,7 @@ func TestContentTypeMutationStateRejectsOwnedContradictions(t *testing.T) {
 		t.Parallel()
 
 		response := contentTypeMutationStateTestResponse()
-		response.Fields = append(response.Fields, cm.ContentTypeFieldsItem{ID: "extra", Name: "Extra", Type: "Symbol"})
+		response.Fields = append(response.Fields, cm.ContentTypeField{ID: "extra", Name: "Extra", Type: "Symbol"})
 
 		state := check(t, contentTypeMutationStateTestPlan(), response, "fields[1]")
 		require.Len(t, state.Fields.Elements(), 2)
@@ -178,11 +178,11 @@ func contentTypeMutationStateTestResponse() cm.ContentType {
 		Name:         "Response name",
 		Description:  cm.NewOptNilString("Response description"),
 		DisplayField: cm.NewNilString("response-field"),
-		Fields: []cm.ContentTypeFieldsItem{{
+		Fields: []cm.ContentTypeField{{
 			ID:   "response-field",
 			Name: "Response field",
 			Type: "Array",
-			Items: cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
+			Items: cm.NewOptContentTypeFieldItems(cm.ContentTypeFieldItems{
 				Type:        cm.NewOptString("Symbol"),
 				Validations: []jx.Raw{jx.Raw(`{"size":{"min":1}}`)},
 			}),

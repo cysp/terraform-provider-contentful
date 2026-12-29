@@ -77,7 +77,7 @@ func TestActivateContentTypeSynchronizesEditorInterface(t *testing.T) {
 	assert.Equal(t, 1, editorInterface.Sys.Version)
 	assert.Equal(t, []string{"title"}, editorInterfaceControlFieldIDs(t, editorInterface))
 
-	request.Fields = append(request.Fields, cm.ContentTypeRequestDataFieldsItem{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
+	request.Fields = append(request.Fields, cm.ContentTypeField{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
 	draftUpdated := putContentType(t, handler, &request, activated.Sys.Version)
 	editorInterface = getEditorInterface(t, handler)
 	assert.Equal(t, 1, editorInterface.Sys.Version, "draft updates must not change the editor interface")
@@ -106,7 +106,7 @@ func TestActivateContentTypePreservesClearedEditorInterfaceControls(t *testing.T
 	require.True(t, statusCodeOK)
 	assert.False(t, statusCode.Response.Controls.IsSet())
 
-	request.Fields = append(request.Fields, cm.ContentTypeRequestDataFieldsItem{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
+	request.Fields = append(request.Fields, cm.ContentTypeField{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
 	draftUpdated := putContentType(t, handler, &request, activated.Sys.Version)
 	activateContentType(t, handler, draftUpdated.Sys.Version)
 
@@ -135,7 +135,7 @@ func TestActivateContentTypeAddsControlsOnlyForNewFields(t *testing.T) {
 	require.True(t, statusCodeOK)
 	assert.Empty(t, editorInterfaceControlFieldIDs(t, &statusCode.Response))
 
-	request.Fields = append(request.Fields, cm.ContentTypeRequestDataFieldsItem{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
+	request.Fields = append(request.Fields, cm.ContentTypeField{ID: "subtitle", Name: "Subtitle", Type: "Symbol"})
 	draftUpdated := putContentType(t, handler, &request, activated.Sys.Version)
 	activateContentType(t, handler, draftUpdated.Sys.Version)
 

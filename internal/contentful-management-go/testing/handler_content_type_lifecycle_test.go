@@ -150,7 +150,7 @@ func TestPutContentTypeAllowsRemovingDraftOnlyField(t *testing.T) {
 	created := createContentType(t, handler, &request)
 	activated := activateContentType(t, handler, created.Sys.Version)
 
-	request.Fields = append(request.Fields, cm.ContentTypeRequestDataFieldsItem{
+	request.Fields = append(request.Fields, cm.ContentTypeField{
 		ID: "draft-only", Name: "Draft only", Type: "Symbol",
 	})
 	draft := putContentType(t, handler, &request, activated.Sys.Version)
@@ -189,7 +189,7 @@ func TestPutContentTypeAllowsRemovingNonOmittedFieldAfterDeactivation(t *testing
 
 func contentTypeRequestWithRemovableField() cm.ContentTypeRequestData {
 	request := newContentTypeRequest()
-	request.Fields = append(request.Fields, cm.ContentTypeRequestDataFieldsItem{
+	request.Fields = append(request.Fields, cm.ContentTypeField{
 		ID: "obsolete", Name: "Obsolete", Type: "Symbol",
 	})
 

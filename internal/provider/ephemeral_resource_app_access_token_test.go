@@ -239,7 +239,7 @@ func appAccessTokenTestServer(t *testing.T, defaultLocale string, keys ...*rsa.P
 	server.SetContentType("space", "environment", "author", cm.ContentTypeRequestData{
 		Name:         "Author",
 		DisplayField: "name",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{
+		Fields: []cm.ContentTypeField{
 			{ID: "name", Name: "Name", Type: "Symbol", Required: cm.NewOptBool(true)},
 		},
 	})

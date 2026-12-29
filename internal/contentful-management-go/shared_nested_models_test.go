@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
+	"github.com/go-faster/jx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,6 +58,33 @@ func TestAppDefinitionSharedLocationsWireValues(t *testing.T) {
 			assert.Equal(t, test.locations, response.Locations)
 		})
 	}
+}
+
+func TestContentTypeFieldWireValues(t *testing.T) {
+	t.Parallel()
+
+	field := cm.ContentTypeField{
+		ID: "topics", Name: "Topics", Type: "Array",
+		Items: cm.NewOptContentTypeFieldItems(cm.ContentTypeFieldItems{
+			Type:        cm.NewOptString("Symbol"),
+			Validations: []jx.Raw{[]byte(testJSON(map[string]any{"unique": true}))},
+		}),
+		Omitted:     cm.NewOptBool(false),
+		Validations: []jx.Raw{},
+	}
+	wire := testJSON(map[string]any{
+		"id": "topics", "name": "Topics", "type": "Array",
+		"items":   map[string]any{"type": "Symbol", "validations": []any{map[string]any{"unique": true}}},
+		"omitted": false, "validations": []any{},
+	})
+
+	encoded, err := field.MarshalJSON()
+	require.NoError(t, err)
+	assert.JSONEq(t, wire, string(encoded))
+
+	var decoded cm.ContentTypeField
+	require.NoError(t, json.Unmarshal([]byte(wire), &decoded))
+	assert.Equal(t, field, decoded)
 }
 
 func TestExtensionSharedConfigurationWireValues(t *testing.T) {

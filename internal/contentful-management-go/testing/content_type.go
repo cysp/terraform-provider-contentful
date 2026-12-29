@@ -3,6 +3,7 @@ package cmtesting
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"time"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
@@ -41,27 +42,7 @@ func UpdateContentTypeFromRequestFields(contentType *cm.ContentType, contentType
 
 	contentType.Description = contentTypeFields.Description
 
-	contentType.Fields = convertSlice(contentTypeFields.Fields, func(field cm.ContentTypeRequestDataFieldsItem) cm.ContentTypeFieldsItem {
-		var contentTypeFieldItems cm.OptContentTypeFieldsItemItems
-		if items, ok := field.Items.Get(); ok {
-			contentTypeFieldItems.SetTo(cm.ContentTypeFieldsItemItems(items))
-		}
-
-		return cm.ContentTypeFieldsItem{
-			ID:               field.ID,
-			Name:             field.Name,
-			Type:             field.Type,
-			LinkType:         field.LinkType,
-			Items:            contentTypeFieldItems,
-			Localized:        field.Localized,
-			Required:         field.Required,
-			Validations:      field.Validations,
-			Omitted:          field.Omitted,
-			Disabled:         field.Disabled,
-			DefaultValue:     field.DefaultValue,
-			AllowedResources: field.AllowedResources,
-		}
-	})
+	contentType.Fields = slices.Clone(contentTypeFields.Fields)
 
 	contentType.DisplayField = cm.NewNilString(contentTypeFields.DisplayField)
 

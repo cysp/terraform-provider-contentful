@@ -199,7 +199,7 @@ func (ts *Handler) ActivateContentType(ctx context.Context, params cm.ActivateCo
 	}), nil
 }
 
-func newContentTypeActivationSnapshot(fields []cm.ContentTypeFieldsItem) *contentTypeActivationSnapshot {
+func newContentTypeActivationSnapshot(fields []cm.ContentTypeField) *contentTypeActivationSnapshot {
 	snapshot := make(contentTypeActivationSnapshot, len(fields))
 
 	for _, field := range fields {
@@ -211,7 +211,7 @@ func newContentTypeActivationSnapshot(fields []cm.ContentTypeFieldsItem) *conten
 
 func removesNonOmittedActiveField(
 	activationSnapshot *contentTypeActivationSnapshot,
-	requestedFields []cm.ContentTypeRequestDataFieldsItem,
+	requestedFields []cm.ContentTypeField,
 ) bool {
 	if activationSnapshot == nil {
 		return false

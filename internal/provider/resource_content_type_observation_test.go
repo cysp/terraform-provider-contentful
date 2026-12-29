@@ -260,7 +260,7 @@ func TestAccContentTypeResourceReconcilesExternalDraftBeforeActivation(t *testin
 						Name:         "Externally changed",
 						Description:  cm.NewOptNilString("External draft"),
 						DisplayField: "name",
-						Fields: []cm.ContentTypeRequestDataFieldsItem{
+						Fields: []cm.ContentTypeField{
 							{
 								ID:        "name",
 								Name:      "Name",
@@ -272,8 +272,8 @@ func TestAccContentTypeResourceReconcilesExternalDraftBeforeActivation(t *testin
 								ID:   "flags",
 								Name: "Flags",
 								Type: "Array",
-								Items: cm.NewOptContentTypeRequestDataFieldsItemItems(
-									cm.ContentTypeRequestDataFieldsItemItems{Type: cm.NewOptString("Symbol")},
+								Items: cm.NewOptContentTypeFieldItems(
+									cm.ContentTypeFieldItems{Type: cm.NewOptString("Symbol")},
 								),
 								Required:  cm.NewOptBool(false),
 								Localized: cm.NewOptBool(false),

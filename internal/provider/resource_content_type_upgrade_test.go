@@ -43,7 +43,7 @@ func seedContentTypeDraft(t *testing.T, server *cmt.Server, contentTypeID string
 		Name:         "Test",
 		Description:  cm.NewOptNilString("Test content type (" + contentTypeID + ")"),
 		DisplayField: "name",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{
+		Fields: []cm.ContentTypeField{
 			{
 				ID: "name", Name: "Name", Type: "Symbol",
 				Required: cm.NewOptBool(true), Localized: cm.NewOptBool(false),
@@ -51,7 +51,7 @@ func seedContentTypeDraft(t *testing.T, server *cmt.Server, contentTypeID string
 			},
 			{
 				ID: "flags", Name: "Flags", Type: "Array",
-				Items:    cm.NewOptContentTypeRequestDataFieldsItemItems(cm.ContentTypeRequestDataFieldsItemItems{Type: cm.NewOptString("Symbol")}),
+				Items:    cm.NewOptContentTypeFieldItems(cm.ContentTypeFieldItems{Type: cm.NewOptString("Symbol")}),
 				Required: cm.NewOptBool(false), Localized: cm.NewOptBool(false),
 				Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false),
 			},

@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewFieldsListFromResponse(items []cm.ContentTypeFieldsItem) TypedList[TypedObject[ContentTypeFieldValue]] {
+func NewFieldsListFromResponse(items []cm.ContentTypeField) TypedList[TypedObject[ContentTypeFieldValue]] {
 	listElementValues := make([]TypedObject[ContentTypeFieldValue], len(items))
 
 	for index, item := range items {
@@ -18,7 +18,7 @@ func NewFieldsListFromResponse(items []cm.ContentTypeFieldsItem) TypedList[Typed
 	return NewTypedList(listElementValues)
 }
 
-func NewFieldsValueFromResponse(item cm.ContentTypeFieldsItem) TypedObject[ContentTypeFieldValue] {
+func NewFieldsValueFromResponse(item cm.ContentTypeField) TypedObject[ContentTypeFieldValue] {
 	defaultValueValue := jsontypes.NewNormalizedNull()
 	if item.DefaultValue != nil {
 		defaultValueValue = NewNormalizedJSONValue(item.DefaultValue)
@@ -46,7 +46,7 @@ func NewFieldsValueFromResponse(item cm.ContentTypeFieldsItem) TypedObject[Conte
 	return NewTypedObject(value)
 }
 
-func NewItemsValueFromResponse(item cm.OptContentTypeFieldsItemItems) TypedObject[ContentTypeFieldItemsValue] {
+func NewItemsValueFromResponse(item cm.OptContentTypeFieldItems) TypedObject[ContentTypeFieldItemsValue] {
 	itemItems, itemItemsOk := item.Get()
 	if !itemItemsOk {
 		return NewTypedObjectNull[ContentTypeFieldItemsValue]()

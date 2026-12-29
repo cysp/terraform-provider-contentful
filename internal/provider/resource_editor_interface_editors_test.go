@@ -136,7 +136,7 @@ func activatedArticleEditorInterface(t *testing.T) *cmt.Server {
 	server := newTestCMAServer(t)
 	server.SetContentType("space", "master", "article", cm.ContentTypeRequestData{
 		Name: "Article", DisplayField: "title",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{{ID: "title", Name: "Title", Type: "Symbol"}},
+		Fields: []cm.ContentTypeField{{ID: "title", Name: "Title", Type: "Symbol"}},
 	})
 	activated, err := server.Handler().ActivateContentType(t.Context(), cm.ActivateContentTypeParams{
 		SpaceID: "space", EnvironmentID: "master", ContentTypeID: "article", XContentfulVersion: 1,

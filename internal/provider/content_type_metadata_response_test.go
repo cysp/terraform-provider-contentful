@@ -51,7 +51,7 @@ func TestContentTypeMetadataUnrecognizedLinkTypeIsRejectedAtHTTPBoundary(t *test
 	contentfulServer.RegisterSpaceEnvironment("space", "environment")
 	contentfulServer.SetContentType("space", "environment", "content-type", cm.ContentTypeRequestData{
 		Name:   "Content type",
-		Fields: []cm.ContentTypeRequestDataFieldsItem{},
+		Fields: []cm.ContentTypeField{},
 		Metadata: cm.NewOptContentTypeMetadata(cm.ContentTypeMetadata{
 			Taxonomy: []cm.ContentTypeMetadataTaxonomyItem{
 				{

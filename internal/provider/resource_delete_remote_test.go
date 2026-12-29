@@ -131,7 +131,7 @@ topics = ["Entry.publish"]`, remotePath: "/spaces/space/webhook_definitions/{web
 			server.SetResourceProvider("organization", "types", cm.ResourceProviderRequest{
 				Sys: cm.NewResourceProviderRequestSys("provider"), Type: cm.ResourceProviderRequestTypeFunction, Function: cm.NewFunctionLink("function"),
 			})
-			server.SetContentType("space", environmentID, "entry-type", cm.ContentTypeRequestData{Name: "Entry", Fields: []cm.ContentTypeRequestDataFieldsItem{}})
+			server.SetContentType("space", environmentID, "entry-type", cm.ContentTypeRequestData{Name: "Entry", Fields: []cm.ContentTypeField{}})
 			recorder := &remoteDeleteRecorder{next: server}
 
 			keys := map[string]testAccAppKeyJWKData{}

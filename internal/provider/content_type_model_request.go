@@ -66,7 +66,7 @@ func FieldsListToContentTypeRequestDataFields(
 	ctx context.Context,
 	valuePath path.Path,
 	fieldsList TypedList[TypedObject[ContentTypeFieldValue]],
-) ([]cm.ContentTypeRequestDataFieldsItem, diag.Diagnostics) {
+) ([]cm.ContentTypeField, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	switch {
@@ -94,14 +94,14 @@ func FieldsListToContentTypeRequestDataFields(
 		return nil, diags
 	}
 
-	return convertKnownObjectListElements(ctx, valuePath, fieldsList.Elements(), ToContentTypeRequestDataFieldsItem)
+	return convertKnownObjectListElements(ctx, valuePath, fieldsList.Elements(), ToContentTypeField)
 }
 
-func ToContentTypeRequestDataFieldsItem(
+func ToContentTypeField(
 	ctx context.Context,
 	valuePath path.Path,
 	v ContentTypeFieldValue,
-) (cm.ContentTypeRequestDataFieldsItem, diag.Diagnostics) {
+) (cm.ContentTypeField, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	fieldID, idDiags := requestRequiredString(v.ID, valuePath.AtName("id"))
@@ -128,7 +128,7 @@ func ToContentTypeRequestDataFieldsItem(
 	omitted, omittedDiags := requestOmittableBool(v.Omitted, valuePath.AtName("omitted"))
 	diags.Append(omittedDiags...)
 
-	items, itemsDiags := ItemsObjectToOptContentTypeRequestDataFieldsItemItems(valuePath.AtName("items"), v.Items)
+	items, itemsDiags := ItemsObjectToOptContentTypeFieldItems(valuePath.AtName("items"), v.Items)
 	diags.Append(itemsDiags...)
 
 	validations, validationsDiags := ValidationsListToContentTypeRequestDataFieldValidations(valuePath.AtName("validations"), v.Validations)
@@ -155,7 +155,7 @@ func ToContentTypeRequestDataFieldsItem(
 	diags.Append(resourceLinkDiags...)
 
 	if diags.HasError() {
-		return cm.ContentTypeRequestDataFieldsItem{}, diags
+		return cm.ContentTypeField{}, diags
 	}
 
 	allowedResources := cm.OptNilResourceLinkArray{}
@@ -164,7 +164,7 @@ func ToContentTypeRequestDataFieldsItem(
 		allowedResources.SetTo(resourceLinks)
 	}
 
-	return cm.ContentTypeRequestDataFieldsItem{
+	return cm.ContentTypeField{
 		ID:               fieldID,
 		Name:             name,
 		Type:             fieldType,
@@ -180,10 +180,10 @@ func ToContentTypeRequestDataFieldsItem(
 	}, diags
 }
 
-func ItemsObjectToOptContentTypeRequestDataFieldsItemItems(
+func ItemsObjectToOptContentTypeFieldItems(
 	valuePath path.Path,
 	itemsObject TypedObject[ContentTypeFieldItemsValue],
-) (cm.OptContentTypeRequestDataFieldsItemItems, diag.Diagnostics) {
+) (cm.OptContentTypeFieldItems, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	if itemsObject.IsUnknown() {
@@ -193,27 +193,27 @@ func ItemsObjectToOptContentTypeRequestDataFieldsItemItems(
 			"Content type field items must be known before they can be sent to Contentful.",
 		)
 
-		return cm.OptContentTypeRequestDataFieldsItemItems{}, diags
+		return cm.OptContentTypeFieldItems{}, diags
 	}
 
 	itemsValue, ok := itemsObject.GetValue()
 	if !ok {
-		return cm.OptContentTypeRequestDataFieldsItemItems{}, diags
+		return cm.OptContentTypeFieldItems{}, diags
 	}
 
-	items, itemsDiags := itemsValue.ToContentTypeRequestDataFieldsItemItems(valuePath)
+	items, itemsDiags := itemsValue.ToContentTypeFieldItems(valuePath)
 	diags.Append(itemsDiags...)
 
 	if diags.HasError() {
-		return cm.OptContentTypeRequestDataFieldsItemItems{}, diags
+		return cm.OptContentTypeFieldItems{}, diags
 	}
 
-	return cm.NewOptContentTypeRequestDataFieldsItemItems(items), diags
+	return cm.NewOptContentTypeFieldItems(items), diags
 }
 
-func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
+func (v ContentTypeFieldItemsValue) ToContentTypeFieldItems(
 	valuePath path.Path,
-) (cm.ContentTypeRequestDataFieldsItemItems, diag.Diagnostics) {
+) (cm.ContentTypeFieldItems, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	itemsType, itemsTypeDiags := requestRequiredString(v.ItemsType, valuePath.AtName("type"))
@@ -226,10 +226,10 @@ func (v ContentTypeFieldItemsValue) ToContentTypeRequestDataFieldsItemItems(
 	diags.Append(validationsDiags...)
 
 	if diags.HasError() {
-		return cm.ContentTypeRequestDataFieldsItemItems{}, diags
+		return cm.ContentTypeFieldItems{}, diags
 	}
 
-	return cm.ContentTypeRequestDataFieldsItemItems{
+	return cm.ContentTypeFieldItems{
 		Type:        cm.NewOptString(itemsType),
 		LinkType:    linkType,
 		Validations: validations,

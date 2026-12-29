@@ -174,9 +174,9 @@ func TestContentTypeFieldRejectsUnresolvedRequiredValues(t *testing.T) {
 			value := validContentTypeFieldValue()
 			test.mutate(&value)
 
-			actual, diags := ToContentTypeRequestDataFieldsItem(t.Context(), path.Root("fields").AtListIndex(0), value)
+			actual, diags := ToContentTypeField(t.Context(), path.Root("fields").AtListIndex(0), value)
 
-			assert.Equal(t, cm.ContentTypeRequestDataFieldsItem{}, actual)
+			assert.Equal(t, cm.ContentTypeField{}, actual)
 			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, diags))
 		})
 	}
@@ -232,9 +232,9 @@ func TestContentTypeFieldRejectsUnresolvedOptionalValues(t *testing.T) {
 			value := validContentTypeFieldValue()
 			test.mutate(&value)
 
-			actual, diags := ToContentTypeRequestDataFieldsItem(t.Context(), path.Root("fields").AtListIndex(0), value)
+			actual, diags := ToContentTypeField(t.Context(), path.Root("fields").AtListIndex(0), value)
 
-			assert.Equal(t, cm.ContentTypeRequestDataFieldsItem{}, actual)
+			assert.Equal(t, cm.ContentTypeField{}, actual)
 			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, diags))
 		})
 	}
@@ -285,11 +285,11 @@ func TestContentTypeFieldItemsRejectUnresolvedValues(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			actual, diags := test.value.ToContentTypeRequestDataFieldsItemItems(
+			actual, diags := test.value.ToContentTypeFieldItems(
 				path.Root("fields").AtListIndex(0).AtName("items"),
 			)
 
-			assert.Equal(t, cm.ContentTypeRequestDataFieldsItemItems{}, actual)
+			assert.Equal(t, cm.ContentTypeFieldItems{}, actual)
 			assert.Equal(t, []string{test.expectedPath}, attributeDiagnosticPaths(t, diags))
 		})
 	}

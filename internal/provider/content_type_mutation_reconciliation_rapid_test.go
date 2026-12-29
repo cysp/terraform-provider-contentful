@@ -22,7 +22,7 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 		count := rapid.IntRange(2, 5).Draw(t, "field count")
 		plannedFields := make([]TypedObject[ContentTypeFieldValue], count)
 		returnedFields := make([]TypedObject[ContentTypeFieldValue], count)
-		fields := make([]cm.ContentTypeFieldsItem, count)
+		fields := make([]cm.ContentTypeField, count)
 
 		reversedDefaults := make([]string, count)
 		for index := range count {
@@ -33,10 +33,10 @@ func TestContentTypeMutationReconciliationProperties(t *testing.T) {
 			localized := rapid.Bool().Draw(t, "localized field")
 			plannedFields[index] = reconciliationContentTypeField(fieldID, required, localized, plannedJSON, reversedJSON)
 			returnedFields[index] = reconciliationContentTypeField(fieldID, required, localized, returnedJSON, reversedJSON)
-			fields[index] = cm.ContentTypeFieldsItem{
+			fields[index] = cm.ContentTypeField{
 				ID: fieldID, Name: "Name " + fieldID, Type: "Array", Required: cm.NewOptBool(required), Localized: cm.NewOptBool(localized),
 				Disabled: cm.NewOptBool(false), Omitted: cm.NewOptBool(false), DefaultValue: jx.Raw(returnedJSON),
-				Items: cm.NewOptContentTypeFieldsItemItems(cm.ContentTypeFieldsItemItems{
+				Items: cm.NewOptContentTypeFieldItems(cm.ContentTypeFieldItems{
 					Type: cm.NewOptString("Symbol"), Validations: []jx.Raw{jx.Raw(reversedJSON), jx.Raw(returnedJSON)},
 				}),
 				Validations: []jx.Raw{jx.Raw(returnedJSON), jx.Raw(reversedJSON)},
