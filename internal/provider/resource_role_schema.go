@@ -14,6 +14,27 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+// Check the planned value so an update can keep an ignored policy while
+// a replacement checks the configured effect before deleting the old Role.
+type rolePolicyEffectPlanModifier struct{}
+
+func (rolePolicyEffectPlanModifier) Description(context.Context) string {
+	return "Check known policy effects when planning a Role write."
+}
+
+func (m rolePolicyEffectPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (rolePolicyEffectPlanModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.PlanValue.IsNull() || req.PlanValue.IsUnknown() {
+		return
+	}
+
+	_, diags := toRolePolicyEffect(req.Path, req.PlanValue)
+	resp.Diagnostics.Append(diags...)
+}
+
 type rolePermissionValuesValidator struct{}
 
 func (rolePermissionValuesValidator) Description(context.Context) string {
@@ -153,8 +174,9 @@ func (v RolePolicyValue) SchemaAttributes() map[string]schema.Attribute {
 			Optional:    true,
 		},
 		"effect": schema.StringAttribute{
-			Description: "Policy effect: `allow` or `deny` for the specified actions.",
-			Required:    true,
+			Description:   "Policy effect: `allow` or `deny` for the specified actions.",
+			PlanModifiers: []planmodifier.String{rolePolicyEffectPlanModifier{}},
+			Required:      true,
 		},
 	}
 }

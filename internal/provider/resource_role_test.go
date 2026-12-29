@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -195,6 +196,54 @@ func TestAccRoleResourceCreateUpdateDelete(t *testing.T) {
 		"PUT /spaces/0p38pssr0fi3/roles/" + roleID + " version=1",
 		"DELETE /spaces/0p38pssr0fi3/roles/" + roleID + " version=",
 	}, mutations)
+}
+
+func TestAccRoleResourceChecksPolicyEffectBeforeReplacement(t *testing.T) {
+	t.Parallel()
+
+	runtime := newTerraformTestRuntime(t)
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("original", "master")
+	server.RegisterSpaceEnvironment("replacement", "master")
+
+	var mutations atomic.Int64
+
+	httpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			mutations.Add(1)
+		}
+
+		server.ServeHTTP(w, r)
+	}))
+	t.Cleanup(httpServer.Close)
+	runtime.providerURL = httpServer.URL
+
+	apply := func(space, name, effect string) (string, error) {
+		runtime.writeConfig(t, fmt.Sprintf(`
+resource "contentful_role" "test" {
+  space_id    = %q
+  name        = %q
+  permissions = {}
+  policies    = [{ effect = %q, actions = ["read"] }]
+  lifecycle { ignore_changes = [policies] }
+}
+`, space, name, effect))
+
+		return runtime.run(t.Context(), "apply", "-auto-approve", "-input=false", "-no-color")
+	}
+
+	output, err := apply("original", "Reader", "allow")
+	require.NoError(t, err, output)
+
+	// The update keeps the saved policy. Replacement uses the configured policy.
+	output, err = apply("original", "Renamed", "read")
+	require.NoError(t, err, output)
+	mutations.Store(0)
+
+	output, err = apply("replacement", "Renamed", "read")
+	require.Error(t, err, output)
+	require.Contains(t, output, "Invalid policy effect")
+	require.Zero(t, mutations.Load(), "an invalid replacement must leave the original Role intact")
 }
 
 func TestRoleUpdateRequestConversionErrorStopsBeforeMutation(t *testing.T) {

@@ -21,8 +21,11 @@ with Framework scalar values. Nil containers and pointers represent null;
 allocated empty containers remain known empty values. Whole-container and
 whole-policy unknown values fail with attribute-path diagnostics during model
 decoding. Unknown scalar children remain representable and are rejected by
-request conversion before mutation. Role has no model-decoding planning hook;
-adding one would require a representation that preserves deferred containers.
+request conversion before mutation.
+
+Validate each known planned policy effect against the generated Role policy
+enum without decoding the whole Role. This keeps deferred policy lists intact.
+Request conversion applies the same check before POST or PUT.
 
 Compare names and nullable descriptions exactly. Apply these rules to Role collections before restoring plan order:
 
