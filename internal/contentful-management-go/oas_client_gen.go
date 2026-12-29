@@ -95,6 +95,8 @@ type Invoker interface {
 	CreateAppAccessToken(ctx context.Context, params CreateAppAccessTokenParams, options ...RequestOption) (CreateAppAccessTokenRes, error)
 	// CreateAppAction invokes createAppAction operation.
 	//
+	// Create an App Action.
+	//
 	// POST /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 	CreateAppAction(ctx context.Context, request *AppActionCreateData, params CreateAppActionParams, options ...RequestOption) (CreateAppActionRes, error)
 	// CreateAppDefinition invokes createAppDefinition operation.
@@ -111,7 +113,7 @@ type Invoker interface {
 	CreateAppKey(ctx context.Context, request *AppKeyRequestData, params CreateAppKeyParams, options ...RequestOption) (CreateAppKeyRes, error)
 	// CreateDeliveryAPIKey invokes createDeliveryAPIKey operation.
 	//
-	// Create a delivery api key.
+	// Create a Delivery API key.
 	//
 	// POST /spaces/{space_id}/api_keys
 	CreateDeliveryAPIKey(ctx context.Context, request *ApiKeyRequestData, params CreateDeliveryAPIKeyParams, options ...RequestOption) (CreateDeliveryAPIKeyRes, error)
@@ -135,7 +137,7 @@ type Invoker interface {
 	CreateOrUpdateEnvironment(ctx context.Context, request *EnvironmentData, params CreateOrUpdateEnvironmentParams, options ...RequestOption) (CreateOrUpdateEnvironmentRes, error)
 	// CreateOrUpdateEnvironmentAlias invokes createOrUpdateEnvironmentAlias operation.
 	//
-	// Create/Update an environment alias.
+	// Create or update an environment alias.
 	//
 	// PUT /spaces/{space_id}/environment_aliases/{environment_alias_id}
 	CreateOrUpdateEnvironmentAlias(ctx context.Context, request *EnvironmentAliasData, params CreateOrUpdateEnvironmentAliasParams, options ...RequestOption) (CreateOrUpdateEnvironmentAliasRes, error)
@@ -183,6 +185,8 @@ type Invoker interface {
 	DeactivateContentType(ctx context.Context, params DeactivateContentTypeParams, options ...RequestOption) (DeactivateContentTypeRes, error)
 	// DeleteAppAction invokes deleteAppAction operation.
 	//
+	// Delete an App Action.
+	//
 	// DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	DeleteAppAction(ctx context.Context, params DeleteAppActionParams, options ...RequestOption) (DeleteAppActionRes, error)
 	// DeleteAppDefinition invokes deleteAppDefinition operation.
@@ -223,7 +227,7 @@ type Invoker interface {
 	DeleteContentType(ctx context.Context, params DeleteContentTypeParams, options ...RequestOption) (DeleteContentTypeRes, error)
 	// DeleteDeliveryAPIKey invokes deleteDeliveryAPIKey operation.
 	//
-	// Delete a single delivery api key.
+	// Delete a single Delivery API key.
 	//
 	// DELETE /spaces/{space_id}/api_keys/{api_key_id}
 	DeleteDeliveryAPIKey(ctx context.Context, params DeleteDeliveryAPIKeyParams, options ...RequestOption) (DeleteDeliveryAPIKeyRes, error)
@@ -331,9 +335,13 @@ type Invoker interface {
 	DeleteWebhookSigningSecret(ctx context.Context, params DeleteWebhookSigningSecretParams, options ...RequestOption) (DeleteWebhookSigningSecretRes, error)
 	// GetAppAction invokes getAppAction operation.
 	//
+	// Get an App Action.
+	//
 	// GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	GetAppAction(ctx context.Context, params GetAppActionParams, options ...RequestOption) (GetAppActionRes, error)
 	// GetAppActions invokes getAppActions operation.
+	//
+	// List App Actions.
 	//
 	// GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 	GetAppActions(ctx context.Context, params GetAppActionsParams, options ...RequestOption) (GetAppActionsRes, error)
@@ -393,7 +401,7 @@ type Invoker interface {
 	GetContentTypes(ctx context.Context, params GetContentTypesParams, options ...RequestOption) (GetContentTypesRes, error)
 	// GetDeliveryAPIKey invokes getDeliveryAPIKey operation.
 	//
-	// Get a single delivery api key.
+	// Get a single Delivery API key.
 	//
 	// GET /spaces/{space_id}/api_keys/{api_key_id}
 	GetDeliveryAPIKey(ctx context.Context, params GetDeliveryAPIKeyParams, options ...RequestOption) (GetDeliveryAPIKeyRes, error)
@@ -429,7 +437,7 @@ type Invoker interface {
 	GetEnvironmentAlias(ctx context.Context, params GetEnvironmentAliasParams, options ...RequestOption) (GetEnvironmentAliasRes, error)
 	// GetEnvironmentAliases invokes getEnvironmentAliases operation.
 	//
-	// Read EnvironmentAlias collection.
+	// List environment aliases.
 	//
 	// GET /spaces/{space_id}/environment_aliases
 	GetEnvironmentAliases(ctx context.Context, params GetEnvironmentAliasesParams, options ...RequestOption) (GetEnvironmentAliasesRes, error)
@@ -477,7 +485,7 @@ type Invoker interface {
 	GetPersonalAccessToken(ctx context.Context, params GetPersonalAccessTokenParams, options ...RequestOption) (GetPersonalAccessTokenRes, error)
 	// GetPreviewAPIKey invokes getPreviewAPIKey operation.
 	//
-	// Get a single preview api key.
+	// Get a single Preview API key.
 	//
 	// GET /spaces/{space_id}/preview_api_keys/{preview_api_key_id}
 	GetPreviewAPIKey(ctx context.Context, params GetPreviewAPIKeyParams, options ...RequestOption) (GetPreviewAPIKeyRes, error)
@@ -507,7 +515,7 @@ type Invoker interface {
 	GetRole(ctx context.Context, params GetRoleParams, options ...RequestOption) (GetRoleRes, error)
 	// GetRoles invokes getRoles operation.
 	//
-	// Get all roles in a space.
+	// List roles in a space.
 	//
 	// GET /spaces/{space_id}/roles
 	GetRoles(ctx context.Context, params GetRolesParams, options ...RequestOption) (GetRolesRes, error)
@@ -729,11 +737,13 @@ type Invoker interface {
 	UnpublishEntry(ctx context.Context, params UnpublishEntryParams, options ...RequestOption) (UnpublishEntryRes, error)
 	// UpdateAppAction invokes updateAppAction operation.
 	//
+	// Update an App Action.
+	//
 	// PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 	UpdateAppAction(ctx context.Context, request *AppActionData, params UpdateAppActionParams, options ...RequestOption) (UpdateAppActionRes, error)
 	// UpdateDeliveryAPIKey invokes updateDeliveryAPIKey operation.
 	//
-	// Update a single delivery api key.
+	// Update a single Delivery API key.
 	//
 	// PUT /spaces/{space_id}/api_keys/{api_key_id}
 	UpdateDeliveryAPIKey(ctx context.Context, request *ApiKeyRequestData, params UpdateDeliveryAPIKeyParams, options ...RequestOption) (UpdateDeliveryAPIKeyRes, error)
@@ -1094,6 +1104,8 @@ func (c *Client) sendCreateAppAccessToken(ctx context.Context, params CreateAppA
 }
 
 // CreateAppAction invokes createAppAction operation.
+//
+// Create an App Action.
 //
 // POST /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (c *Client) CreateAppAction(ctx context.Context, request *AppActionCreateData, params CreateAppActionParams, options ...RequestOption) (CreateAppActionRes, error) {
@@ -1479,7 +1491,7 @@ func (c *Client) sendCreateAppKey(ctx context.Context, request *AppKeyRequestDat
 
 // CreateDeliveryAPIKey invokes createDeliveryAPIKey operation.
 //
-// Create a delivery api key.
+// Create a Delivery API key.
 //
 // POST /spaces/{space_id}/api_keys
 func (c *Client) CreateDeliveryAPIKey(ctx context.Context, request *ApiKeyRequestData, params CreateDeliveryAPIKeyParams, options ...RequestOption) (CreateDeliveryAPIKeyRes, error) {
@@ -2042,7 +2054,7 @@ func (c *Client) sendCreateOrUpdateEnvironment(ctx context.Context, request *Env
 
 // CreateOrUpdateEnvironmentAlias invokes createOrUpdateEnvironmentAlias operation.
 //
-// Create/Update an environment alias.
+// Create or update an environment alias.
 //
 // PUT /spaces/{space_id}/environment_aliases/{environment_alias_id}
 func (c *Client) CreateOrUpdateEnvironmentAlias(ctx context.Context, request *EnvironmentAliasData, params CreateOrUpdateEnvironmentAliasParams, options ...RequestOption) (CreateOrUpdateEnvironmentAliasRes, error) {
@@ -3032,6 +3044,8 @@ func (c *Client) sendDeactivateContentType(ctx context.Context, params Deactivat
 }
 
 // DeleteAppAction invokes deleteAppAction operation.
+//
+// Delete an App Action.
 //
 // DELETE /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (c *Client) DeleteAppAction(ctx context.Context, params DeleteAppActionParams, options ...RequestOption) (DeleteAppActionRes, error) {
@@ -4026,7 +4040,7 @@ func (c *Client) sendDeleteContentType(ctx context.Context, params DeleteContent
 
 // DeleteDeliveryAPIKey invokes deleteDeliveryAPIKey operation.
 //
-// Delete a single delivery api key.
+// Delete a single Delivery API key.
 //
 // DELETE /spaces/{space_id}/api_keys/{api_key_id}
 func (c *Client) DeleteDeliveryAPIKey(ctx context.Context, params DeleteDeliveryAPIKeyParams, options ...RequestOption) (DeleteDeliveryAPIKeyRes, error) {
@@ -6505,6 +6519,8 @@ func (c *Client) sendDeleteWebhookSigningSecret(ctx context.Context, params Dele
 
 // GetAppAction invokes getAppAction operation.
 //
+// Get an App Action.
+//
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (c *Client) GetAppAction(ctx context.Context, params GetAppActionParams, options ...RequestOption) (GetAppActionRes, error) {
 	res, err := c.sendGetAppAction(ctx, params, options...)
@@ -6652,6 +6668,8 @@ func (c *Client) sendGetAppAction(ctx context.Context, params GetAppActionParams
 }
 
 // GetAppActions invokes getAppActions operation.
+//
+// List App Actions.
 //
 // GET /organizations/{organization_id}/app_definitions/{app_definition_id}/actions
 func (c *Client) GetAppActions(ctx context.Context, params GetAppActionsParams, options ...RequestOption) (GetAppActionsRes, error) {
@@ -8123,7 +8141,7 @@ func (c *Client) sendGetContentTypes(ctx context.Context, params GetContentTypes
 
 // GetDeliveryAPIKey invokes getDeliveryAPIKey operation.
 //
-// Get a single delivery api key.
+// Get a single Delivery API key.
 //
 // GET /spaces/{space_id}/api_keys/{api_key_id}
 func (c *Client) GetDeliveryAPIKey(ctx context.Context, params GetDeliveryAPIKeyParams, options ...RequestOption) (GetDeliveryAPIKeyRes, error) {
@@ -9029,7 +9047,7 @@ func (c *Client) sendGetEnvironmentAlias(ctx context.Context, params GetEnvironm
 
 // GetEnvironmentAliases invokes getEnvironmentAliases operation.
 //
-// Read EnvironmentAlias collection.
+// List environment aliases.
 //
 // GET /spaces/{space_id}/environment_aliases
 func (c *Client) GetEnvironmentAliases(ctx context.Context, params GetEnvironmentAliasesParams, options ...RequestOption) (GetEnvironmentAliasesRes, error) {
@@ -10162,7 +10180,7 @@ func (c *Client) sendGetPersonalAccessToken(ctx context.Context, params GetPerso
 
 // GetPreviewAPIKey invokes getPreviewAPIKey operation.
 //
-// Get a single preview api key.
+// Get a single Preview API key.
 //
 // GET /spaces/{space_id}/preview_api_keys/{preview_api_key_id}
 func (c *Client) GetPreviewAPIKey(ctx context.Context, params GetPreviewAPIKeyParams, options ...RequestOption) (GetPreviewAPIKeyRes, error) {
@@ -10837,7 +10855,7 @@ func (c *Client) sendGetRole(ctx context.Context, params GetRoleParams, requestO
 
 // GetRoles invokes getRoles operation.
 //
-// Get all roles in a space.
+// List roles in a space.
 //
 // GET /spaces/{space_id}/roles
 func (c *Client) GetRoles(ctx context.Context, params GetRolesParams, options ...RequestOption) (GetRolesRes, error) {
@@ -16133,6 +16151,8 @@ func (c *Client) sendUnpublishEntry(ctx context.Context, params UnpublishEntryPa
 
 // UpdateAppAction invokes updateAppAction operation.
 //
+// Update an App Action.
+//
 // PUT /organizations/{organization_id}/app_definitions/{app_definition_id}/actions/{app_action_id}
 func (c *Client) UpdateAppAction(ctx context.Context, request *AppActionData, params UpdateAppActionParams, options ...RequestOption) (UpdateAppActionRes, error) {
 	res, err := c.sendUpdateAppAction(ctx, request, params, options...)
@@ -16284,7 +16304,7 @@ func (c *Client) sendUpdateAppAction(ctx context.Context, request *AppActionData
 
 // UpdateDeliveryAPIKey invokes updateDeliveryAPIKey operation.
 //
-// Update a single delivery api key.
+// Update a single Delivery API key.
 //
 // PUT /spaces/{space_id}/api_keys/{api_key_id}
 func (c *Client) UpdateDeliveryAPIKey(ctx context.Context, request *ApiKeyRequestData, params UpdateDeliveryAPIKeyParams, options ...RequestOption) (UpdateDeliveryAPIKeyRes, error) {
