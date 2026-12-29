@@ -213,6 +213,22 @@ func TestRoleRequestRejectsUnresolvedValues(t *testing.T) {
 	}
 }
 
+func TestRoleRequestRejectsInvalidPolicyEffect(t *testing.T) {
+	t.Parallel()
+
+	model := validRoleRequestModel()
+	model.Policies = append(model.Policies, &RolePolicyValue{
+		Effect:  types.StringValue("read"),
+		Actions: []types.String{types.StringValue("read")},
+	})
+
+	request, diags := model.ToRoleData()
+
+	require.True(t, diags.HasError())
+	assert.Equal(t, []string{"policies[1].effect"}, attributeDiagnosticPaths(t, diags))
+	assert.Zero(t, request)
+}
+
 func TestRoleRequestAggregatesParentDiagnostics(t *testing.T) {
 	t.Parallel()
 
