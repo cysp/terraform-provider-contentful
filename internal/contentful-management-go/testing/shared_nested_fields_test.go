@@ -45,7 +45,7 @@ func TestContentTypeDetachesFields(t *testing.T) {
 func TestExtensionFieldsDetachFieldTypes(t *testing.T) {
 	t.Parallel()
 
-	fields := cm.ExtensionData{Extension: cm.ExtensionExtension{
+	fields := cm.ExtensionData{Extension: cm.ExtensionConfiguration{
 		Name: "Extension", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 	}}
 	extension := cmt.NewExtensionFromFields("space", "environment", "extension", fields)

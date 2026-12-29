@@ -18,11 +18,11 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 	corpus := []cm.Extension{
 		{
 			Sys:       cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
-			Extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
+			Extension: cm.ExtensionConfiguration{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
 		},
 		{
 			Sys: cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
-			Extension: cm.ExtensionExtension{
+			Extension: cm.ExtensionConfiguration{
 				Name:       "Extension Name",
 				Srcdoc:     cm.NewOptString(""),
 				FieldTypes: []cm.SupportedFieldType{},
@@ -30,7 +30,7 @@ func FuzzExtensionModelRoundTrip(f *testing.F) {
 		},
 		{
 			Sys: cm.NewExtensionSys("space-id", "environment-id", "extension-id"),
-			Extension: cm.ExtensionExtension{
+			Extension: cm.ExtensionConfiguration{
 				Name: "Extension Name",
 				Src:  cm.NewOptString("https://example.com/extension.js"),
 				FieldTypes: []cm.SupportedFieldType{
@@ -88,7 +88,7 @@ func TestExtensionModelRoundTrip(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		input := cm.Extension{
 			Sys: cm.NewExtensionSys(text.Draw(t, "space"), text.Draw(t, "environment"), text.Draw(t, "id")),
-			Extension: cm.ExtensionExtension{
+			Extension: cm.ExtensionConfiguration{
 				Name:       text.Draw(t, "name"),
 				Src:        source.Draw(t, "src"),
 				Srcdoc:     source.Draw(t, "srcdoc"),

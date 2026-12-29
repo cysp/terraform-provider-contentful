@@ -356,7 +356,7 @@ func TestAccExtensionResourcePreservesImportedSourceOnUpdate(t *testing.T) {
 			extensionID := "imported-" + strings.ReplaceAll(name, " ", "-")
 			params := cm.PutExtensionParams{SpaceID: "space", EnvironmentID: "environment", ExtensionID: extensionID}
 			_, err := server.Handler().PutExtension(t.Context(), &cm.ExtensionData{
-				Extension: cm.ExtensionExtension{
+				Extension: cm.ExtensionConfiguration{
 					Name:       "Imported",
 					Src:        test.initialSrc,
 					Srcdoc:     test.initialSrcdoc,
@@ -401,7 +401,7 @@ resource "contentful_extension" "test" {
 						PreConfig: func() {
 							params.XContentfulVersion = 2
 							response, putErr := server.Handler().PutExtension(t.Context(), &cm.ExtensionData{
-								Extension: cm.ExtensionExtension{
+								Extension: cm.ExtensionConfiguration{
 									Name:       "Updated",
 									Src:        test.driftSrc,
 									Srcdoc:     test.driftSrcdoc,

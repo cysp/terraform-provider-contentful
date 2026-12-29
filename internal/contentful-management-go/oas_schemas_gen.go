@@ -5167,9 +5167,9 @@ func (s *ErrorSysType) UnmarshalText(data []byte) error {
 // Merged schema.
 // Ref: #/Extension
 type Extension struct {
-	Sys        ExtensionSys       `json:"sys"`
-	Extension  ExtensionExtension `json:"extension"`
-	Parameters jx.Raw             `json:"parameters"`
+	Sys        ExtensionSys           `json:"sys"`
+	Extension  ExtensionConfiguration `json:"extension"`
+	Parameters jx.Raw                 `json:"parameters"`
 }
 
 // GetSys returns the value of Sys.
@@ -5178,7 +5178,7 @@ func (s *Extension) GetSys() ExtensionSys {
 }
 
 // GetExtension returns the value of Extension.
-func (s *Extension) GetExtension() ExtensionExtension {
+func (s *Extension) GetExtension() ExtensionConfiguration {
 	return s.Extension
 }
 
@@ -5193,7 +5193,7 @@ func (s *Extension) SetSys(val ExtensionSys) {
 }
 
 // SetExtension sets the value of Extension.
-func (s *Extension) SetExtension(val ExtensionExtension) {
+func (s *Extension) SetExtension(val ExtensionConfiguration) {
 	s.Extension = val
 }
 
@@ -5204,34 +5204,8 @@ func (s *Extension) SetParameters(val jx.Raw) {
 
 func (*Extension) getExtensionRes() {}
 
-// Ref: #/ExtensionData
-type ExtensionData struct {
-	Extension  ExtensionExtension `json:"extension"`
-	Parameters jx.Raw             `json:"parameters"`
-}
-
-// GetExtension returns the value of Extension.
-func (s *ExtensionData) GetExtension() ExtensionExtension {
-	return s.Extension
-}
-
-// GetParameters returns the value of Parameters.
-func (s *ExtensionData) GetParameters() jx.Raw {
-	return s.Parameters
-}
-
-// SetExtension sets the value of Extension.
-func (s *ExtensionData) SetExtension(val ExtensionExtension) {
-	s.Extension = val
-}
-
-// SetParameters sets the value of Parameters.
-func (s *ExtensionData) SetParameters(val jx.Raw) {
-	s.Parameters = val
-}
-
-// Ref: #/ExtensionExtension
-type ExtensionExtension struct {
+// Ref: #/ExtensionConfiguration
+type ExtensionConfiguration struct {
 	Name       string                     `json:"name"`
 	Src        OptString                  `json:"src"`
 	Srcdoc     OptString                  `json:"srcdoc"`
@@ -5241,62 +5215,88 @@ type ExtensionExtension struct {
 }
 
 // GetName returns the value of Name.
-func (s *ExtensionExtension) GetName() string {
+func (s *ExtensionConfiguration) GetName() string {
 	return s.Name
 }
 
 // GetSrc returns the value of Src.
-func (s *ExtensionExtension) GetSrc() OptString {
+func (s *ExtensionConfiguration) GetSrc() OptString {
 	return s.Src
 }
 
 // GetSrcdoc returns the value of Srcdoc.
-func (s *ExtensionExtension) GetSrcdoc() OptString {
+func (s *ExtensionConfiguration) GetSrcdoc() OptString {
 	return s.Srcdoc
 }
 
 // GetFieldTypes returns the value of FieldTypes.
-func (s *ExtensionExtension) GetFieldTypes() []SupportedFieldType {
+func (s *ExtensionConfiguration) GetFieldTypes() []SupportedFieldType {
 	return s.FieldTypes
 }
 
 // GetSidebar returns the value of Sidebar.
-func (s *ExtensionExtension) GetSidebar() OptBool {
+func (s *ExtensionConfiguration) GetSidebar() OptBool {
 	return s.Sidebar
 }
 
 // GetParameters returns the value of Parameters.
-func (s *ExtensionExtension) GetParameters() OptAppDefinitionParameters {
+func (s *ExtensionConfiguration) GetParameters() OptAppDefinitionParameters {
 	return s.Parameters
 }
 
 // SetName sets the value of Name.
-func (s *ExtensionExtension) SetName(val string) {
+func (s *ExtensionConfiguration) SetName(val string) {
 	s.Name = val
 }
 
 // SetSrc sets the value of Src.
-func (s *ExtensionExtension) SetSrc(val OptString) {
+func (s *ExtensionConfiguration) SetSrc(val OptString) {
 	s.Src = val
 }
 
 // SetSrcdoc sets the value of Srcdoc.
-func (s *ExtensionExtension) SetSrcdoc(val OptString) {
+func (s *ExtensionConfiguration) SetSrcdoc(val OptString) {
 	s.Srcdoc = val
 }
 
 // SetFieldTypes sets the value of FieldTypes.
-func (s *ExtensionExtension) SetFieldTypes(val []SupportedFieldType) {
+func (s *ExtensionConfiguration) SetFieldTypes(val []SupportedFieldType) {
 	s.FieldTypes = val
 }
 
 // SetSidebar sets the value of Sidebar.
-func (s *ExtensionExtension) SetSidebar(val OptBool) {
+func (s *ExtensionConfiguration) SetSidebar(val OptBool) {
 	s.Sidebar = val
 }
 
 // SetParameters sets the value of Parameters.
-func (s *ExtensionExtension) SetParameters(val OptAppDefinitionParameters) {
+func (s *ExtensionConfiguration) SetParameters(val OptAppDefinitionParameters) {
+	s.Parameters = val
+}
+
+// Ref: #/ExtensionData
+type ExtensionData struct {
+	Extension  ExtensionConfiguration `json:"extension"`
+	Parameters jx.Raw                 `json:"parameters"`
+}
+
+// GetExtension returns the value of Extension.
+func (s *ExtensionData) GetExtension() ExtensionConfiguration {
+	return s.Extension
+}
+
+// GetParameters returns the value of Parameters.
+func (s *ExtensionData) GetParameters() jx.Raw {
+	return s.Parameters
+}
+
+// SetExtension sets the value of Extension.
+func (s *ExtensionData) SetExtension(val ExtensionConfiguration) {
+	s.Extension = val
+}
+
+// SetParameters sets the value of Parameters.
+func (s *ExtensionData) SetParameters(val jx.Raw) {
 	s.Parameters = val
 }
 
