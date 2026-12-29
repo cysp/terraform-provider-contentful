@@ -10,7 +10,7 @@ AppDefinitionData:
     locations:
       type: array
       items:
-        $ref: "./location.yml#/AppDefinitionLocationsItem"
+        $ref: "./location.yml#/AppDefinitionLocation"
     parameters:
       $ref: "./parameters.yml#/AppDefinitionParameters"
   required:

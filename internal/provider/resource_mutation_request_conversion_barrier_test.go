@@ -467,7 +467,7 @@ func TestUnknownPlanForConfiguredAttributeStopsBeforeAPIRequest(t *testing.T) {
 		Name:            types.StringValue("App"),
 		Src:             types.StringUnknown(),
 		BundleID:        types.StringNull(),
-		Locations:       []AppDefinitionLocationsItem{},
+		Locations:       []AppDefinitionLocation{},
 		Timeouts:        TimeoutsNull(),
 	}
 	appDefinitionConfig := appDefinitionPlan

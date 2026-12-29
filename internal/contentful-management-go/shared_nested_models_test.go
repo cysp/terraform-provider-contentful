@@ -14,19 +14,19 @@ func TestAppDefinitionSharedLocationsWireValues(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		locations []cm.AppDefinitionLocationsItem
+		locations []cm.AppDefinitionLocation
 		wire      map[string]any
 	}{
 		"omitted": {wire: map[string]any{"name": "App"}},
-		"empty":   {locations: []cm.AppDefinitionLocationsItem{}, wire: map[string]any{"name": "App", "locations": []any{}}},
+		"empty":   {locations: []cm.AppDefinitionLocation{}, wire: map[string]any{"name": "App", "locations": []any{}}},
 		"nested": {
-			locations: []cm.AppDefinitionLocationsItem{
+			locations: []cm.AppDefinitionLocation{
 				{Location: "entry-field", FieldTypes: []cm.SupportedFieldType{
 					{Type: "Symbol"},
 					{Type: "Link", LinkType: cm.NewOptString("")},
 					{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Entry")})},
 				}},
-				{Location: "page", NavigationItem: cm.NewOptAppDefinitionLocationsItemNavigationItem(cm.AppDefinitionLocationsItemNavigationItem{Name: "", Path: "/app"})},
+				{Location: "page", NavigationItem: cm.NewOptAppDefinitionLocationNavigationItem(cm.AppDefinitionLocationNavigationItem{Name: "", Path: "/app"})},
 				{Location: "entry-sidebar", FieldTypes: []cm.SupportedFieldType{}},
 			},
 			wire: map[string]any{"name": "App", "locations": []any{

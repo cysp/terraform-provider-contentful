@@ -15,7 +15,7 @@ func validAppDefinitionRequestModel() AppDefinitionBaseModel {
 	return AppDefinitionBaseModel{
 		Name:     types.StringValue("App"),
 		BundleID: types.StringUnknown(),
-		Locations: []AppDefinitionLocationsItem{
+		Locations: []AppDefinitionLocation{
 			{
 				Location: types.StringValue("entry-field"),
 				FieldTypes: []SupportedFieldType{

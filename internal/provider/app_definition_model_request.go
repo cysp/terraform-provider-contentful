@@ -28,9 +28,9 @@ func (model *AppDefinitionBaseModel) ToAppDefinitionData(config AppDefinitionBas
 	if model.Locations != nil {
 		path := path.AtName("locations")
 
-		locations := make([]cm.AppDefinitionLocationsItem, 0, len(model.Locations))
+		locations := make([]cm.AppDefinitionLocation, 0, len(model.Locations))
 		for index, location := range model.Locations {
-			requestLocation, locationDiags := location.ToAppDefinitionLocationsItem(path.AtListIndex(index))
+			requestLocation, locationDiags := location.ToAppDefinitionLocation(path.AtListIndex(index))
 			diags.Append(locationDiags...)
 
 			if !locationDiags.HasError() {
@@ -57,13 +57,13 @@ func (model *AppDefinitionBaseModel) ToAppDefinitionData(config AppDefinitionBas
 	return fields, diags
 }
 
-func (model AppDefinitionLocationsItem) ToAppDefinitionLocationsItem(path path.Path) (cm.AppDefinitionLocationsItem, diag.Diagnostics) {
+func (model AppDefinitionLocation) ToAppDefinitionLocation(path path.Path) (cm.AppDefinitionLocation, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	location, locationDiags := requestRequiredString(model.Location, path.AtName("location"))
 	diags.Append(locationDiags...)
 
-	item := cm.AppDefinitionLocationsItem{
+	item := cm.AppDefinitionLocation{
 		Location: location,
 	}
 
@@ -79,14 +79,14 @@ func (model AppDefinitionLocationsItem) ToAppDefinitionLocationsItem(path path.P
 		diags.Append(nameDiags...)
 		diags.Append(pathDiags...)
 
-		item.NavigationItem.SetTo(cm.AppDefinitionLocationsItemNavigationItem{
+		item.NavigationItem.SetTo(cm.AppDefinitionLocationNavigationItem{
 			Name: name,
 			Path: pathValue,
 		})
 	}
 
 	if diags.HasError() {
-		return cm.AppDefinitionLocationsItem{}, diags
+		return cm.AppDefinitionLocation{}, diags
 	}
 
 	return item, diags

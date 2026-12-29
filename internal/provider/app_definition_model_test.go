@@ -25,7 +25,7 @@ func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
 			Name:   "App Definition Name",
 			Src:    cm.NewOptString("https://example.com/app-definition.js"),
 			Bundle: cm.NewOptAppBundleLink(cm.NewAppBundleLink("app-bundle-id")),
-			Locations: []cm.AppDefinitionLocationsItem{
+			Locations: []cm.AppDefinitionLocation{
 				{
 					Location: "app-config",
 				},
@@ -54,7 +54,7 @@ func FuzzAppDefinitionResourceModelRoundTrip(f *testing.F) {
 				},
 				{
 					Location: "page",
-					NavigationItem: cm.NewOptAppDefinitionLocationsItemNavigationItem(cm.AppDefinitionLocationsItemNavigationItem{
+					NavigationItem: cm.NewOptAppDefinitionLocationNavigationItem(cm.AppDefinitionLocationNavigationItem{
 						Name: "Page",
 						Path: "/page",
 					}),
@@ -91,13 +91,13 @@ func TestAppDefinitionModelRoundTrip(t *testing.T) {
 
 	text := rapid.StringN(0, 12, 48)
 	fieldTypes := testdata.RandomZeroable(rapid.SliceOfN(appFieldType(), 0, 4))
-	locations := rapid.Custom(func(t *rapid.T) cm.AppDefinitionLocationsItem {
-		location := cm.AppDefinitionLocationsItem{
+	locations := rapid.Custom(func(t *rapid.T) cm.AppDefinitionLocation {
+		location := cm.AppDefinitionLocation{
 			Location:   rapid.OneOf(rapid.Just("entry-field"), text).Draw(t, "location"),
 			FieldTypes: fieldTypes.Draw(t, "fieldTypes"),
 		}
 		if rapid.Bool().Draw(t, "navigation") {
-			location.NavigationItem.SetTo(cm.AppDefinitionLocationsItemNavigationItem{
+			location.NavigationItem.SetTo(cm.AppDefinitionLocationNavigationItem{
 				Name: text.Draw(t, "name"), Path: text.Draw(t, "path"),
 			})
 		}

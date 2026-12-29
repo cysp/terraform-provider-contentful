@@ -19,7 +19,7 @@ func TestAccAppDefinitionDataSourceArrayItems(t *testing.T) {
 		Name:   "Nested field app",
 		Src:    cm.NewOptString("https://example.invalid/app.js"),
 		Bundle: cm.NewOptAppBundleLink(cm.NewAppBundleLink("bundle-id")),
-		Locations: []cm.AppDefinitionLocationsItem{
+		Locations: []cm.AppDefinitionLocation{
 			{
 				Location: "entry-field",
 				FieldTypes: []cm.SupportedFieldType{
@@ -31,7 +31,7 @@ func TestAccAppDefinitionDataSourceArrayItems(t *testing.T) {
 			},
 			{
 				Location: "page",
-				NavigationItem: cm.NewOptAppDefinitionLocationsItemNavigationItem(cm.AppDefinitionLocationsItemNavigationItem{
+				NavigationItem: cm.NewOptAppDefinitionLocationNavigationItem(cm.AppDefinitionLocationNavigationItem{
 					Name: "App page", Path: "/app-page",
 				}),
 			},
@@ -111,7 +111,7 @@ func TestAccMarketplaceAppDefinitionDataSourceArrayItems(t *testing.T) {
 
 	server.SetMarketplaceAppDefinition("marketplace-organization", "marketplace-app", cm.AppDefinitionData{
 		Name: "Marketplace nested fields",
-		Locations: []cm.AppDefinitionLocationsItem{{
+		Locations: []cm.AppDefinitionLocation{{
 			Location: "entry-field",
 			FieldTypes: []cm.SupportedFieldType{
 				{Type: "Array", Items: cm.NewOptSupportedFieldTypeItems(cm.SupportedFieldTypeItems{Type: "Link", LinkType: cm.NewOptString("Asset")})},

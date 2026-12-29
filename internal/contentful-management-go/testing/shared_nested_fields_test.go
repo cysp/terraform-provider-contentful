@@ -15,7 +15,7 @@ func TestAppDefinitionFieldsDetachLocationSlices(t *testing.T) {
 
 	fields := cm.AppDefinitionData{
 		Name: "App",
-		Locations: []cm.AppDefinitionLocationsItem{{
+		Locations: []cm.AppDefinitionLocation{{
 			Location: "entry-field", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 		}},
 	}
@@ -24,7 +24,7 @@ func TestAppDefinitionFieldsDetachLocationSlices(t *testing.T) {
 	fields.Locations[0].Location = "page"
 	fields.Locations[0].FieldTypes[0].Type = "Text"
 
-	assert.Equal(t, []cm.AppDefinitionLocationsItem{{
+	assert.Equal(t, []cm.AppDefinitionLocation{{
 		Location: "entry-field", FieldTypes: []cm.SupportedFieldType{{Type: "Symbol"}},
 	}}, definition.Locations)
 }
