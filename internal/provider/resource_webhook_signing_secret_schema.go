@@ -60,6 +60,7 @@ func WebhookSigningSecretResourceSchema(ctx context.Context) schema.Schema {
 			"space_id": schema.StringAttribute{
 				Description:   "ID of the space for which the signing secret is created. Changing this value replaces the resource.",
 				Required:      true,
+				Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"value": schema.StringAttribute{
