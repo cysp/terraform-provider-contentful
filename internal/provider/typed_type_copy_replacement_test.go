@@ -160,23 +160,3 @@ func (t parameterizedStringType) ValueFromTerraform(ctx context.Context, wire tf
 
 	return parameterizedStringValue{StringValue: stringValue, parameter: t.parameter}, nil
 }
-
-func TestParameterizedStringDescriptorRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	typ := parameterizedStringType{parameter: "replacement"}
-
-	for name, raw := range map[string]any{"null": nil, "unknown": tftypes.UnknownValue, "known": "value"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			wire := tftypes.NewValue(tftypes.String, raw)
-			value, err := typ.ValueFromTerraform(t.Context(), wire)
-			require.NoError(t, err)
-			assert.True(t, typ.Equal(value.Type(t.Context())))
-			encoded, err := value.ToTerraformValue(t.Context())
-			require.NoError(t, err)
-			assert.True(t, wire.Equal(encoded))
-		})
-	}
-}

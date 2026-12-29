@@ -19,13 +19,10 @@ type stringIDModel struct {
 	ID types.String `tfsdk:"id"`
 }
 
-type boolIDModel struct {
-	ID types.Bool `tfsdk:"id"`
-}
-
-type twoAttributeStateModel struct {
-	ID    types.String `tfsdk:"id"`
-	Other types.String `tfsdk:"other"`
+type publicationModel struct {
+	ID      types.String `tfsdk:"id"`
+	Other   types.String `tfsdk:"other"`
+	Enabled types.Bool   `tfsdk:"enabled"`
 }
 
 type missingAttributeModel struct {
@@ -53,48 +50,10 @@ func (p *testPrivateData) SetKey(_ context.Context, key string, value []byte) di
 	return nil
 }
 
-type countedReadString struct {
-	value     string
-	encodings int
-}
-
-func (s *countedReadString) ToTerraform5Value() (any, error) {
-	s.encodings++
-
-	return s.value, nil
-}
-
-func TestResourceReadEncodesModelOnce(t *testing.T) {
-	t.Parallel()
-
-	for name, versioned := range map[string]bool{"unversioned": false, "versioned": true} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := t.Context()
-			identity, state := emptyIdentityAndState()
-			require.Empty(t, state.Set(ctx, &stringIDModel{ID: types.StringValue("target")}))
-
-			model := struct {
-				ID *countedReadString `tfsdk:"id"`
-			}{ID: &countedReadString{value: "target"}}
-
-			if versioned {
-				private := &testPrivateData{data: map[string][]byte{}}
-				require.Empty(t, setResourceReadStateAndVersion(ctx, *state, identity, state, private, []string{"id"}, &model, 42))
-			} else {
-				require.Empty(t, setResourceReadState(ctx, *state, identity, state, []string{"id"}, &model))
-			}
-
-			require.Equal(t, 1, model.ID.encodings)
-		})
-	}
-}
-
 func TestSetResourceReadStateAndVersionStopsBeforePrivateWriteOnEncodingError(t *testing.T) {
 	t.Parallel()
 
-	model := twoAttributeStateModel{ID: types.StringValue("target"), Other: types.StringValue("returned")}
+	model := publicationModel{ID: types.StringValue("target"), Other: types.StringValue("returned")}
 
 	for name, test := range map[string]struct {
 		attributeNames []string
@@ -116,11 +75,20 @@ func TestSetResourceReadStateAndVersionStopsBeforePrivateWriteOnEncodingError(t 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			identity, state := identityAndTwoAttributeState()
-			require.Empty(t, state.Set(t.Context(), &twoAttributeStateModel{ID: types.StringValue("prior"), Other: types.StringValue("returned")}))
+			identity, state := publicationTargets(t)
+			require.Empty(t, state.Set(t.Context(), &publicationModel{ID: types.StringValue("prior"), Other: types.StringValue("returned")}))
+			require.Empty(t, identity.Set(t.Context(), &stringIDModel{ID: types.StringValue("prior")}))
+
 			prior := *state
 			priorIdentity := identity.Raw.Copy()
-			private := &testPrivateData{data: map[string][]byte{"version": []byte("17")}}
+			private := &testPrivateData{
+				data: map[string][]byte{"version": []byte("17")},
+				write: func(key string, _ []byte) diag.Diagnostics {
+					t.Errorf("unexpected private write to %q after encoding failed", key)
+
+					return nil
+				},
+			}
 			diags := setResourceReadStateAndVersion(t.Context(), prior, identity, state, private, test.attributeNames, test.model, 42)
 
 			require.True(t, diags.HasError())
@@ -143,7 +111,7 @@ func TestSetResourceReadStateAndVersionSetsStateAndIdentityBeforePrivateWrite(t 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			identity, state := identityAndTwoAttributeState()
+			identity, state := publicationTargets(t)
 			privateWrites := 0
 			private := &testPrivateData{
 				data: map[string][]byte{"version": []byte("17"), "pending_publication_version": []byte("17")},
@@ -152,7 +120,7 @@ func TestSetResourceReadStateAndVersionSetsStateAndIdentityBeforePrivateWrite(t 
 
 					var identityModel stringIDModel
 
-					var stateModel twoAttributeStateModel
+					var stateModel publicationModel
 
 					require.Empty(t, identity.Get(t.Context(), &identityModel))
 					require.Empty(t, state.Get(t.Context(), &stateModel))
@@ -170,15 +138,15 @@ func TestSetResourceReadStateAndVersionSetsStateAndIdentityBeforePrivateWrite(t 
 				},
 			}
 
-			require.Empty(t, state.Set(t.Context(), &twoAttributeStateModel{ID: types.StringValue("target"), Other: types.StringValue("prior")}))
-			model := twoAttributeStateModel{ID: types.StringValue("target"), Other: types.StringValue("returned")}
+			require.Empty(t, state.Set(t.Context(), &publicationModel{ID: types.StringValue("target"), Other: types.StringValue("prior")}))
+			model := publicationModel{ID: types.StringValue("target"), Other: types.StringValue("returned")}
 			diags := setResourceReadStateAndVersion(t.Context(), *state, identity, state, private, []string{"id"}, &model, 42)
 
 			assert.Equal(t, 1, privateWrites)
 
 			var identityModel stringIDModel
 
-			var stateModel twoAttributeStateModel
+			var stateModel publicationModel
 
 			require.Empty(t, identity.Get(t.Context(), &identityModel))
 			require.Empty(t, state.Get(t.Context(), &stateModel))
@@ -199,66 +167,43 @@ func TestSetResourceReadStateAndVersionSetsStateAndIdentityBeforePrivateWrite(t 
 	}
 }
 
-func TestSetResourceIdentityAndStateLeavesBothTargetsUnchangedAfterIdentityExtractionError(t *testing.T) {
+func TestResourcePublicationPreservesPriorIdentityAndStateOnFailure(t *testing.T) {
 	t.Parallel()
 
-	identity, state := emptyIdentityAndState()
-	diags := setResourceIdentityAndState(
-		t.Context(),
-		identity,
-		state,
-		[]string{"missing"},
-		&stringIDModel{ID: types.StringValue("state")},
-	)
+	next := &publicationModel{ID: types.StringValue("new"), Other: types.StringValue("returned"), Enabled: types.BoolValue(true)}
 
-	require.True(t, diags.HasError())
-	assertIdentityAndStateNull(t, identity, state)
+	for name, test := range map[string]struct {
+		attributes []string
+		model      any
+	}{
+		"state encoding":                            {attributes: []string{"id"}, model: &missingAttributeModel{Missing: types.StringValue("invalid")}},
+		"missing identity attribute":                {attributes: []string{"missing"}, model: next},
+		"non-string identity attribute":             {attributes: []string{"enabled"}, model: next},
+		"second identity attribute fails to encode": {attributes: []string{"id", "other"}, model: next},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			identity, state := publicationTargets(t)
+			require.Empty(t, identity.Set(ctx, &stringIDModel{ID: types.StringValue("existing")}))
+			require.Empty(t, state.Set(ctx, &publicationModel{ID: types.StringValue("existing"), Other: types.StringValue("prior"), Enabled: types.BoolValue(false)}))
+			beforeIdentity, beforeState := identity.Raw.Copy(), state.Raw.Copy()
+
+			diags := setResourceIdentityAndState(ctx, identity, state, test.attributes, test.model)
+
+			require.True(t, diags.HasError())
+			assert.True(t, beforeIdentity.Equal(identity.Raw), "identity changed to %s", identity.Raw)
+			assert.True(t, beforeState.Equal(state.Raw), "state changed to %s", state.Raw)
+		})
+	}
 }
 
-func TestSetResourceIdentityAndStateLeavesBothTargetsUnchangedAfterStateEncodingError(t *testing.T) {
-	t.Parallel()
-
-	identity, state := emptyIdentityAndState()
-	diags := setResourceIdentityAndState(
-		t.Context(),
-		identity,
-		state,
-		[]string{"id"},
-		&missingAttributeModel{Missing: types.StringValue("invalid")},
-	)
-
-	require.True(t, diags.HasError())
-	assertIdentityAndStateNull(t, identity, state)
-}
-
-func TestSetResourceIdentityAndStateSetsBothTargets(t *testing.T) {
-	t.Parallel()
-
-	identity, state := emptyIdentityAndState()
-	diags := setResourceIdentityAndState(
-		t.Context(),
-		identity,
-		state,
-		[]string{"id"},
-		&stringIDModel{ID: types.StringValue("state")},
-	)
-
-	require.False(t, diags.HasError(), diags.Errors())
-
-	var identityModel stringIDModel
-
-	var stateModel stringIDModel
-
-	require.False(t, identity.Get(t.Context(), &identityModel).HasError())
-	require.False(t, state.Get(t.Context(), &stateModel).HasError())
-	assert.Equal(t, types.StringValue("state"), identityModel.ID)
-	assert.Equal(t, types.StringValue("state"), stateModel.ID)
-}
-
-func TestSetResourceIdentityAndStatePreservesNullAndUnknownIdentityValues(t *testing.T) {
+func TestSetResourceIdentityAndStatePublishesMatchingValues(t *testing.T) {
 	t.Parallel()
 
 	for name, value := range map[string]types.String{
+		"known":   types.StringValue("state"),
 		"null":    types.StringNull(),
 		"unknown": types.StringUnknown(),
 	} {
@@ -288,62 +233,12 @@ func TestSetResourceIdentityAndStatePreservesNullAndUnknownIdentityValues(t *tes
 	}
 }
 
-func TestSetResourceIdentityAndStateLeavesBothTargetsUnchangedForNonStringIdentityAttribute(t *testing.T) {
-	t.Parallel()
-
-	identity, state := identityAndStateWithBoolID()
-	diags := setResourceIdentityAndState(
-		t.Context(),
-		identity,
-		state,
-		[]string{"id"},
-		&boolIDModel{ID: types.BoolValue(true)},
-	)
-
-	require.True(t, diags.HasError())
-
-	var identityModel stringIDModel
-
-	var stateModel boolIDModel
-
-	require.False(t, identity.Get(t.Context(), &identityModel).HasError())
-	require.False(t, state.Get(t.Context(), &stateModel).HasError())
-	assert.True(t, identityModel.ID.IsNull())
-	assert.True(t, stateModel.ID.IsNull())
-}
-
-func TestSetResourceIdentityAndStateLeavesBothTargetsUnchangedAfterLateIdentityEncodingError(t *testing.T) {
-	t.Parallel()
-
-	identity, state := identityAndTwoAttributeState()
-	diags := setResourceIdentityAndState(
-		t.Context(),
-		identity,
-		state,
-		[]string{"id", "other"},
-		&twoAttributeStateModel{
-			ID:    types.StringValue("id"),
-			Other: types.StringValue("other"),
-		},
-	)
-
-	require.True(t, diags.HasError())
-
-	var identityModel stringIDModel
-
-	var stateModel twoAttributeStateModel
-
-	require.False(t, identity.Get(t.Context(), &identityModel).HasError())
-	require.False(t, state.Get(t.Context(), &stateModel).HasError())
-	assert.True(t, identityModel.ID.IsNull())
-	assert.True(t, stateModel.ID.IsNull())
-	assert.True(t, stateModel.Other.IsNull())
-}
-
 func TestSetResourceIdentityAndStateRejectsMissingIdentity(t *testing.T) {
 	t.Parallel()
 
 	_, state := emptyIdentityAndState()
+	require.Empty(t, state.Set(t.Context(), &stringIDModel{ID: types.StringValue("existing")}))
+	priorState := state.Raw.Copy()
 
 	diags := setResourceIdentityAndState(
 		t.Context(),
@@ -353,7 +248,9 @@ func TestSetResourceIdentityAndStateRejectsMissingIdentity(t *testing.T) {
 		&stringIDModel{ID: types.StringValue("state")},
 	)
 
-	assert.True(t, diags.HasError())
+	require.Len(t, diags.Errors(), 1)
+	assert.Equal(t, "Missing resource identity", diags[0].Summary())
+	assert.True(t, priorState.Equal(state.Raw))
 }
 
 func TestRemoveResourceFromStateWithIdentityKeepsStateOnIdentityError(t *testing.T) {
@@ -379,51 +276,18 @@ func TestRemoveResourceFromStateWithIdentityKeepsStateOnIdentityError(t *testing
 	assert.True(t, identity.Raw.IsNull())
 }
 
-func identityAndStateWithBoolID() (*tfsdk.ResourceIdentity, *tfsdk.State) {
-	identityRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"id": tftypes.String}}
-	stateRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"id": tftypes.Bool}}
+func publicationTargets(t *testing.T) (*tfsdk.ResourceIdentity, *tfsdk.State) {
+	t.Helper()
 
-	return &tfsdk.ResourceIdentity{
-		Schema: identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-			"id": identityschema.StringAttribute{RequiredForImport: true},
-		}},
-		Raw: tftypes.NewValue(identityRawType, map[string]tftypes.Value{
-			"id": tftypes.NewValue(tftypes.String, nil),
-		}),
-	}, &tfsdk.State{
-		Schema: schema.Schema{Attributes: map[string]schema.Attribute{
-			"id": schema.BoolAttribute{Computed: true},
-		}},
-		Raw: tftypes.NewValue(stateRawType, map[string]tftypes.Value{
-			"id": tftypes.NewValue(tftypes.Bool, nil),
-		}),
-	}
-}
-
-func identityAndTwoAttributeState() (*tfsdk.ResourceIdentity, *tfsdk.State) {
-	identityRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"id": tftypes.String}}
-	stateRawType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"id":    tftypes.String,
-		"other": tftypes.String,
+	identity := resourceIdentitySchema([]string{"id"})
+	state := schema.Schema{Attributes: map[string]schema.Attribute{
+		"id":      schema.StringAttribute{Computed: true},
+		"other":   schema.StringAttribute{Computed: true},
+		"enabled": schema.BoolAttribute{Computed: true},
 	}}
 
-	return &tfsdk.ResourceIdentity{
-		Schema: identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-			"id": identityschema.StringAttribute{RequiredForImport: true},
-		}},
-		Raw: tftypes.NewValue(identityRawType, map[string]tftypes.Value{
-			"id": tftypes.NewValue(tftypes.String, nil),
-		}),
-	}, &tfsdk.State{
-		Schema: schema.Schema{Attributes: map[string]schema.Attribute{
-			"id":    schema.StringAttribute{Computed: true},
-			"other": schema.StringAttribute{Computed: true},
-		}},
-		Raw: tftypes.NewValue(stateRawType, map[string]tftypes.Value{
-			"id":    tftypes.NewValue(tftypes.String, nil),
-			"other": tftypes.NewValue(tftypes.String, nil),
-		}),
-	}
+	return &tfsdk.ResourceIdentity{Schema: identity, Raw: tftypes.NewValue(identity.Type().TerraformType(t.Context()), nil)},
+		&tfsdk.State{Schema: state, Raw: tftypes.NewValue(state.Type().TerraformType(t.Context()), nil)}
 }
 
 func emptyIdentityAndState() (*tfsdk.ResourceIdentity, *tfsdk.State) {

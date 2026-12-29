@@ -371,7 +371,7 @@ func TestProviderConfigureErrorsDoNotSetProviderData(t *testing.T) {
 			)
 
 			require.True(t, response.Diagnostics.HasError())
-			assert.Nil(t, response.ActionData)
+			assert.Nil(t, response.EphemeralResourceData)
 			assert.Nil(t, response.DataSourceData)
 			assert.Nil(t, response.ListResourceData)
 			assert.Nil(t, response.ResourceData)

@@ -330,7 +330,10 @@ func TestEditorInterfaceMutationStateRejectsRepresentableLayoutContradiction(t *
 	require.False(t, nullPlanLayoutItem.Group.IsNull())
 	assert.Equal(t, "response-group", nullPlanLayoutItem.Group.Value().GroupID.ValueString())
 	assert.Equal(t, "Response group", nullPlanLayoutItem.Group.Value().Name.ValueString())
-	assert.Empty(t, nullPlanLayoutItem.Group.Value().Items.Elements())
+	items := nullPlanLayoutItem.Group.Value().Items
+	assert.False(t, items.IsNull())
+	assert.False(t, items.IsUnknown())
+	assert.Empty(t, items.Elements())
 }
 
 func TestEditorInterfaceMutationStateReconcilesLayoutGroupItems(t *testing.T) {
