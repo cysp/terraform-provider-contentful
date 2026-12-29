@@ -211,7 +211,7 @@ func (r *appInstallationResource) Delete(ctx context.Context, req resource.Delet
 	}
 
 	detail := appInstallationErrorDetail(http.MethodDelete, status, response, err)
-	resp.Diagnostics.Append(deleteFailureDiagnostics(response, "App already uninstalled", "Failed to uninstall app", detail)...)
+	resp.Diagnostics.Append(deleteFailureDiagnostics(response, "App installation not found", "Failed to uninstall app", detail)...)
 }
 
 func (r *appInstallationResource) apply(ctx context.Context, plan AppInstallationModel, prior *AppInstallationModel, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {

@@ -251,5 +251,5 @@ func (r *appDefinitionResource) Delete(ctx context.Context, req resource.DeleteR
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App definition already deleted", "Failed to delete app definition")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "App definition not found", "Failed to delete app definition")...)
 }

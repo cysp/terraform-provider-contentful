@@ -58,12 +58,12 @@ func TestDeleteResponseDiagnostics(t *testing.T) {
 		want     diag.Diagnostics
 	}{
 		"deleted": {response: &cm.NoContent{}},
-		"already deleted": {
+		"not found": {
 			response: &cm.ErrorStatusCode{
 				StatusCode: http.StatusNotFound,
 				Response:   cm.NewErrorApplicationJSONError(cm.Error{Sys: cm.NewErrorSys(cm.ErrorSysIDNotFound)}),
 			},
-			want: diag.Diagnostics{diag.NewWarningDiagnostic("Already deleted", "Error: NotFound")},
+			want: diag.Diagnostics{diag.NewWarningDiagnostic("Resource not found", "Error: NotFound")},
 		},
 		"conflict": {
 			response: &cm.ErrorStatusCode{
@@ -80,7 +80,7 @@ func TestDeleteResponseDiagnostics(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			got := deleteResponseDiagnostics(test.response, test.err, "Already deleted", "Delete failed")
+			got := deleteResponseDiagnostics(test.response, test.err, "Resource not found", "Delete failed")
 			assert.Equal(t, test.want, got)
 		})
 	}

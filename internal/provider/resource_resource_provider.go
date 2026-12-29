@@ -175,7 +175,7 @@ func (r *appDefinitionResourceProviderResource) Delete(ctx context.Context, req 
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Resource provider definition already deleted", "Failed to delete resource provider definition")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Resource provider not found", "Failed to delete resource provider")...)
 }
 
 func (r *appDefinitionResourceProviderResource) put(ctx context.Context, plan ResourceProviderModel, operation string, identity *tfsdk.ResourceIdentity, state *tfsdk.State) diag.Diagnostics {

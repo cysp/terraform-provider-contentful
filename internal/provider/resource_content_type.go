@@ -438,9 +438,12 @@ func (r *contentTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 	switch response := deactivateContentTypeResponse.(type) {
 	case *cm.NoContent, *cm.ContentType:
 	default:
-		if contentfulResponseIsNotFound(response) || contentfulResponseIsUnpublished(response) {
-			resp.Diagnostics.AddWarning("Content type already deactivated", "")
-		} else {
+		switch {
+		case contentfulResponseIsNotFound(response):
+			resp.Diagnostics.AddWarning("Content type not found during deactivation", "Contentful returned HTTP 404. The provider will continue with deletion.")
+		case contentfulResponseIsNotPublished(response):
+			resp.Diagnostics.AddWarning("Content type is inactive", "The provider will continue with deletion.")
+		default:
 			resp.Diagnostics.AddError("Failed to deactivate content type", util.ErrorDetailFromContentfulManagementResponse(response, err))
 		}
 	}
@@ -463,7 +466,7 @@ func (r *contentTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(deleteContentTypeResponse, err, "Content type already deleted", "Failed to delete content type")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(deleteContentTypeResponse, err, "Content type not found", "Failed to delete content type")...)
 }
 
 func (r *contentTypeResource) recoverContentTypeActivation(

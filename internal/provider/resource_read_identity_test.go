@@ -277,7 +277,7 @@ func readEndpointCases(t *testing.T) []readEndpointCase {
 			sysID:         "webhook_id",
 			identity:      map[string]string{"space_id": "space", "webhook_id": "webhook"},
 			absentWarning: "Failed to read webhook",
-			absentDetail:  "HTTP 404. Contentful reported that the webhook does not exist.",
+			absentDetail:  "Contentful returned HTTP 404 for the requested webhook.",
 		},
 		{
 			name:     "webhook_signing_secret",

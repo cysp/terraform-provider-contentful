@@ -17,7 +17,7 @@ func contentfulResponseIsNotFound(response any) bool {
 	return ok && status.GetStatusCode() == http.StatusNotFound
 }
 
-func contentfulResponseIsUnpublished(response any) bool {
+func contentfulResponseIsNotPublished(response any) bool {
 	failure, ok := response.(cm.ErrorStatusCodeResponse)
 	if !ok || failure.GetStatusCode() != http.StatusBadRequest {
 		return false
@@ -28,17 +28,17 @@ func contentfulResponseIsUnpublished(response any) bool {
 	return ok && remote.Sys.ID == "BadRequest" && remote.Message.Value == "Not published"
 }
 
-func deleteResponseDiagnostics(response any, err error, alreadyDeletedSummary, failureSummary string) diag.Diagnostics {
+func deleteResponseDiagnostics(response any, err error, notFoundSummary, failureSummary string) diag.Diagnostics {
 	if _, ok := response.(*cm.NoContent); ok {
 		return nil
 	}
 
-	return deleteFailureDiagnostics(response, alreadyDeletedSummary, failureSummary, util.ErrorDetailFromContentfulManagementResponse(response, err))
+	return deleteFailureDiagnostics(response, notFoundSummary, failureSummary, util.ErrorDetailFromContentfulManagementResponse(response, err))
 }
 
-func deleteFailureDiagnostics(response any, alreadyDeletedSummary, failureSummary, detail string) diag.Diagnostics {
+func deleteFailureDiagnostics(response any, notFoundSummary, failureSummary, detail string) diag.Diagnostics {
 	if contentfulResponseIsNotFound(response) {
-		return diag.Diagnostics{diag.NewWarningDiagnostic(alreadyDeletedSummary, detail)}
+		return diag.Diagnostics{diag.NewWarningDiagnostic(notFoundSummary, detail)}
 	}
 
 	return diag.Diagnostics{diag.NewErrorDiagnostic(failureSummary, detail)}

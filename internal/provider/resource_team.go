@@ -248,5 +248,5 @@ func (r *teamResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Team already deleted", "Failed to delete team")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Team not found", "Failed to delete team")...)
 }

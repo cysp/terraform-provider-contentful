@@ -337,7 +337,7 @@ func (r *extensionResource) Delete(ctx context.Context, req resource.DeleteReque
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Extension already deleted", "Failed to delete extension")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Extension not found", "Failed to delete extension")...)
 }
 
 func setExtensionMutationState(

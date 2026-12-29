@@ -252,7 +252,7 @@ func (r *roleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Role already deleted", "Failed to delete role")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Role not found", "Failed to delete role")...)
 }
 
 func setRoleMutationState(

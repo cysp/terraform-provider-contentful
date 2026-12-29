@@ -207,7 +207,7 @@ func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 
 	default:
 		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Failed to read webhook", "HTTP 404. Contentful reported that the webhook does not exist.")
+			resp.Diagnostics.AddWarning("Failed to read webhook", "Contentful returned HTTP 404 for the requested webhook.")
 			removeResourceFromStateWithIdentity(ctx, &resp.State, resp.Identity, &resp.Diagnostics)
 
 			return
@@ -467,7 +467,7 @@ func (r *webhookResource) Delete(ctx context.Context, req resource.DeleteRequest
 
 	default:
 		if contentfulResponseIsNotFound(response) {
-			resp.Diagnostics.AddWarning("Webhook already deleted", "HTTP 404. Contentful reported that the webhook does not exist.")
+			resp.Diagnostics.AddWarning("Webhook not found", "Contentful returned HTTP 404 for the requested webhook.")
 
 			return
 		}

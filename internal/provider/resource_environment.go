@@ -250,5 +250,5 @@ func (r *environmentResource) Delete(ctx context.Context, req resource.DeleteReq
 		"err":      err,
 	})
 
-	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Environment already deleted", "Failed to delete environment")...)
+	resp.Diagnostics.Append(deleteResponseDiagnostics(response, err, "Environment not found", "Failed to delete environment")...)
 }
