@@ -12,32 +12,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-func TestTaxonomyPatch(t *testing.T) {
-	t.Parallel()
-
-	current := cm.TaxonomyConceptSchemeRequest{
-		URI:         cm.NewOptNilPointerString(nil),
-		PrefLabel:   cm.LocalizedString{"en-US": "Products"},
-		Definition:  nullLocalizedString(),
-		TopConcepts: []cm.TaxonomyConceptLink{},
-		Concepts:    []cm.TaxonomyConceptLink{},
-	}
-
-	unchanged, err := taxonomyPatch(&current, &current)
-	require.NoError(t, err)
-	require.Empty(t, unchanged)
-
-	desired := current
-	desired.PrefLabel = cm.LocalizedString{"en-US": "Product catalog"}
-
-	patch, err := taxonomyPatch(&current, &desired)
-	require.NoError(t, err)
-	require.Len(t, patch, 1)
-	assert.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[0].Op)
-	assert.Equal(t, "/prefLabel", patch[0].Path)
-	assert.JSONEq(t, testJSON(map[string]any{"en-US": "Product catalog"}), string(patch[0].Value))
-}
-
 func TestTaxonomyPatchComparesJSONMembersStructurally(t *testing.T) {
 	t.Parallel()
 
@@ -114,12 +88,17 @@ func TestTaxonomyConceptPatchProperties(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, beforeCurrent, current)
 		require.Equal(t, beforeDesired, desired)
-		require.Len(t, patch, len(want))
-
-		for index, path := range slices.Sorted(maps.Keys(want)) {
-			require.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[index].Op)
-			require.Equal(t, path, patch[index].Path)
-			require.JSONEq(t, testJSON(want[path]), string(patch[index].Value))
-		}
+		requireTaxonomyPatch(t, patch, want)
 	})
+}
+
+func requireTaxonomyPatch(t rapid.TB, patch cm.TaxonomyPatch, want map[string]any) {
+	t.Helper()
+	require.Len(t, patch, len(want))
+
+	for index, path := range slices.Sorted(maps.Keys(want)) {
+		require.Equal(t, cm.TaxonomyPatchItemOpAdd, patch[index].Op)
+		require.Equal(t, path, patch[index].Path)
+		require.JSONEq(t, testJSON(want[path]), string(patch[index].Value), path)
+	}
 }

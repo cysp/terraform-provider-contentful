@@ -54,58 +54,70 @@ func TestTaxonomyResourceUpdatePatchesWithPriorVersion(t *testing.T) {
 			},
 		},
 	} {
-		t.Run(test.typeName, func(t *testing.T) {
-			t.Parallel()
+		for scenario, attempts := range map[string]int{"direct": 1, "rate limited": 2} {
+			t.Run(test.typeName+"/"+scenario, func(t *testing.T) {
+				t.Parallel()
 
-			type request struct {
-				method, target string
-				versions       []string
-				body           string
-				readErr        error
-			}
+				type request struct {
+					method, target string
+					versions       []string
+					body           string
+					readErr        error
+				}
 
-			var history struct {
-				mu       sync.Mutex
-				requests []request
-			}
+				var history struct {
+					mu       sync.Mutex
+					requests []request
+				}
 
-			response := []byte(testJSON(test.response))
-			protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				body, err := io.ReadAll(r.Body)
+				response := []byte(testJSON(test.response))
+				protocol := configuredProtocolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					body, err := io.ReadAll(r.Body)
+
+					history.mu.Lock()
+					history.requests = append(history.requests, request{
+						method: r.Method, target: r.URL.RequestURI(), versions: slices.Clone(r.Header.Values("X-Contentful-Version")),
+						body: string(body), readErr: err,
+					})
+					attempt := len(history.requests)
+					history.mu.Unlock()
+
+					if attempts == 2 && attempt == 1 {
+						w.Header().Set("Retry-After", "0")
+						w.WriteHeader(http.StatusTooManyRequests)
+
+						return
+					}
+
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write(response)
+				}))
+				edit := test.planUpdate(t, protocol)
 
 				history.mu.Lock()
-				history.requests = append(history.requests, request{
-					method: r.Method, target: r.URL.RequestURI(), versions: slices.Clone(r.Header.Values("X-Contentful-Version")),
-					body: string(body), readErr: err,
-				})
+				history.requests = nil
 				history.mu.Unlock()
 
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write(response)
-			}))
-			edit := test.planUpdate(t, protocol)
+				applied, err := protocol.ApplyResourceChange(t.Context(), edit)
+				require.NoError(t, err)
+				require.Empty(t, applied.Diagnostics)
 
-			history.mu.Lock()
-			history.requests = nil
-			history.mu.Unlock()
+				history.mu.Lock()
+				defer history.mu.Unlock()
 
-			applied, err := protocol.ApplyResourceChange(t.Context(), edit)
-			require.NoError(t, err)
-			require.Empty(t, applied.Diagnostics)
+				require.Len(t, history.requests, attempts)
 
-			history.mu.Lock()
-			defer history.mu.Unlock()
-
-			require.Len(t, history.requests, 1)
-			got := history.requests[0]
-			require.NoError(t, got.readErr)
-			assert.Equal(t, http.MethodPatch, got.method)
-			assert.Equal(t, test.endpoint, got.target)
-			assert.Equal(t, []string{"17"}, got.versions)
-			assert.JSONEq(t, testJSON([]map[string]any{{
-				"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": test.updatedLabel},
-			}}), got.body)
-		})
+				for _, got := range history.requests {
+					require.NoError(t, got.readErr)
+					assert.Equal(t, http.MethodPatch, got.method)
+					assert.Equal(t, test.endpoint, got.target)
+					assert.Equal(t, []string{"17"}, got.versions)
+					assert.JSONEq(t, testJSON([]map[string]any{{
+						"op": "add", "path": "/prefLabel", "value": map[string]string{"en-US": test.updatedLabel},
+					}}), got.body)
+				}
+			})
+		}
 	}
 }
 

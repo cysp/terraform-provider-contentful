@@ -6,7 +6,6 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
@@ -208,70 +207,33 @@ func taxonomyStringListStates() map[string]taxonomyStringListTestCase {
 	}
 }
 
-func TestTaxonomyRequestConversionsReportUnknownCollectionElements(t *testing.T) {
+func TestTaxonomyConceptRequestRejectsInvalidValues(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]func(*testing.T) diag.Diagnostics{
-		"concept string map": func(t *testing.T) diag.Diagnostics {
-			t.Helper()
+	model := taxonomyConceptUpdatePlan()
+	model.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringUnknown()})
+	model.AltLabels = types.MapValueMust(types.ListType{ElemType: types.StringType}, map[string]attr.Value{"fr-FR": types.ListUnknown(types.StringType)})
+	model.Notations = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("known"), types.StringNull(), types.StringUnknown()})
+	model.BroaderConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("parent"), types.StringNull()})
+	model.URI = types.StringUnknown()
+	model.Note = types.MapUnknown(types.StringType)
 
-			model := taxonomyConceptUpdatePlan()
-			model.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{
-				"en-US": types.StringUnknown(),
-			})
-			_, diags := model.ToRequest(t.Context())
+	request, diags := model.ToRequest(t.Context())
+	assert.Zero(t, request)
+	assert.ElementsMatch(t, []string{`pref_label["en-US"]`, `alt_labels["fr-FR"]`, "notations[1]", "notations[2]", "broader_concept_ids[1]", "uri", "note"}, attributeDiagnosticPaths(t, diags))
+}
 
-			return diags
-		},
-		"concept string list map": func(t *testing.T) diag.Diagnostics {
-			t.Helper()
+func TestTaxonomyConceptSchemeRequestRejectsInvalidValues(t *testing.T) {
+	t.Parallel()
 
-			model := taxonomyConceptUpdatePlan()
-			model.AltLabels = types.MapValueMust(types.ListType{ElemType: types.StringType}, map[string]attr.Value{
-				"en-US": types.ListUnknown(types.StringType),
-			})
-			_, diags := model.ToRequest(t.Context())
+	model := taxonomyConceptSchemeUpdatePlan()
+	model.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringUnknown()})
+	model.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
+	model.ConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("member"), types.StringNull()})
 
-			return diags
-		},
-		"concept string list": func(t *testing.T) diag.Diagnostics {
-			t.Helper()
-
-			model := taxonomyConceptUpdatePlan()
-			model.Notations = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
-			_, diags := model.ToRequest(t.Context())
-
-			return diags
-		},
-		"concept scheme string map": func(t *testing.T) diag.Diagnostics {
-			t.Helper()
-
-			model := taxonomyConceptSchemeUpdatePlan()
-			model.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{
-				"en-US": types.StringUnknown(),
-			})
-			_, diags := model.ToRequest(t.Context())
-
-			return diags
-		},
-		"concept scheme string list": func(t *testing.T) diag.Diagnostics {
-			t.Helper()
-
-			model := taxonomyConceptSchemeUpdatePlan()
-			model.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
-			_, diags := model.ToRequest(t.Context())
-
-			return diags
-		},
-	}
-
-	for name, convert := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			require.True(t, convert(t).HasError())
-		})
-	}
+	request, diags := model.ToRequest(t.Context())
+	assert.Zero(t, request)
+	assert.ElementsMatch(t, []string{`pref_label["en-US"]`, "top_concept_ids[0]", "concept_ids[1]"}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestTaxonomyConceptToRequestAddsPreferredLocalesToLabelMaps(t *testing.T) {
@@ -316,7 +278,7 @@ func TestTaxonomyConceptToRequestOmitsUnconfiguredLabelMaps(t *testing.T) {
 	assert.False(t, request.HiddenLabels.IsSet())
 }
 
-func TestTaxonomyConceptToRequestRejectsInvalidLabelChildrenWithoutPanicking(t *testing.T) {
+func TestTaxonomyConceptToRequestRejectsInvalidLabelChildren(t *testing.T) {
 	t.Parallel()
 
 	listType := types.ListType{ElemType: types.StringType}
@@ -335,14 +297,7 @@ func TestTaxonomyConceptToRequestRejectsInvalidLabelChildrenWithoutPanicking(t *
 						invalidValue,
 					}),
 				})
-				model := TaxonomyConceptModel{
-					PrefLabel:         types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Chair")}),
-					AltLabels:         types.MapNull(listType),
-					HiddenLabels:      types.MapNull(listType),
-					Notations:         types.ListNull(types.StringType),
-					BroaderConceptIDs: types.ListNull(types.StringType),
-					RelatedConceptIDs: types.ListNull(types.StringType),
-				}
+				model := taxonomyConceptUpdatePlan()
 
 				switch attributeName {
 				case "alt_labels":
@@ -354,35 +309,57 @@ func TestTaxonomyConceptToRequestRejectsInvalidLabelChildrenWithoutPanicking(t *
 				request, diags := model.ToRequest(t.Context())
 
 				assert.Equal(t, cm.TaxonomyConceptRequest{}, request)
-				require.True(t, diags.HasError())
-				require.Len(t, diags.Errors(), 1)
-
-				pathDiagnostic, ok := diags.Errors()[0].(diag.DiagnosticWithPath)
-				require.True(t, ok)
-				assert.Equal(t, path.Root(attributeName).AtMapKey("en-US").AtListIndex(1), pathDiagnostic.Path())
+				assert.Equal(t, []string{attributeName + `["en-US"][1]`}, attributeDiagnosticPaths(t, diags))
 			})
 		}
 	}
 }
 
-func TestLocalizedStringConversions(t *testing.T) {
+func TestTaxonomyConceptLocalizedValues(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-	diags := diag.Diagnostics{}
-	null := nullableLocalizedString(types.MapNull(types.StringType), path.Root("definition"), &diags)
-	require.False(t, diags.HasError())
-	assert.True(t, null.IsNull())
-	assert.True(t, localizedStringValue(ctx, null, &diags).IsNull())
+	model := taxonomyConceptUpdatePlan()
+	model.Note = types.MapNull(types.StringType)
+	model.Example = types.MapValueMust(types.StringType, map[string]attr.Value{})
+	model.Definition = types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Seat")})
 
-	configured := types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Description")})
-	known := nullableLocalizedString(configured, path.Root("definition"), &diags)
-	require.False(t, diags.HasError())
+	request, diags := model.ToRequest(t.Context())
+	require.Empty(t, diags)
 
-	value, ok := known.Get()
-	require.True(t, ok)
-	assert.Equal(t, cm.NullableLocalizedString{"en-US": "Description"}, value)
-	assert.Equal(t, configured, localizedStringValue(ctx, known, &diags))
+	encoded, err := request.MarshalJSON()
+	require.NoError(t, err)
+
+	body := testJSONObject(string(encoded))
+	require.Contains(t, body, "note")
+	assert.Nil(t, body["note"])
+	assert.Equal(t, map[string]any{}, body["example"])
+	assert.Equal(t, map[string]any{"en-US": "Seat"}, body["definition"])
+
+	// The server may return null for an empty localized map. The raw
+	// projection must preserve that difference for reconciliation.
+	response := cm.TaxonomyConcept{
+		Note:       cm.NewOptNilNullableLocalizedString(cm.NullableLocalizedString{"de-DE": "Stuhl"}),
+		Definition: cm.NewOptNilNullableLocalizedString(cm.NullableLocalizedString{"en-US": "Chair"}),
+	}
+	response.Example.SetToNull()
+	projected, diags := NewTaxonomyConceptModelFromResponse(t.Context(), response)
+	require.Empty(t, diags)
+	assert.True(t, projected.Example.IsNull())
+	assert.Equal(t, types.MapValueMust(types.StringType, map[string]attr.Value{"de-DE": types.StringValue("Stuhl")}), projected.Note)
+	assert.Equal(t, types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Chair")}), projected.Definition)
+}
+
+func TestTaxonomyConceptRejectsInvalidLabelsInLocaleOrder(t *testing.T) {
+	t.Parallel()
+
+	model := taxonomyConceptUpdatePlan()
+	model.PrefLabel = types.MapValueMust(types.StringType, map[string]attr.Value{
+		"fr-FR": types.StringUnknown(), "de-DE": types.StringNull(), "en-US": types.StringValue("Chair"),
+	})
+
+	request, diags := model.ToRequest(t.Context())
+	assert.Zero(t, request)
+	assert.Equal(t, []string{`pref_label["de-DE"]`, `pref_label["fr-FR"]`}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestTaxonomyURIRequestValues(t *testing.T) {
@@ -480,55 +457,4 @@ func assertTaxonomyURIWireValue(
 	payload, err := json.Marshal(actual)
 	require.NoError(t, err)
 	assert.JSONEq(t, expectedJSON, string(payload))
-}
-
-func TestTaxonomyToRequestRejectsUnknownOptionalValues(t *testing.T) {
-	t.Parallel()
-
-	model := TaxonomyConceptModel{
-		URI:               types.StringUnknown(),
-		PrefLabel:         types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Chair")}),
-		AltLabels:         types.MapNull(types.ListType{ElemType: types.StringType}),
-		HiddenLabels:      types.MapNull(types.ListType{ElemType: types.StringType}),
-		Notations:         types.ListNull(types.StringType),
-		Note:              types.MapUnknown(types.StringType),
-		BroaderConceptIDs: types.ListNull(types.StringType),
-		RelatedConceptIDs: types.ListNull(types.StringType),
-	}
-
-	_, diags := model.ToRequest(t.Context())
-	require.True(t, diags.HasError())
-
-	paths := make([]string, 0, len(diags.Errors()))
-	for _, diagnostic := range diags.Errors() {
-		withPath, ok := diagnostic.(diag.DiagnosticWithPath)
-		require.True(t, ok)
-
-		paths = append(paths, withPath.Path().String())
-	}
-
-	assert.Contains(t, paths, "uri")
-	assert.Contains(t, paths, "note")
-}
-
-func TestOptionalComputedStringListValuePreservesChildPathAndFailsClosed(t *testing.T) {
-	t.Parallel()
-
-	value := types.ListValueMust(types.StringType, []attr.Value{
-		types.StringValue("known"),
-		types.StringNull(),
-	})
-
-	actual, diags := optionalComputedStringListValue(
-		value,
-		path.Root("broader_concept_ids"),
-	)
-
-	assert.Nil(t, actual)
-	require.True(t, diags.HasError())
-	require.Len(t, diags.Errors(), 1)
-
-	pathDiagnostic, ok := diags.Errors()[0].(diag.DiagnosticWithPath)
-	require.True(t, ok)
-	assert.Equal(t, path.Root("broader_concept_ids").AtListIndex(1), pathDiagnostic.Path())
 }

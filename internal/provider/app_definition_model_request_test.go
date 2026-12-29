@@ -145,78 +145,86 @@ func TestAppDefinitionRequestFailsAtomically(t *testing.T) {
 	}, attributeDiagnosticPaths(t, diags))
 }
 
-func TestAppDefinitionRequestUsesPlannedBundleWhenConfigOmitsIt(t *testing.T) {
+func TestAppDefinitionRequestBundle(t *testing.T) {
 	t.Parallel()
 
-	model := validAppDefinitionRequestModel()
-	model.BundleID = types.StringValue("state-or-default-bundle")
+	for name, test := range map[string]struct {
+		planned, configured types.String
+		wantID              *string
+		reject              bool
+	}{
+		"null is omitted":                        {planned: types.StringNull()},
+		"unconfigured unknown is omitted":        {planned: types.StringUnknown()},
+		"configured unknown fails closed":        {planned: types.StringUnknown(), configured: types.StringValue("configured"), reject: true},
+		"empty is present":                       {planned: types.StringValue(""), wantID: new("")},
+		"retained without configuration":         {planned: types.StringValue("retained"), wantID: new("retained")},
+		"effective plan overrides configuration": {planned: types.StringValue("prior"), configured: types.StringValue("configured"), wantID: new("prior")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	actual, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{BundleID: types.StringNull()}, path.Empty())
+			model := validAppDefinitionRequestModel()
+			model.BundleID = test.planned
 
-	require.False(t, diags.HasError(), diags.Errors())
+			request, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{BundleID: test.configured}, path.Empty())
+			if test.reject {
+				assert.Equal(t, []string{"bundle_id"}, attributeDiagnosticPaths(t, diags))
+				assert.Equal(t, cm.AppDefinitionData{}, request)
 
-	bundle, ok := actual.Bundle.Get()
-	require.True(t, ok)
-	assert.Equal(t, "state-or-default-bundle", bundle.Sys.ID)
+				return
+			}
+
+			require.Empty(t, diags)
+
+			encoded, err := request.MarshalJSON()
+			require.NoError(t, err)
+
+			body := testJSONObject(string(encoded))
+			if test.wantID == nil {
+				assert.NotContains(t, body, "bundle")
+
+				return
+			}
+
+			assert.Equal(t, map[string]any{"sys": map[string]any{"type": "Link", "linkType": "AppBundle", "id": *test.wantID}}, body["bundle"])
+		})
+	}
 }
 
 func TestAppDefinitionRequestPreservesOptionalScalarPresence(t *testing.T) {
 	t.Parallel()
 
-	model := validAppDefinitionRequestModel()
-	model.Name = types.StringValue("")
-	model.Src = types.StringValue("")
-	model.BundleID = types.StringValue("")
-	model.Locations[0].FieldTypes[0].LinkType = types.StringValue("")
-	model.Locations[0].FieldTypes[0].Items.LinkType = types.StringValue("")
+	for name, test := range map[string]struct {
+		src, link, itemLink             types.String
+		wantSrc, wantLink, wantItemLink cm.OptString
+	}{
+		"omitted": {},
+		"explicit empty": {
+			src: types.StringValue(""), link: types.StringValue(""), itemLink: types.StringValue(""),
+			wantSrc: cm.NewOptString(""), wantLink: cm.NewOptString(""), wantItemLink: cm.NewOptString(""),
+		},
+		"item link only": {itemLink: types.StringValue("Entry"), wantItemLink: cm.NewOptString("Entry")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	actual, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
+			model := validAppDefinitionRequestModel()
+			model.Name = types.StringValue("")
+			model.Src = test.src
+			model.Locations[0].FieldTypes[0].LinkType = test.link
+			model.Locations[0].FieldTypes[0].Items.LinkType = test.itemLink
 
-	require.False(t, diags.HasError(), diags.Errors())
-	assert.Empty(t, actual.Name)
-	assert.Empty(t, requireOptString(t, actual.Src))
-	bundle, ok := actual.Bundle.Get()
-	require.True(t, ok)
-	assert.Empty(t, bundle.Sys.ID)
-	assert.Empty(t, requireOptString(t, actual.Locations[0].FieldTypes[0].LinkType))
-	items, ok := actual.Locations[0].FieldTypes[0].Items.Get()
-	require.True(t, ok)
-	assert.Empty(t, requireOptString(t, items.LinkType))
-}
-
-func TestAppDefinitionRequestOmitsUnknownBundleAndNullStrings(t *testing.T) {
-	t.Parallel()
-
-	model := validAppDefinitionRequestModel()
-
-	actual, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
-
-	require.False(t, diags.HasError(), diags.Errors())
-	assert.False(t, actual.Src.IsSet())
-	assert.False(t, actual.Bundle.IsSet())
-	assert.False(t, actual.Locations[0].FieldTypes[0].LinkType.IsSet())
-	items, ok := actual.Locations[0].FieldTypes[0].Items.Get()
-	require.True(t, ok)
-	assert.False(t, items.LinkType.IsSet())
-}
-
-func TestAppDefinitionRequestOmitsNullBundle(t *testing.T) {
-	t.Parallel()
-
-	model := validAppDefinitionRequestModel()
-	model.BundleID = types.StringNull()
-
-	actual, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
-
-	require.False(t, diags.HasError(), diags.Errors())
-	assert.False(t, actual.Bundle.IsSet())
-}
-
-func requireOptString(t *testing.T, value cm.OptString) string {
-	t.Helper()
-
-	actual, ok := value.Get()
-	require.True(t, ok)
-
-	return actual
+			request, diags := model.ToAppDefinitionData(AppDefinitionBaseModel{}, path.Empty())
+			require.Empty(t, diags)
+			assert.Empty(t, request.Name)
+			assert.Equal(t, test.wantSrc, request.Src)
+			require.Len(t, request.Locations, 1)
+			require.Len(t, request.Locations[0].FieldTypes, 1)
+			field := request.Locations[0].FieldTypes[0]
+			assert.Equal(t, test.wantLink, field.LinkType)
+			items, ok := field.Items.Get()
+			require.True(t, ok)
+			assert.Equal(t, test.wantItemLink, items.LinkType)
+		})
+	}
 }

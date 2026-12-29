@@ -54,6 +54,14 @@ func TestAccAppDefinitionResourceLifecycle(t *testing.T) {
 				},
 				ConfigStateChecks: []statecheck.StateCheck{
 					identity.AddStateValue("contentful_app_definition.test", tfjsonpath.New("id")),
+					statecheck.ExpectKnownValue("contentful_app_definition.test", tfjsonpath.New("parameters").AtMapKey("installation"), knownvalue.ListExact([]knownvalue.Check{
+						knownvalue.ObjectPartial(map[string]knownvalue.Check{"id": knownvalue.StringExact("abc"), "type": knownvalue.StringExact("Symbol")}),
+						knownvalue.ObjectPartial(map[string]knownvalue.Check{"id": knownvalue.StringExact("def"), "default": knownvalue.StringExact("false")}),
+						knownvalue.ObjectPartial(map[string]knownvalue.Check{
+							"id":      knownvalue.StringExact("ghi"),
+							"options": knownvalue.ListExact([]knownvalue.Check{knownvalue.StringExact(`"Option 1"`), knownvalue.StringExact(`"Option 2"`)}),
+						}),
+					})),
 				},
 			},
 		},

@@ -214,114 +214,68 @@ func TestPreviewEnvironmentModelResponseKeepsFirstActiveDuplicate(t *testing.T) 
 func TestPreviewEnvironmentModelResponseRequiresResourceIdentity(t *testing.T) {
 	t.Parallel()
 
-	for name, response := range map[string]cm.PreviewEnvironment{
-		"missing space ID": {
-			Sys: cm.NewPreviewEnvironmentSys("", "preview"),
-		},
-		"missing preview environment ID": {
-			Sys: cm.NewPreviewEnvironmentSys("space", ""),
-		},
+	for attribute, sys := range map[string]cm.PreviewEnvironmentSys{
+		"space_id":               cm.NewPreviewEnvironmentSys("", "preview"),
+		"preview_environment_id": cm.NewPreviewEnvironmentSys("space", ""),
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(attribute, func(t *testing.T) {
 			t.Parallel()
 
-			_, diagnostics := NewPreviewEnvironmentResourceModelFromResponse(response)
-			require.True(t, diagnostics.HasError())
-			require.Len(t, diagnostics.Errors(), 1)
-			_, ok := diagnostics.Errors()[0].(diag.DiagnosticWithPath)
-			require.True(t, ok)
+			_, diagnostics := NewPreviewEnvironmentResourceModelFromResponse(cm.PreviewEnvironment{Sys: sys})
+			assert.Equal(t, []string{attribute}, attributeDiagnosticPaths(t, diagnostics))
 		})
 	}
 }
 
-func TestPreviewEnvironmentModelRequestRejectsUnknownNestedValues(t *testing.T) {
+func TestPreviewEnvironmentRequestRejectsUnresolvedValues(t *testing.T) {
 	t.Parallel()
 
-	model := PreviewEnvironmentModel{
-		Name:        types.StringValue("Preview"),
-		Description: types.StringValue(""),
-		ContentTypeConfigurations: NewTypedMap(map[string]TypedObject[PreviewEnvironmentContentTypeConfigurationValue]{
-			"page": NewTypedObject(PreviewEnvironmentContentTypeConfigurationValue{
-				URL: types.StringUnknown(),
-			}),
-		}),
-	}
-
-	request, diagnostics := model.ToPreviewEnvironmentData(t.Context(), path.Empty())
-	require.Equal(t, cm.PreviewEnvironmentData{}, request)
-	require.Equal(t, []string{`content_type_configurations["page"].url`}, attributeDiagnosticPaths(t, diagnostics))
-
-	plan := previewEnvironmentModel(map[string]string{})
-	request, diagnostics = plan.ToPreviewEnvironmentUpdateData(t.Context(), path.Empty(), &model)
-	require.Equal(t, cm.PreviewEnvironmentData{}, request)
-	require.Equal(t, []string{`content_type_configurations["page"].url`}, attributeDiagnosticPaths(t, diagnostics))
-}
-
-func TestPreviewEnvironmentModelRequestRejectsNullConfiguration(t *testing.T) {
-	t.Parallel()
-
-	model := PreviewEnvironmentModel{
-		Name:        types.StringValue("Preview"),
-		Description: types.StringValue(""),
-		ContentTypeConfigurations: NewTypedMap(map[string]TypedObject[PreviewEnvironmentContentTypeConfigurationValue]{
-			"page": NewTypedObjectNull[PreviewEnvironmentContentTypeConfigurationValue](),
-		}),
-	}
-
-	_, diagnostics := model.ToPreviewEnvironmentData(t.Context(), path.Empty())
-	require.True(t, diagnostics.HasError())
-}
-
-func TestPreviewEnvironmentModelRequestRejectsUnresolvedTopLevelValues(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]func(*PreviewEnvironmentModel){
-		"unknown name": func(model *PreviewEnvironmentModel) {
-			model.Name = types.StringUnknown()
-		},
-		"null name": func(model *PreviewEnvironmentModel) {
-			model.Name = types.StringNull()
-		},
-		"unknown description": func(model *PreviewEnvironmentModel) {
-			model.Description = types.StringUnknown()
-		},
-		"null description": func(model *PreviewEnvironmentModel) {
-			model.Description = types.StringNull()
-		},
-	}
-
-	for name, mutate := range tests {
-		t.Run(name, func(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		wantPath     string
+		alter        func(*PreviewEnvironmentModel)
+		invalidState bool
+	}{
+		{"unknown name", "name", func(m *PreviewEnvironmentModel) { m.Name = types.StringUnknown() }, false},
+		{"null name", "name", func(m *PreviewEnvironmentModel) { m.Name = types.StringNull() }, false},
+		{"unknown description", "description", func(m *PreviewEnvironmentModel) { m.Description = types.StringUnknown() }, false},
+		{"null description", "description", func(m *PreviewEnvironmentModel) { m.Description = types.StringNull() }, false},
+		{"null map", "content_type_configurations", func(m *PreviewEnvironmentModel) {
+			m.ContentTypeConfigurations = NewTypedMapNull[TypedObject[PreviewEnvironmentContentTypeConfigurationValue]]()
+		}, true},
+		{"unknown map", "content_type_configurations", func(m *PreviewEnvironmentModel) {
+			m.ContentTypeConfigurations = NewTypedMapUnknown[TypedObject[PreviewEnvironmentContentTypeConfigurationValue]]()
+		}, true},
+		{"null configuration", `content_type_configurations["page"]`, func(m *PreviewEnvironmentModel) {
+			m.ContentTypeConfigurations = NewTypedMap(map[string]TypedObject[PreviewEnvironmentContentTypeConfigurationValue]{
+				"page": NewTypedObjectNull[PreviewEnvironmentContentTypeConfigurationValue](),
+			})
+		}, true},
+		{"unknown URL", `content_type_configurations["page"].url`, func(m *PreviewEnvironmentModel) {
+			m.ContentTypeConfigurations = NewTypedMap(map[string]TypedObject[PreviewEnvironmentContentTypeConfigurationValue]{
+				"page": NewTypedObject(PreviewEnvironmentContentTypeConfigurationValue{URL: types.StringUnknown()}),
+			})
+		}, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			model := previewEnvironmentModel(map[string]string{
-				"page": "https://preview.invalid/page",
-			})
-			mutate(&model)
+			invalid := previewEnvironmentModel(map[string]string{"page": "https://preview.invalid/new"})
+			test.alter(&invalid)
 
-			request, diagnostics := model.ToPreviewEnvironmentData(t.Context(), path.Empty())
-			require.True(t, diagnostics.HasError())
-			assert.Empty(t, request.Name)
-			assert.Empty(t, request.Description)
-			assert.Empty(t, request.Configurations)
+			valid := previewEnvironmentModel(map[string]string{"page": "https://preview.invalid/original"})
+			check := func(request cm.PreviewEnvironmentData, diagnostics diag.Diagnostics) {
+				t.Helper()
+				assert.Equal(t, cm.PreviewEnvironmentData{}, request)
+				assert.Equal(t, []string{test.wantPath}, attributeDiagnosticPaths(t, diagnostics))
+			}
 
-			state := previewEnvironmentModel(map[string]string{
-				"page": "https://preview.invalid/page",
-			})
-			plan := previewEnvironmentModel(map[string]string{
-				"page": "https://preview.invalid/page-new",
-			})
-			mutate(&plan)
+			check(invalid.ToPreviewEnvironmentData(t.Context(), path.Empty()))
+			check(invalid.ToPreviewEnvironmentUpdateData(t.Context(), path.Empty(), &valid))
 
-			request, diagnostics = plan.ToPreviewEnvironmentUpdateData(
-				t.Context(),
-				path.Empty(),
-				&state,
-			)
-			require.True(t, diagnostics.HasError())
-			assert.Empty(t, request.Name)
-			assert.Empty(t, request.Description)
-			assert.Empty(t, request.Configurations)
+			if test.invalidState {
+				check(valid.ToPreviewEnvironmentUpdateData(t.Context(), path.Empty(), &invalid))
+			}
 		})
 	}
 }
@@ -701,6 +655,5 @@ func TestReconcilePreviewEnvironmentMutationResponseDistinguishesNullAndEmptyMap
 	assert.Empty(t, responseDiags)
 	require.True(t, consistencyDiags.HasError())
 	assert.Equal(t, []string{"content_type_configurations"}, attributeDiagnosticPaths(t, consistencyDiags))
-	assert.False(t, state.ContentTypeConfigurations.IsNull())
-	assert.Empty(t, state.ContentTypeConfigurations.Elements())
+	assert.True(t, previewEnvironmentModel(map[string]string{}).ContentTypeConfigurations.Equal(state.ContentTypeConfigurations))
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestContentTypeRequestRejectsUnresolvedValues(t *testing.T) {
@@ -67,6 +68,45 @@ func TestContentTypeRequestRejectsUnresolvedValues(t *testing.T) {
 	}
 }
 
+func TestContentTypeRequestConfiguredMetadata(t *testing.T) {
+	t.Parallel()
+
+	empty := NewTypedObject(ContentTypeMetadataValue{Taxonomy: NewTypedList([]TypedObject[ContentTypeMetadataTaxonomyItemValue]{})})
+
+	for name, test := range map[string]struct {
+		planned   TypedObject[ContentTypeMetadataValue]
+		errorPath string
+	}{
+		"unknown metadata": {planned: NewTypedObjectUnknown[ContentTypeMetadataValue](), errorPath: "metadata"},
+		"unknown taxonomy": {
+			planned:   NewTypedObject(ContentTypeMetadataValue{Taxonomy: NewTypedListUnknown[TypedObject[ContentTypeMetadataTaxonomyItemValue]]()}),
+			errorPath: "metadata.taxonomy",
+		},
+		"empty taxonomy clears assignments": {planned: empty},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			model := validContentTypeRequestModel()
+			model.Metadata = test.planned
+
+			request, diags := model.ToContentTypeRequestData(t.Context(), ContentTypeModel{Metadata: empty})
+			if test.errorPath != "" {
+				assert.Equal(t, []string{test.errorPath}, attributeDiagnosticPaths(t, diags))
+				assert.Equal(t, cm.ContentTypeRequestData{}, request)
+
+				return
+			}
+
+			require.Empty(t, diags)
+
+			encoded, err := request.MarshalJSON()
+			require.NoError(t, err)
+			assert.Equal(t, map[string]any{"taxonomy": []any{}}, testJSONObject(string(encoded))["metadata"])
+		})
+	}
+}
+
 func TestContentTypeRequestPreservesDescriptionPresence(t *testing.T) {
 	t.Parallel()
 
@@ -104,6 +144,10 @@ func TestContentTypeRequestPreservesDescriptionPresence(t *testing.T) {
 func TestContentTypeFieldsRejectUnresolvedElementsWithoutPartialOutput(t *testing.T) {
 	t.Parallel()
 
+	invalid := validContentTypeFieldValue()
+	invalid.ID = types.StringValue("subtitle")
+	invalid.Name = types.StringUnknown()
+
 	result, diags := FieldsListToContentTypeRequestDataFields(
 		t.Context(),
 		path.Root("fields"),
@@ -111,11 +155,12 @@ func TestContentTypeFieldsRejectUnresolvedElementsWithoutPartialOutput(t *testin
 			NewTypedObject(validContentTypeFieldValue()),
 			NewTypedObjectNull[ContentTypeFieldValue](),
 			NewTypedObjectUnknown[ContentTypeFieldValue](),
+			NewTypedObject(invalid),
 		}),
 	)
 
 	assert.Nil(t, result)
-	assert.Equal(t, []string{"fields[1]", "fields[2]"}, attributeDiagnosticPaths(t, diags))
+	assert.Equal(t, []string{"fields[1]", "fields[2]", "fields[3].name"}, attributeDiagnosticPaths(t, diags))
 }
 
 func TestContentTypeFieldRejectsUnresolvedRequiredValues(t *testing.T) {

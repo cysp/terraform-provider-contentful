@@ -19,6 +19,8 @@ func TestTaxonomyConceptUpdateRequestConversionErrorStopsBeforeAPIRequest(t *tes
 	t.Parallel()
 
 	ctx := t.Context()
+	prior := taxonomyConceptUpdatePlan()
+	prior.ConceptSchemeIDs = types.SetValueMust(types.StringType, nil)
 	model := taxonomyConceptUpdatePlan()
 	model.AltLabels = types.MapValueMust(types.ListType{ElemType: types.StringType}, map[string]attr.Value{
 		"en-US": types.ListUnknown(types.StringType),
@@ -26,6 +28,7 @@ func TestTaxonomyConceptUpdateRequestConversionErrorStopsBeforeAPIRequest(t *tes
 
 	assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 		t,
+		prior,
 		model,
 		path.Root("alt_labels").AtMapKey("en-US"),
 		TaxonomyConceptResourceSchema(ctx),
@@ -40,6 +43,8 @@ func TestTaxonomyConceptSchemeUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	t.Parallel()
 
 	ctx := t.Context()
+	prior := taxonomyConceptSchemeUpdatePlan()
+	prior.TotalConcepts = types.Int64Value(0)
 	resourceSchema := TaxonomyConceptSchemeResourceSchema(ctx)
 	update := func(client *cm.Client, request resource.UpdateRequest, response *resource.UpdateResponse) {
 		implementation := taxonomyConceptSchemeResource{providerData: ContentfulProviderData{client: client}}
@@ -52,7 +57,7 @@ func TestTaxonomyConceptSchemeUpdateRequestConversionErrorStopsBeforeAPIRequest(
 		model := taxonomyConceptSchemeUpdatePlan()
 		model.TopConceptIDs = types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
 
-		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, model, path.Root("top_concept_ids").AtListIndex(0), resourceSchema, update)
+		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, prior, model, path.Root("top_concept_ids").AtListIndex(0), resourceSchema, update)
 	})
 
 	t.Run("unknown URI", func(t *testing.T) {
@@ -61,13 +66,13 @@ func TestTaxonomyConceptSchemeUpdateRequestConversionErrorStopsBeforeAPIRequest(
 		model := taxonomyConceptSchemeUpdatePlan()
 		model.URI = types.StringUnknown()
 
-		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, model, path.Root("uri"), resourceSchema, update)
+		assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(t, prior, model, path.Root("uri"), resourceSchema, update)
 	})
 }
 
 func assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	t *testing.T,
-	model any,
+	prior, model any,
 	wantPath path.Path,
 	resourceSchema schema.Schema,
 	update func(*cm.Client, resource.UpdateRequest, *resource.UpdateResponse),
@@ -81,24 +86,26 @@ func assertTaxonomyUpdateRequestConversionErrorStopsBeforeAPIRequest(
 	require.False(t, plan.Set(ctx, model).HasError())
 
 	state := tfsdk.State{Schema: resourceSchema}
-	require.False(t, state.Set(ctx, model).HasError())
+	require.False(t, state.Set(ctx, prior).HasError())
 
 	config := tfsdk.Config{Schema: resourceSchema}
 	config.Raw = plan.Raw
 
-	response := resource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema}}
+	response := resource.UpdateResponse{State: state}
 	update(client, resource.UpdateRequest{Config: config, Plan: plan, State: state}, &response)
 
 	assert.Zero(t, requestCount.Load())
-	assertTaxonomyDiagnosticPath(t, response.Diagnostics, wantPath)
+	assert.Equal(t, []string{wantPath.String()}, attributeDiagnosticPaths(t, response.Diagnostics))
+	assert.True(t, state.Raw.Equal(response.State.Raw))
 }
 
 func taxonomyConceptUpdatePlan() TaxonomyConceptModel {
 	listType := types.ListType{ElemType: types.StringType}
 
 	return TaxonomyConceptModel{
-		IDIdentityModel: NewIDIdentityModelFromMultipartID("organization", "concept"),
-		OrganizationID:  types.StringValue("organization"), ConceptID: types.StringValue("concept"),
+		IDIdentityModel:   NewIDIdentityModelFromMultipartID("organization", "concept"),
+		OrganizationID:    types.StringValue("organization"),
+		ConceptID:         types.StringValue("concept"),
 		URI:               types.StringNull(),
 		PrefLabel:         types.MapValueMust(types.StringType, map[string]attr.Value{"en-US": types.StringValue("Concept")}),
 		AltLabels:         types.MapNull(listType),

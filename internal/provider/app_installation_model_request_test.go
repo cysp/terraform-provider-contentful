@@ -37,29 +37,21 @@ func TestToXContentfulMarketplaceHeaderValue(t *testing.T) {
 			expected:            cm.OptString{},
 			expectedDiagnostics: []string{"marketplace"},
 		},
-		"null child": {
-			model: AppInstallationModel{
-				Marketplace: types.SetValueMust(types.StringType, []attr.Value{types.StringNull()}),
-			},
-			expected:            cm.OptString{},
-			expectedDiagnostics: []string{"marketplace[Value(<null>)]"},
-		},
-		"unknown child": {
-			model: AppInstallationModel{
-				Marketplace: types.SetValueMust(types.StringType, []attr.Value{types.StringUnknown()}),
-			},
-			expected:            cm.OptString{},
-			expectedDiagnostics: []string{"marketplace[Value(<unknown>)]"},
-		},
-		"mixed valid and unknown children fails closed": {
+		"invalid children prevent a partial header": {
 			model: AppInstallationModel{
 				Marketplace: types.SetValueMust(types.StringType, []attr.Value{
 					types.StringValue("foo"),
+					types.StringNull(),
 					types.StringUnknown(),
 				}),
 			},
-			expected:            cm.OptString{},
-			expectedDiagnostics: []string{"marketplace[Value(<unknown>)]"},
+			expectedDiagnostics: []string{"marketplace[Value(<null>)]", "marketplace[Value(<unknown>)]"},
+		},
+		"empty string is present": {
+			model: AppInstallationModel{
+				Marketplace: types.SetValueMust(types.StringType, []attr.Value{types.StringValue("")}),
+			},
+			expected: cm.NewOptString(""),
 		},
 		"empty": {
 			model: AppInstallationModel{
@@ -91,7 +83,7 @@ func TestToXContentfulMarketplaceHeaderValue(t *testing.T) {
 
 			if len(test.expectedDiagnostics) > 0 {
 				require.True(t, diags.HasError())
-				assert.Equal(t, test.expectedDiagnostics, attributeDiagnosticPaths(t, diags))
+				assert.ElementsMatch(t, test.expectedDiagnostics, attributeDiagnosticPaths(t, diags))
 			} else {
 				assert.Empty(t, diags.Errors())
 			}
