@@ -2304,7 +2304,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 												args[1],
 											}, elemIsEscaped, w, r)
 										case "PUT":
-											s.handleUpdateWebhookDefinitionRequest([2]string{
+											s.handlePutWebhookDefinitionRequest([2]string{
 												args[0],
 												args[1],
 											}, elemIsEscaped, w, r)
@@ -4689,9 +4689,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											r.count = 2
 											return r, true
 										case "PUT":
-											r.name = UpdateWebhookDefinitionOperation
+											r.name = PutWebhookDefinitionOperation
 											r.summary = "Create or update a webhook definition by ID"
-											r.operationID = "updateWebhookDefinition"
+											r.operationID = "putWebhookDefinition"
 											r.operationGroup = ""
 											r.pathPattern = "/spaces/{space_id}/webhook_definitions/{webhook_definition_id}"
 											r.args = args

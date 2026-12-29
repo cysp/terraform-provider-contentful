@@ -644,6 +644,13 @@ type Handler interface {
 	//
 	// PUT /spaces/{space_id}/team_space_memberships/{team_space_membership_id}
 	PutTeamSpaceMembership(ctx context.Context, req *TeamSpaceMembershipData, params PutTeamSpaceMembershipParams) (PutTeamSpaceMembershipRes, error)
+	// PutWebhookDefinition implements putWebhookDefinition operation.
+	//
+	// Creates a webhook at an unused ID. Updating an existing webhook requires its current sys.version in
+	// X-Contentful-Version.
+	//
+	// PUT /spaces/{space_id}/webhook_definitions/{webhook_definition_id}
+	PutWebhookDefinition(ctx context.Context, req *WebhookDefinitionData, params PutWebhookDefinitionParams) (PutWebhookDefinitionRes, error)
 	// PutWebhookSigningSecret implements putWebhookSigningSecret operation.
 	//
 	// Create or update a webhook signing secret.
@@ -680,13 +687,6 @@ type Handler interface {
 	//
 	// PUT /spaces/{space_id}/roles/{role_id}
 	UpdateRole(ctx context.Context, req *RoleData, params UpdateRoleParams) (UpdateRoleRes, error)
-	// UpdateWebhookDefinition implements updateWebhookDefinition operation.
-	//
-	// Creates a webhook at an unused ID. Updating an existing webhook requires its current sys.version in
-	// X-Contentful-Version.
-	//
-	// PUT /spaces/{space_id}/webhook_definitions/{webhook_definition_id}
-	UpdateWebhookDefinition(ctx context.Context, req *WebhookDefinitionData, params UpdateWebhookDefinitionParams) (UpdateWebhookDefinitionRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and

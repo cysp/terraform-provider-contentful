@@ -12,11 +12,11 @@ import (
 
 func setRemoteWebhookBasic(t *testing.T, fixture *webhookSecretRecoveryFixture, version int, user, password string) {
 	t.Helper()
-	result, err := fixture.server.Handler().UpdateWebhookDefinition(t.Context(), &cm.WebhookDefinitionData{
+	result, err := fixture.server.Handler().PutWebhookDefinition(t.Context(), &cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
 		HttpBasicUsername: cm.NewOptNilString(user), HttpBasicPassword: cm.NewOptNilString(password),
 		Headers: cm.WebhookDefinitionRequestHeaders{{Key: "X-Managed", Secret: cm.NewOptBool(true)}, {Key: "X-Sibling", Secret: cm.NewOptBool(true)}},
-	}, cm.UpdateWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: "imported", XContentfulVersion: cm.NewOptInt(version)})
+	}, cm.PutWebhookDefinitionParams{SpaceID: "space", WebhookDefinitionID: "imported", XContentfulVersion: cm.NewOptInt(version)})
 	require.NoError(t, err)
 	require.IsType(t, &cm.WebhookDefinitionStatusCode{}, result)
 }
