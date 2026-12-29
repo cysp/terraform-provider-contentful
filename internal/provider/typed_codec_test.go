@@ -53,6 +53,13 @@ func TestTypedCodecPreservesProtocolValues(t *testing.T) {
 		value attr.Value
 		wire  tftypes.Value
 	}{
+		"scalar list with missing values": {
+			value: NewTypedList([]types.String{types.StringValue("first"), types.StringNull(), types.StringUnknown(), types.StringValue("last")}),
+			wire: tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, []tftypes.Value{
+				tftypes.NewValue(tftypes.String, "first"), tftypes.NewValue(tftypes.String, nil),
+				tftypes.NewValue(tftypes.String, tftypes.UnknownValue), tftypes.NewValue(tftypes.String, "last"),
+			}),
+		},
 		"nested object": {
 			value: NewTypedObject(typedCodecModel{Child: child, Items: list, Lookup: lookup}),
 			wire: tftypes.NewValue(objectType, map[string]tftypes.Value{
@@ -77,6 +84,7 @@ func TestTypedCodecPreservesProtocolValues(t *testing.T) {
 
 			ctx := t.Context()
 			typ := test.value.Type(ctx)
+			assert.IsType(t, test.value, typ.ValueType(ctx))
 			assert.True(t, typ.TerraformType(ctx).Equal(test.wire.Type()))
 			encoded, err := test.value.ToTerraformValue(ctx)
 			require.NoError(t, err)
@@ -105,9 +113,35 @@ func TestTypedCodecPreservesProtocolValues(t *testing.T) {
 			require.NoError(t, err)
 			assert.IsType(t, test.value, decoded)
 			assert.True(t, test.value.Equal(decoded), "expected %#v, got %#v", test.value, decoded)
+		})
+	}
+}
+
+func TestTypedCodecWireTypes(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		null         attr.Value
+		incompatible tftypes.Value
+	}{
+		"list":   {NewTypedListNull[types.String](), tftypes.NewValue(tftypes.List{ElementType: tftypes.Number}, []tftypes.Value{})},
+		"map":    {NewTypedMapNull[types.String](), tftypes.NewValue(tftypes.Map{ElementType: tftypes.Number}, map[string]tftypes.Value{})},
+		"object": {NewTypedObjectNull[typedCodecChild](), tftypes.NewValue(tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}, map[string]tftypes.Value{})},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			typ := test.null.Type(ctx)
+			decoded, err := typ.ValueFromTerraform(ctx, tftypes.NewValue(nil, nil))
+			require.NoError(t, err)
+			assert.Equal(t, test.null, decoded)
 
 			_, err = typ.ValueFromTerraform(ctx, tftypes.NewValue(tftypes.Bool, true))
-			assert.Error(t, err)
+			require.Error(t, err)
+
+			_, err = typ.ValueFromTerraform(ctx, test.incompatible)
+			require.Error(t, err)
 		})
 	}
 }

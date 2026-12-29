@@ -9,18 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEditorInterfaceVersionOffsetsReturnZeroForUnseenContentType(t *testing.T) {
-	t.Parallel()
-
-	counter := EditorInterfaceVersionOffsets{}
-
-	assert.Equal(t, 0, counter.Get("non-existent", "non-existent", "non-existent"))
-}
-
 func TestEditorInterfaceVersionOffsetsIsolatesActivations(t *testing.T) {
 	t.Parallel()
 
 	counter := EditorInterfaceVersionOffsets{}
+	assert.Zero(t, counter.Get("space-a", "environment-a", "article"))
+
 	counter.Increment("space-a", "environment-a", "article")
 	assert.Equal(t, 1, counter.Get("space-a", "environment-a", "article"))
 
