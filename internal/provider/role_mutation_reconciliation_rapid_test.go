@@ -48,7 +48,7 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 		response := completeRoleMutationResponse()
 		response.Sys.ID = roleID
 		response.Permissions = cm.RolePermissions{"Entry": cm.NewStringArrayRolePermissionsItem(returnedActions)}
-		response.Policies = make([]cm.RolePoliciesItem, len(returnedEffects))
+		response.Policies = make([]cm.RolePolicy, len(returnedEffects))
 
 		responsePolicies := make([]*RolePolicyValue, len(returnedEffects))
 		for index, effect := range returnedEffects {
@@ -105,7 +105,7 @@ func TestRoleMutationReconciliationProperties(t *testing.T) {
 			index := rapid.IntRange(0, len(response.Policies)-1).Draw(t, "policy index")
 			changed := slices.Clone(actions)
 			changed[0] = "create"
-			response.Policies[index].Actions = cm.NewStringArrayRolePoliciesItemActions(changed)
+			response.Policies[index].Actions = cm.NewStringArrayRolePolicyActions(changed)
 			expected.Policies[index] = rolePolicyValue(returnedEffects[index], changed, jsontypes.NewNormalizedValue(returnedJSON))
 			expectedPath = "policies"
 		case 3:

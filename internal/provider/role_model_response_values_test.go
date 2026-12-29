@@ -21,17 +21,17 @@ func TestRolePermissionValuesAndPolicyActionsFromResponse(t *testing.T) {
 	assertRoleStringListFromResponse(t, permissionPath, cm.RolePermissionsItem{}, NewPermissionValuesListValueFromResponse, true)
 
 	policyActionsPath := path.Root("policies").AtListIndex(0).AtName("actions")
-	assertRoleStringListFromResponse(t, policyActionsPath, cm.NewStringRolePoliciesItemActions("all"), NewPolicyActionsListValueFromResponse, false)
-	assertRoleStringListFromResponse(t, policyActionsPath, cm.RolePoliciesItemActions{}, NewPolicyActionsListValueFromResponse, true)
+	assertRoleStringListFromResponse(t, policyActionsPath, cm.NewStringRolePolicyActions("all"), NewPolicyActionsListValueFromResponse, false)
+	assertRoleStringListFromResponse(t, policyActionsPath, cm.RolePolicyActions{}, NewPolicyActionsListValueFromResponse, true)
 }
 
 func TestRolePolicyResponsePreservesUnknownEffect(t *testing.T) {
 	t.Parallel()
 
 	valuePath := path.Root("policies").AtListIndex(0)
-	actual, diags := NewPoliciesValueFromResponse(t.Context(), valuePath, cm.RolePoliciesItem{
-		Effect:  cm.RolePoliciesItemEffect("future"),
-		Actions: cm.NewStringRolePoliciesItemActions("all"),
+	actual, diags := NewRolePolicyValueFromResponse(t.Context(), valuePath, cm.RolePolicy{
+		Effect:  cm.RolePolicyEffect("future"),
+		Actions: cm.NewStringRolePolicyActions("all"),
 	})
 
 	assert.False(t, diags.HasError())

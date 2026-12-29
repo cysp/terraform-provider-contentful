@@ -20766,9 +20766,9 @@ func (s *Role) Decode(d *jx.Decoder) error {
 			}
 		case "policies":
 			if err := func() error {
-				s.Policies = make([]RolePoliciesItem, 0)
+				s.Policies = make([]RolePolicy, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem RolePoliciesItem
+					var elem RolePolicy
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -21094,9 +21094,9 @@ func (s *RoleData) Decode(d *jx.Decoder) error {
 			}
 		case "policies":
 			if err := func() error {
-				s.Policies = make([]RoleDataPoliciesItem, 0)
+				s.Policies = make([]RolePolicy, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem RoleDataPoliciesItem
+					var elem RolePolicy
 					if err := elem.Decode(d); err != nil {
 						return err
 					}
@@ -21161,351 +21161,6 @@ func (s *RoleData) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *RoleData) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s RoleDataPermissions) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields implements json.Marshaler.
-func (s RoleDataPermissions) encodeFields(e *jx.Encoder) {
-	for k, elem := range s {
-		e.FieldStart(k)
-
-		elem.Encode(e)
-	}
-}
-
-// Decode decodes RoleDataPermissions from json.
-func (s *RoleDataPermissions) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RoleDataPermissions to nil")
-	}
-	m := s.init()
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		var elem RoleDataPermissionsItem
-		if err := func() error {
-			if err := elem.Decode(d); err != nil {
-				return err
-			}
-			return nil
-		}(); err != nil {
-			return errors.Wrapf(err, "decode field %q", k)
-		}
-		m[string(k)] = elem
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode RoleDataPermissions")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RoleDataPermissions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RoleDataPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RoleDataPermissionsItem as json.
-func (s RoleDataPermissionsItem) Encode(e *jx.Encoder) {
-	switch s.Type {
-	case StringRoleDataPermissionsItem:
-		e.Str(s.String)
-	case StringArrayRoleDataPermissionsItem:
-		e.ArrStart()
-		for _, elem := range s.StringArray {
-			e.Str(elem)
-		}
-		e.ArrEnd()
-	}
-}
-
-// Decode decodes RoleDataPermissionsItem from json.
-func (s *RoleDataPermissionsItem) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RoleDataPermissionsItem to nil")
-	}
-	// Sum type type_discriminator.
-	switch t := d.Next(); t {
-	case jx.Array:
-		s.StringArray = make([]string, 0)
-		if err := d.Arr(func(d *jx.Decoder) error {
-			var elem string
-			v, err := d.Str()
-			elem = string(v)
-			if err != nil {
-				return err
-			}
-			s.StringArray = append(s.StringArray, elem)
-			return nil
-		}); err != nil {
-			return err
-		}
-		s.Type = StringArrayRoleDataPermissionsItem
-	case jx.String:
-		v, err := d.Str()
-		s.String = string(v)
-		if err != nil {
-			return err
-		}
-		s.Type = StringRoleDataPermissionsItem
-	default:
-		return errors.Errorf("unexpected json type %q", t)
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RoleDataPermissionsItem) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RoleDataPermissionsItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *RoleDataPoliciesItem) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *RoleDataPoliciesItem) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("effect")
-		s.Effect.Encode(e)
-	}
-	{
-		e.FieldStart("actions")
-		s.Actions.Encode(e)
-	}
-	{
-		if len(s.Constraint) != 0 {
-			e.FieldStart("constraint")
-			e.Raw(s.Constraint)
-		}
-	}
-}
-
-var jsonFieldsNameOfRoleDataPoliciesItem = [3]string{
-	0: "effect",
-	1: "actions",
-	2: "constraint",
-}
-
-// Decode decodes RoleDataPoliciesItem from json.
-func (s *RoleDataPoliciesItem) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RoleDataPoliciesItem to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "effect":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				if err := s.Effect.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"effect\"")
-			}
-		case "actions":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				if err := s.Actions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"actions\"")
-			}
-		case "constraint":
-			if err := func() error {
-				v, err := d.RawAppend(nil)
-				s.Constraint = jx.Raw(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"constraint\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode RoleDataPoliciesItem")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfRoleDataPoliciesItem) {
-					name = jsonFieldsNameOfRoleDataPoliciesItem[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *RoleDataPoliciesItem) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RoleDataPoliciesItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RoleDataPoliciesItemActions as json.
-func (s RoleDataPoliciesItemActions) Encode(e *jx.Encoder) {
-	switch s.Type {
-	case StringRoleDataPoliciesItemActions:
-		e.Str(s.String)
-	case StringArrayRoleDataPoliciesItemActions:
-		e.ArrStart()
-		for _, elem := range s.StringArray {
-			e.Str(elem)
-		}
-		e.ArrEnd()
-	}
-}
-
-// Decode decodes RoleDataPoliciesItemActions from json.
-func (s *RoleDataPoliciesItemActions) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RoleDataPoliciesItemActions to nil")
-	}
-	// Sum type type_discriminator.
-	switch t := d.Next(); t {
-	case jx.Array:
-		s.StringArray = make([]string, 0)
-		if err := d.Arr(func(d *jx.Decoder) error {
-			var elem string
-			v, err := d.Str()
-			elem = string(v)
-			if err != nil {
-				return err
-			}
-			s.StringArray = append(s.StringArray, elem)
-			return nil
-		}); err != nil {
-			return err
-		}
-		s.Type = StringArrayRoleDataPoliciesItemActions
-	case jx.String:
-		v, err := d.Str()
-		s.String = string(v)
-		if err != nil {
-			return err
-		}
-		s.Type = StringRoleDataPoliciesItemActions
-	default:
-		return errors.Errorf("unexpected json type %q", t)
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RoleDataPoliciesItemActions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RoleDataPoliciesItemActions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RoleDataPoliciesItemEffect as json.
-func (s RoleDataPoliciesItemEffect) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RoleDataPoliciesItemEffect from json.
-func (s *RoleDataPoliciesItemEffect) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RoleDataPoliciesItemEffect to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RoleDataPoliciesItemEffect(v) {
-	case RoleDataPoliciesItemEffectAllow:
-		*s = RoleDataPoliciesItemEffectAllow
-	case RoleDataPoliciesItemEffectDeny:
-		*s = RoleDataPoliciesItemEffectDeny
-	default:
-		*s = RoleDataPoliciesItemEffect(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RoleDataPoliciesItemEffect) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RoleDataPoliciesItemEffect) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -21923,14 +21578,14 @@ func (s *RolePermissionsItem) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *RolePoliciesItem) Encode(e *jx.Encoder) {
+func (s *RolePolicy) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *RolePoliciesItem) encodeFields(e *jx.Encoder) {
+func (s *RolePolicy) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("effect")
 		s.Effect.Encode(e)
@@ -21947,16 +21602,16 @@ func (s *RolePoliciesItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfRolePoliciesItem = [3]string{
+var jsonFieldsNameOfRolePolicy = [3]string{
 	0: "effect",
 	1: "actions",
 	2: "constraint",
 }
 
-// Decode decodes RolePoliciesItem from json.
-func (s *RolePoliciesItem) Decode(d *jx.Decoder) error {
+// Decode decodes RolePolicy from json.
+func (s *RolePolicy) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode RolePoliciesItem to nil")
+		return errors.New("invalid: unable to decode RolePolicy to nil")
 	}
 	var requiredBitSet [1]uint8
 
@@ -21998,7 +21653,7 @@ func (s *RolePoliciesItem) Decode(d *jx.Decoder) error {
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode RolePoliciesItem")
+		return errors.Wrap(err, "decode RolePolicy")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -22015,8 +21670,8 @@ func (s *RolePoliciesItem) Decode(d *jx.Decoder) error {
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfRolePoliciesItem) {
-					name = jsonFieldsNameOfRolePoliciesItem[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfRolePolicy) {
+					name = jsonFieldsNameOfRolePolicy[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -22037,24 +21692,24 @@ func (s *RolePoliciesItem) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *RolePoliciesItem) MarshalJSON() ([]byte, error) {
+func (s *RolePolicy) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RolePoliciesItem) UnmarshalJSON(data []byte) error {
+func (s *RolePolicy) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
-// Encode encodes RolePoliciesItemActions as json.
-func (s RolePoliciesItemActions) Encode(e *jx.Encoder) {
+// Encode encodes RolePolicyActions as json.
+func (s RolePolicyActions) Encode(e *jx.Encoder) {
 	switch s.Type {
-	case StringRolePoliciesItemActions:
+	case StringRolePolicyActions:
 		e.Str(s.String)
-	case StringArrayRolePoliciesItemActions:
+	case StringArrayRolePolicyActions:
 		e.ArrStart()
 		for _, elem := range s.StringArray {
 			e.Str(elem)
@@ -22063,10 +21718,10 @@ func (s RolePoliciesItemActions) Encode(e *jx.Encoder) {
 	}
 }
 
-// Decode decodes RolePoliciesItemActions from json.
-func (s *RolePoliciesItemActions) Decode(d *jx.Decoder) error {
+// Decode decodes RolePolicyActions from json.
+func (s *RolePolicyActions) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode RolePoliciesItemActions to nil")
+		return errors.New("invalid: unable to decode RolePolicyActions to nil")
 	}
 	// Sum type type_discriminator.
 	switch t := d.Next(); t {
@@ -22084,14 +21739,14 @@ func (s *RolePoliciesItemActions) Decode(d *jx.Decoder) error {
 		}); err != nil {
 			return err
 		}
-		s.Type = StringArrayRolePoliciesItemActions
+		s.Type = StringArrayRolePolicyActions
 	case jx.String:
 		v, err := d.Str()
 		s.String = string(v)
 		if err != nil {
 			return err
 		}
-		s.Type = StringRolePoliciesItemActions
+		s.Type = StringRolePolicyActions
 	default:
 		return errors.Errorf("unexpected json type %q", t)
 	}
@@ -22099,54 +21754,54 @@ func (s *RolePoliciesItemActions) Decode(d *jx.Decoder) error {
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s RolePoliciesItemActions) MarshalJSON() ([]byte, error) {
+func (s RolePolicyActions) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RolePoliciesItemActions) UnmarshalJSON(data []byte) error {
+func (s *RolePolicyActions) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
-// Encode encodes RolePoliciesItemEffect as json.
-func (s RolePoliciesItemEffect) Encode(e *jx.Encoder) {
+// Encode encodes RolePolicyEffect as json.
+func (s RolePolicyEffect) Encode(e *jx.Encoder) {
 	e.Str(string(s))
 }
 
-// Decode decodes RolePoliciesItemEffect from json.
-func (s *RolePoliciesItemEffect) Decode(d *jx.Decoder) error {
+// Decode decodes RolePolicyEffect from json.
+func (s *RolePolicyEffect) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode RolePoliciesItemEffect to nil")
+		return errors.New("invalid: unable to decode RolePolicyEffect to nil")
 	}
 	v, err := d.StrBytes()
 	if err != nil {
 		return err
 	}
 	// Try to use constant string.
-	switch RolePoliciesItemEffect(v) {
-	case RolePoliciesItemEffectAllow:
-		*s = RolePoliciesItemEffectAllow
-	case RolePoliciesItemEffectDeny:
-		*s = RolePoliciesItemEffectDeny
+	switch RolePolicyEffect(v) {
+	case RolePolicyEffectAllow:
+		*s = RolePolicyEffectAllow
+	case RolePolicyEffectDeny:
+		*s = RolePolicyEffectDeny
 	default:
-		*s = RolePoliciesItemEffect(v)
+		*s = RolePolicyEffect(v)
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s RolePoliciesItemEffect) MarshalJSON() ([]byte, error) {
+func (s RolePolicyEffect) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RolePoliciesItemEffect) UnmarshalJSON(data []byte) error {
+func (s *RolePolicyEffect) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

@@ -9757,11 +9757,11 @@ func (s *ResourceTypeSysType) UnmarshalText(data []byte) error {
 // Merged schema.
 // Ref: #/Role
 type Role struct {
-	Sys         RoleSys            `json:"sys"`
-	Name        string             `json:"name"`
-	Description OptNilString       `json:"description"`
-	Permissions RolePermissions    `json:"permissions"`
-	Policies    []RolePoliciesItem `json:"policies"`
+	Sys         RoleSys         `json:"sys"`
+	Name        string          `json:"name"`
+	Description OptNilString    `json:"description"`
+	Permissions RolePermissions `json:"permissions"`
+	Policies    []RolePolicy    `json:"policies"`
 }
 
 // GetSys returns the value of Sys.
@@ -9785,7 +9785,7 @@ func (s *Role) GetPermissions() RolePermissions {
 }
 
 // GetPolicies returns the value of Policies.
-func (s *Role) GetPolicies() []RolePoliciesItem {
+func (s *Role) GetPolicies() []RolePolicy {
 	return s.Policies
 }
 
@@ -9810,7 +9810,7 @@ func (s *Role) SetPermissions(val RolePermissions) {
 }
 
 // SetPolicies sets the value of Policies.
-func (s *Role) SetPolicies(val []RolePoliciesItem) {
+func (s *Role) SetPolicies(val []RolePolicy) {
 	s.Policies = val
 }
 
@@ -9879,10 +9879,10 @@ func (*RoleCollection) getRolesRes() {}
 
 // Ref: #/RoleData
 type RoleData struct {
-	Name        string                 `json:"name"`
-	Description OptNilString           `json:"description"`
-	Permissions RoleDataPermissions    `json:"permissions"`
-	Policies    []RoleDataPoliciesItem `json:"policies"`
+	Name        string          `json:"name"`
+	Description OptNilString    `json:"description"`
+	Permissions RolePermissions `json:"permissions"`
+	Policies    []RolePolicy    `json:"policies"`
 }
 
 // GetName returns the value of Name.
@@ -9896,12 +9896,12 @@ func (s *RoleData) GetDescription() OptNilString {
 }
 
 // GetPermissions returns the value of Permissions.
-func (s *RoleData) GetPermissions() RoleDataPermissions {
+func (s *RoleData) GetPermissions() RolePermissions {
 	return s.Permissions
 }
 
 // GetPolicies returns the value of Policies.
-func (s *RoleData) GetPolicies() []RoleDataPoliciesItem {
+func (s *RoleData) GetPolicies() []RolePolicy {
 	return s.Policies
 }
 
@@ -9916,237 +9916,13 @@ func (s *RoleData) SetDescription(val OptNilString) {
 }
 
 // SetPermissions sets the value of Permissions.
-func (s *RoleData) SetPermissions(val RoleDataPermissions) {
+func (s *RoleData) SetPermissions(val RolePermissions) {
 	s.Permissions = val
 }
 
 // SetPolicies sets the value of Policies.
-func (s *RoleData) SetPolicies(val []RoleDataPoliciesItem) {
+func (s *RoleData) SetPolicies(val []RolePolicy) {
 	s.Policies = val
-}
-
-type RoleDataPermissions map[string]RoleDataPermissionsItem
-
-func (s *RoleDataPermissions) init() RoleDataPermissions {
-	m := *s
-	if m == nil {
-		m = map[string]RoleDataPermissionsItem{}
-		*s = m
-	}
-	return m
-}
-
-// RoleDataPermissionsItem represents sum type.
-type RoleDataPermissionsItem struct {
-	// Type selects the active sum variant, switch on this field.
-	Type        RoleDataPermissionsItemType
-	String      string
-	StringArray []string
-}
-
-// RoleDataPermissionsItemType is oneOf type of RoleDataPermissionsItem.
-type RoleDataPermissionsItemType string
-
-// Possible values for RoleDataPermissionsItemType.
-const (
-	StringRoleDataPermissionsItem      RoleDataPermissionsItemType = "string"
-	StringArrayRoleDataPermissionsItem RoleDataPermissionsItemType = "[]string"
-)
-
-// IsString reports whether RoleDataPermissionsItem is string.
-func (s RoleDataPermissionsItem) IsString() bool { return s.Type == StringRoleDataPermissionsItem }
-
-// IsStringArray reports whether RoleDataPermissionsItem is []string.
-func (s RoleDataPermissionsItem) IsStringArray() bool {
-	return s.Type == StringArrayRoleDataPermissionsItem
-}
-
-// SetString sets RoleDataPermissionsItem to string.
-func (s *RoleDataPermissionsItem) SetString(v string) {
-	s.Type = StringRoleDataPermissionsItem
-	s.String = v
-}
-
-// GetString returns string and true boolean if RoleDataPermissionsItem is string.
-func (s RoleDataPermissionsItem) GetString() (v string, ok bool) {
-	if !s.IsString() {
-		return v, false
-	}
-	return s.String, true
-}
-
-// NewStringRoleDataPermissionsItem returns new RoleDataPermissionsItem from string.
-func NewStringRoleDataPermissionsItem(v string) RoleDataPermissionsItem {
-	var s RoleDataPermissionsItem
-	s.SetString(v)
-	return s
-}
-
-// SetStringArray sets RoleDataPermissionsItem to []string.
-func (s *RoleDataPermissionsItem) SetStringArray(v []string) {
-	s.Type = StringArrayRoleDataPermissionsItem
-	s.StringArray = v
-}
-
-// GetStringArray returns []string and true boolean if RoleDataPermissionsItem is []string.
-func (s RoleDataPermissionsItem) GetStringArray() (v []string, ok bool) {
-	if !s.IsStringArray() {
-		return v, false
-	}
-	return s.StringArray, true
-}
-
-// NewStringArrayRoleDataPermissionsItem returns new RoleDataPermissionsItem from []string.
-func NewStringArrayRoleDataPermissionsItem(v []string) RoleDataPermissionsItem {
-	var s RoleDataPermissionsItem
-	s.SetStringArray(v)
-	return s
-}
-
-type RoleDataPoliciesItem struct {
-	Effect     RoleDataPoliciesItemEffect  `json:"effect"`
-	Actions    RoleDataPoliciesItemActions `json:"actions"`
-	Constraint jx.Raw                      `json:"constraint"`
-}
-
-// GetEffect returns the value of Effect.
-func (s *RoleDataPoliciesItem) GetEffect() RoleDataPoliciesItemEffect {
-	return s.Effect
-}
-
-// GetActions returns the value of Actions.
-func (s *RoleDataPoliciesItem) GetActions() RoleDataPoliciesItemActions {
-	return s.Actions
-}
-
-// GetConstraint returns the value of Constraint.
-func (s *RoleDataPoliciesItem) GetConstraint() jx.Raw {
-	return s.Constraint
-}
-
-// SetEffect sets the value of Effect.
-func (s *RoleDataPoliciesItem) SetEffect(val RoleDataPoliciesItemEffect) {
-	s.Effect = val
-}
-
-// SetActions sets the value of Actions.
-func (s *RoleDataPoliciesItem) SetActions(val RoleDataPoliciesItemActions) {
-	s.Actions = val
-}
-
-// SetConstraint sets the value of Constraint.
-func (s *RoleDataPoliciesItem) SetConstraint(val jx.Raw) {
-	s.Constraint = val
-}
-
-// RoleDataPoliciesItemActions represents sum type.
-type RoleDataPoliciesItemActions struct {
-	// Type selects the active sum variant, switch on this field.
-	Type        RoleDataPoliciesItemActionsType
-	String      string
-	StringArray []string
-}
-
-// RoleDataPoliciesItemActionsType is oneOf type of RoleDataPoliciesItemActions.
-type RoleDataPoliciesItemActionsType string
-
-// Possible values for RoleDataPoliciesItemActionsType.
-const (
-	StringRoleDataPoliciesItemActions      RoleDataPoliciesItemActionsType = "string"
-	StringArrayRoleDataPoliciesItemActions RoleDataPoliciesItemActionsType = "[]string"
-)
-
-// IsString reports whether RoleDataPoliciesItemActions is string.
-func (s RoleDataPoliciesItemActions) IsString() bool {
-	return s.Type == StringRoleDataPoliciesItemActions
-}
-
-// IsStringArray reports whether RoleDataPoliciesItemActions is []string.
-func (s RoleDataPoliciesItemActions) IsStringArray() bool {
-	return s.Type == StringArrayRoleDataPoliciesItemActions
-}
-
-// SetString sets RoleDataPoliciesItemActions to string.
-func (s *RoleDataPoliciesItemActions) SetString(v string) {
-	s.Type = StringRoleDataPoliciesItemActions
-	s.String = v
-}
-
-// GetString returns string and true boolean if RoleDataPoliciesItemActions is string.
-func (s RoleDataPoliciesItemActions) GetString() (v string, ok bool) {
-	if !s.IsString() {
-		return v, false
-	}
-	return s.String, true
-}
-
-// NewStringRoleDataPoliciesItemActions returns new RoleDataPoliciesItemActions from string.
-func NewStringRoleDataPoliciesItemActions(v string) RoleDataPoliciesItemActions {
-	var s RoleDataPoliciesItemActions
-	s.SetString(v)
-	return s
-}
-
-// SetStringArray sets RoleDataPoliciesItemActions to []string.
-func (s *RoleDataPoliciesItemActions) SetStringArray(v []string) {
-	s.Type = StringArrayRoleDataPoliciesItemActions
-	s.StringArray = v
-}
-
-// GetStringArray returns []string and true boolean if RoleDataPoliciesItemActions is []string.
-func (s RoleDataPoliciesItemActions) GetStringArray() (v []string, ok bool) {
-	if !s.IsStringArray() {
-		return v, false
-	}
-	return s.StringArray, true
-}
-
-// NewStringArrayRoleDataPoliciesItemActions returns new RoleDataPoliciesItemActions from []string.
-func NewStringArrayRoleDataPoliciesItemActions(v []string) RoleDataPoliciesItemActions {
-	var s RoleDataPoliciesItemActions
-	s.SetStringArray(v)
-	return s
-}
-
-type RoleDataPoliciesItemEffect string
-
-const (
-	RoleDataPoliciesItemEffectAllow RoleDataPoliciesItemEffect = "allow"
-	RoleDataPoliciesItemEffectDeny  RoleDataPoliciesItemEffect = "deny"
-)
-
-// AllValues returns all RoleDataPoliciesItemEffect values.
-func (RoleDataPoliciesItemEffect) AllValues() []RoleDataPoliciesItemEffect {
-	return []RoleDataPoliciesItemEffect{
-		RoleDataPoliciesItemEffectAllow,
-		RoleDataPoliciesItemEffectDeny,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RoleDataPoliciesItemEffect) MarshalText() ([]byte, error) {
-	switch s {
-	case RoleDataPoliciesItemEffectAllow:
-		return []byte(s), nil
-	case RoleDataPoliciesItemEffectDeny:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RoleDataPoliciesItemEffect) UnmarshalText(data []byte) error {
-	switch RoleDataPoliciesItemEffect(data) {
-	case RoleDataPoliciesItemEffectAllow:
-		*s = RoleDataPoliciesItemEffectAllow
-		return nil
-	case RoleDataPoliciesItemEffectDeny:
-		*s = RoleDataPoliciesItemEffectDeny
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
 }
 
 // Ref: #/RoleLink
@@ -10271,6 +10047,7 @@ func (s *RoleLinkSysType) UnmarshalText(data []byte) error {
 	}
 }
 
+// Ref: #/RolePermissions
 type RolePermissions map[string]RolePermissionsItem
 
 func (s *RolePermissions) init() RolePermissions {
@@ -10347,130 +10124,129 @@ func NewStringArrayRolePermissionsItem(v []string) RolePermissionsItem {
 	return s
 }
 
-type RolePoliciesItem struct {
-	Effect     RolePoliciesItemEffect  `json:"effect"`
-	Actions    RolePoliciesItemActions `json:"actions"`
-	Constraint jx.Raw                  `json:"constraint"`
+// Ref: #/RolePolicy
+type RolePolicy struct {
+	Effect     RolePolicyEffect  `json:"effect"`
+	Actions    RolePolicyActions `json:"actions"`
+	Constraint jx.Raw            `json:"constraint"`
 }
 
 // GetEffect returns the value of Effect.
-func (s *RolePoliciesItem) GetEffect() RolePoliciesItemEffect {
+func (s *RolePolicy) GetEffect() RolePolicyEffect {
 	return s.Effect
 }
 
 // GetActions returns the value of Actions.
-func (s *RolePoliciesItem) GetActions() RolePoliciesItemActions {
+func (s *RolePolicy) GetActions() RolePolicyActions {
 	return s.Actions
 }
 
 // GetConstraint returns the value of Constraint.
-func (s *RolePoliciesItem) GetConstraint() jx.Raw {
+func (s *RolePolicy) GetConstraint() jx.Raw {
 	return s.Constraint
 }
 
 // SetEffect sets the value of Effect.
-func (s *RolePoliciesItem) SetEffect(val RolePoliciesItemEffect) {
+func (s *RolePolicy) SetEffect(val RolePolicyEffect) {
 	s.Effect = val
 }
 
 // SetActions sets the value of Actions.
-func (s *RolePoliciesItem) SetActions(val RolePoliciesItemActions) {
+func (s *RolePolicy) SetActions(val RolePolicyActions) {
 	s.Actions = val
 }
 
 // SetConstraint sets the value of Constraint.
-func (s *RolePoliciesItem) SetConstraint(val jx.Raw) {
+func (s *RolePolicy) SetConstraint(val jx.Raw) {
 	s.Constraint = val
 }
 
-// RolePoliciesItemActions represents sum type.
-type RolePoliciesItemActions struct {
+// RolePolicyActions represents sum type.
+type RolePolicyActions struct {
 	// Type selects the active sum variant, switch on this field.
-	Type        RolePoliciesItemActionsType
+	Type        RolePolicyActionsType
 	String      string
 	StringArray []string
 }
 
-// RolePoliciesItemActionsType is oneOf type of RolePoliciesItemActions.
-type RolePoliciesItemActionsType string
+// RolePolicyActionsType is oneOf type of RolePolicyActions.
+type RolePolicyActionsType string
 
-// Possible values for RolePoliciesItemActionsType.
+// Possible values for RolePolicyActionsType.
 const (
-	StringRolePoliciesItemActions      RolePoliciesItemActionsType = "string"
-	StringArrayRolePoliciesItemActions RolePoliciesItemActionsType = "[]string"
+	StringRolePolicyActions      RolePolicyActionsType = "string"
+	StringArrayRolePolicyActions RolePolicyActionsType = "[]string"
 )
 
-// IsString reports whether RolePoliciesItemActions is string.
-func (s RolePoliciesItemActions) IsString() bool { return s.Type == StringRolePoliciesItemActions }
+// IsString reports whether RolePolicyActions is string.
+func (s RolePolicyActions) IsString() bool { return s.Type == StringRolePolicyActions }
 
-// IsStringArray reports whether RolePoliciesItemActions is []string.
-func (s RolePoliciesItemActions) IsStringArray() bool {
-	return s.Type == StringArrayRolePoliciesItemActions
-}
+// IsStringArray reports whether RolePolicyActions is []string.
+func (s RolePolicyActions) IsStringArray() bool { return s.Type == StringArrayRolePolicyActions }
 
-// SetString sets RolePoliciesItemActions to string.
-func (s *RolePoliciesItemActions) SetString(v string) {
-	s.Type = StringRolePoliciesItemActions
+// SetString sets RolePolicyActions to string.
+func (s *RolePolicyActions) SetString(v string) {
+	s.Type = StringRolePolicyActions
 	s.String = v
 }
 
-// GetString returns string and true boolean if RolePoliciesItemActions is string.
-func (s RolePoliciesItemActions) GetString() (v string, ok bool) {
+// GetString returns string and true boolean if RolePolicyActions is string.
+func (s RolePolicyActions) GetString() (v string, ok bool) {
 	if !s.IsString() {
 		return v, false
 	}
 	return s.String, true
 }
 
-// NewStringRolePoliciesItemActions returns new RolePoliciesItemActions from string.
-func NewStringRolePoliciesItemActions(v string) RolePoliciesItemActions {
-	var s RolePoliciesItemActions
+// NewStringRolePolicyActions returns new RolePolicyActions from string.
+func NewStringRolePolicyActions(v string) RolePolicyActions {
+	var s RolePolicyActions
 	s.SetString(v)
 	return s
 }
 
-// SetStringArray sets RolePoliciesItemActions to []string.
-func (s *RolePoliciesItemActions) SetStringArray(v []string) {
-	s.Type = StringArrayRolePoliciesItemActions
+// SetStringArray sets RolePolicyActions to []string.
+func (s *RolePolicyActions) SetStringArray(v []string) {
+	s.Type = StringArrayRolePolicyActions
 	s.StringArray = v
 }
 
-// GetStringArray returns []string and true boolean if RolePoliciesItemActions is []string.
-func (s RolePoliciesItemActions) GetStringArray() (v []string, ok bool) {
+// GetStringArray returns []string and true boolean if RolePolicyActions is []string.
+func (s RolePolicyActions) GetStringArray() (v []string, ok bool) {
 	if !s.IsStringArray() {
 		return v, false
 	}
 	return s.StringArray, true
 }
 
-// NewStringArrayRolePoliciesItemActions returns new RolePoliciesItemActions from []string.
-func NewStringArrayRolePoliciesItemActions(v []string) RolePoliciesItemActions {
-	var s RolePoliciesItemActions
+// NewStringArrayRolePolicyActions returns new RolePolicyActions from []string.
+func NewStringArrayRolePolicyActions(v []string) RolePolicyActions {
+	var s RolePolicyActions
 	s.SetStringArray(v)
 	return s
 }
 
-type RolePoliciesItemEffect string
+type RolePolicyEffect string
 
 const (
-	RolePoliciesItemEffectAllow RolePoliciesItemEffect = "allow"
-	RolePoliciesItemEffectDeny  RolePoliciesItemEffect = "deny"
+	RolePolicyEffectAllow RolePolicyEffect = "allow"
+	RolePolicyEffectDeny  RolePolicyEffect = "deny"
 )
 
-// AllValues returns all RolePoliciesItemEffect values.
-func (RolePoliciesItemEffect) AllValues() []RolePoliciesItemEffect {
-	return []RolePoliciesItemEffect{
-		RolePoliciesItemEffectAllow,
-		RolePoliciesItemEffectDeny,
+// AllValues returns all RolePolicyEffect values.
+func (RolePolicyEffect) AllValues() []RolePolicyEffect {
+	return []RolePolicyEffect{
+		RolePolicyEffectAllow,
+		RolePolicyEffectDeny,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
-func (s RolePoliciesItemEffect) MarshalText() ([]byte, error) {
+func (s RolePolicyEffect) MarshalText() ([]byte, error) {
 	switch s {
-	case RolePoliciesItemEffectAllow:
+	case RolePolicyEffectAllow:
 		return []byte(s), nil
-	case RolePoliciesItemEffectDeny:
+	case RolePolicyEffectDeny:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -10478,13 +10254,13 @@ func (s RolePoliciesItemEffect) MarshalText() ([]byte, error) {
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RolePoliciesItemEffect) UnmarshalText(data []byte) error {
-	switch RolePoliciesItemEffect(data) {
-	case RolePoliciesItemEffectAllow:
-		*s = RolePoliciesItemEffectAllow
+func (s *RolePolicyEffect) UnmarshalText(data []byte) error {
+	switch RolePolicyEffect(data) {
+	case RolePolicyEffectAllow:
+		*s = RolePolicyEffectAllow
 		return nil
-	case RolePoliciesItemEffectDeny:
-		*s = RolePoliciesItemEffectDeny
+	case RolePolicyEffectDeny:
+		*s = RolePolicyEffectDeny
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)

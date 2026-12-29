@@ -201,7 +201,7 @@ func completeRoleMutationResponse() cm.Role {
 		Permissions: cm.RolePermissions{
 			"Entry": cm.NewStringArrayRolePermissionsItem([]string{"create", "read"}),
 		},
-		Policies: []cm.RolePoliciesItem{
+		Policies: []cm.RolePolicy{
 			rolePolicyResponse("allow", []string{"create", "read"}, `{"a":1,"b":2}`),
 		},
 	}

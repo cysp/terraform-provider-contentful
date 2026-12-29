@@ -7,33 +7,39 @@ RoleData:
       type: string
       nullable: true
     permissions:
-      type: object
-      additionalProperties:
-        oneOf:
-          - type: string
-          - type: array
-            items:
-              type: string
+      $ref: "#/RolePermissions"
     policies:
       type: array
       items:
-        type: object
-        properties:
-          effect:
-            type: string
-            enum:
-              - allow
-              - deny
-          actions:
-            oneOf:
-              - type: string
-              - type: array
-                items:
-                  type: string
-          constraint: {}
-        required:
-          - effect
-          - actions
+        $ref: "#/RolePolicy"
   required:
     - name
     - permissions
+
+RolePermissions:
+  type: object
+  additionalProperties:
+    oneOf:
+      - type: string
+      - type: array
+        items:
+          type: string
+
+RolePolicy:
+  type: object
+  properties:
+    effect:
+      type: string
+      enum:
+        - allow
+        - deny
+    actions:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            type: string
+    constraint: {}
+  required:
+    - effect
+    - actions

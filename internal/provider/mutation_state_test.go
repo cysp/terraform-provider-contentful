@@ -440,9 +440,9 @@ func TestRoleMutationStateRejectsLossyPermissionsAndPoliciesProjection(t *testin
 		Permissions: cm.RolePermissions{
 			"Entry": {Type: cm.RolePermissionsItemType("future-actions")},
 		},
-		Policies: []cm.RolePoliciesItem{{
-			Effect:  cm.RolePoliciesItemEffect("future-effect"),
-			Actions: cm.RolePoliciesItemActions{Type: cm.RolePoliciesItemActionsType("future-actions")},
+		Policies: []cm.RolePolicy{{
+			Effect:  cm.RolePolicyEffect("future-effect"),
+			Actions: cm.RolePolicyActions{Type: cm.RolePolicyActionsType("future-actions")},
 		}},
 	}
 
@@ -486,8 +486,8 @@ func TestRoleMutationStateMatchesWholePoliciesAcrossReordering(t *testing.T) {
 	plan := completeRoleMutationPlan()
 	plan.Policies = append(plan.Policies, rolePolicyValue("deny", []string{"delete"}, jsontypes.NewNormalizedNull()))
 	response := completeRoleMutationResponse()
-	response.Policies = append([]cm.RolePoliciesItem{{
-		Actions: cm.NewStringArrayRolePoliciesItemActions([]string{"delete"}),
+	response.Policies = append([]cm.RolePolicy{{
+		Actions: cm.NewStringArrayRolePolicyActions([]string{"delete"}),
 		Effect:  "deny",
 	}}, response.Policies...)
 
@@ -534,10 +534,10 @@ func rolePolicyValue(effect string, actions []string, constraint jsontypes.Norma
 	}
 }
 
-func rolePolicyResponse(effect string, actions []string, constraint string) cm.RolePoliciesItem {
-	return cm.RolePoliciesItem{
-		Actions:    cm.NewStringArrayRolePoliciesItemActions(actions),
+func rolePolicyResponse(effect string, actions []string, constraint string) cm.RolePolicy {
+	return cm.RolePolicy{
+		Actions:    cm.NewStringArrayRolePolicyActions(actions),
 		Constraint: []byte(constraint),
-		Effect:     cm.RolePoliciesItemEffect(effect),
+		Effect:     cm.RolePolicyEffect(effect),
 	}
 }

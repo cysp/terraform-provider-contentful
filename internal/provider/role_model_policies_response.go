@@ -10,24 +10,24 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func NewPoliciesListValueFromResponse(ctx context.Context, path path.Path, policies []cm.RolePoliciesItem) ([]*RolePolicyValue, diag.Diagnostics) {
+func NewRolePolicyValuesFromResponse(ctx context.Context, path path.Path, policies []cm.RolePolicy) ([]*RolePolicyValue, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
-	policiesValues := make([]*RolePolicyValue, len(policies))
+	policyValues := make([]*RolePolicyValue, len(policies))
 
 	for index, item := range policies {
 		path := path.AtListIndex(index)
 
-		policiesValue, actionsListValueDiags := NewPoliciesValueFromResponse(ctx, path, item)
-		diags.Append(actionsListValueDiags...)
+		policyValue, policyDiags := NewRolePolicyValueFromResponse(ctx, path, item)
+		diags.Append(policyDiags...)
 
-		policiesValues[index] = policiesValue
+		policyValues[index] = policyValue
 	}
 
-	return policiesValues, diags
+	return policyValues, diags
 }
 
-func NewPoliciesValueFromResponse(ctx context.Context, path path.Path, item cm.RolePoliciesItem) (*RolePolicyValue, diag.Diagnostics) {
+func NewRolePolicyValueFromResponse(ctx context.Context, path path.Path, item cm.RolePolicy) (*RolePolicyValue, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	effect, err := item.Effect.MarshalText()
@@ -62,12 +62,12 @@ func NewPoliciesValueFromResponse(ctx context.Context, path path.Path, item cm.R
 	return value, diags
 }
 
-func NewPolicyActionsListValueFromResponse(_ context.Context, path path.Path, actions cm.RolePoliciesItemActions) ([]types.String, diag.Diagnostics) {
+func NewPolicyActionsListValueFromResponse(_ context.Context, path path.Path, actions cm.RolePolicyActions) ([]types.String, diag.Diagnostics) {
 	switch actions.Type {
-	case cm.StringRolePoliciesItemActions:
+	case cm.StringRolePolicyActions:
 		return []types.String{types.StringValue(actions.String)}, nil
 
-	case cm.StringArrayRolePoliciesItemActions:
+	case cm.StringArrayRolePolicyActions:
 		values := make([]types.String, len(actions.StringArray))
 		for index, value := range actions.StringArray {
 			values[index] = types.StringValue(value)
