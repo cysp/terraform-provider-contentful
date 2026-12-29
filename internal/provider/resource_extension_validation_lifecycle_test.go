@@ -16,10 +16,10 @@ func TestAccExtensionResourceConfigurationValidationRecovery(t *testing.T) {
 
 	for _, test := range []struct {
 		name, fields, parameters, ignored, diagnostic string
-		remote                                        cm.ExtensionExtension
+		remote                                        cm.ExtensionConfiguration
 	}{
-		{name: "field types", fields: `[{type="Link",link_type="Entry"}]`, parameters: "null", ignored: "extension.field_types", diagnostic: "Invalid Extension field type configuration", remote: cm.ExtensionExtension{Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false), FieldTypes: []cm.SupportedFieldType{{Type: "Link"}}}},
-		{name: "parameter definitions", fields: "[]", parameters: `{installation=[{id="value",name="Value",type="Number",default=jsonencode(42)}]}`, ignored: "extension.parameters", diagnostic: "Invalid Extension parameter configuration", remote: cm.ExtensionExtension{Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false), FieldTypes: []cm.SupportedFieldType{}, Parameters: cm.NewOptAppDefinitionParameters(cm.AppDefinitionParameters{Installation: []cm.AppDefinitionParameter{{ID: "value", Name: "Value", Type: "Number", Default: []byte(`"42"`)}}})}},
+		{name: "field types", fields: `[{type="Link",link_type="Entry"}]`, parameters: "null", ignored: "extension.field_types", diagnostic: "Invalid Extension field type configuration", remote: cm.ExtensionConfiguration{Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false), FieldTypes: []cm.SupportedFieldType{{Type: "Link"}}}},
+		{name: "parameter definitions", fields: "[]", parameters: `{installation=[{id="value",name="Value",type="Number",default=jsonencode(42)}]}`, ignored: "extension.parameters", diagnostic: "Invalid Extension parameter configuration", remote: cm.ExtensionConfiguration{Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false), FieldTypes: []cm.SupportedFieldType{}, Parameters: cm.NewOptAppDefinitionParameters(cm.AppDefinitionParameters{Installation: []cm.AppDefinitionParameter{{ID: "value", Name: "Value", Type: "Number", Default: []byte(`"42"`)}}})}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

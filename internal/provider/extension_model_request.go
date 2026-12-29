@@ -67,7 +67,7 @@ func (model *ExtensionModel) ToExtensionData(config ExtensionModel, path path.Pa
 		)
 	}
 
-	extensionData, extensionDataDiags := model.Extension.ToExtensionExtension(path.AtName("extension"))
+	extensionData, extensionDataDiags := model.Extension.ToExtensionConfiguration(path.AtName("extension"))
 	diags.Append(extensionDataDiags...)
 
 	fields.Extension = extensionData
@@ -85,9 +85,9 @@ func (model *ExtensionModel) ToExtensionData(config ExtensionModel, path path.Pa
 	return fields, diags
 }
 
-func (model *ExtensionConfiguration) ToExtensionExtension(
+func (model *ExtensionConfiguration) ToExtensionConfiguration(
 	path path.Path,
-) (cm.ExtensionExtension, diag.Diagnostics) {
+) (cm.ExtensionConfiguration, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 
 	name, nameDiags := requestRequiredString(model.Name, path.AtName("name"))
@@ -107,7 +107,7 @@ func (model *ExtensionConfiguration) ToExtensionExtension(
 		sidebar = model.Sidebar.ValueBoolPointer()
 	}
 
-	fields := cm.ExtensionExtension{
+	fields := cm.ExtensionConfiguration{
 		Name:    name,
 		Sidebar: cm.NewOptPointerBool(sidebar),
 	}
@@ -135,7 +135,7 @@ func (model *ExtensionConfiguration) ToExtensionExtension(
 	}
 
 	if diags.HasError() {
-		return cm.ExtensionExtension{}, diags
+		return cm.ExtensionConfiguration{}, diags
 	}
 
 	return fields, diags

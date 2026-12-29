@@ -91,15 +91,15 @@ func TestExtensionSharedConfigurationWireValues(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		extension cm.ExtensionExtension
+		extension cm.ExtensionConfiguration
 		wire      map[string]any
 	}{
 		"empty field types": {
-			extension: cm.ExtensionExtension{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
+			extension: cm.ExtensionConfiguration{Name: "Extension", FieldTypes: []cm.SupportedFieldType{}},
 			wire:      map[string]any{"name": "Extension", "fieldTypes": []any{}},
 		},
 		"nested and zero values": {
-			extension: cm.ExtensionExtension{
+			extension: cm.ExtensionConfiguration{
 				Name: "Extension", Srcdoc: cm.NewOptString(""), Sidebar: cm.NewOptBool(false),
 				FieldTypes: []cm.SupportedFieldType{
 					{Type: "Symbol"},

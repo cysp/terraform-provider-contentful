@@ -1,4 +1,4 @@
-ExtensionExtension:
+ExtensionConfiguration:
   type: object
   properties:
     name:

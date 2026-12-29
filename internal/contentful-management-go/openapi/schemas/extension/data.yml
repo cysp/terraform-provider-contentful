@@ -2,7 +2,7 @@ ExtensionData:
   type: object
   properties:
     extension:
-      $ref: "./configuration.yml#/ExtensionExtension"
+      $ref: "./configuration.yml#/ExtensionConfiguration"
     parameters: {}
   required:
     - extension

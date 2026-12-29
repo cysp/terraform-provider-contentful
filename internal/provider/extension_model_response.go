@@ -39,7 +39,7 @@ func NewExtensionModelFromResponse(response cm.Extension) (ExtensionModel, diag.
 	return model, diags
 }
 
-func NewExtensionConfigurationFromResponse(response cm.ExtensionExtension) ExtensionConfiguration {
+func NewExtensionConfigurationFromResponse(response cm.ExtensionConfiguration) ExtensionConfiguration {
 	model := ExtensionConfiguration{
 		Name:    types.StringValue(response.Name),
 		Src:     types.StringNull(),
