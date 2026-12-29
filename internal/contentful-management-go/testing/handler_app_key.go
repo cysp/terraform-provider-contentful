@@ -39,8 +39,8 @@ func (ts *Handler) GetAppKeys(_ context.Context, params cm.GetAppKeysParams) (cm
 	end := min(start+limit, len(appKeys))
 
 	return snapshotResponse(&cm.AppKeyCollection{
-		Sys: cm.AppKeyCollectionSys{
-			Type: cm.AppKeyCollectionSysTypeArray,
+		Sys: cm.CollectionSys{
+			Type: cm.CollectionSysTypeArray,
 		},
 		Total: len(appKeys),
 		Skip:  skip,

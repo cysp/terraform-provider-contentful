@@ -2,14 +2,7 @@ ContentTypeCollection:
   type: object
   properties:
     sys:
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - Array
-      required:
-        - type
+      $ref: "../collection.yml#/CollectionSys"
     total:
       type: integer
     skip:

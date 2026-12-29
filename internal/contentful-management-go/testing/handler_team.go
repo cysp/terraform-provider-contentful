@@ -43,8 +43,8 @@ func (ts *Handler) GetTeams(_ context.Context, params cm.GetTeamsParams) (cm.Get
 	}
 
 	return snapshotResponse(&cm.TeamCollection{
-		Sys: cm.TeamCollectionSys{
-			Type: cm.TeamCollectionSysTypeArray,
+		Sys: cm.CollectionSys{
+			Type: cm.CollectionSysTypeArray,
 		},
 		Total: cm.NewOptInt(len(teams)),
 		Skip:  cm.NewOptInt(int(skip)),

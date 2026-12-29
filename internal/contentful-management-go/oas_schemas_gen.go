@@ -423,15 +423,15 @@ func (*AppAction) updateAppActionRes() {}
 
 // Ref: #/AppActionCollection
 type AppActionCollection struct {
-	Sys   AppActionCollectionSys `json:"sys"`
-	Total OptInt                 `json:"total"`
-	Skip  OptInt                 `json:"skip"`
-	Limit OptInt                 `json:"limit"`
-	Items []AppAction            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []AppAction   `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *AppActionCollection) GetSys() AppActionCollectionSys {
+func (s *AppActionCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -456,7 +456,7 @@ func (s *AppActionCollection) GetItems() []AppAction {
 }
 
 // SetSys sets the value of Sys.
-func (s *AppActionCollection) SetSys(val AppActionCollectionSys) {
+func (s *AppActionCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -481,54 +481,6 @@ func (s *AppActionCollection) SetItems(val []AppAction) {
 }
 
 func (*AppActionCollection) getAppActionsRes() {}
-
-type AppActionCollectionSys struct {
-	Type AppActionCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *AppActionCollectionSys) GetType() AppActionCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *AppActionCollectionSys) SetType(val AppActionCollectionSysType) {
-	s.Type = val
-}
-
-type AppActionCollectionSysType string
-
-const (
-	AppActionCollectionSysTypeArray AppActionCollectionSysType = "Array"
-)
-
-// AllValues returns all AppActionCollectionSysType values.
-func (AppActionCollectionSysType) AllValues() []AppActionCollectionSysType {
-	return []AppActionCollectionSysType{
-		AppActionCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppActionCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case AppActionCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppActionCollectionSysType) UnmarshalText(data []byte) error {
-	switch AppActionCollectionSysType(data) {
-	case AppActionCollectionSysTypeArray:
-		*s = AppActionCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Merged schema.
 // Ref: #/AppActionCreateData
@@ -2011,15 +1963,15 @@ func (*AppKey) getAppKeyRes()    {}
 
 // Ref: #/AppKeyCollection
 type AppKeyCollection struct {
-	Sys   AppKeyCollectionSys `json:"sys"`
-	Total int                 `json:"total"`
-	Skip  int                 `json:"skip"`
-	Limit int                 `json:"limit"`
-	Items []AppKey            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total int           `json:"total"`
+	Skip  int           `json:"skip"`
+	Limit int           `json:"limit"`
+	Items []AppKey      `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *AppKeyCollection) GetSys() AppKeyCollectionSys {
+func (s *AppKeyCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -2044,7 +1996,7 @@ func (s *AppKeyCollection) GetItems() []AppKey {
 }
 
 // SetSys sets the value of Sys.
-func (s *AppKeyCollection) SetSys(val AppKeyCollectionSys) {
+func (s *AppKeyCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -2069,54 +2021,6 @@ func (s *AppKeyCollection) SetItems(val []AppKey) {
 }
 
 func (*AppKeyCollection) getAppKeysRes() {}
-
-type AppKeyCollectionSys struct {
-	Type AppKeyCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *AppKeyCollectionSys) GetType() AppKeyCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *AppKeyCollectionSys) SetType(val AppKeyCollectionSysType) {
-	s.Type = val
-}
-
-type AppKeyCollectionSysType string
-
-const (
-	AppKeyCollectionSysTypeArray AppKeyCollectionSysType = "Array"
-)
-
-// AllValues returns all AppKeyCollectionSysType values.
-func (AppKeyCollectionSysType) AllValues() []AppKeyCollectionSysType {
-	return []AppKeyCollectionSysType{
-		AppKeyCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppKeyCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case AppKeyCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppKeyCollectionSysType) UnmarshalText(data []byte) error {
-	switch AppKeyCollectionSysType(data) {
-	case AppKeyCollectionSysTypeArray:
-		*s = AppKeyCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/AppKeyJWK
 type AppKeyJWK struct {
@@ -2643,6 +2547,55 @@ func NewErrorApplicationJSONError(v Error) ApplicationJSONError {
 	return s
 }
 
+// Ref: #/CollectionSys
+type CollectionSys struct {
+	Type CollectionSysType `json:"type"`
+}
+
+// GetType returns the value of Type.
+func (s *CollectionSys) GetType() CollectionSysType {
+	return s.Type
+}
+
+// SetType sets the value of Type.
+func (s *CollectionSys) SetType(val CollectionSysType) {
+	s.Type = val
+}
+
+type CollectionSysType string
+
+const (
+	CollectionSysTypeArray CollectionSysType = "Array"
+)
+
+// AllValues returns all CollectionSysType values.
+func (CollectionSysType) AllValues() []CollectionSysType {
+	return []CollectionSysType{
+		CollectionSysTypeArray,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CollectionSysType) MarshalText() ([]byte, error) {
+	switch s {
+	case CollectionSysTypeArray:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CollectionSysType) UnmarshalText(data []byte) error {
+	switch CollectionSysType(data) {
+	case CollectionSysTypeArray:
+		*s = CollectionSysTypeArray
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/ContentType
 type ContentType struct {
 	Sys          ContentTypeSys         `json:"sys"`
@@ -2718,15 +2671,15 @@ func (*ContentType) getContentTypeRes()        {}
 
 // Ref: #/ContentTypeCollection
 type ContentTypeCollection struct {
-	Sys   ContentTypeCollectionSys `json:"sys"`
-	Total OptInt                   `json:"total"`
-	Skip  OptInt                   `json:"skip"`
-	Limit OptInt                   `json:"limit"`
-	Items []ContentType            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []ContentType `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *ContentTypeCollection) GetSys() ContentTypeCollectionSys {
+func (s *ContentTypeCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -2751,7 +2704,7 @@ func (s *ContentTypeCollection) GetItems() []ContentType {
 }
 
 // SetSys sets the value of Sys.
-func (s *ContentTypeCollection) SetSys(val ContentTypeCollectionSys) {
+func (s *ContentTypeCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -2776,54 +2729,6 @@ func (s *ContentTypeCollection) SetItems(val []ContentType) {
 }
 
 func (*ContentTypeCollection) getContentTypesRes() {}
-
-type ContentTypeCollectionSys struct {
-	Type ContentTypeCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *ContentTypeCollectionSys) GetType() ContentTypeCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *ContentTypeCollectionSys) SetType(val ContentTypeCollectionSysType) {
-	s.Type = val
-}
-
-type ContentTypeCollectionSysType string
-
-const (
-	ContentTypeCollectionSysTypeArray ContentTypeCollectionSysType = "Array"
-)
-
-// AllValues returns all ContentTypeCollectionSysType values.
-func (ContentTypeCollectionSysType) AllValues() []ContentTypeCollectionSysType {
-	return []ContentTypeCollectionSysType{
-		ContentTypeCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s ContentTypeCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case ContentTypeCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *ContentTypeCollectionSysType) UnmarshalText(data []byte) error {
-	switch ContentTypeCollectionSysType(data) {
-	case ContentTypeCollectionSysTypeArray:
-		*s = ContentTypeCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/ContentTypeField
 type ContentTypeField struct {
@@ -4085,15 +3990,15 @@ func (*Entry) unpublishEntryRes() {}
 
 // Ref: #/EntryCollection
 type EntryCollection struct {
-	Sys   EntryCollectionSys `json:"sys"`
-	Total OptInt             `json:"total"`
-	Skip  OptInt             `json:"skip"`
-	Limit OptInt             `json:"limit"`
-	Items []Entry            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []Entry       `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *EntryCollection) GetSys() EntryCollectionSys {
+func (s *EntryCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -4118,7 +4023,7 @@ func (s *EntryCollection) GetItems() []Entry {
 }
 
 // SetSys sets the value of Sys.
-func (s *EntryCollection) SetSys(val EntryCollectionSys) {
+func (s *EntryCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -4143,54 +4048,6 @@ func (s *EntryCollection) SetItems(val []Entry) {
 }
 
 func (*EntryCollection) getEntriesRes() {}
-
-type EntryCollectionSys struct {
-	Type EntryCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *EntryCollectionSys) GetType() EntryCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *EntryCollectionSys) SetType(val EntryCollectionSysType) {
-	s.Type = val
-}
-
-type EntryCollectionSysType string
-
-const (
-	EntryCollectionSysTypeArray EntryCollectionSysType = "Array"
-)
-
-// AllValues returns all EntryCollectionSysType values.
-func (EntryCollectionSysType) AllValues() []EntryCollectionSysType {
-	return []EntryCollectionSysType{
-		EntryCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s EntryCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case EntryCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *EntryCollectionSysType) UnmarshalText(data []byte) error {
-	switch EntryCollectionSysType(data) {
-	case EntryCollectionSysTypeArray:
-		*s = EntryCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/EntryFields
 type EntryFields map[string]jx.Raw
@@ -4476,15 +4333,15 @@ func (*EnvironmentAlias) getEnvironmentAliasRes() {}
 
 // Ref: #/EnvironmentAliasCollection
 type EnvironmentAliasCollection struct {
-	Sys   EnvironmentAliasCollectionSys `json:"sys"`
-	Total OptInt                        `json:"total"`
-	Skip  OptInt                        `json:"skip"`
-	Limit OptInt                        `json:"limit"`
-	Items []EnvironmentAlias            `json:"items"`
+	Sys   CollectionSys      `json:"sys"`
+	Total OptInt             `json:"total"`
+	Skip  OptInt             `json:"skip"`
+	Limit OptInt             `json:"limit"`
+	Items []EnvironmentAlias `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *EnvironmentAliasCollection) GetSys() EnvironmentAliasCollectionSys {
+func (s *EnvironmentAliasCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -4509,7 +4366,7 @@ func (s *EnvironmentAliasCollection) GetItems() []EnvironmentAlias {
 }
 
 // SetSys sets the value of Sys.
-func (s *EnvironmentAliasCollection) SetSys(val EnvironmentAliasCollectionSys) {
+func (s *EnvironmentAliasCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -4534,54 +4391,6 @@ func (s *EnvironmentAliasCollection) SetItems(val []EnvironmentAlias) {
 }
 
 func (*EnvironmentAliasCollection) getEnvironmentAliasesRes() {}
-
-type EnvironmentAliasCollectionSys struct {
-	Type EnvironmentAliasCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *EnvironmentAliasCollectionSys) GetType() EnvironmentAliasCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *EnvironmentAliasCollectionSys) SetType(val EnvironmentAliasCollectionSysType) {
-	s.Type = val
-}
-
-type EnvironmentAliasCollectionSysType string
-
-const (
-	EnvironmentAliasCollectionSysTypeArray EnvironmentAliasCollectionSysType = "Array"
-)
-
-// AllValues returns all EnvironmentAliasCollectionSysType values.
-func (EnvironmentAliasCollectionSysType) AllValues() []EnvironmentAliasCollectionSysType {
-	return []EnvironmentAliasCollectionSysType{
-		EnvironmentAliasCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s EnvironmentAliasCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case EnvironmentAliasCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *EnvironmentAliasCollectionSysType) UnmarshalText(data []byte) error {
-	switch EnvironmentAliasCollectionSysType(data) {
-	case EnvironmentAliasCollectionSysTypeArray:
-		*s = EnvironmentAliasCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/EnvironmentAliasData
 type EnvironmentAliasData struct {
@@ -4842,15 +4651,15 @@ func (s *EnvironmentAliasSysType) UnmarshalText(data []byte) error {
 
 // Ref: #/EnvironmentCollection
 type EnvironmentCollection struct {
-	Sys   EnvironmentCollectionSys `json:"sys"`
-	Total OptInt                   `json:"total"`
-	Skip  OptInt                   `json:"skip"`
-	Limit OptInt                   `json:"limit"`
-	Items []Environment            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []Environment `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *EnvironmentCollection) GetSys() EnvironmentCollectionSys {
+func (s *EnvironmentCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -4875,7 +4684,7 @@ func (s *EnvironmentCollection) GetItems() []Environment {
 }
 
 // SetSys sets the value of Sys.
-func (s *EnvironmentCollection) SetSys(val EnvironmentCollectionSys) {
+func (s *EnvironmentCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -4900,54 +4709,6 @@ func (s *EnvironmentCollection) SetItems(val []Environment) {
 }
 
 func (*EnvironmentCollection) getEnvironmentsRes() {}
-
-type EnvironmentCollectionSys struct {
-	Type EnvironmentCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *EnvironmentCollectionSys) GetType() EnvironmentCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *EnvironmentCollectionSys) SetType(val EnvironmentCollectionSysType) {
-	s.Type = val
-}
-
-type EnvironmentCollectionSysType string
-
-const (
-	EnvironmentCollectionSysTypeArray EnvironmentCollectionSysType = "Array"
-)
-
-// AllValues returns all EnvironmentCollectionSysType values.
-func (EnvironmentCollectionSysType) AllValues() []EnvironmentCollectionSysType {
-	return []EnvironmentCollectionSysType{
-		EnvironmentCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s EnvironmentCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case EnvironmentCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *EnvironmentCollectionSysType) UnmarshalText(data []byte) error {
-	switch EnvironmentCollectionSysType(data) {
-	case EnvironmentCollectionSysTypeArray:
-		*s = EnvironmentCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/EnvironmentData
 type EnvironmentData struct {
@@ -5912,13 +5673,13 @@ func (s *FunctionLinkSysType) UnmarshalText(data []byte) error {
 }
 
 type GetMarketplaceAppDefinitionsOK struct {
-	Sys   GetMarketplaceAppDefinitionsOKSys `json:"sys"`
-	Total int                               `json:"total"`
-	Items []AppDefinition                   `json:"items"`
+	Sys   CollectionSys   `json:"sys"`
+	Total int             `json:"total"`
+	Items []AppDefinition `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *GetMarketplaceAppDefinitionsOK) GetSys() GetMarketplaceAppDefinitionsOKSys {
+func (s *GetMarketplaceAppDefinitionsOK) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -5933,7 +5694,7 @@ func (s *GetMarketplaceAppDefinitionsOK) GetItems() []AppDefinition {
 }
 
 // SetSys sets the value of Sys.
-func (s *GetMarketplaceAppDefinitionsOK) SetSys(val GetMarketplaceAppDefinitionsOKSys) {
+func (s *GetMarketplaceAppDefinitionsOK) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -5948,54 +5709,6 @@ func (s *GetMarketplaceAppDefinitionsOK) SetItems(val []AppDefinition) {
 }
 
 func (*GetMarketplaceAppDefinitionsOK) getMarketplaceAppDefinitionsRes() {}
-
-type GetMarketplaceAppDefinitionsOKSys struct {
-	Type GetMarketplaceAppDefinitionsOKSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *GetMarketplaceAppDefinitionsOKSys) GetType() GetMarketplaceAppDefinitionsOKSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *GetMarketplaceAppDefinitionsOKSys) SetType(val GetMarketplaceAppDefinitionsOKSysType) {
-	s.Type = val
-}
-
-type GetMarketplaceAppDefinitionsOKSysType string
-
-const (
-	GetMarketplaceAppDefinitionsOKSysTypeArray GetMarketplaceAppDefinitionsOKSysType = "Array"
-)
-
-// AllValues returns all GetMarketplaceAppDefinitionsOKSysType values.
-func (GetMarketplaceAppDefinitionsOKSysType) AllValues() []GetMarketplaceAppDefinitionsOKSysType {
-	return []GetMarketplaceAppDefinitionsOKSysType{
-		GetMarketplaceAppDefinitionsOKSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s GetMarketplaceAppDefinitionsOKSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case GetMarketplaceAppDefinitionsOKSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *GetMarketplaceAppDefinitionsOKSysType) UnmarshalText(data []byte) error {
-	switch GetMarketplaceAppDefinitionsOKSysType(data) {
-	case GetMarketplaceAppDefinitionsOKSysTypeArray:
-		*s = GetMarketplaceAppDefinitionsOKSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Merged schema.
 // Ref: #/LivePreviewVariables
@@ -6311,15 +6024,15 @@ func (*Locale) getLocaleRes() {}
 
 // Ref: #/LocaleCollection
 type LocaleCollection struct {
-	Sys   LocaleCollectionSys `json:"sys"`
-	Total OptInt              `json:"total"`
-	Skip  OptInt              `json:"skip"`
-	Limit OptInt              `json:"limit"`
-	Items []Locale            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []Locale      `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *LocaleCollection) GetSys() LocaleCollectionSys {
+func (s *LocaleCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -6344,7 +6057,7 @@ func (s *LocaleCollection) GetItems() []Locale {
 }
 
 // SetSys sets the value of Sys.
-func (s *LocaleCollection) SetSys(val LocaleCollectionSys) {
+func (s *LocaleCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -6369,54 +6082,6 @@ func (s *LocaleCollection) SetItems(val []Locale) {
 }
 
 func (*LocaleCollection) getLocalesRes() {}
-
-type LocaleCollectionSys struct {
-	Type LocaleCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *LocaleCollectionSys) GetType() LocaleCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *LocaleCollectionSys) SetType(val LocaleCollectionSysType) {
-	s.Type = val
-}
-
-type LocaleCollectionSysType string
-
-const (
-	LocaleCollectionSysTypeArray LocaleCollectionSysType = "Array"
-)
-
-// AllValues returns all LocaleCollectionSysType values.
-func (LocaleCollectionSysType) AllValues() []LocaleCollectionSysType {
-	return []LocaleCollectionSysType{
-		LocaleCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s LocaleCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case LocaleCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *LocaleCollectionSysType) UnmarshalText(data []byte) error {
-	switch LocaleCollectionSysType(data) {
-	case LocaleCollectionSysTypeArray:
-		*s = LocaleCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/LocaleData
 type LocaleData struct {
@@ -10362,15 +10027,15 @@ func (*Role) getRoleRes() {}
 
 // Ref: #/RoleCollection
 type RoleCollection struct {
-	Sys   RoleCollectionSys `json:"sys"`
-	Total OptInt            `json:"total"`
-	Skip  OptInt            `json:"skip"`
-	Limit OptInt            `json:"limit"`
-	Items []Role            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []Role        `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *RoleCollection) GetSys() RoleCollectionSys {
+func (s *RoleCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -10395,7 +10060,7 @@ func (s *RoleCollection) GetItems() []Role {
 }
 
 // SetSys sets the value of Sys.
-func (s *RoleCollection) SetSys(val RoleCollectionSys) {
+func (s *RoleCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -10420,54 +10085,6 @@ func (s *RoleCollection) SetItems(val []Role) {
 }
 
 func (*RoleCollection) getRolesRes() {}
-
-type RoleCollectionSys struct {
-	Type RoleCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *RoleCollectionSys) GetType() RoleCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *RoleCollectionSys) SetType(val RoleCollectionSysType) {
-	s.Type = val
-}
-
-type RoleCollectionSysType string
-
-const (
-	RoleCollectionSysTypeArray RoleCollectionSysType = "Array"
-)
-
-// AllValues returns all RoleCollectionSysType values.
-func (RoleCollectionSysType) AllValues() []RoleCollectionSysType {
-	return []RoleCollectionSysType{
-		RoleCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RoleCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case RoleCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RoleCollectionSysType) UnmarshalText(data []byte) error {
-	switch RoleCollectionSysType(data) {
-	case RoleCollectionSysTypeArray:
-		*s = RoleCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/RoleData
 type RoleData struct {
@@ -11227,15 +10844,15 @@ func (*Space) getSpaceRes() {}
 
 // Ref: #/SpaceCollection
 type SpaceCollection struct {
-	Sys   SpaceCollectionSys `json:"sys"`
-	Total OptInt             `json:"total"`
-	Skip  OptInt             `json:"skip"`
-	Limit OptInt             `json:"limit"`
-	Items []Space            `json:"items"`
+	Sys   CollectionSys `json:"sys"`
+	Total OptInt        `json:"total"`
+	Skip  OptInt        `json:"skip"`
+	Limit OptInt        `json:"limit"`
+	Items []Space       `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *SpaceCollection) GetSys() SpaceCollectionSys {
+func (s *SpaceCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -11260,7 +10877,7 @@ func (s *SpaceCollection) GetItems() []Space {
 }
 
 // SetSys sets the value of Sys.
-func (s *SpaceCollection) SetSys(val SpaceCollectionSys) {
+func (s *SpaceCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -11285,54 +10902,6 @@ func (s *SpaceCollection) SetItems(val []Space) {
 }
 
 func (*SpaceCollection) getSpacesRes() {}
-
-type SpaceCollectionSys struct {
-	Type SpaceCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *SpaceCollectionSys) GetType() SpaceCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *SpaceCollectionSys) SetType(val SpaceCollectionSysType) {
-	s.Type = val
-}
-
-type SpaceCollectionSysType string
-
-const (
-	SpaceCollectionSysTypeArray SpaceCollectionSysType = "Array"
-)
-
-// AllValues returns all SpaceCollectionSysType values.
-func (SpaceCollectionSysType) AllValues() []SpaceCollectionSysType {
-	return []SpaceCollectionSysType{
-		SpaceCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SpaceCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case SpaceCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SpaceCollectionSysType) UnmarshalText(data []byte) error {
-	switch SpaceCollectionSysType(data) {
-	case SpaceCollectionSysTypeArray:
-		*s = SpaceCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Merged schema.
 // Ref: #/SpaceEnablement
@@ -13293,15 +12862,15 @@ func (*Team) getTeamRes() {}
 
 // Ref: #/TeamCollection
 type TeamCollection struct {
-	Sys   TeamCollectionSys `json:"sys"`
-	Total OptInt            `json:"total"`
-	Skip  OptInt            `json:"skip"`
-	Limit OptInt            `json:"limit"`
-	Items []TeamListItem    `json:"items"`
+	Sys   CollectionSys  `json:"sys"`
+	Total OptInt         `json:"total"`
+	Skip  OptInt         `json:"skip"`
+	Limit OptInt         `json:"limit"`
+	Items []TeamListItem `json:"items"`
 }
 
 // GetSys returns the value of Sys.
-func (s *TeamCollection) GetSys() TeamCollectionSys {
+func (s *TeamCollection) GetSys() CollectionSys {
 	return s.Sys
 }
 
@@ -13326,7 +12895,7 @@ func (s *TeamCollection) GetItems() []TeamListItem {
 }
 
 // SetSys sets the value of Sys.
-func (s *TeamCollection) SetSys(val TeamCollectionSys) {
+func (s *TeamCollection) SetSys(val CollectionSys) {
 	s.Sys = val
 }
 
@@ -13351,54 +12920,6 @@ func (s *TeamCollection) SetItems(val []TeamListItem) {
 }
 
 func (*TeamCollection) getTeamsRes() {}
-
-type TeamCollectionSys struct {
-	Type TeamCollectionSysType `json:"type"`
-}
-
-// GetType returns the value of Type.
-func (s *TeamCollectionSys) GetType() TeamCollectionSysType {
-	return s.Type
-}
-
-// SetType sets the value of Type.
-func (s *TeamCollectionSys) SetType(val TeamCollectionSysType) {
-	s.Type = val
-}
-
-type TeamCollectionSysType string
-
-const (
-	TeamCollectionSysTypeArray TeamCollectionSysType = "Array"
-)
-
-// AllValues returns all TeamCollectionSysType values.
-func (TeamCollectionSysType) AllValues() []TeamCollectionSysType {
-	return []TeamCollectionSysType{
-		TeamCollectionSysTypeArray,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s TeamCollectionSysType) MarshalText() ([]byte, error) {
-	switch s {
-	case TeamCollectionSysTypeArray:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *TeamCollectionSysType) UnmarshalText(data []byte) error {
-	switch TeamCollectionSysType(data) {
-	case TeamCollectionSysTypeArray:
-		*s = TeamCollectionSysTypeArray
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // Ref: #/TeamData
 type TeamData struct {

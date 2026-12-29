@@ -50,8 +50,8 @@ func (ts *Handler) GetContentTypes(ctx context.Context, params cm.GetContentType
 	end := min(start+limit, int64(len(items)))
 
 	return snapshotResponse(&cm.ContentTypeCollection{
-		Sys: cm.ContentTypeCollectionSys{
-			Type: cm.ContentTypeCollectionSysTypeArray,
+		Sys: cm.CollectionSys{
+			Type: cm.CollectionSysTypeArray,
 		},
 		Total: cm.NewOptInt(len(contentTypes)),
 		Skip:  cm.NewOptInt(int(skip)),

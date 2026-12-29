@@ -90,7 +90,7 @@ func (h *Handler) GetSpaces(_ context.Context, params cm.GetSpacesParams) (cm.Ge
 		items = append(items, item)
 	}
 
-	return snapshotResponse(&cm.SpaceCollection{Sys: cm.SpaceCollectionSys{Type: cm.SpaceCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
+	return snapshotResponse(&cm.SpaceCollection{Sys: cm.CollectionSys{Type: cm.CollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
 //nolint:ireturn
@@ -118,7 +118,7 @@ func (h *Handler) GetEnvironments(_ context.Context, params cm.GetEnvironmentsPa
 		items = append(items, h.environmentWithAliases(*value))
 	}
 
-	return snapshotResponse(&cm.EnvironmentCollection{Sys: cm.EnvironmentCollectionSys{Type: cm.EnvironmentCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
+	return snapshotResponse(&cm.EnvironmentCollection{Sys: cm.CollectionSys{Type: cm.CollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
 //nolint:ireturn
@@ -147,7 +147,7 @@ func (h *Handler) GetEnvironmentAliases(_ context.Context, params cm.GetEnvironm
 		items = append(items, item)
 	}
 
-	return snapshotResponse(&cm.EnvironmentAliasCollection{Sys: cm.EnvironmentAliasCollectionSys{Type: cm.EnvironmentAliasCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
+	return snapshotResponse(&cm.EnvironmentAliasCollection{Sys: cm.CollectionSys{Type: cm.CollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }
 
 //nolint:ireturn
@@ -181,5 +181,5 @@ func (h *Handler) GetLocales(ctx context.Context, params cm.GetLocalesParams) (c
 		items = append(items, item)
 	}
 
-	return snapshotResponse(&cm.LocaleCollection{Sys: cm.LocaleCollectionSys{Type: cm.LocaleCollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
+	return snapshotResponse(&cm.LocaleCollection{Sys: cm.CollectionSys{Type: cm.CollectionSysTypeArray}, Skip: cm.NewOptInt(int(skip)), Limit: cm.NewOptInt(int(limit)), Total: cm.NewOptInt(len(values)), Items: items}), nil
 }

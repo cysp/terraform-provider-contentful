@@ -1,0 +1,8 @@
+CollectionSys:
+  type: object
+  properties:
+    type:
+      type: string
+      enum: [Array]
+  required:
+    - type
