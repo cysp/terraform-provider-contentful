@@ -1,17 +1,13 @@
 package provider_test
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -30,6 +26,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestAccWebhookResourceRefreshFilterAndTransformation(t *testing.T) {
+	t.Parallel()
+
+	const address = "contentful_webhook.test"
+
+	server := newTestCMAServer(t)
+	server.RegisterSpaceEnvironment("space", "master")
+
+	testAccMockedResource(t, server, resource.TestCase{Steps: []resource.TestStep{{
+		ConfigDirectory: config.TestNameDirectory(),
+		ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
+			expectPriorValue(address, tfjsonpath.New("filters").AtSliceIndex(0).AtMapKey("not").AtMapKey("equals").AtMapKey("value"), knownvalue.StringExact("Entry")),
+			expectPriorValue(address, tfjsonpath.New("transformation").AtMapKey("include_content_length"), knownvalue.Bool(true)),
+		}},
+	}}})
+}
+
 func TestAccWebhookResourceTopicsValidation(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +50,7 @@ func TestAccWebhookResourceTopicsValidation(t *testing.T) {
 		name            string
 		topics          string
 		expectError     *regexp.Regexp
-		expectedCreates int64
+		expectedCreates int
 	}{
 		{
 			name:        "omitted",
@@ -62,7 +75,7 @@ func TestAccWebhookResourceTopicsValidation(t *testing.T) {
 			server := newTestCMAServer(t)
 			server.RegisterSpaceEnvironment("space", "master")
 
-			counter := &webhookCreateCounter{next: server}
+			recorder := newCMARequestRecorder(t, server)
 			configuration := fmt.Sprintf(`
 resource "contentful_webhook" "test" {
   space_id = "space"
@@ -72,27 +85,20 @@ resource "contentful_webhook" "test" {
 }
 `, test.topics)
 
-			testAccMockedResource(t, counter, resource.TestCase{Steps: []resource.TestStep{{
+			testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{{
 				Config:      configuration,
 				ExpectError: test.expectError,
 			}}})
 
-			require.Equal(t, test.expectedCreates, counter.creates.Load())
+			creates := recorder.matchingRequests(http.MethodPost, "")
+			require.Len(t, creates, test.expectedCreates)
+
+			for _, create := range creates {
+				require.Equal(t, "/spaces/space/webhook_definitions", create.path)
+				require.Equal(t, []any{"Entry.publish"}, testJSONObject(string(create.body))["topics"])
+			}
 		})
 	}
-}
-
-type webhookCreateCounter struct {
-	next    http.Handler
-	creates atomic.Int64
-}
-
-func (c *webhookCreateCounter) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
-	if request.Method == http.MethodPost && request.URL.Path == "/spaces/space/webhook_definitions" {
-		c.creates.Add(1)
-	}
-
-	c.next.ServeHTTP(responseWriter, request)
 }
 
 //nolint:paralleltest
@@ -154,7 +160,7 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 		Headers: cm.WebhookDefinitionRequestHeaders{imported},
 	}
 	server.SetWebhookDefinition("space", "imported-webhook", fields)
-	recorder := &webhookWriteRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
@@ -194,7 +200,7 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 				update(2)
 			},
 			PostApplyFunc: func() {
-				recorder.requirePut(t, 2, "3", "Renamed", []map[string]any{
+				requireWebhookPut(t, recorder, 2, "3", "Renamed", []map[string]any{
 					{"key": "X-Empty", "secret": false, "value": ""},
 					{"key": "X-Format", "secret": false, "value": "json"},
 					{"key": "X-Formerly-Plain", "secret": true},
@@ -211,7 +217,7 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 			Config: webhookHeadersConfig("Renamed", `headers = {}
   lifecycle { ignore_changes = [headers["X-Imported"]] }`),
 			PostApplyFunc: func() {
-				recorder.requirePut(t, 3, "4", "Renamed", []map[string]any{{"key": "X-Imported", "secret": true}})
+				requireWebhookPut(t, recorder, 3, "4", "Renamed", []map[string]any{{"key": "X-Imported", "secret": true}})
 
 				stored, ok := server.StoredWebhookDefinition("space", "imported-webhook")
 				require.True(t, ok)
@@ -221,7 +227,7 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 		{
 			Config: webhookHeadersConfig("Renamed", ""),
 			PostApplyFunc: func() {
-				recorder.requirePut(t, 4, "5", "Renamed", nil)
+				requireWebhookPut(t, recorder, 4, "5", "Renamed", nil)
 
 				stored, ok := server.StoredWebhookDefinition("space", "imported-webhook")
 				require.True(t, ok)
@@ -229,8 +235,10 @@ func TestAccWebhookResourceOmittedAndEmptyHeaders(t *testing.T) {
 			},
 		},
 	}})
-	require.Len(t, recorder.writes, 5)
-	require.Equal(t, http.MethodDelete, recorder.writes[4].method)
+	writes := recorder.mutations()
+	require.Len(t, writes, 5)
+	require.Equal(t, http.MethodDelete, writes[4].method)
+	require.Equal(t, "/spaces/space/webhook_definitions/imported-webhook", writes[4].path)
 }
 
 func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
@@ -244,7 +252,7 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 		Headers: cm.WebhookDefinitionRequestHeaders{{Key: "X-Secret", Secret: cm.NewOptBool(true), Value: cm.NewOptNilString("imported-value")}},
 	}
 	server.SetWebhookDefinition("space", "imported-webhook", imported)
-	recorder := &webhookWriteRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	const (
 		address       = "contentful_webhook.test"
@@ -259,14 +267,14 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 		storedSecret    string
 		write           int
 		requestVersion  string
-		responseVersion json.Number
+		responseVersion int64
 	}
 
 	step := func(headers string, want headerUpdate) resource.TestStep {
 		return resource.TestStep{
 			Config: webhookHeadersConfig(imported.Name, headers),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
-				expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("version"), value: want.responseVersion},
+				expectPriorValue(address, tfjsonpath.New("version"), knownvalue.Int64Exact(want.responseVersion)),
 			}},
 			ConfigStateChecks: []statecheck.StateCheck{
 				statecheck.ExpectKnownValue(address, tfjsonpath.New("headers"), knownvalue.MapExact(map[string]knownvalue.Check{
@@ -275,7 +283,7 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 				})),
 			},
 			PostApplyFunc: func() {
-				recorder.requirePut(t, want.write, want.requestVersion, imported.Name, []map[string]any{
+				requireWebhookPut(t, recorder, want.write, want.requestVersion, imported.Name, []map[string]any{
 					{"key": "X-Managed", "secret": false, "value": want.managed}, want.secretRequest,
 				})
 
@@ -295,7 +303,7 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 		secretState:   knownvalue.StringExact("last-managed"),
 		secretRequest: preserveSecret,
 		storedSecret:  "rotated",
-		write:         2, requestVersion: "2", responseVersion: "3",
+		write:         2, requestVersion: "2", responseVersion: 3,
 	})
 	omitted.PreConfig = func() {
 		imported.Headers[0].Value = cm.NewOptNilString("rotated")
@@ -313,14 +321,14 @@ func TestAccWebhookResourceConfiguredSecretHeaders(t *testing.T) {
 		secretState:   knownvalue.StringExact("last-managed"),
 		storedSecret:  "last-managed",
 		secretRequest: map[string]any{"key": "X-Secret", "secret": true, "value": "last-managed"},
-		write:         3, requestVersion: "3", responseVersion: "4",
+		write:         3, requestVersion: "3", responseVersion: 4,
 	})
 	withoutValue := step(`headers = { X-Managed = terraform_data.header.output.managed, X-Secret = { secret = terraform_data.header.output.secret } }`, headerUpdate{
 		managed:       "third",
 		secretState:   knownvalue.Null(),
 		secretRequest: preserveSecret,
 		storedSecret:  "last-managed",
-		write:         4, requestVersion: "4", responseVersion: "5",
+		write:         4, requestVersion: "4", responseVersion: 5,
 	})
 	withoutValue.Config += `
 resource "terraform_data" "header" {
@@ -348,8 +356,10 @@ resource "terraform_data" "flag" {
 		{Config: strings.Replace(withoutValue.Config, `space_id = "space"`, `space_id = "another-space"`, 1), PlanOnly: true, ExpectError: regexp.MustCompile("Missing initial webhook header value")},
 		{Config: unknownSecret, Taint: []string{address}, PlanOnly: true, ExpectError: regexp.MustCompile("Missing initial webhook header value")},
 	}})
-	require.Len(t, recorder.writes, 5)
-	require.Equal(t, http.MethodDelete, recorder.writes[4].method)
+	writes := recorder.mutations()
+	require.Len(t, writes, 5)
+	require.Equal(t, http.MethodDelete, writes[4].method)
+	require.Equal(t, "/spaces/space/webhook_definitions/imported-webhook", writes[4].path)
 }
 
 func TestAccWebhookResourceCreateWithNullHeaderValue(t *testing.T) {
@@ -357,7 +367,7 @@ func TestAccWebhookResourceCreateWithNullHeaderValue(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &webhookWriteRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
 			Config:      webhookHeadersConfig("New webhook", `headers = { X-Header = { secret = true, value = null } }`),
@@ -376,10 +386,7 @@ resource "terraform_data" "token" { input = "test-token" }
 			PlanOnly: true, ExpectNonEmptyPlan: true,
 		},
 	}})
-	recorder.mu.Lock()
-	defer recorder.mu.Unlock()
-
-	require.Empty(t, recorder.writes)
+	require.Empty(t, recorder.mutations())
 }
 
 func webhookHeadersConfig(name, headers string) string {
@@ -394,42 +401,12 @@ resource "contentful_webhook" "test" {
 `, name, headers)
 }
 
-type webhookWriteRecorder struct {
-	next   http.Handler
-	mu     sync.Mutex
-	writes []webhookWrite
-}
-
-type webhookWrite struct {
-	method, path, version, body string
-}
-
-func (r *webhookWriteRecorder) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	if req.Method != http.MethodGet {
-		body, err := io.ReadAll(req.Body)
-		if err != nil {
-			http.Error(w, "reading webhook request", http.StatusBadRequest)
-
-			return
-		}
-
-		req.Body = io.NopCloser(bytes.NewReader(body))
-
-		r.mu.Lock()
-		r.writes = append(r.writes, webhookWrite{method: req.Method, path: req.URL.Path, version: req.Header.Get("X-Contentful-Version"), body: string(body)})
-		r.mu.Unlock()
-	}
-
-	r.next.ServeHTTP(w, req)
-}
-
-func (r *webhookWriteRecorder) requirePut(t *testing.T, writeNumber int, version, name string, headers []map[string]any) {
+func requireWebhookPut(t *testing.T, recorder *cmaRequestRecorder, writeNumber int, version, name string, headers []map[string]any) {
 	t.Helper()
-	r.mu.Lock()
-	defer r.mu.Unlock()
 
-	require.GreaterOrEqual(t, len(r.writes), writeNumber)
-	write := r.writes[writeNumber-1]
+	writes := recorder.mutations()
+	require.Len(t, writes, writeNumber)
+	write := writes[writeNumber-1]
 	require.Equal(t, http.MethodPut, write.method)
 	require.Equal(t, "/spaces/space/webhook_definitions/imported-webhook", write.path)
 	require.Equal(t, version, write.version)
@@ -442,7 +419,7 @@ func (r *webhookWriteRecorder) requirePut(t *testing.T, writeNumber int, version
 		body["headers"] = headers
 	}
 
-	require.JSONEq(t, testJSON(body), write.body)
+	require.JSONEq(t, testJSON(body), string(write.body))
 }
 
 //nolint:paralleltest // Live acceptance serializes access to the shared account.
@@ -576,7 +553,7 @@ func TestAccWebhookResourceHeaderSecretFlagPlanning(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	const (
 		address         = "contentful_webhook.test"

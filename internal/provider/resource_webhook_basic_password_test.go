@@ -143,7 +143,7 @@ func TestAccWebhookResourcePreservesImportedBasicPassword(t *testing.T) {
 
 	usernameOnly := webhookBasicAuthConfig("Imported webhook", `"user"`, "null", "")
 	config := webhookBasicPasswordConfig("Imported webhook", `"configured-after-import"`, "")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
 			Config:             usernameOnly,
@@ -231,7 +231,7 @@ func TestAccWebhookResourceImportBlockClearsOmittedBasicCredentials(t *testing.T
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	server.SetWebhookDefinition("space", "existing", cm.WebhookDefinitionData{
 		Name: "Existing", URL: "https://example.com/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(false),
 		HttpBasicUsername: cm.NewOptNilString("user"), HttpBasicPassword: cm.NewOptNilString("imported-password"),
@@ -283,8 +283,8 @@ func TestAccWebhookResourceIncompleteBasicCredentialsOnCreate(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	counter := &webhookCreateCounter{next: server}
-	testAccMockedResource(t, counter, resource.TestCase{Steps: []resource.TestStep{
+	recorder := newCMARequestRecorder(t, server)
+	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
 			Config:      webhookBasicAuthConfig("Webhook", `"user"`, "null", ""),
 			ExpectError: regexp.MustCompile("Missing webhook Basic password"),
@@ -294,7 +294,7 @@ func TestAccWebhookResourceIncompleteBasicCredentialsOnCreate(t *testing.T) {
 			ExpectError: regexp.MustCompile("Missing webhook Basic username"),
 		},
 	}})
-	require.Zero(t, counter.creates.Load())
+	require.Empty(t, recorder.mutations())
 }
 
 func webhookBasicPasswordConfig(name, password, lifecycle string) string {
@@ -337,12 +337,12 @@ func checkStoredWebhookPassword(server *cmt.Server, expected cm.OptNilString) re
 	}
 }
 
-func newWebhookBasicTestServer(t *testing.T) (*cmt.Server, *taxonomyRequestBodyRecorder, *mutationJSONResponseAdapter) {
+func newWebhookBasicTestServer(t *testing.T) (*cmt.Server, *cmaRequestRecorder, *mutationJSONResponseAdapter) {
 	t.Helper()
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	return server, recorder, &mutationJSONResponseAdapter{delegate: recorder}
 }

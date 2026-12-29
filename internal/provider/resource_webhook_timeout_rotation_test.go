@@ -27,7 +27,7 @@ func TestAccWebhookResourceIgnoredWriteOnlyBasicPasswordOnTimeoutUpdate(t *testi
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	adapter := &mutationJSONResponseAdapter{delegate: recorder}
 	seed := cm.WebhookDefinitionData{
 		Name: "Imported", URL: "https://example.invalid/webhook", Topics: []string{"Entry.publish"}, Active: cm.NewOptBool(true),
@@ -101,8 +101,10 @@ resource "contentful_webhook" "test" {
 				stored, ok := server.StoredWebhookDefinition("space", "imported")
 				require.True(t, ok)
 				require.Equal(t, rotated, stored.HttpBasicPassword.Or(""))
-				require.Equal(t, "externally-managed-header", stored.Headers[0].Value.Or(""))
-				require.Equal(t, "another-header", stored.Headers[1].Value.Or(""))
+				require.Equal(t, cm.WebhookDefinitionHeaders{
+					{Key: "X-Imported", Secret: cm.NewOptBool(true), Value: cm.NewOptString("externally-managed-header")},
+					{Key: "x-imported", Secret: cm.NewOptBool(true), Value: cm.NewOptString("another-header")},
+				}, stored.Headers)
 				require.Equal(t, 1, stored.Sys.Version)
 			},
 		},

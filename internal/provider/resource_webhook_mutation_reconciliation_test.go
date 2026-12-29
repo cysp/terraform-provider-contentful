@@ -1,7 +1,6 @@
 package provider_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -61,11 +60,7 @@ func TestAccWebhookResourceConsistencyErrorsRetainResponseState(t *testing.T) {
 				Config: webhookMutationConfig("Created webhook", "Entry", false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionReplace),
-					expectResponseStateInPlan{
-						address:   "contentful_webhook.test",
-						valuePath: filterValuePath,
-						value:     "Asset",
-					},
+					expectPriorValue("contentful_webhook.test", filterValuePath, knownvalue.StringExact("Asset")),
 				}},
 			},
 			{
@@ -79,11 +74,7 @@ func TestAccWebhookResourceConsistencyErrorsRetainResponseState(t *testing.T) {
 				Config: webhookMutationConfig("Updated webhook", "Asset", false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionUpdate),
-					expectResponseStateInPlan{
-						address:   "contentful_webhook.test",
-						valuePath: filterValuePath,
-						value:     "Entry",
-					},
+					expectPriorValue("contentful_webhook.test", filterValuePath, knownvalue.StringExact("Entry")),
 				}},
 			},
 		},
@@ -120,7 +111,7 @@ func TestAccWebhookResourceUpdateIdentityMismatchClearsVersion(t *testing.T) {
 			{
 				Config: webhookMutationConfig("Retry", "Entry", false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("version"), knownvalue.Null())},
+					expectPriorValue(address, tfjsonpath.New("version"), knownvalue.Null()),
 				}},
 				ExpectError: regexp.MustCompile(`Contentful version missing from private state`),
 			},
@@ -159,12 +150,8 @@ func TestAccWebhookResourceUnsupportedResponsePropertiesPreventFalseConvergence(
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionReplace),
-					expectResponseStateInPlan{
-						address:            "contentful_webhook.test",
-						valuePath:          filterValuePath,
-						value:              "Entry",
-						nonEmptyBeforePath: &webhookIDPath,
-					},
+					expectPriorValue("contentful_webhook.test", filterValuePath, knownvalue.StringExact("Entry")),
+					expectPriorValue("contentful_webhook.test", webhookIDPath, knownvalue.StringRegexp(regexp.MustCompile(`.+`))),
 				}},
 			},
 		},
@@ -181,7 +168,7 @@ func TestAccWebhookResourceMutationReconciliationUsesEffectivePlanWithIgnoreChan
 		{
 			Config: webhookMutationConfig("Initial webhook", "Asset", false),
 			ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
-				expectResponseStateInPlan{address: "contentful_webhook.test", valuePath: tfjsonpath.New("version"), value: json.Number("0")},
+				expectPriorValue("contentful_webhook.test", tfjsonpath.New("version"), knownvalue.Int64Exact(0)),
 			}},
 		},
 		{
@@ -232,11 +219,7 @@ func TestAccWebhookResourceKnownDefaultContradictionRetainsResponseState(t *test
 				Config: webhookMutationConfig("Defaulted active webhook", "Entry", false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_webhook.test", plancheck.ResourceActionReplace),
-					expectResponseStateInPlan{
-						address:   "contentful_webhook.test",
-						valuePath: tfjsonpath.New("active"),
-						value:     false,
-					},
+					expectPriorValue("contentful_webhook.test", tfjsonpath.New("active"), knownvalue.Bool(false)),
 				}},
 			},
 		},

@@ -32,7 +32,7 @@ func TestAccEditorInterfaceResourceEditors(t *testing.T) {
 	require.NoError(t, err)
 	require.IsType(t, &cm.EditorInterfaceStatusCode{}, customized)
 
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 
 	t.Setenv(resource.EnvTfAccProviderNamespace, "cysp")
 
@@ -152,7 +152,7 @@ func TestAccEditorInterfaceResourceLegacyEditor(t *testing.T) {
 
 	server := activatedArticleEditorInterface(t)
 	adapter := &mutationJSONResponseAdapter{delegate: server}
-	recorder := &taxonomyRequestBodyRecorder{next: adapter}
+	recorder := newCMARequestRecorder(t, adapter)
 	api := httptest.NewServer(recorder)
 	t.Cleanup(api.Close)
 	runtime := newTerraformTestRuntime(t)

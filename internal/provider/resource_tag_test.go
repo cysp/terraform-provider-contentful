@@ -137,7 +137,7 @@ func TestAccTagResourceTimeoutOnlyUpdatePreservesConcurrentRename(t *testing.T) 
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	requests := &taxonomyRequestBodyRecorder{next: server}
+	requests := newCMARequestRecorder(t, server)
 
 	const address = "contentful_tag.test"
 
@@ -160,7 +160,7 @@ func TestAccTagResourceTimeoutOnlyUpdatePreservesConcurrentRename(t *testing.T) 
 					}),
 				},
 				PostApplyPostRefresh: []plancheck.PlanCheck{
-					testAccPriorState{check: statecheck.ExpectKnownValue(address, tfjsonpath.New("name"), knownvalue.StringExact("external"))},
+					expectPriorValue(address, tfjsonpath.New("name"), knownvalue.StringExact("external")),
 				},
 			},
 			ConfigStateChecks: []statecheck.StateCheck{

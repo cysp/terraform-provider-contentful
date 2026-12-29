@@ -70,7 +70,7 @@ func TestAccTeamSpaceMembershipResourceTimeoutUpdate(t *testing.T) {
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
 	server.SetTeamSpaceMembership("space", "membership", "team", cm.TeamSpaceMembershipData{Admin: true, Roles: []cm.RoleLink{}})
-	requests := &taxonomyRequestBodyRecorder{next: server}
+	requests := newCMARequestRecorder(t, server)
 
 	testAccMockedResource(t, requests, resource.TestCase{
 		Steps: []resource.TestStep{

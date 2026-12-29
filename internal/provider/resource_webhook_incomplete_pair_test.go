@@ -43,7 +43,7 @@ lifecycle { ignore_changes = [http_basic_username] }`),
 
 			server := newTestCMAServer(t)
 			server.RegisterSpaceEnvironment("space", "master")
-			recorder := &taxonomyRequestBodyRecorder{next: server}
+			recorder := newCMARequestRecorder(t, server)
 
 			var warned atomic.Bool
 			testWebhookPlanWarning(t, recorder, "Incomplete Basic credentials for an in-place webhook update", &warned, []resource.TestStep{

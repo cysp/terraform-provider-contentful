@@ -43,7 +43,7 @@ func TestAccWebhookResourceImportedTimeoutOnlyUpdate(t *testing.T) {
 	require.NoError(t, err)
 	require.IsType(t, &cm.WebhookDefinitionStatusCode{}, seed)
 
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	// The configuration omits both credentials. The effective plan retains the imported username.
 	localConfig := webhookBasicPasswordConfig("Imported webhook", "null", timeout+"\nlifecycle { ignore_changes = [http_basic_username, headers] }")
 	testAccMockedResource(t, recorder, resource.TestCase{

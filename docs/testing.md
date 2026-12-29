@@ -81,6 +81,9 @@ Choose checks for the behavior being proved:
 - Use `ConfigPlanChecks` and `plancheck.ExpectResourceAction` for create,
   update, replacement, and no-op behavior. Keep checks at the phase where they
   matter: before apply for planned actions, after refresh for observed drift.
+  Use `expectPriorValue` for the value in `Change.Before`. Choose
+  `PostApplyPreRefresh` to inspect what Core persisted and
+  `PostApplyPostRefresh` to check what the provider returned on Read.
   The library already rejects an unexpected non-empty final plan.
 - Verify CLI import using `ImportStateVerify` against prior applied state when
   possible. For pre-existing remote fixtures, persist imported state and use a
@@ -113,6 +116,10 @@ Check remote absence after destroy when deletion or retention is the behavior un
 
 HTTP request and version oracles remain separate evidence from Terraform
 state. Assert exact payload contents, version headers, and lifecycle ordering.
+Use `newCMARequestRecorder` to inspect requests handled by the mock API. It
+excludes HTTP 429 responses. For retry tests, record every attempt at the
+point that injects the rate limit.
+
 Construct valid JSON fixtures and expected payloads as Go objects and encode them
 with the standard library. Author expected objects independently of production
 conversion code and response fixtures. Preserve omitted members, explicit null,
@@ -134,6 +141,12 @@ See HashiCorp's [state checks](https://developer.hashicorp.com/terraform/plugin/
 and [test step reference](https://pkg.go.dev/github.com/hashicorp/terraform-plugin-testing/helper/resource#TestStep).
 
 ## Reviewing test consolidation
+
+Share a table when each case exercises the same contract and a failure names
+the affected implementation. Keep distinct expectations visible in each case.
+Separate scenarios when they need unrelated setup, a failure in one would
+prevent the others from running, or the shared helper needs to select which
+operation to call and which result to check.
 
 When removing or combining tests, account for each affected behavior and lifecycle
 transition in the pull request or review. Judge each check by the concrete faults

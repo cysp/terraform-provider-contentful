@@ -173,7 +173,7 @@ func TestAccAppSigningSecretResourceImport(t *testing.T) {
 				ConfigVariables: configVariables,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						testAccPriorState{check: statecheck.ExpectKnownValue("contentful_app_signing_secret.test", tfjsonpath.New("value"), knownvalue.Null())},
+						expectPriorValue("contentful_app_signing_secret.test", tfjsonpath.New("value"), knownvalue.Null()),
 						plancheck.ExpectResourceAction("contentful_app_signing_secret.test", plancheck.ResourceActionUpdate),
 					},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},

@@ -22,7 +22,7 @@ func TestAccTimeoutOnlyUpdatePreservesExternalChanges(t *testing.T) {
 	server.SetAppDefinition("org", "app", cm.AppDefinitionData{
 		Name: "Test", Src: cm.NewOptString("https://planned.example.invalid/"), Locations: []cm.AppDefinitionLocation{{Location: "app-config"}},
 	})
-	requests := &taxonomyRequestBodyRecorder{next: server}
+	requests := newCMARequestRecorder(t, server)
 
 	fields := []struct {
 		address  string
@@ -41,7 +41,7 @@ func TestAccTimeoutOnlyUpdatePreservesExternalChanges(t *testing.T) {
 
 	for _, field := range fields {
 		updates = append(updates, plancheck.ExpectResourceAction(field.address, plancheck.ResourceActionUpdate))
-		refreshed = append(refreshed, testAccPriorState{check: statecheck.ExpectKnownValue(field.address, field.path, knownvalue.StringExact(field.external))})
+		refreshed = append(refreshed, expectPriorValue(field.address, field.path, knownvalue.StringExact(field.external)))
 		timeouts = append(timeouts, statecheck.ExpectKnownValue(field.address, tfjsonpath.New("timeouts").AtMapKey("update"), knownvalue.StringExact("3m")))
 	}
 

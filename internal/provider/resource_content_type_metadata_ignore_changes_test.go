@@ -110,11 +110,7 @@ func TestAccContentTypeResourceOmittedTaxonomyDoesNotAuthorizeContradictoryDraft
 				},
 				Config: contentTypeMetadataIgnoreChangesConfig("Updated", "{ ContentType = [] }", "", "metadata.annotations"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					expectResponseStateInPlan{
-						address:   "contentful_content_type.test",
-						valuePath: tfjsonpath.New("metadata").AtMapKey("taxonomy").AtSliceIndex(0).AtMapKey("taxonomy_concept").AtMapKey("id"),
-						value:     "contradictory",
-					},
+					expectPriorValue("contentful_content_type.test", tfjsonpath.New("metadata").AtMapKey("taxonomy").AtSliceIndex(0).AtMapKey("taxonomy_concept").AtMapKey("id"), knownvalue.StringExact("contradictory")),
 				}},
 				Check: contentTypeActivationRequestCheck(handler, 0, 0),
 			},
@@ -166,11 +162,7 @@ func TestAccContentTypeResourceContradictoryDraftRevokesPendingActivation(t *tes
 				Config: contentTypeMetadataIgnoreChangesConfig("Updated", "{ ContentType = [] }", "", "metadata.annotations"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionNoop),
-					expectResponseStateInPlan{
-						address:   "contentful_content_type.test",
-						valuePath: tfjsonpath.New("metadata").AtMapKey("taxonomy").AtSliceIndex(0).AtMapKey("taxonomy_concept").AtMapKey("id"),
-						value:     "contradictory",
-					},
+					expectPriorValue("contentful_content_type.test", tfjsonpath.New("metadata").AtMapKey("taxonomy").AtSliceIndex(0).AtMapKey("taxonomy_concept").AtMapKey("id"), knownvalue.StringExact("contradictory")),
 				}},
 				Check: contentTypeActivationRequestCheck(handler, 0, 0),
 			},

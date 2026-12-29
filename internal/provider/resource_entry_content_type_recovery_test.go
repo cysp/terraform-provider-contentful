@@ -92,9 +92,9 @@ func TestAccEntryResourceContentTypeContradictionPreservesRecoveryState(t *testi
 					ExpectNonEmptyPlan: true,
 					ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPreRefresh: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(address, plancheck.ResourceActionReplace),
-						expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("content_type_id"), value: "remote"},
-						expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("id"), value: "space/environment/entry"},
-						expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("fields").AtMapKey("managed"), value: testJSON(map[string]string{"en-US": "planned"})},
+						expectPriorValue(address, tfjsonpath.New("content_type_id"), knownvalue.StringExact("remote")),
+						expectPriorValue(address, tfjsonpath.New("id"), knownvalue.StringExact("space/environment/entry")),
+						expectPriorValue(address, tfjsonpath.New("fields").AtMapKey("managed"), knownvalue.StringExact(testJSON(map[string]string{"en-US": "planned"}))),
 					}},
 				},
 			)

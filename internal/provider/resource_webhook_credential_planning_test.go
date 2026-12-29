@@ -22,7 +22,7 @@ func TestAccWebhookResourceMixedEmptyBasicCredentials(t *testing.T) {
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{
 			Config:   webhookBasicAuthConfig("Webhook", `""`, `"password"`, ""),
@@ -279,7 +279,7 @@ func TestAccWebhookResourceUnknownCredentialSelection(t *testing.T) {
 
 				server := newTestCMAServer(t)
 				server.RegisterSpaceEnvironment("space", "master")
-				recorder := &taxonomyRequestBodyRecorder{next: server}
+				recorder := newCMARequestRecorder(t, server)
 
 				step := resource.TestStep{Config: credential.config +
 					fmt.Sprintf("\nresource \"terraform_data\" \"choice\" { input = %t }\n", test.wantConflict)}
@@ -474,7 +474,7 @@ func TestAccWebhookResourcePlanEmptyUsernameWithWriteOnlyPassword(t *testing.T) 
 
 	server := newTestCMAServer(t)
 	server.RegisterSpaceEnvironment("space", "master")
-	recorder := &taxonomyRequestBodyRecorder{next: server}
+	recorder := newCMARequestRecorder(t, server)
 	testAccMockedResource(t, recorder, resource.TestCase{Steps: []resource.TestStep{
 		{Config: webhookBasicAuthConfig("Original", `"user"`, "null", `http_basic_password_wo = "initial"`)},
 		{

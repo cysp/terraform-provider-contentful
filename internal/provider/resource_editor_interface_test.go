@@ -12,7 +12,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 )
@@ -53,6 +55,28 @@ func (h *editorInterfaceRequestRecorder) Requests() []string {
 	defer h.mu.Unlock()
 
 	return append([]string(nil), h.requests...)
+}
+
+func TestAccEditorInterfaceResourceRefreshNestedGroup(t *testing.T) {
+	t.Parallel()
+
+	const address = "contentful_editor_interface.test"
+
+	server := activatedArticleEditorInterface(t)
+	nested := tfjsonpath.New("editor_layout").AtSliceIndex(0).AtMapKey("group").
+		AtMapKey("items").AtSliceIndex(0).AtMapKey("group")
+
+	testAccMockedResource(t, server, resource.TestCase{Steps: []resource.TestStep{{
+		ConfigDirectory: config.TestNameDirectory(),
+		ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{
+			expectPriorValue(address, nested, knownvalue.ObjectPartial(map[string]knownvalue.Check{
+				"group_id": knownvalue.StringExact("nested"),
+				"items": knownvalue.ListExact([]knownvalue.Check{knownvalue.ObjectPartial(map[string]knownvalue.Check{
+					"field": knownvalue.ObjectPartial(map[string]knownvalue.Check{"field_id": knownvalue.StringExact("title")}),
+				})}),
+			})),
+		}},
+	}}})
 }
 
 //nolint:paralleltest
@@ -240,6 +264,10 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 	updatedSettings := maps.Clone(configVariables)
 	updatedSettings["sidebar_settings"] = config.MapVariable(map[string]config.Variable{"bar": config.StringVariable("baz")})
 
+	settings := tfjsonpath.New("sidebar").AtSliceIndex(0).AtMapKey("settings")
+
+	const address = "contentful_editor_interface.test"
+
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -259,6 +287,9 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 			{
 				ConfigDirectory: sidebarConfig,
 				ConfigVariables: initialSettings,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, settings, knownvalue.StringExact(testJSON(map[string]any{"foo": "bar"}))),
+				},
 			},
 			{
 				ConfigDirectory: sidebarConfig,
@@ -267,6 +298,9 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
 					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, settings, knownvalue.StringExact(testJSON(map[string]any{"bar": "baz"}))),
 				},
 			},
 			{
@@ -277,6 +311,9 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
 					},
 				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, settings, knownvalue.Null()),
+				},
 			},
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/editor_interface_resource/layout"),
@@ -285,6 +322,10 @@ func TestAccEditorInterfaceResourceUpdate(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionUpdate),
 					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("editor_layout").AtSliceIndex(0).AtMapKey("group").AtMapKey("items").AtSliceIndex(1).AtMapKey("group").AtMapKey("group_id"), knownvalue.StringExact("bio")),
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("group_controls").AtSliceIndex(1).AtMapKey("settings"), knownvalue.StringExact(testJSON(map[string]any{"collapsedByDefault": false, "helpText": ""}))),
 				},
 			},
 		},
@@ -364,7 +405,7 @@ func TestAccEditorInterfaceResourceUpdateWithContentType(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: editorUpdate,
 					PostApplyPostRefresh: []plancheck.PlanCheck{
-						expectResponseStateInPlan{address: address, valuePath: tfjsonpath.New("editors"), value: nil},
+						expectPriorValue(address, tfjsonpath.New("editors"), knownvalue.Null()),
 					},
 				},
 			},
