@@ -11,11 +11,13 @@ import (
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
+	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/assert"
@@ -154,7 +156,6 @@ func TestAccEntryResourceCreateWithID(t *testing.T) {
 	parallelWhenMocked(t)
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
 	entryID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
@@ -174,6 +175,9 @@ func TestAccEntryResourceCreateWithID(t *testing.T) {
 			{
 				ConfigDirectory: config.TestNameDirectory(),
 				ConfigVariables: configVariables,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_entry.test", tfjsonpath.New("id"), knownvalue.StringExact("0p38pssr0fi3/test/"+entryID)),
+				},
 			},
 		},
 	})
@@ -184,7 +188,6 @@ func TestAccEntryResourceUpdate(t *testing.T) {
 	parallelWhenMocked(t)
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
 	configVariables1 := config.Variables{
@@ -288,7 +291,6 @@ func TestAccEntryResourceDeleted(t *testing.T) {
 	emptyConfig := config.StaticDirectory("testdata/entry_resource/empty")
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
 	configVariables := config.Variables{
@@ -389,7 +391,6 @@ func TestAccEntryResourceMissingFields(t *testing.T) {
 	parallelWhenMocked(t)
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
 	testID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
@@ -400,32 +401,26 @@ func TestAccEntryResourceMissingFields(t *testing.T) {
 		"test_id":        config.StringVariable(testID),
 	}
 
-	configVariables1 := maps.Clone(configVariables)
-
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["entry_fields"] = config.MapVariable(map[string]config.Variable{
+	withSymbol := maps.Clone(configVariables)
+	withSymbol["entry_fields"] = config.MapVariable(map[string]config.Variable{
 		"b": config.StringVariable(testJSON(map[string]any{"en-AU": "b"})),
 	})
 
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["entry_fields"] = config.MapVariable(map[string]config.Variable{
+	withEmptyArray := maps.Clone(configVariables)
+	withEmptyArray["entry_fields"] = config.MapVariable(map[string]config.Variable{
 		"c": config.StringVariable(testJSON(map[string]any{"en-AU": []any{}})),
 	})
 
+	step := entryLifecycleStep(tfjsonpath.New("fields"))
 	testAccMockableResource(t, server, resource.TestCase{
 		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables1,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables2,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables3,
-			},
+			step(configVariables, plancheck.ResourceActionCreate, knownvalue.MapExact(map[string]knownvalue.Check{})),
+			step(withSymbol, plancheck.ResourceActionUpdate, knownvalue.MapExact(map[string]knownvalue.Check{
+				"b": knownvalue.StringExact(testJSON(map[string]any{"en-AU": "b"})),
+			})),
+			step(withEmptyArray, plancheck.ResourceActionUpdate, knownvalue.MapExact(map[string]knownvalue.Check{
+				"c": knownvalue.StringExact(testJSON(map[string]any{"en-AU": []any{}})),
+			})),
 		},
 	})
 }
@@ -456,48 +451,9 @@ func TestAccEntryResourceMetadataConcepts(t *testing.T) {
 	t.Parallel()
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
-	testID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
-
-	configVariables := config.Variables{
-		"space_id":       config.StringVariable("0p38pssr0fi3"),
-		"environment_id": config.StringVariable("test"),
-		"test_id":        config.StringVariable(testID),
-	}
-
-	configVariables1 := maps.Clone(configVariables)
-	configVariables1["entry_concepts"] = config.ListVariable(config.StringVariable("testAbc"))
-
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["entry_concepts"] = config.ListVariable(config.StringVariable("testDef"), config.StringVariable("testGhi"))
-
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["entry_concepts"] = config.ListVariable()
-
-	configVariables4 := maps.Clone(configVariables)
-
-	testAccMockedResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables1,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables2,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables3,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables4,
-			},
-		},
-	})
+	testAccMockedResource(t, server, resource.TestCase{Steps: entryMetadataSteps("entry_concepts", "concepts")})
 }
 
 //nolint:paralleltest
@@ -505,46 +461,55 @@ func TestAccEntryResourceMetadataTags(t *testing.T) {
 	parallelWhenMocked(t)
 
 	server := newTestCMAServer(t)
-
 	server.RegisterSpaceEnvironment("0p38pssr0fi3", "test")
 
-	testID := "acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")
+	testAccMockableResource(t, server, resource.TestCase{Steps: entryMetadataSteps("entry_tags", "tags")})
+}
 
-	configVariables := config.Variables{
+func entryMetadataSteps(variable, attribute string) []resource.TestStep {
+	defaults := config.Variables{
 		"space_id":       config.StringVariable("0p38pssr0fi3"),
 		"environment_id": config.StringVariable("test"),
-		"test_id":        config.StringVariable(testID),
+		"test_id":        config.StringVariable("acctest_" + acctest.RandStringFromCharSet(8, "abcdefghijklmnopqrstuvwxyz")),
 	}
 
-	configVariables1 := maps.Clone(configVariables)
-	configVariables1["entry_tags"] = config.ListVariable(config.StringVariable("testAbc"))
+	initial := maps.Clone(defaults)
+	initial[variable] = config.ListVariable(config.StringVariable("testAbc"))
 
-	configVariables2 := maps.Clone(configVariables)
-	configVariables2["entry_tags"] = config.ListVariable(config.StringVariable("testDef"), config.StringVariable("testGhi"))
+	updated := maps.Clone(defaults)
+	updated[variable] = config.ListVariable(config.StringVariable("testDef"), config.StringVariable("testGhi"))
 
-	configVariables3 := maps.Clone(configVariables)
-	configVariables3["entry_tags"] = config.ListVariable()
+	cleared := maps.Clone(defaults)
+	cleared[variable] = config.ListVariable()
 
-	configVariables4 := maps.Clone(configVariables)
+	step := entryLifecycleStep(tfjsonpath.New("metadata").AtMapKey(attribute))
 
-	testAccMockableResource(t, server, resource.TestCase{
-		Steps: []resource.TestStep{
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables1,
+	return []resource.TestStep{
+		step(initial, plancheck.ResourceActionCreate, knownvalue.ListExact([]knownvalue.Check{knownvalue.StringExact("testAbc")})),
+		step(updated, plancheck.ResourceActionUpdate, knownvalue.ListExact([]knownvalue.Check{
+			knownvalue.StringExact("testDef"), knownvalue.StringExact("testGhi"),
+		})),
+		step(cleared, plancheck.ResourceActionUpdate, knownvalue.ListSizeExact(0)),
+		step(defaults, plancheck.ResourceActionNoop, knownvalue.ListSizeExact(0)),
+	}
+}
+
+func entryLifecycleStep(path tfjsonpath.Path) func(config.Variables, plancheck.ResourceActionType, knownvalue.Check) resource.TestStep {
+	const address = "contentful_entry.test"
+
+	identity := statecheck.CompareValue(compare.ValuesSame())
+
+	return func(variables config.Variables, action plancheck.ResourceActionType, want knownvalue.Check) resource.TestStep {
+		return resource.TestStep{
+			ConfigDirectory: config.TestNameDirectory(),
+			ConfigVariables: variables,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action)},
+				PostApplyPostRefresh: []plancheck.PlanCheck{expectPriorValue(address, path, want)},
 			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables2,
+			ConfigStateChecks: []statecheck.StateCheck{
+				identity.AddStateValue(address, tfjsonpath.New("entry_id")),
 			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables3,
-			},
-			{
-				ConfigDirectory: config.TestNameDirectory(),
-				ConfigVariables: configVariables4,
-			},
-		},
-	})
+		}
+	}
 }

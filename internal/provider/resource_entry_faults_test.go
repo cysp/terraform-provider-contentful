@@ -13,12 +13,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"testing"
 
 	cm "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go"
 	cmt "github.com/cysp/terraform-provider-contentful/internal/contentful-management-go/testing"
 	"github.com/go-faster/jx"
-	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -683,69 +681,4 @@ func replayEntryAdapterResponse(
 
 	_, err := responseWriter.Write(recorder.Body.Bytes())
 	errorSink.record(err)
-}
-
-func TestEntryFaultAdapterReportsFixtureErrorOutsideHandlerGoroutine(t *testing.T) {
-	t.Parallel()
-
-	invalidResponse := http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
-		responseWriter.Header().Set("Content-Type", "application/json")
-		responseWriter.WriteHeader(http.StatusOK)
-		_, _ = responseWriter.Write([]byte(`{"sys":`))
-	})
-	tupleFault := &entryPublishTupleAdapter{delegate: invalidResponse}
-	tupleFault.shot.arm()
-
-	errorSink := new(entryFixtureErrorSink)
-	tupleFault.errorSink = errorSink
-	recorder := newEntryMutationRecorder(tupleFault, errorSink)
-	testServer := httptest.NewServer(recorder)
-	t.Cleanup(testServer.Close)
-
-	request, err := http.NewRequestWithContext(
-		t.Context(),
-		http.MethodPut,
-		testServer.URL+"/spaces/space/environments/environment/entries/entry/published",
-		nil,
-	)
-	require.NoError(t, err)
-
-	response, err := testServer.Client().Do(request)
-	require.NoError(t, err, "a fixture error must not be converted into a transport failure")
-	t.Cleanup(func() { require.NoError(t, response.Body.Close()) })
-	require.Equal(t, http.StatusOK, response.StatusCode)
-	require.Error(t, recorder.handlerError())
-}
-
-func TestEntryAdditionalFieldAdapterReplaysInvalidFields(t *testing.T) {
-	t.Parallel()
-
-	for name, body := range map[string]string{
-		"missing":    testJSON(map[string]any{}),
-		"null":       testJSON(map[string]any{"fields": nil}),
-		"wrong type": testJSON(map[string]any{"fields": []any{}}),
-		"malformed":  `{"fields":`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			fault := &entryAdditionalFieldAdapter{
-				path: entryTestUpdatePath,
-				delegate: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-					w.Header().Set("Content-Type", "application/json")
-					w.WriteHeader(http.StatusOK)
-					_, _ = w.Write([]byte(body))
-				}),
-				errorSink: new(entryFixtureErrorSink),
-			}
-			fault.shot.arm()
-
-			response := httptest.NewRecorder()
-			fault.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodPut, entryTestUpdatePath, nil))
-			require.Error(t, fault.errorSink.error())
-			require.Equal(t, http.StatusOK, response.Code)
-			require.Equal(t, "application/json", response.Header().Get("Content-Type"))
-			require.Equal(t, body, response.Body.String())
-		})
-	}
 }

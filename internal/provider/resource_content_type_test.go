@@ -768,6 +768,9 @@ func TestAccContentTypeResourceRemoveAnnotationsMetadata(t *testing.T) {
 						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionCreate),
 					},
 				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("metadata").AtMapKey("annotations"), knownvalue.NotNull()),
+				},
 			},
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/TestAccContentTypeResourceUpdateMetadata/1"),
@@ -776,6 +779,9 @@ func TestAccContentTypeResourceRemoveAnnotationsMetadata(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
 					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("metadata"), knownvalue.Null()),
 				},
 			},
 			{
@@ -826,6 +832,25 @@ func TestAccContentTypeResourceUpdateResourceLinks(t *testing.T) {
 						plancheck.ExpectResourceAction("contentful_content_type.test", plancheck.ResourceActionUpdate),
 						plancheck.ExpectResourceAction("contentful_editor_interface.test", plancheck.ResourceActionNoop),
 					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("fields").AtSliceIndex(3).AtMapKey("allowed_resources"), knownvalue.ListExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"external":         knownvalue.ObjectExact(map[string]knownvalue.Check{"type": knownvalue.StringExact("external-resource-type")}),
+							"contentful_entry": knownvalue.Null(),
+						}),
+					})),
+					statecheck.ExpectKnownValue("contentful_content_type.test", tfjsonpath.New("fields").AtSliceIndex(4).AtMapKey("allowed_resources"), knownvalue.ListExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"external": knownvalue.Null(),
+							"contentful_entry": knownvalue.ObjectExact(map[string]knownvalue.Check{
+								"source": knownvalue.StringExact("cross-space"),
+								"content_types": knownvalue.ListExact([]knownvalue.Check{
+									knownvalue.StringExact("cross-space-content-type-abc"), knownvalue.StringExact("cross-space-content-type-def"),
+								}),
+							}),
+						}),
+					})),
 				},
 			},
 		},

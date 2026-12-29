@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -224,19 +225,19 @@ func TestContentTypeActivationResponsePostcondition(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		expectedVersion  int
-		version          int
-		publishedVersion *int
-		expectError      bool
-		expectWarning    bool
+		expectedVersion       int
+		version               int
+		publishedVersion      *int
+		errors                int
+		publishedVersionError bool
 	}{
-		"exact active response":                        {1, 2, new(1), false, false},
-		"higher coherent current version":              {3, 7, new(3), false, false},
-		"missing publishedVersion":                     {1, 2, nil, true, false},
-		"publishedVersion before attempted activation": {3, 5, new(2), true, false},
-		"active but wrong attempted version":           {3, 3, new(2), true, false},
-		"nonpositive current version":                  {1, 0, new(1), true, false},
-		"publishedVersion equals version":              {1, 1, new(1), true, false},
+		"exact active response":                        {1, 2, new(1), 0, false},
+		"higher coherent current version":              {3, 7, new(3), 0, false},
+		"missing publishedVersion":                     {1, 2, nil, 1, true},
+		"publishedVersion before attempted activation": {3, 5, new(2), 1, true},
+		"active but wrong attempted version":           {3, 3, new(2), 2, true},
+		"nonpositive current version":                  {1, 0, new(1), 1, false},
+		"publishedVersion equals version":              {1, 1, new(1), 1, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -249,8 +250,16 @@ func TestContentTypeActivationResponsePostcondition(t *testing.T) {
 			}
 
 			diags := validateContentTypeActivationResponse(test.expectedVersion, response)
-			assert.Equal(t, test.expectError, diags.HasError())
-			assert.Equal(t, test.expectWarning, diags.WarningsCount() > 0)
+			require.Len(t, diags, test.errors)
+
+			for _, diagnostic := range diags {
+				assert.Equal(t, diag.SeverityError, diagnostic.Severity())
+				assert.Equal(t, "Unexpected Contentful content type activation response", diagnostic.Summary())
+			}
+
+			if test.publishedVersionError {
+				assert.Equal(t, []string{"published_version"}, attributeDiagnosticPaths(t, diags[:1]))
+			}
 		})
 	}
 }
@@ -283,7 +292,12 @@ func TestContentTypeDraftResponsePostcondition(t *testing.T) {
 			}
 
 			diags := validateContentTypeDraftResponse(response)
-			assert.Equal(t, test.expectError, diags.HasError())
+			if test.expectError {
+				require.Len(t, diags, 1)
+				assert.Equal(t, []string{"published_version"}, attributeDiagnosticPaths(t, diags))
+			} else {
+				assert.Empty(t, diags)
+			}
 		})
 	}
 }
