@@ -34,7 +34,7 @@ jobs:
       - id: cyspbot
         uses: chikachow/cyspbot-app-token-action@64318646a342423c08fa5d48e87203238aa9b1c8 # v0.0.13
 
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+      - uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           token: ${{ steps.cyspbot.outputs.token }}
           commit-message: "chore(deps): bump indirect dependencies"
