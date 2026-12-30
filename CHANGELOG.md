@@ -1,5 +1,71 @@
 # Changelog
 
+## [0.4.3](https://github.com/cysp/terraform-provider-contentful/compare/v0.4.2...v0.4.3) (2026-12-30)
+
+
+### Bug fixes
+
+* **contentful-management-go:** allow null displayField on Content Type responses ([0aec996](https://github.com/cysp/terraform-provider-contentful/commit/0aec99646648a757b293e381ee7d24d84937b660))
+* **contentful-management-go:** declare Webhook filter array items ([54c0596](https://github.com/cysp/terraform-provider-contentful/commit/54c05961e6139563138a4f4a7b21b3051f708ed2))
+* **contentful-management-go:** quote OpenAPI response and label keys ([3afa10e](https://github.com/cysp/terraform-provider-contentful/commit/3afa10ece9b1476d0fe3639deb874d83acb4abbf))
+* **provider:** check planned Role policy effects before replacement ([0bd2d9b](https://github.com/cysp/terraform-provider-contentful/commit/0bd2d9b24a26d933fbc105622a2b7d0e3dac8294))
+* **provider:** distinguish response values from saved state in diagnostics ([0396b15](https://github.com/cysp/terraform-provider-contentful/commit/0396b157f82d77d9de6c0fb07aceec5a323e1425))
+* **provider:** identify the personal access token in revocation warnings ([52c4df0](https://github.com/cysp/terraform-provider-contentful/commit/52c4df0607fc2703cb1fd72ccff3662b4a1cee68))
+* **provider:** identify the plan in response comparison errors ([ad6dca9](https://github.com/cysp/terraform-provider-contentful/commit/ad6dca9159b7fa2856a5a735e2d62846807c99bb))
+* **provider:** reject empty signing secret endpoint IDs during validation ([2efb659](https://github.com/cysp/terraform-provider-contentful/commit/2efb6599c096fb8082f33bf10bf651caccccdaf9))
+* **provider:** reject invalid Role policy effects before writing ([b3e3f7a](https://github.com/cysp/terraform-provider-contentful/commit/b3e3f7a10ef1536200247c08991ac959e26ea881))
+* **provider:** report HTTP 404 without inferring a previous deletion ([de9971c](https://github.com/cysp/terraform-provider-contentful/commit/de9971c04e1edcf1fa71a50ffab71912afefe875))
+* **provider:** report unconfirmed personal access token revocation on conflict ([c77e03b](https://github.com/cysp/terraform-provider-contentful/commit/c77e03b5cf657542afc637cbbf126a3c205851e9))
+* **provider:** retain Personal Access Tokens on revocation conflicts ([ab91bc6](https://github.com/cysp/terraform-provider-contentful/commit/ab91bc6f27e2de1b3bfafa37f6efb110bbe27201))
+
+
+### Documentation
+
+* **contentful-management-go:** clarify OpenAPI operation and credential descriptions ([57066e3](https://github.com/cysp/terraform-provider-contentful/commit/57066e3c3721e76cb35050d95ad078b8d81cf85c))
+* **contentful-management-go:** explain ambiguous object decoding in ogen ([b5d9c46](https://github.com/cysp/terraform-provider-contentful/commit/b5d9c46cad49fc67cb71a922ec6781d45bdba3da))
+* define Contentful and Terraform terms in a shared glossary ([c020046](https://github.com/cysp/terraform-provider-contentful/commit/c020046a6f289614c29d6dff334653e978da0e7b))
+* **provider:** align Registry help and migration examples with Contentful operations ([c85ed8e](https://github.com/cysp/terraform-provider-contentful/commit/c85ed8e4d0897c17b4157f9d8ab7948cc32f3390))
+* **provider:** explain how Role permissions affect environment access ([09ed6bc](https://github.com/cysp/terraform-provider-contentful/commit/09ed6bc5debf53cbc421c3d654530c84f00f2501))
+* **provider:** remove API key management from the Editor Role example ([44c0a27](https://github.com/cysp/terraform-provider-contentful/commit/44c0a27b377accbad01d448b770d104b2cb92140))
+
+
+### Tests
+
+* **contentful-management-go:** check client and mock API contracts ([d853513](https://github.com/cysp/terraform-provider-contentful/commit/d85351316ce526d844323eb51734aa894a01eb0a))
+* **provider:** check CMA requests and Terraform refresh separately ([c8193aa](https://github.com/cysp/terraform-provider-contentful/commit/c8193aaf3e4c0bcaa39b7d339d18b886a9a8512b))
+* **provider:** check request conversion through resource models ([32a1d42](https://github.com/cysp/terraform-provider-contentful/commit/32a1d42031e416f0bed25c21c78c75911e6fb1cf))
+* **provider:** check validation, deadlines and failed writes ([a18ba42](https://github.com/cysp/terraform-provider-contentful/commit/a18ba42a07fa46688b0d4699b24371bbf232f9a4))
+* **provider:** exercise discovery and imported identities on Read ([0aa888e](https://github.com/cysp/terraform-provider-contentful/commit/0aa888e6e28a41ed5626f7efa505a0c21e087d2d))
+* **provider:** verify Content Type and Entry publication ([6426786](https://github.com/cysp/terraform-provider-contentful/commit/6426786a0e84ec29bd80ceb2cd3ccd286124d0bf))
+* **provider:** verify environment access in Role request JSON ([82f9ae4](https://github.com/cysp/terraform-provider-contentful/commit/82f9ae4a1112c46c08e07021d9a652626e066d2c))
+* **provider:** verify remote state through resource lifecycles ([0584443](https://github.com/cysp/terraform-provider-contentful/commit/0584443c8557667639be5598517c1c0e7d09293d))
+* **provider:** verify typed values and state publication ([7ec2a4c](https://github.com/cysp/terraform-provider-contentful/commit/7ec2a4c147cb37d6fe1deb3ca43324709417217f))
+* **provider:** verify Webhook requests and credential recovery ([bc5530c](https://github.com/cysp/terraform-provider-contentful/commit/bc5530c6437090c6e16628752e1a57a948de6144))
+
+
+### Refactoring
+
+* **contentful-management-go:** decode common CMA errors directly ([6e13235](https://github.com/cysp/terraform-provider-contentful/commit/6e1323563c36940cf677c1e59b8296dcf48b5f2d))
+* **contentful-management-go:** inline single-use OpenAPI schemas ([94959bc](https://github.com/cysp/terraform-provider-contentful/commit/94959bcb9ecfeca9c954717edc5e6b8ec36a9815))
+* **contentful-management-go:** name activation and repeated delete observations precisely ([b15fed7](https://github.com/cysp/terraform-provider-contentful/commit/b15fed71a1c4e0c9128e4478d98dafe853b16442))
+* **contentful-management-go:** name Content Type field allowed resources ([98a4bb8](https://github.com/cysp/terraform-provider-contentful/commit/98a4bb8eaa4e941b47468b6b5f029de350b6788a))
+* **contentful-management-go:** name each App Definition location ([5eac494](https://github.com/cysp/terraform-provider-contentful/commit/5eac494aa44cc1ecaa5bd086ef86c30a8ebbe03d))
+* **contentful-management-go:** name the nested Extension configuration ([5d0b554](https://github.com/cysp/terraform-provider-contentful/commit/5d0b5541c564daa625abd6fa29187e7d472d8f06))
+* **contentful-management-go:** name the Webhook Definition PUT operation ([9bd3c85](https://github.com/cysp/terraform-provider-contentful/commit/9bd3c85137867e576ddc89739d0845365cf23f8b))
+* **contentful-management-go:** share collection sys across CMA responses ([ce48540](https://github.com/cysp/terraform-provider-contentful/commit/ce485404ac4ddaaa7c7f345e1e1211ffba2fe955))
+* **contentful-management-go:** share Content Type fields across reads and writes ([7aa6b84](https://github.com/cysp/terraform-provider-contentful/commit/7aa6b84f9f706e56231cdabbdb94938d17f58bd0))
+* **contentful-management-go:** share Role permissions and policies across reads and writes ([d4502fa](https://github.com/cysp/terraform-provider-contentful/commit/d4502fa772343d2bad22081b1cc3e0ddb9f56787))
+* **contentful-management-go:** share supported field types between apps and extensions ([7ffbf0f](https://github.com/cysp/terraform-provider-contentful/commit/7ffbf0f6398cc4fe9d242a96bbd2772c093faf73))
+* **provider:** name version offsets, rate limit backoff and response state by purpose ([3916548](https://github.com/cysp/terraform-provider-contentful/commit/3916548d2df4140df4ede4a1593f8eefe50b6b70))
+
+
+### Maintenance
+
+* **deps:** bump codecov/codecov-action from 7.1.1 to 7.2.0 ([8de411b](https://github.com/cysp/terraform-provider-contentful/commit/8de411bc0cdb23d2925c13d33736cf3964121f9f))
+* **deps:** bump indirect dependencies ([bffab20](https://github.com/cysp/terraform-provider-contentful/commit/bffab20ce2814d1cb00e281d7343f8175f14540a))
+* **deps:** bump indirect dependencies ([a5d427a](https://github.com/cysp/terraform-provider-contentful/commit/a5d427a21ee4999d8d5acdb52e1db8b07e991734))
+* **deps:** bump pullfrog/pullfrog from 0.1.195 to 0.1.204 ([d5fcb8d](https://github.com/cysp/terraform-provider-contentful/commit/d5fcb8db20f89275b1bce4c9ad4c7e3e1e963cca))
+
 ## [0.4.2](https://github.com/cysp/terraform-provider-contentful/compare/v0.4.1...v0.4.2) (2026-12-28)
 
 ### Upgrading from v0.4.1
