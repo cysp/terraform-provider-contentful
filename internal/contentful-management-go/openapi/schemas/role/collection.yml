@@ -9,6 +9,11 @@ RoleCollection:
       type: integer
     limit:
       type: integer
+    pages:
+      type: object
+      properties:
+        next:
+          type: string
     items:
       type: array
       items:

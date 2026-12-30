@@ -2,7 +2,7 @@
 
 Space, Environment, Environment Alias, Locale, Role, and Content Type data sources
 provide read-only reference and discovery. Singular forms require addressing
-IDs. Plural forms use scoped offset collections. Space, Environment, Environment
+IDs. Plural forms use scoped collections. Space, Environment, Environment
 Alias, and Locale results are sorted by addressing ID; Role and Content Type results
 retain response order.
 The [practitioner guide](../guides/existing-configuration.md) supplies composition
@@ -82,10 +82,10 @@ item matching the requested `sys.id`. The [generated operation](../../internal/c
 has no paging parameters. The [Marketplace endpoint contract](../research/app-framework/README.md#unresolved-behavior-and-source-disagreements)
 remains unverified.
 
-## Offset traversal
+## Collection traversal
 
 Teams, Spaces, Environments, Environment Aliases, Locales, Roles, and Content Types
-share one collection reader. Each endpoint decodes its generated response into
+support offset traversal. Each endpoint decodes its generated response into
 a typed collection or diagnostics before traversal. The collection element
 type and item projection input must agree at compile time. As with Terraform
 list resources, traversal advances by the number of returned items and
@@ -107,10 +107,29 @@ All pages share the data source's operation timeout and the existing
 URLs are followed, and no N+1 detail reads fill list results. Offset support is
 grounded in the [family endpoint evidence](../research/configuration-discovery.md).
 
-Offset traversal does not establish a snapshot. Concurrent edits can cause
+Traversal does not establish a snapshot. Concurrent edits can cause
 omissions or duplicates, and alias reads do not establish uninterrupted target
 stability. A single-read Environment alias projection avoids a resolution race
 but does not promise stability after that response.
+
+### Space Role pagination
+
+Start with `limit=100` alone. Keep the existing service order because list
+positions are observable. The [Role migration and exporter](../research/configuration-discovery.md#space-role-pagination)
+support omitting the initial offset without opting into a different sort.
+
+A first response with `pages` selects cursor traversal. Follow `pages.next`
+even on an empty page. Stop when the forward field is absent, including when
+a continuation omits `pages`. Extract one nonempty `pageNext` from a link to
+the requested Space's Roles or pass a bare token unchanged. Only that value
+enters the next request. Mixed offset and cursor metadata, invalid links and
+repeated cursors fail the read.
+
+Without `pages` on the first response, retain offset traversal even when
+`total` is missing. Stopping there could silently truncate legacy results.
+A cursor service omitting all markers on a nonempty first page could therefore
+receive an unsupported offset or repeat results until the operation times out.
+Matching Role IDs alone cannot distinguish that case from valid duplicates.
 
 ## Verification boundary
 

@@ -10228,6 +10228,10 @@ func (s *Server) handleGetRolesRequest(args [1]string, argsEscaped bool, w http.
 					In:   "query",
 				}: params.Limit,
 				{
+					Name: "pageNext",
+					In:   "query",
+				}: params.PageNext,
+				{
 					Name: "space_id",
 					In:   "path",
 				}: params.SpaceID,

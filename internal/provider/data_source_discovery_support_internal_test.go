@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -188,6 +190,14 @@ func checkCancelledDiscoveryRead(t *testing.T, factory func() datasource.DataSou
 
 func discoveryHTTPResponse(request *http.Request, status int, body string) *http.Response {
 	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: request}
+}
+
+func discoveryOffsetQuery(family string, skip int) url.Values {
+	if family == "role" && skip == 0 {
+		return url.Values{"limit": {"100"}}
+	}
+
+	return url.Values{"skip": {strconv.Itoa(skip)}, "limit": {"100"}}
 }
 
 func discoveryPage(skip, limit, total int, items ...string) string {

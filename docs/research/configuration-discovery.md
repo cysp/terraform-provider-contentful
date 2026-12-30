@@ -19,9 +19,6 @@ The [CMA overview][overview] describes offset traversal using `skip`, `limit`,
 their TypeScript signatures alone do not establish raw server validation or order
 stability. Pagination does not establish a transactionally consistent inventory.
 
-Contentful has [announced a cursor transition for Role collections][role-cursor].
-The current Role reader uses offsets and cannot traverse a cursor-only response.
-
 Space `query` matches an exact Space ID or a partial Space name. A returned fuzzy
 match therefore does not establish unique identity. The [Space detail reference][space]
 and pinned entity expose `name` and `sys.organization`; optional license expansion
@@ -57,6 +54,31 @@ sampled definitions matched the ordinary collection, but their `sys` objects use
 `revision` and omitted management audit and version fields. That sample agreement
 does not make the two collections interchangeable when there are unactivated changes.
 
+## Space Role pagination
+
+The [Role example][roles] shows `skip`, `total` and a limit of 100. The
+[February 15, 2027 transition][role-cursor] replaces skip and total with
+navigation links and retains limit. The [CMA overview](https://www.contentful.com/developers/docs/references/content-management-api/overview/#cursor-pagination)
+shows a relative link containing an opaque `pageNext` value. Its initial
+`cursor=true` example concerns Entries. The Role announcement describes
+a switch in the endpoint itself.
+
+[contentful-export 8.5.2](https://github.com/contentful/contentful-export/blob/5ec43e53f48a76084ac4505418ab16962022f2b6/lib/tasks/get-space-data.js#L391-L416)
+starts with limit 1000 and order `sys.createdAt,sys.id`, retaining both
+on later requests. It appends in response order. Without `pages`, it advances
+by item count while the latest total exceeds the count and the page is
+nonempty. Missing total makes that comparison false. With `pages`, it sends
+each truthy `next` directly as `pageNext`.
+
+The [Roles tests](https://github.com/contentful/contentful-export/blob/5ec43e53f48a76084ac4505418ab16962022f2b6/test/unit/tasks/get-space-data.test.js#L676-L741)
+mock the client with a bare token and terminal `pages: {}`. The
+[locked SDK](https://github.com/contentful/contentful-export/blob/5ec43e53f48a76084ac4505418ab16962022f2b6/package-lock.json)
+uses contentful-management 12.21.1. Its [Role adapter][role-adapter] passes the
+query through select normalization to [raw GET](https://github.com/contentful/contentful-management.js/blob/1f11f6e69d37234a1443c7b84bdca68d0d2e5875/lib/adapters/REST/endpoints/raw.ts),
+which returns the response data. Neither extracts a token from a link.
+The fixture establishes client expectations only. The service's actual
+Role continuation and terminal envelopes remain unconfirmed.
+
 ## First-party source
 
 The JavaScript evidence is pinned to
@@ -81,7 +103,7 @@ Their projections are client behavior, not raw response schemas.
 [locales]: https://www.contentful.com/developers/docs/references/content-management-api/locales/get-all-locales-of-a-space/
 [roles]: https://www.contentful.com/developers/docs/references/content-management-api/roles/get-all-roles/
 [role]: https://www.contentful.com/developers/docs/references/content-management-api/roles/get-a-role/
-[role-adapter]: https://github.com/contentful/contentful-management.js/blob/310c01216a2eaa5041dbac8263e9cbba47eb2fb2/lib/adapters/REST/endpoints/role.ts
+[role-adapter]: https://github.com/contentful/contentful-management.js/blob/1f11f6e69d37234a1443c7b84bdca68d0d2e5875/lib/adapters/REST/endpoints/role.ts
 [role-cursor]: https://www.contentful.com/developers/api-changes/space-roles-collection-endpoints-update/
 [overview]: https://www.contentful.com/developers/docs/references/content-management-api/overview/#collection-resources-and-pagination
 [content-type]: https://www.contentful.com/developers/docs/references/content-management-api/content-types/get-a-content-type/
