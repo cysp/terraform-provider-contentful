@@ -55,9 +55,15 @@ Write for practitioners upgrading from the preceding published version.
 - Explain the general effect before giving examples. State when a compatibility
   risk applies. Weigh its impact and the evidence for it when deciding how
   much emphasis to give it.
-- Tell readers what to do. Distinguish what happens during refresh, planning
-  and apply when it affects their decisions. Include essential migration and
-  recovery steps and link to practitioner documentation for details.
+- Include required migration steps and any action needed to recover from
+  earlier behavior. Say that no migration is needed only when a specific
+  change raises that question. Link to practitioner documentation for details.
+- If the same advice applied to the preceding version, keep it only when
+  it explains a consequence of this release. Include configuration syntax
+  or details of refresh, planning and apply only when they affect what
+  readers should expect or do differently.
+- Name concrete maintenance and dependency changes. Keep implementation
+  and test details in the review unless they affect upgrade decisions.
 - Read the notes as a whole. Put the most consequential changes first, group
   related changes and state shared prerequisites once.
 - Verify that the release entry in `CHANGELOG.md` and the notes in the release

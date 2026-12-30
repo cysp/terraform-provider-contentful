@@ -26,6 +26,7 @@
 
 ## Documentation and workflow
 
+- When writing or reviewing release notes or changelog entries, follow [Writing release notes](docs/releasing.md#writing-release-notes).
 - When writing or reviewing Terraform Registry documentation, follow the [documentation practices](docs/design/provider-documentation.md). Use [Documentation authoring](DEVELOPMENT.md#documentation-authoring) to locate its source.
 - Give each contract, invariant, and policy one authoritative home with its evidence and limitations. Keep audit history and completed plans with the change.
 - Keep each change focused and preserve unrelated worktree changes. Use a separate worktree and pull request for concurrent work on an independent concern.
